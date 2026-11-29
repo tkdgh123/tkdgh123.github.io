@@ -18,7 +18,19 @@
 <script>
 const app = document.getElementById("app");
 const DONE_URL = "https://script.google.com/macros/s/AKfycbxhsQA5ijXl4AtQ4kECjZCs0ZXeBAfJqVousGYJ6lEV7aZ7Saqxi8WFoAqleaTsxaTM/exec";
-let done = new Set();
+let done = new Set(), owner = false;
+// 학습 기록은 창업실 열쇠가 있는 기기(내 노트북)에서만 보이고 불러온다. 다른 사람에겐 완료 표시도 단추도 안 보인다.
+async function isOwner() {
+  try {
+    const names = indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : ["lock"];
+    if (!names.includes("lock")) return false;
+    const key = await new Promise(res => { const o = indexedDB.open("lock", 1); o.onupgradeneeded = () => o.result.createObjectStore("k"); o.onsuccess = () => { const r = o.result.transaction("k").objectStore("k").get("key"); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }; o.onerror = () => res(null); });
+    if (!key) return false;
+    const l = await (await fetch("../lock/list.json", { cache: "no-cache" })).json(), b = Uint8Array.from(atob(l.check), c => c.charCodeAt(0));
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12));
+    return true;
+  } catch (e) { return false; }
+}
 try { done = new Set(JSON.parse(localStorage.getItem("daily-done") || "[]")) } catch (e) {}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const LAPTOP = '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="7" y="9" width="30" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M3 33h38l-3 4H6z" fill="currentColor"/></svg>';
@@ -97,6 +109,7 @@ function homeView(data) {
 }
 
 function paint() {
+  if (!owner) return;
   try { localStorage.setItem("daily-done", JSON.stringify([...done])) } catch (e) {}
   document.querySelectorAll("[data-done]").forEach(el => {
     const ok = done.has(+el.dataset.done);
@@ -121,8 +134,7 @@ fetch("lessons.json").then(r => r.json()).then(data => {
   else if (q.has("t")) app.innerHTML = termsView(data);
   else app.innerHTML = homeView(data);
 
-  paint();
-  sync().catch(() => {});
+  isOwner().then(ok => { owner = ok; document.body.classList.toggle("owner", ok); if (ok) { paint(); sync().catch(() => {}); } });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -6% 0px" });
   app.querySelectorAll(".row:not(.key), .close, .dict > div").forEach(el => { el.classList.add("rise"); io.observe(el); });
 
