@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>숭실대 카페와 밥집 — 창업실</title>
+<meta name="description" content="숭실대에서 걸어서 15분 안 카페 25곳, 밥집 30곳. 카카오맵 별점, 요즘 SNS와 블로그 글, 카카오 랭킹으로 매긴 추천 순서와 요일별 영업시간.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --bg: #eef0f2; --panel: #fff; --ink: #17191c; --sub: #4f555d; --faint: #868c94; --line: #e3e6ea;
+  --cafe: #7b4d26; --cafe-soft: #f5ede5; --food: #1d6b57; --food-soft: #e5f1ed; --off: #9aa0a6;
+  --warn: #b54708; --shut: #b42318;
+  --sans: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box }
+html, body { height: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.6 var(--sans); word-break: keep-all; -webkit-font-smoothing: antialiased }
+a { color: inherit }
+h1, h2, h3, p { margin: 0 }
+
+.wrap { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; height: 100vh; height: 100dvh }
+.side { order: -1; background: var(--panel); overflow-y: auto; border-right: 1px solid var(--line) }
+.map { position: relative; height: 100%; background: #dfe3e6 }
+#map { position: absolute; inset: 0 }
+.nomap[hidden] { display: none }
+.nomap { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sub); padding: 24px; text-align: center }
+
+.area { display: flex; gap: 6px; margin-bottom: 14px }
+.area a { font: 600 13px var(--sans); padding: 5px 11px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: var(--sub) }
+.area a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff }
+header { padding: 28px 24px 16px }
+.where { font-size: 13px; font-weight: 600; color: var(--sub) }
+h1 { font-size: 26px; line-height: 1.3; font-weight: 750; letter-spacing: -.02em; margin-top: 6px }
+.lede { color: var(--sub); margin-top: 8px; font-size: 14.5px }
+.how { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px }
+.how summary { cursor: pointer; padding: 10px 14px; font-weight: 700 }
+.how div { padding: 0 14px 12px; color: var(--sub); display: grid; gap: 8px }
+.how b { color: var(--ink) }
+
+.bar { position: sticky; top: 0; z-index: 2; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line) }
+.seg { display: flex; gap: 6px; padding: 10px 24px 0 }
+.seg:last-child { padding-bottom: 10px }
+.seg.days { gap: 4px }
+.seg.days span { font: 600 13px/32px var(--sans); color: var(--faint); margin-right: 4px; white-space: nowrap }
+.seg.days button { padding: 6px 0; width: 34px; text-align: center }
+.seg button { font: 600 14px var(--sans); border: 1px solid var(--line); background: #fff; color: var(--sub); padding: 7px 12px; border-radius: 8px; cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff }
+
+.group h2 { font-size: 13px; font-weight: 700; color: var(--faint); padding: 20px 24px 6px }
+.group h2.shut { color: var(--shut) }
+.spot { display: grid; grid-template-columns: 32px 1fr auto; gap: 0 12px; padding: 16px 24px 18px; border-left: 3px solid transparent; cursor: pointer; transition: background .15s }
+.spot:hover { background: #f7f8f9 }
+.spot.on { background: var(--soft); border-left-color: var(--c) }
+.spot.cafe { --c: var(--cafe); --soft: var(--cafe-soft) }
+.spot.food { --c: var(--food); --soft: var(--food-soft) }
+.spot.closed { --c: var(--off); --soft: #f1f2f3 }
+.spot.closed h3, .spot.closed .line { color: var(--sub) }
+.pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 6px; background: var(--c); color: #fff; font: 700 13px/30px var(--sans); text-align: center; margin-top: 2px }
+.spot h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.4 }
+.kind { font-size: 13px; color: var(--faint); font-weight: 500; margin-left: 5px }
+.score { text-align: right; line-height: 1.2 }
+.score b { display: block; font-size: 20px; font-weight: 750; color: var(--c) }
+.score small { font-size: 11.5px; color: var(--faint) }
+.body { grid-column: 2 / 4 }
+.line { margin-top: 4px }
+.ev { margin-top: 8px; font-size: 13.5px; color: var(--sub); background: #f6f7f8; border-radius: 8px; padding: 8px 10px }
+.ev b { color: var(--ink); font-weight: 600 }
+.spot.on .ev { background: rgba(255,255,255,.7) }
+.facts { margin-top: 8px; font-size: 13.5px; color: var(--sub); display: grid; gap: 2px }
+.sun { font-weight: 700; color: var(--ink) }
+.sun.x { color: var(--shut) } .sun.q { color: var(--warn) }
+.links { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; font-weight: 600 }
+.links a { color: var(--c); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px }
+.spot.closed .links a { color: var(--sub) }
+
+footer { padding: 22px 24px 96px; font-size: 13px; color: var(--faint); border-top: 1px solid var(--line); margin-top: 8px }
+
+.mk { transform: translate(-50%, -35px); cursor: pointer; display: flex; flex-direction: column; align-items: center }
+.mk i { width: 28px; height: 28px; border-radius: 50% 50% 50% 6px; transform: rotate(-45deg); background: var(--c); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.28); display: grid; place-items: center; transition: transform .15s }
+.mk i span { transform: rotate(45deg); color: #fff; font: 700 12px var(--sans) }
+.mk em { display: none; font: 600 12px var(--sans); font-style: normal; background: #fff; color: var(--ink); padding: 2px 7px; border-radius: 5px; margin-top: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.2); white-space: nowrap }
+.mk:hover em, .mk.on em { display: block }
+.mk.cafe { --c: var(--cafe) } .mk.food { --c: var(--food) } .mk.closed { --c: var(--off) }
+.mk.on i { transform: rotate(-45deg) scale(1.25) }
+.mk.on, .mk:hover { z-index: 5 }
+.mk.off { display: none }
+.st { transform: translate(-50%, -50%); background: var(--ink); color: #fff; font: 700 12.5px var(--sans); padding: 5px 10px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.3); white-space: nowrap }
+
+@media (max-width: 760px) {
+  .wrap { display: block; height: auto }
+  .map { position: sticky; top: 0; z-index: 3; height: 40vh; height: 40dvh }
+  .side { border-right: 0; overflow: visible }
+  header { padding: 22px 16px 14px }
+  h1 { font-size: 23px }
+  .bar { top: 40vh; top: 40dvh }
+  .seg { padding: 8px 16px 0 }
+  .seg.days button { width: auto; flex: 1 }
+  .group h2 { padding: 18px 16px 4px }
+  .spot { padding: 14px 16px 16px; gap: 0 10px }
+  footer { padding: 20px 16px 88px }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="map"><div id="map"></div><p class="nomap" id="nomap" hidden>지도를 불러오지 못했어요. 목록의 지도 링크로 보세요.</p></div>
+  <main class="side" id="side">
+    <header>
+      <nav class="area" aria-label="동네"><a href="../gwangmyeong/">광명역</a><a href="../seongsu/">성수동</a><a href="../ssu-food/" aria-current="page">숭실대</a></nav>
+      <p class="where">숭실대에서 곧은 거리 1.1km 안(숭실대입구역, 상도역, 중앙대 후문 쪽까지), 11월 29일 카카오맵 기준</p>
+      <h1>숭실대 카페와 밥집</h1>
+      <p class="lede">카페 25곳, 밥집 30곳을 제가 매긴 추천 순서대로 놓았어요. 가는 요일을 고르면 그날 쉬는 곳은 각 칸 맨 아래로 내려가요.</p>
+      <details class="how">
+        <summary>추천 순서 정한 법 (100점)</summary>
+        <div>
+          <p><b>맛 50점.</b> 카카오맵 별점이에요. 후기가 적으면 별점 4.0짜리 후기 10개가 더 있다고 치고 평균을 내서, 후기 한두 개짜리 5점이 앞서지 않게 했어요. 3.5 이하는 0점, 5.0이면 50점이에요.</p>
+          <p><b>요즘 언급 25점.</b> 11월 29일에 구글에서 인스타그램, 스레드, 틱톡, 유튜브의 최근 3개월 숭실대, 상도동, 상도역 카페, 맛집 글 265개를 찾아 가게 이름이 나온 글을 세고, 카카오 검색으로 가게마다 최근 3개월 블로그 글(최대 100개)과 영상을 세어 더했어요. 1~9개 6점, 10~29개 11점, 30~59개 15점, 60개 이상 20점이고 세 플랫폼 넘게 나오면 5점 더해요.</p>
+          <p><b>카카오 랭킹 25점.</b> 카카오맵 상도동, 봉천동, 사당동, 흑석동 랭킹(11월 29일 갱신)의 길찾기 순과 즐겨찾기 순에서 그 가게 업종 칸(카페, 빵, 한식, 양식, 일식, 중식, 아시안, 파인다이닝)의 가장 높은 순위예요. 1~3위 25점, 4~10위 18점, 11~20위 10점, 21~30위 5점이에요.</p>
+          <p>후보는 숭실대에서 곧은 거리 1.1km 안의 이 랭킹 가게 138곳과 랭킹 밖 가게 149곳이에요. 술집은 넣지 않았어요. 카카오맵에 브랜드로 묶인 프랜차이즈는 뺐어요. 요일별 영업시간은 11월 29일 카카오맵 영업정보예요.</p>
+        </div>
+      </details>
+    </header>
+    <div class="bar">
+      <nav class="seg days" aria-label="가는 요일" id="days"><span>가는 날</span></nav>
+      <nav class="seg kinds" aria-label="거르기">
+        <button type="button" data-f="all" aria-pressed="true">전체</button>
+        <button type="button" data-f="cafe" aria-pressed="false">카페, 디저트</button>
+        <button type="button" data-f="food" aria-pressed="false">밥</button>
+      </nav>
+    </div>
+    <div id="list"></div>
+    <footer>영업시간은 바뀔 수 있어요. 가기 전에 네이버 지도나 가게 인스타에서 한 번 더 보세요.</footer>
+  </main>
+</div>
+
+<script>
+const D = {"days":["일(11/29)","월(11/30)","화(12/1)","수(12/2)","목(12/3)","금(12/4)","토(12/5)"],"spots":[{"id":"499460914","g":"cafe","name":"미학당","kind":"카페","line":"휘낭시에와 구움과자 카페. 피스타치오비엔나(6,500원)는 아이스로만 팔아요.","menu":"피스타치오비엔나 (ONLY ICE) 6,500원, MORNING SET 5,000원, ALL DAY SET 5,000원","walk":"숭실대입구역 3번 출구에서 걸어서 4분","days":[null,null,"08:00~17:00","08:00~17:00","08:00~17:00","08:00~17:00","09:00~16:00"],"score":76,"parts":[31,20,25],"why":["카카오 별점 4.6 (후기 26개)","상도동 카페 즐겨찾기 2위","요즘 글 50개 (인스타, 스레드, 틱톡, 블로그)"],"lat":37.497352,"lng":126.953648,"insta":"mihakdang"},{"id":"796253423","g":"cafe","name":"가춘","kind":"제과,베이커리","line":"숭실대입구역 앞 작은 빵집. 에그타르트 2,500원, 치아바타 3,000원이고 앉을 자리 없이 포장만 해요.","menu":"에그타르트 2,500원, 올리브,호두치아바타 3,000원, 크림치즈 소보루 2,700원","walk":"숭실대입구역 3번 출구에서 걸어서 4분","days":[null,"10:00~21:30","10:00~21:30","10:00~21:30","10:00~21:30","10:00~21:30",null],"score":67,"parts":[31,11,25],"why":["카카오 별점 4.5 (후기 51개)","상도동 빵 즐겨찾기 3위","요즘 글 14개 (틱톡, 블로그)"],"lat":37.496818,"lng":126.95354,"insta":"gachunbbang"},{"id":"94881294","g":"cafe","name":"미학당작업실","kind":"카페","line":"미학당이 따로 낸 두 번째 가게. 피스타치오비엔나와 병에 담은 로얄밀크티가 대표예요.","menu":"피스타치오비엔나 6,500원, 바닐라라떼 5,000원, 병입 로얄밀크티(500ml) 8,000원","walk":"숭실대입구역 4번 출구에서 걸어서 12분","days":[null,null,null,null,null,null,null],"score":65,"parts":[34,6,25],"why":["카카오 별점 4.6 (후기 54개)","상도동 카페 즐겨찾기 3위","요즘 글 2개 (블로그)"],"lat":37.494532,"lng":126.960566,"insta":"mihakdang"},{"id":"2120408316","g":"cafe","name":"릿잇커피","kind":"카페","line":"자정까지 여는 카공 카페. 거의 모든 자리에 콘센트가 있고 아메리카노가 3,800원이에요.","menu":"아메리카노 3,800원, 에그타르트 3,500원, 초코칩쿠키 3,800원","walk":"상도역 4번 출구에서 걸어서 13분","days":["11:00~24:00","10:00~24:00","10:00~24:00","10:00~24:00","10:00~24:00","10:00~24:00","11:00~24:00"],"score":57,"parts":[33,6,18],"why":["카카오 별점 4.6 (후기 49개)","상도동 카페 즐겨찾기 6위","요즘 글 1개 (블로그)"],"lat":37.504012,"lng":126.953323,"insta":""},{"id":"1624216425","g":"cafe","name":"214베이커스트리트","kind":"카페","line":"식물로 꾸민 디저트 카페. 르뱅쿠키, 휘낭시에가 있고 개를 데려갈 수 있어요.","menu":"214아인슈페너 5,000원, 214크림라떼 5,500원, 아메리카노 3,000원","walk":"상도역 2번 출구에서 걸어서 18분","days":["10:00~20:00",null,"10:00~20:00","10:00~20:00","10:00~20:00","10:00~20:00","10:00~20:00"],"score":55,"parts":[39,6,10],"why":["카카오 별점 5.0 (후기 19개)","상도동 카페 길찾기 12위","요즘 글 1개 (블로그)"],"lat":37.496674,"lng":126.945086,"insta":"cafe_214bs"},{"id":"1641274612","g":"cafe","name":"이소다과점","kind":"디저트카페","line":"화과자와 차를 내는 티하우스. 철마다 바뀌는 티코스가 있어요.","menu":"","walk":"숭실대입구역 4번 출구에서 걸어서 3분","days":["14:00~19:30",null,null,null,"13:00~19:30","13:00~19:30","14:00~19:30"],"score":55,"parts":[31,6,18],"why":["카카오 별점 4.9 (후기 9개)","상도동 카페 즐겨찾기 4위","요즘 글 6개 (블로그)"],"lat":37.495276,"lng":126.955654,"insta":"eesso.tnw"},{"id":"2139500534","g":"cafe","name":"에브어이브","kind":"카페","line":"수제 샌드위치 카페. 아몬드크림 라떼와 바나나 푸딩이 대표고 채식 메뉴도 있어요.","menu":"아메리카노 3,500원, 아몬드크림 아인슈페너 5,700원, 아몬드크림 라떼 6,000원","walk":"숭실대입구역 1번 출구에서 걸어서 2분","days":["07:00~19:00","07:00~19:00",null,"07:00~19:00","07:00~19:00","07:00~19:00","07:00~19:00"],"score":53,"parts":[29,6,18],"why":["카카오 별점 4.5 (후기 31개)","상도동 카페 즐겨찾기 10위","요즘 글 3개 (블로그)"],"lat":37.494955,"lng":126.954179,"insta":"cafe_eveaeve"},{"id":"2022253171","g":"cafe","name":"커피바이핸즈 로스터리","kind":"카페","line":"원두를 직접 볶는 테이크아웃 커피집. 아인슈페너(4,800원)와 더치커피 원액을 많이 사 가요.","menu":"아인슈페너 4,800원, 더치커피원액(500ml) 15,000원","walk":"상도역 5번 출구에서 걸어서 10분","days":[null,"10:30~17:30","10:30~14:30","10:30~14:30","10:30~17:30","10:30~17:30","10:30~17:30"],"score":51,"parts":[35,16,0],"why":["카카오 별점 4.9 (후기 15개)","상도동 카페 즐겨찾기 32위","요즘 글 13개 (인스타, 유튜브, 블로그)"],"lat":37.500162,"lng":126.951982,"insta":"coffee_by_hands_roastery"},{"id":"2106161951","g":"cafe","name":"렝겡","kind":"카페","line":"베트남 사장님 카페. 코코넛에그크림밀크티와 연유커피가 대표고 단체석이 있어요.","menu":"코코넛에그크림밀크티 6,500원, 블랙커피 4,000원, 연유커피 4,500원","walk":"숭실대입구역 4번 출구에서 걸어서 4분","days":["10:00~23:00","10:00~23:00","10:00~23:00","10:00~23:00","10:00~23:00","10:00~23:00","10:00~23:00"],"score":51,"parts":[30,11,10],"why":["카카오 별점 4.8 (후기 10개)","상도동 카페 길찾기 11위","요즘 글 19개 (블로그)"],"lat":37.495111,"lng":126.956083,"insta":"lengkengcafe25"},{"id":"895112880","g":"cafe","name":"와플러버","kind":"디저트카페","line":"주문하면 바로 굽는 미국식 와플 집. 생크림 애플잼시나몬 와플이 3,700원이에요.","menu":"생크림 애플잼시나몬 와플 3,700원, 누텔라 젤라또 6,200원","walk":"상도역 4번 출구에서 걸어서 11분","days":["12:00~18:00","12:00~20:00","12:00~20:00","12:00~20:00","12:00~20:00","12:00~20:00","12:00~18:00"],"score":51,"parts":[33,0,18],"why":["카카오 별점 4.8 (후기 16개)","상도동 카페 길찾기 4위","요즘 글 못 찾음"],"lat":37.50514,"lng":126.953739,"insta":"wafflelover2024"},{"id":"180113627","g":"cafe","name":"이이에이 카페(eea cafe)","kind":"카페","line":"학교 바로 앞 카페. 우베라떼와 시그니처 '빛과 소금'이 대표예요.","menu":"이아’s 빛과 소금 5,800원, 우베라떼 6,300원","walk":"숭실대입구역 4번 출구에서 걸어서 7분","days":[null,"11:00~20:00","11:00~20:00","11:00~20:00","11:00~20:00","11:00~20:00","11:00~17:00"],"score":47,"parts":[31,6,10],"why":["카카오 별점 5.0 (후기 8개)","상도동 카페 즐겨찾기 15위","요즘 글 2개 (인스타)"],"lat":37.494391,"lng":126.95769,"insta":"eea_cafe"},{"id":"1011671302","g":"cafe","name":"원즈아토","kind":"디저트카페","line":"휘낭시에, 마들렌 구움과자 카페. 당귤라떼와 단호박식혜가 대표예요.","menu":"당귤라떼 5,500원, 묘순이단호박식혜 4,000원, 아메리카노 3,500원","walk":"숭실대입구역 1번 출구에서 걸어서 3분","days":["11:00~21:00",null,"11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00"],"score":46,"parts":[30,6,10],"why":["카카오 별점 5.0 (후기 7개)","상도동 카페 즐겨찾기 12위","요즘 글 6개 (유튜브, 블로그)"],"lat":37.494141,"lng":126.954333,"insta":"_onesato"},{"id":"1443480854","g":"cafe","name":"멜로드","kind":"제과,베이커리","line":"레터링 케이크 주문 집. 동물성 생크림을 쓰고 도시락 케이크도 만들어요.","menu":"","walk":"숭실대입구역 3번 출구에서 걸어서 7분","days":["?","?","?","?","?","?","?"],"score":45,"parts":[27,0,18],"why":["카카오 별점 4.8 (후기 6개)","상도동 빵 즐겨찾기 8위","요즘 글 못 찾음"],"lat":37.499196,"lng":126.951996,"insta":"_mellowed"},{"id":"522865525","g":"cafe","name":"문커피","kind":"카페","line":"카카오 후기 29개가 다 5점인 동네 커피집. 아인슈페너가 4,800원이에요.","menu":"아인슈패너 4,800원, 연유라떼/돌체라떼 4,200원, 아메리카노 3,800원","walk":"상도역 5번 출구에서 걸어서 6분","days":["11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00"],"score":41,"parts":[41,0,0],"why":["카카오 별점 5.0 (후기 29개)","랭킹 밖","요즘 글 못 찾음"],"lat":37.501873,"lng":126.950212,"insta":""},{"id":"679024124","g":"cafe","name":"BGT호두단팥빵 숭실대역점","kind":"제과,베이커리","line":"호두단팥빵 가게. 하나에 1,800원이라 여러 개 사기 좋아요.","menu":"호두단팥빵 1,800원, 크림단팥빵 2,000원, 소금빵 2,500원","walk":"숭실대입구역 2번 출구에서 걸어서 1분","days":["07:00~22:00","07:00~22:00","07:00~22:00","07:00~22:00","07:00~22:00","07:00~22:00","07:00~22:00"],"score":38,"parts":[22,6,10],"why":["카카오 별점 4.3 (후기 11개)","상도동 빵 즐겨찾기 14위","요즘 글 2개 (블로그)"],"lat":37.495643,"lng":126.953916,"insta":""},{"id":"1130983623","g":"cafe","name":"캘리토스트카페 숭실대점","kind":"카페","line":"토스트 카페. 아몬드아메리카노, 레몬얼그레이 같은 음료도 있어요.","menu":"","walk":"숭실대입구역 3번 출구에서 걸어서 4분","days":["07:00~15:00","07:00~17:00","07:00~17:00","07:00~17:00","07:00~17:00","07:00~17:00","07:00~15:00"],"score":36,"parts":[36,0,0],"why":["카카오 별점 4.9 (후기 18개)","랭킹 밖","요즘 글 못 찾음"],"lat":37.497218,"lng":126.953526,"insta":"kellytoast_ssu"},{"id":"190594939","g":"cafe","name":"우부래도 베지찬","kind":"제과,베이커리","line":"비건 쌀빵 집. 와사비 치아바타와 생레몬으로 만든 바질레몬에이드가 대표예요.","menu":"와사비 치아바타 4,000원, 흑미 치아바타 4,000원, 미니흑미오렌지 카스테라 3,500원","walk":"상도역 5번 출구에서 걸어서 2분","days":["10:00~22:00","10:00~22:00","10:00~22:00","10:00~22:00","10:00~22:00","10:00~22:00","10:00~22:00"],"score":36,"parts":[20,16,0],"why":["카카오 별점 4.1 (후기 78개)","랭킹 밖","요즘 글 15개 (틱톡, 유튜브, 블로그)"],"lat":37.503174,"lng":126.948655,"insta":"ooh_breado"},{"id":"1903905123","g":"cafe","name":"1441 카페로스터스","kind":"커피전문점","line":"수제청 음료가 많은 로스터리 카페. 1441 라떼와 자몽더치 라떼가 대표예요.","menu":"1441 라떼 6,000원, 자몽더치 라떼 6,000원","walk":"서울대입구역 7번 출구에서 걸어서 17분","days":[null,"10:00~20:00","10:00~20:00","10:00~20:00","10:00~20:00","10:00~20:00","10:00~20:00"],"score":35,"parts":[35,0,0],"why":["카카오 별점 4.9 (후기 15개)","랭킹 밖","요즘 글 못 찾음"],"lat":37.488412,"lng":126.958607,"insta":"1441roasters"},{"id":"1432647086","g":"cafe","name":"당신의달","kind":"카페","line":"책과 꽃이 있는 북카페. 쑥 라떼와 크림치즈 프레첼을 많이 시켜요.","menu":"쑥 라떼 5,000원, 아인슈페너 6,000원","walk":"서울대입구역 7번 출구에서 걸어서 16분","days":["09:00~20:00",null,"09:00~19:00",null,"09:00~19:00","09:00~19:00","09:00~20:00"],"score":34,"parts":[34,0,0],"why":["카카오 별점 4.7 (후기 27개)","랭킹 밖","요즘 글 못 찾음"],"lat":37.487252,"lng":126.95924,"insta":"your_moon_cafe"},{"id":"548840517","g":"cafe","name":"케이크팝","kind":"디저트카페","line":"자리가 넓은 케이크 카페. 곰돌이 케이크가 있고 카공하는 학생이 많아요.","menu":"에스프레소 3,000원, 아메리카노 3,500원, 콜드브루 3,700원","walk":"숭실대입구역 4번 출구에서 걸어서 7분","days":["09:00~22:00","09:00~22:00","09:00~22:00","09:00~22:00","09:00~22:00","09:00~22:00","09:00~22:00"],"score":33,"parts":[9,6,18],"why":["카카오 별점 3.7 (후기 33개)","상도동 카페 즐겨찾기 9위","요즘 글 2개 (인스타, 블로그)"],"lat":37.494935,"lng":126.957468,"insta":"cakepop_ssu"},{"id":"1455814431","g":"cafe","name":"컬러그릭","kind":"디저트카페","line":"그릭요거트 집. 꾸덕 플레인이 3,500원이고 개인 그릇을 가져가면 깎아 줘요.","menu":"꾸덕 플레인 3,500원, 블루베리 요거트 찹쌀떡 75g 5,000원","walk":"숭실대입구역 4번 출구에서 걸어서 3분","days":[null,"08:00~20:00","08:00~20:00","08:00~20:00","08:00~20:00","08:00~20:00","08:00~20:00"],"score":32,"parts":[26,6,0],"why":["카카오 별점 4.6 (후기 8개)","상도동 카페 즐겨찾기 45위","요즘 글 2개 (블로그)"],"lat":37.495096,"lng":126.955572,"insta":"colorgreek_yogurtshop"},{"id":"17221462","g":"cafe","name":"블랙앤조이커피","kind":"커피전문점","line":"강아지 조이가 있는 카페. 새우볶음밥 같은 식사도 팔아요.","menu":"아메리카노 4,000원, 카페라떼 4,500원, 화이트 초코 5,000원","walk":"숭실대입구역 2번 출구에서 걸어서 2분","days":[null,"10:00~22:00","10:00~22:00","10:00~22:00","10:00~22:00","10:00~22:00","10:00~20:00"],"score":32,"parts":[32,0,0],"why":["카카오 별점 5.0 (후기 9개)","상도동 카페 즐겨찾기 49위","요즘 글 못 찾음"],"lat":37.496029,"lng":126.953224,"insta":""},{"id":"2137495625","g":"cafe","name":"카페오브","kind":"카페","line":"원목으로 꾸민 브런치 카페. 오브플레이트(13,900원)와 프렌치토스트가 대표예요.","menu":"오브플레이트 13,900원, 아보카도에그오픈샌드위치 9,400원, 프렌치토스트 8,600원","walk":"상도역 5번 출구에서 걸어서 6분","days":[null,"09:30~19:30","09:30~19:30","09:30~19:30","09:30~19:30","09:30~19:30","09:30~19:30"],"score":32,"parts":[32,0,0],"why":["카카오 별점 4.7 (후기 18개)","랭킹 밖","요즘 글 못 찾음"],"lat":37.503128,"lng":126.950406,"insta":"cafe_ob"},{"id":"832667752","g":"cafe","name":"브라운필투","kind":"카페","line":"에스프레소와 아메리카노가 1,000원인 로스터리 커피집이에요.","menu":"에스프레소 1,000원, 아메리카노 (HOT) 1,000원, 더치커피 3,000원","walk":"숭실대입구역 3번 출구에서 걸어서 6분","days":["12:00~19:00","11:30~17:30","11:30~19:00","11:30~19:00","11:30~19:00","11:30~19:00","11:30~19:00"],"score":32,"parts":[32,0,0],"why":["카카오 별점 4.9 (후기 10개)","상도동 카페 즐겨찾기 47위","요즘 글 못 찾음"],"lat":37.498,"lng":126.952766,"insta":""},{"id":"21295478","g":"cafe","name":"커피향기","kind":"카페","line":"옛 물건으로 꾸민 핸드드립 카페. 코코넛커피스무디가 대표예요.","menu":"코코넛커피스무디 5,500원, 에스프레소 3,000원, 아메리카노(HOT) 3,000원","walk":"숭실대입구역 3번 출구에서 걸어서 6분","days":["12:40~21:00",null,"10:30~21:00","10:30~21:00","10:30~21:00","10:30~21:00","10:30~21:00"],"score":31,"parts":[31,0,0],"why":["카카오 별점 5.0 (후기 8개)","랭킹 밖","요즘 글 못 찾음"],"lat":37.498857,"lng":126.951793,"insta":""},{"id":"529266411","g":"food","name":"크라이치즈버거 숭실대점","kind":"햄버거","line":"수제 치즈버거 집. 더블치즈버거 세트가 10,900원이고 음료와 소스는 셀프바에서 마음껏 가져가요.","menu":"트리플치즈버거세트 13,500원, 더블치즈버거세트 10,900원","walk":"숭실대입구역 4번 출구에서 걸어서 4분","days":["11:00~21:30","11:00~21:30","11:00~21:30","11:00~21:30","11:00~21:30","11:00~21:30","11:00~21:30"],"score":75,"parts":[39,11,25],"why":["카카오 별점 4.7 (후기 197개)","상도동 양식 즐겨찾기 2위","요즘 글 13개 (틱톡, 블로그)"],"lat":37.494891,"lng":126.956305,"insta":"crycheeseburger_kr"},{"id":"248225764","g":"food","name":"889와규","kind":"육류,고기","line":"참숯에 와규를 굽는 고깃집. 점심엔 한우 들기름 육회비빔밥(12,000원)이 있어요.","menu":"한우 들기름 육회비빔밥 12,000원, 와규 2인세트 85,000원","walk":"숭실대입구역 4번 출구에서 걸어서 2분","days":[null,"11:00~22:00, 쉬는 시간 14:30~17:00","11:00~22:00, 쉬는 시간 14:30~17:00","11:00~22:00, 쉬는 시간 14:30~17:00","11:00~22:00, 쉬는 시간 14:30~17:00","11:00~22:00, 쉬는 시간 14:30~17:00","11:00~22:00, 쉬는 시간 14:30~17:00"],"score":74,"parts":[33,16,25],"why":["카카오 별점 4.6 (후기 47개)","상도동 한식 길찾기 3위","요즘 글 16개 (인스타, 블로그, 유튜브)"],"lat":37.495082,"lng":126.955251,"insta":"889wagyu"},{"id":"111644497","g":"food","name":"작은섬","kind":"일식","line":"숙성회 횟집. 도다리세꼬시와 광어뭉티기 세트(49,000원)가 대표예요.","menu":"도다리세꼬시+광어뭉티기 49,000원, 도다리무뼈세꼬시+광어뭉티기 51,000원, 도다리막회+광어뭉티기 51,000원","walk":"상도역 5번 출구에서 걸어서 10분","days":["?","?","?","?","?","?","?"],"score":68,"parts":[37,6,25],"why":["카카오 별점 4.8 (후기 34개)","상도동 일식 길찾기 2위","요즘 글 8개 (블로그)"],"lat":37.500133,"lng":126.95195,"insta":"jakeunsum"},{"id":"425623818","g":"food","name":"벌소 숭실대점","kind":"일식","line":"한돈 돈까스 덮밥 집. 하루 몇 개만 파는 가브리등심 덮밥이 대표고 혼밥하기 좋아요.","menu":"한정프리미엄가브리등심 15,000원, 등심돈까스덮밥 10,000원, 안심돈까스덮밥 12,000원","walk":"숭실대입구역 2번 출구에서 걸어서 4분","days":["11:30~21:30, 쉬는 시간 15:00~17:30","11:30~21:30, 쉬는 시간 15:00~17:30","11:30~21:30, 쉬는 시간 15:00~17:30","11:30~21:30, 쉬는 시간 15:00~17:30","11:30~21:30, 쉬는 시간 15:00~17:30","11:30~21:30, 쉬는 시간 15:00~17:30","11:30~21:30, 쉬는 시간 15:00~17:30"],"score":66,"parts":[25,16,25],"why":["카카오 별점 4.4 (후기 19개)","상도동 일식 길찾기 1위","요즘 글 19개 (인스타, 유튜브, 블로그)"],"lat":37.49707,"lng":126.952084,"insta":""},{"id":"18583159","g":"food","name":"마루스시","kind":"초밥,롤","line":"셰프가 바에서 쥐어 주는 초밥집. 11개 모둠이 25,000원이고 전복죽이 같이 나와요.","menu":"초밥 B (모듬 11pcs) 25,000원, 전복죽 10,000원, 회덮밥 10,000원","walk":"숭실대입구역 3번 출구에서 걸어서 4분","days":["?","?","?","?","?","?","?"],"score":64,"parts":[23,16,25],"why":["카카오 별점 4.2 (후기 89개)","상도동 일식 즐겨찾기 2위","요즘 글 12개 (틱톡, 유튜브, 블로그)"],"lat":37.497485,"lng":126.953495,"insta":""},{"id":"1203394268","g":"food","name":"진푸중화요리","kind":"중국요리","line":"중국 요리집. 마라탕이 7,000원이고 꿔바로우를 많이 시켜요.","menu":"꿔바로우 14,000원, 마라탕 7,000원, 향라새우 16,000원","walk":"숭실대입구역 2번 출구에서 걸어서 1분","days":[null,"12:00~24:00, 쉬는 시간 15:00~16:30","12:00~24:00, 쉬는 시간 15:00~16:30","12:00~24:00, 쉬는 시간 15:00~16:30","12:00~24:00, 쉬는 시간 15:00~16:30","12:00~24:00, 쉬는 시간 15:00~16:30","16:00~24:00"],"score":62,"parts":[31,6,25],"why":["카카오 별점 4.6 (후기 26개)","상도동 중식 즐겨찾기 2위","요즘 글 1개 (블로그)"],"lat":37.495438,"lng":126.953799,"insta":""},{"id":"932802328","g":"food","name":"나비루","kind":"일식","line":"일본식 덮밥 집. 백명란덮밥, 간장새우덮밥이 10,000원 안팎이에요.","menu":"백명란덮밥 10,000원, 버터간장새우덮밥 11,000원, 나비루회덮밥 10,000원","walk":"숭실대입구역 3번 출구에서 걸어서 7분","days":[null,"11:00~20:00, 쉬는 시간 14:30~17:00","11:00~20:00, 쉬는 시간 14:30~17:00","11:00~20:00, 쉬는 시간 14:30~17:00","11:00~20:00, 쉬는 시간 14:30~17:00","11:00~20:00, 쉬는 시간 14:30~17:00","11:00~14:30"],"score":62,"parts":[33,11,18],"why":["카카오 별점 4.6 (후기 43개)","상도동 일식 길찾기 6위","요즘 글 3개 (인스타, 유튜브, 블로그)"],"lat":37.498739,"lng":126.952499,"insta":""},{"id":"39280330","g":"food","name":"야키오진격","kind":"일식","line":"숯불 야키토리 이자카야. 바 자리에서 굽는 걸 보고 꼬치 코스(20,900원부터)를 먹어요.","menu":"오마카세A코스[코스10] 27,900원, 오마카세B코스[코스7] 20,900원","walk":"숭실대입구역 3번 출구에서 걸어서 4분","days":[null,"17:00~23:00","17:00~23:00","17:00~23:00","17:00~23:00","17:00~23:00","17:00~23:00"],"score":61,"parts":[37,6,18],"why":["카카오 별점 4.9 (후기 21개)","상도동 일식 길찾기 4위","요즘 글 2개 (인스타, 블로그)"],"lat":37.497305,"lng":126.953594,"insta":"yakio_jingyeok"},{"id":"14545886","g":"food","name":"황새골","kind":"한식","line":"칼국수와 닭한마리 집. 얼큰손칼국수(10,000원)에 보리밥이 같이 나와요.","menu":"얼큰손칼국수 10,000원, 닭한마리 (2人) 24,000원, 해물솥칼국수 10,000원","walk":"숭실대입구역 3번 출구에서 걸어서 5분","days":["11:30~22:00, 쉬는 시간 15:00~17:00, 주문 21:00까지","11:30~22:00, 쉬는 시간 15:00~17:00, 주문 21:00까지","11:30~22:00, 쉬는 시간 15:00~17:00, 주문 21:00까지","11:30~22:00, 쉬는 시간 15:00~17:00, 주문 21:00까지","11:30~22:00, 쉬는 시간 15:00~17:00, 주문 21:00까지","11:30~22:00, 쉬는 시간 15:00~17:00, 주문 21:00까지","11:30~22:00, 쉬는 시간 15:00~17:00, 주문 21:00까지"],"score":59,"parts":[28,6,25],"why":["카카오 별점 4.4 (후기 78개)","상도동 한식 즐겨찾기 3위","요즘 글 9개 (유튜브, 블로그)"],"lat":37.497924,"lng":126.952834,"insta":""},{"id":"1678495708","g":"food","name":"밀플랜비 숭실대점","kind":"멕시칸,브라질","line":"부리또 집. 치킨감자 부리또가 6,500원이라 수업 사이에 먹기 좋아요.","menu":"치킨감자 부리또 6,500원, 소고기라이스 부리또 6,000원, 새우감자 부리또 6,000원","walk":"숭실대입구역 4번 출구에서 걸어서 4분","days":["11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00"],"score":58,"parts":[34,6,18],"why":["카카오 별점 4.7 (후기 28개)","상도동 양식 즐겨찾기 5위","요즘 글 6개 (블로그)"],"lat":37.494837,"lng":126.956409,"insta":""},{"id":"20634995","g":"food","name":"불타는소금구이 상도동점","kind":"육류,고기","line":"23년 된 연탄불 고깃집. 숙성소금구이 170g이 12,000원이라 모임 장소로 많이 가요.","menu":"소갈비살(170g) 16,000원, 숙성소금구이(170g) 12,000원, 돼지왕갈비(300g) 15,000원","walk":"숭실대입구역 2번 출구에서 걸어서 2분","days":[null,"16:00~23:00, 주문 22:30까지","16:00~23:00, 주문 22:30까지","16:00~23:00, 주문 22:30까지","16:00~23:00, 주문 22:30까지","16:00~23:00, 주문 22:30까지","16:00~23:00, 주문 22:30까지"],"score":56,"parts":[27,11,18],"why":["카카오 별점 4.4 (후기 31개)","상도동 한식 즐겨찾기 10위","요즘 글 15개 (인스타, 블로그)"],"lat":37.496032,"lng":126.953233,"insta":"burning_sogumgooi"},{"id":"1108585700","g":"food","name":"파슬리 파슬리 흑석점","kind":"양식","line":"오픈키친 파스타 집. 명란오일파스타, 트러플머쉬룸리조또가 13,000원이에요.","menu":"명란오일파스타 13,000원, 쉬림프레몬오일파스타 13,000원, 트러플머쉬룸리조또 13,000원","walk":"흑석역 3번 출구에서 걸어서 14분","days":[null,"11:00~21:00, 주문 20:30까지","11:00~21:00, 주문 20:30까지","11:00~21:00, 주문 20:30까지","11:00~21:00, 주문 20:30까지","11:00~21:00, 주문 20:30까지","11:00~21:00, 주문 20:30까지"],"score":54,"parts":[23,6,25],"why":["카카오 별점 4.5 (후기 6개)","흑석동 양식 길찾기 3위","요즘 글 1개 (블로그)"],"lat":37.505898,"lng":126.95667,"insta":""},{"id":"27246678","g":"food","name":"스톤504 스테이크하우스","kind":"양식","line":"분홍 외관의 스테이크하우스. 엘본, 토마호크 세트를 여럿이 나눠 먹어요.","menu":"엘본 (2인) SET 109,900원, 엘본 (3인) SET 145,900원, 엘본 (4인) SET 159,900원","walk":"숭실대입구역 4번 출구에서 걸어서 7분","days":["11:00~22:30","10:00~22:30","10:00~22:30","10:00~22:30","10:00~22:30","10:00~22:30","11:00~22:30"],"score":53,"parts":[22,6,25],"why":["카카오 별점 4.2 (후기 45개)","상도동 양식 즐겨찾기 1위","요즘 글 4개 (블로그)"],"lat":37.494632,"lng":126.957771,"insta":"stone504steak"},{"id":"745217607","g":"food","name":"따뜻한밥상 숭실대점","kind":"한식","line":"김치찌개가 3,000원인 식당. 봉사자들이 꾸리고 넣을 거리를 더 고를 수 있어요.","menu":"김치찌개 3,000원","walk":"숭실대입구역 2번 출구에서 걸어서 2분","days":[null,null,"11:00~16:30, 쉬는 시간 14:00~15:00","11:00~16:30, 쉬는 시간 14:00~15:00","11:00~16:30, 쉬는 시간 14:00~15:00","11:00~16:30, 쉬는 시간 14:00~15:00",null],"score":52,"parts":[41,6,5],"why":["카카오 별점 5.0 (후기 26개)","상도동 한식 즐겨찾기 24위","요즘 글 4개 (블로그)"],"lat":37.495892,"lng":126.953315,"insta":""},{"id":"618686160","g":"food","name":"삼봉버거","kind":"햄버거","line":"학교 앞 수제버거 집. 삼봉버거가 6,300원이에요.","menu":"삼봉버거 6,300원, 치즈버거 7,000원, 치즈버거세트 11,300원","walk":"숭실대입구역 4번 출구에서 걸어서 4분","days":["?","?","?","?","?","?","?"],"score":51,"parts":[27,6,18],"why":["카카오 별점 4.8 (후기 6개)","상도동 양식 즐겨찾기 10위","요즘 글 1개 (블로그)"],"lat":37.495024,"lng":126.956405,"insta":""},{"id":"62274972","g":"food","name":"이탈리안돈까스냉면","kind":"돈까스,우동","line":"돈까스에 냉면을 같이 주는 돈냉면 집. 돈냉면이 11,000원이에요.","menu":"돈냉면 11,000원, 돈까스 10,000원, 물냉면 9,000원","walk":"상도역 4번 출구에서 걸어서 10분","days":[null,"10:00~20:00, 쉬는 시간 15:30~16:30, 주문 19:30까지","10:00~20:00, 쉬는 시간 15:30~16:30, 주문 19:30까지","10:00~20:00, 쉬는 시간 15:30~16:30, 주문 19:30까지","10:00~20:00, 쉬는 시간 15:30~16:30, 주문 19:30까지","10:00~20:00, 쉬는 시간 15:30~16:30, 주문 19:30까지","10:00~20:00, 쉬는 시간 15:30~16:30, 주문 19:30까지"],"score":51,"parts":[33,0,18],"why":["카카오 별점 4.7 (후기 25개)","상도동 일식 즐겨찾기 8위","요즘 글 못 찾음"],"lat":37.504841,"lng":126.95325,"insta":""},{"id":"1023949998","g":"food","name":"코코노포","kind":"동남아음식","line":"동남아식으로 꾸민 쌀국수 집. 나시고랭과 파인애플볶음밥이 대표예요.","menu":"나시고랭 12,000원, 파인애플볶음밥 11,000원, 해물칠리볶음밥 11,000원","walk":"숭실대입구역 2번 출구에서 걸어서 1분","days":[null,"09:00~21:00","09:00~21:00","09:00~21:00","09:00~21:00","09:00~21:00","09:00~21:00"],"score":48,"parts":[24,6,18],"why":["카카오 별점 4.4 (후기 11개)","상도동 아시안 길찾기 4위","요즘 글 1개 (블로그)"],"lat":37.495586,"lng":126.95374,"insta":""},{"id":"16708075","g":"food","name":"연래춘","kind":"중식","line":"자리가 넓은 중국집. 짜장면이 5,000원이라 학생이 많이 가요.","menu":"짬뽕 7,000원, 쟁반짜장 9,000원, 탕수육 (소) 16,000원","walk":"숭실대입구역 4번 출구에서 걸어서 5분","days":[null,"10:00~20:30","10:00~20:30","10:00~20:30","10:00~20:30","10:00~20:30","10:00~20:30"],"score":48,"parts":[24,6,18],"why":["카카오 별점 4.3 (후기 29개)","상도동 중식 즐겨찾기 8위","요즘 글 5개 (블로그)"],"lat":37.494974,"lng":126.956653,"insta":""},{"id":"1088279491","g":"food","name":"노모어피자 숭실대점","kind":"피자","line":"피자집. 옥수수 새우 피자가 대표고 피클을 마음껏 가져다 먹어요.","menu":"옥수수 새우 피자 (P) 13,800원, 바질 마스카포네 뇨끼 피자 (P) 12,800원, 치즈 피자 (P) 9,800원","walk":"숭실대입구역 4번 출구에서 걸어서 1분","days":["11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00","11:00~22:00"],"score":47,"parts":[31,6,10],"why":["카카오 별점 4.8 (후기 12개)","상도동 양식 즐겨찾기 11위","요즘 글 5개 (블로그)"],"lat":37.495474,"lng":126.95469,"insta":""},{"id":"1893965312","g":"food","name":"삼오집 현대본점","kind":"육류,고기","line":"두툼한 삼겹살 집. 고사리, 콩나물을 같이 굽고 된장찌개가 기본으로 나와요.","menu":"삼겹살(1인) 16,000원, 돼지껍데기(1인) 7,000원, 김치말이국수 6,000원","walk":"숭실대입구역 1번 출구에서 걸어서 13분","days":["16:00~23:00, 주문 22:00까지","16:00~23:00, 주문 22:00까지","16:00~23:00, 주문 22:00까지","16:00~23:00, 주문 22:00까지","16:00~23:00, 주문 22:00까지","16:00~23:00, 주문 22:00까지","16:00~23:00, 주문 22:00까지"],"score":47,"parts":[41,6,0],"why":["카카오 별점 4.9 (후기 40개)","랭킹 밖","요즘 글 3개 (블로그)"],"lat":37.490895,"lng":126.95752,"insta":""},{"id":"10115594","g":"food","name":"가야성","kind":"중식","line":"룸이 있는 중식당. 해물짬뽕(11,000원)이 대표고 단체 모임 하기 좋아요.","menu":"해물짬뽕 11,000원, 생등심탕수육 24,000원, 유린기 28,000원","walk":"숭실대입구역 2번 출구에서 걸어서 2분","days":[null,"11:00~21:00, 쉬는 시간 14:30~16:30, 주문 20:00까지","11:00~21:00, 쉬는 시간 14:30~16:30, 주문 20:00까지","11:00~21:00, 쉬는 시간 14:30~16:30, 주문 20:00까지","11:00~21:00, 쉬는 시간 14:30~16:30, 주문 20:00까지","11:00~21:00, 쉬는 시간 14:30~16:30, 주문 20:00까지","11:00~21:00, 쉬는 시간 14:30~16:30, 주문 20:00까지"],"score":46,"parts":[17,11,18],"why":["카카오 별점 비공개","상도동 중식 길찾기 8위","요즘 글 17개 (틱톡, 블로그)"],"lat":37.495679,"lng":126.953473,"insta":""},{"id":"1777298494","g":"food","name":"따올라이 상도점","kind":"태국음식","line":"태국 골목식당처럼 꾸민 태국 음식점. 팟타이가 13,000원이고 테라스 자리가 있어요.","menu":"뿌 팟 퐁커리 27,000원, 팟 타이 13,000원, 꾸웨이띠오우 11,000원","walk":"숭실대입구역 3번 출구에서 걸어서 7분","days":["11:30~21:00",null,"11:30~21:00","11:30~21:00","11:30~21:00","11:30~23:00","11:30~23:00"],"score":46,"parts":[12,16,18],"why":["카카오 별점 3.8 (후기 17개)","상도동 아시안 즐겨찾기 4위","요즘 글 21개 (스레드, 틱톡, 유튜브, 블로그)"],"lat":37.499013,"lng":126.952159,"insta":""},{"id":"16536338","g":"food","name":"고기스토리 숭실대점","kind":"육류,고기","line":"학교 앞 삼겹살 집. 허브삼겹살, 와인삼겹살 180g이 10,000원이에요.","menu":"국내산특생삼겹살(200g) 18,000원, 국내산특생목살(200g) 18,000원, 허브삼겹살(180g) 10,000원","walk":"숭실대입구역 4번 출구에서 걸어서 3분","days":["11:00~23:00","11:00~23:00","11:00~23:00","11:00~23:00","11:00~23:00","11:00~23:00","11:00~23:00"],"score":45,"parts":[29,6,10],"why":["카카오 별점 4.7 (후기 12개)","상도동 한식 길찾기 11위","요즘 글 6개 (블로그)"],"lat":37.495111,"lng":126.956101,"insta":""},{"id":"361539278","g":"food","name":"엉터리해장국 중대후문점","kind":"해장국","line":"중앙대 후문 해장국 집. 우거지해장국이 9,000원이고 고기를 넉넉히 넣어 줘요.","menu":"우거지해장국 9,000원, 뼈해장국 10,000원, 부대육개장 11,000원","walk":"상도역 4번 출구에서 걸어서 6분","days":[null,"10:00~22:00, 쉬는 시간 15:00~17:00","10:00~22:00, 쉬는 시간 15:00~17:00","10:00~22:00, 쉬는 시간 15:00~17:00","10:00~22:00, 쉬는 시간 15:00~17:00","10:00~22:00, 쉬는 시간 15:00~17:00","10:00~22:00, 쉬는 시간 15:00~17:00"],"score":44,"parts":[38,6,0],"why":["카카오 별점 4.8 (후기 42개)","랭킹 밖","요즘 글 1개 (블로그)"],"lat":37.504681,"lng":126.951178,"insta":""},{"id":"609143343","g":"food","name":"족발천국","kind":"족발,보쌈","line":"상도시장 안 족발집. 족발을 시키면 순두부찌개와 김치전이 같이 나와요.","menu":"반반족발(중) 46,000원, 족발(중) 38,000원, 보쌈(중) 38,000원","walk":"상도역 5번 출구에서 걸어서 9분","days":["15:00~23:00","15:00~23:00",null,"15:00~23:00","15:00~23:00","15:00~23:00","15:00~23:00"],"score":44,"parts":[33,11,0],"why":["카카오 별점 4.6 (후기 50개)","랭킹 밖","요즘 글 13개 (블로그)"],"lat":37.499517,"lng":126.951417,"insta":""},{"id":"1137461107","g":"food","name":"미가양꼬치","kind":"양꼬치","line":"양꼬치 집. 양꼬치 15,000원이고 꿔바로우, 가지볶음도 있어요.","menu":"양꼬치 (카레/매운맛) 15,000원, 꿔보러우 19,000원","walk":"숭실대입구역 1번 출구에서 걸어서 2분","days":["13:00~23:00",null,"13:00~24:00","13:00~24:00","13:00~24:00","13:00~24:00","13:00~24:00"],"score":43,"parts":[19,6,18],"why":["카카오 별점 4.1 (후기 23개)","상도동 중식 즐겨찾기 4위","요즘 글 4개 (블로그, 유튜브)"],"lat":37.49471,"lng":126.954107,"insta":""},{"id":"2075881866","g":"food","name":"바이통타이","kind":"태국음식","line":"봉천동 청림동 골목 태국 음식점. 카카오 별점 4.9인데 메뉴는 아직 안 올라와 있어요.","menu":"","walk":"서울대입구역 7번 출구에서 걸어서 16분","days":["10:00~20:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","10:00~21:00"],"score":43,"parts":[33,0,10],"why":["카카오 별점 4.9 (후기 12개)","봉천동 아시안 즐겨찾기 14위","요즘 글 못 찾음"],"lat":37.486873,"lng":126.959331,"insta":""},{"id":"8310036","g":"food","name":"다성반점","kind":"중국요리","line":"상도시장 옆 중국집. 짜장면이 7,000원이고 누룽지탕을 많이 시켜요.","menu":"짜장면 7,000원, 스페셜 세트 A 60,000원, 스페셜 세트 B 80,000원","walk":"숭실대입구역 3번 출구에서 걸어서 8분","days":["11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00","11:00~21:00"],"score":43,"parts":[19,6,18],"why":["카카오 별점 4.1 (후기 38개)","상도동 중식 즐겨찾기 6위","요즘 글 4개 (블로그)"],"lat":37.49925,"lng":126.951643,"insta":""},{"id":"15798534","g":"food","name":"뚝배기스파게티","kind":"이탈리안","line":"뚝배기에 끓여 주는 스파게티 집. 스파게티가 다 8,000원이에요.","menu":"베이컨과 카라멜 양파토마토소스 스파게티 8,000원, 치즈오븐 토마토소스 스파게티 8,000원, 할라피뇨토마토소스 스파게티 8,000원","walk":"숭실대입구역 4번 출구에서 걸어서 10분","days":["?","?","?","?","?","?","?"],"score":42,"parts":[18,6,18],"why":["카카오 별점 4.1 (후기 10개)","상도동 양식 즐겨찾기 9위","요즘 글 6개 (블로그)"],"lat":37.49464,"lng":126.958929,"insta":""},{"id":"1671972109","g":"food","name":"은희네온집닭떡볶이","kind":"떡볶이","line":"닭떡볶이 하나만 파는 집. 소 18,000원이고 김가루, 참기름을 넣어 국물을 바꿔 먹어요.","menu":"닭떡볶이 (소) 18,000원, 닭떡볶이 (대) 28,000원","walk":"상도역 5번 출구에서 걸어서 9분","days":["11:30~20:00, 쉬는 시간 15:00~17:00",null,"11:30~20:00, 쉬는 시간 15:00~17:00","11:30~20:00, 쉬는 시간 15:00~17:00","11:30~20:00, 쉬는 시간 15:00~17:00","11:30~20:00, 쉬는 시간 15:00~17:00","11:30~20:00, 쉬는 시간 15:00~17:00"],"score":41,"parts":[35,6,0],"why":["카카오 별점 4.6 (후기 108개)","랭킹 밖","요즘 글 8개 (블로그)"],"lat":37.502829,"lng":126.951709,"insta":"dalgddeogboggi"}]}, S = D.spots;
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+const DAYI = Object.fromEntries(D.days.map((d, i) => [d[0], i]));  // 요일 글자 -> 자료 칸
+const STATIONS = [["숭실대입구역", 37.496296, 126.953676], ["상도역", 37.502834, 126.94791], ["숭실대", 37.4963, 126.9575]];
+const list = document.getElementById("list");
+const GROUP = { cafe: "카페, 디저트", food: "밥" };
+let sel = -1, cur = "all", overlays = [], map = null;
+let day = WD[new Date(Date.now() + 9 * 3600e3).getUTCDay()];  // 한국 시간 오늘 요일
+
+const hours = s => s.days[DAYI[day]];
+const closed = s => hours(s) === null;
+function ranks() {
+  for (const g in GROUP) {
+    let k = 0;
+    S.filter(s => s.g === g).sort((a, b) => b.score - a.score).forEach(s => s.rank = closed(s) ? 0 : ++k);
+  }
+}
+
+const card = (s, i) => {
+  const h = hours(s), x = h === null;
+  const sun = x ? `${day}요일 휴무` : h === "?" ? "영업시간 확인 안 됨" : `${day}요일 ${h}`;
+  return `<article class="spot ${s.g}${x ? " closed" : ""}" data-i="${i}" id="s${i}">
+  <div class="pin">${x ? "휴" : s.rank}</div>
+  <h3>${s.name}<span class="kind">${s.kind}</span></h3>
+  <div class="score"><b>${s.score}점</b><small>맛 ${s.parts[0]}, 요즘 ${s.parts[1]}, 랭킹 ${s.parts[2]}</small></div>
+  <div class="body">
+    <p class="line">${s.line}</p>
+    <p class="ev">${s.why.map(w => `<b>${w.replace(/ \(/, "</b> (").replace(/^([^<]*)$/, "$1</b>")}`).join(", ")}</p>
+    <div class="facts">
+      <span class="sun${x ? " x" : h === "?" ? " q" : ""}">${sun}</span>
+      ${s.menu ? `<span>${s.menu}</span>` : ""}
+      ${s.walk ? `<span>${s.walk}</span>` : ""}
+    </div>
+    <div class="links"><a href="https://map.naver.com/p/search/${encodeURIComponent("상도동 " + s.name)}" target="_blank" rel="noopener">네이버 지도</a><a href="https://place.map.kakao.com/${s.id}" target="_blank" rel="noopener">카카오맵</a>${s.insta ? `<a href="https://www.instagram.com/${s.insta}" target="_blank" rel="noopener">인스타</a>` : ""}</div>
+  </div>
+</article>`;
+};
+
+function render() {
+  ranks();
+  const idx = S.map((s, i) => [s, i]);
+  list.innerHTML = Object.entries(GROUP).map(([g, label]) => {
+    const open = idx.filter(([s]) => s.g === g && !closed(s)).sort((a, b) => a[0].rank - b[0].rank);
+    const shut = idx.filter(([s]) => s.g === g && closed(s)).sort((a, b) => b[0].score - a[0].score);
+    return `<section class="group" data-g="${g}"${cur !== "all" && cur !== g ? " hidden" : ""}>
+      <h2>${label} ${open.length}곳, 추천 순</h2>${open.map(([s, i]) => card(s, i)).join("")}
+      ${shut.length ? `<h2 class="shut">${label}, ${day}요일 휴무 ${shut.length}곳</h2>${shut.map(([s, i]) => card(s, i)).join("")}` : ""}
+    </section>`;
+  }).join("");
+  if (sel >= 0) document.getElementById("s" + sel)?.classList.add("on");
+  marks();
+}
+
+function marks() {
+  overlays.forEach(({ el, o }, k) => {
+    const s = S[k], x = closed(s);
+    el.className = "mk " + s.g + (x ? " closed" : "") + (k === sel ? " on" : "") + (cur !== "all" && s.g !== cur ? " off" : "");
+    el.querySelector("span").textContent = x ? "휴" : s.rank;
+    o.setZIndex(x ? 1 : 3 + (99 - s.rank) / 100);
+  });
+}
+
+function pick(i, fromMap) {
+  sel = i;
+  document.querySelectorAll(".spot").forEach(e => e.classList.toggle("on", +e.dataset.i === i));
+  overlays.forEach((o, k) => o.el.classList.toggle("on", k === i));
+  if (map) map.panTo(new kakao.maps.LatLng(S[i].lat, S[i].lng));
+  if (!fromMap) return;
+  const el = document.getElementById("s" + i);
+  if (matchMedia("(max-width:760px)").matches) {
+    const cover = document.querySelector(".map").offsetHeight + document.querySelector(".bar").offsetHeight + 8;
+    scrollTo({ top: el.getBoundingClientRect().top + scrollY - cover, behavior: "smooth" });
+  } else el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+list.addEventListener("click", e => {
+  if (e.target.closest("a")) return;
+  const a = e.target.closest(".spot"); if (a) pick(+a.dataset.i);
+});
+
+function toTop() {
+  const top = document.querySelector("header").offsetHeight;
+  if (matchMedia("(max-width:760px)").matches) { if (scrollY > top) scrollTo({ top }); }
+  else { const side = document.getElementById("side"); side.scrollTop = Math.min(side.scrollTop, top); }
+}
+
+const dayNav = document.getElementById("days");
+WD.forEach(w => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = w; b.dataset.d = w;
+  b.setAttribute("aria-pressed", w === day);
+  b.onclick = () => {
+    day = w;
+    dayNav.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    render(); toTop();
+  };
+  dayNav.append(b);
+});
+
+document.querySelectorAll(".kinds button").forEach(b => b.onclick = () => {
+  cur = b.dataset.f;
+  document.querySelectorAll(".kinds button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(".group").forEach(g => g.hidden = cur !== "all" && g.dataset.g !== cur);
+  marks(); fit(); toTop();
+});
+
+render();
+
+function fit() {
+  if (!map) return;
+  const b = new kakao.maps.LatLngBounds();
+  S.forEach(s => (cur === "all" || s.g === cur) && b.extend(new kakao.maps.LatLng(s.lat, s.lng)));
+  map.setBounds(b, 30, 30, 30, 30);
+}
+
+const sdk = document.createElement("script");
+sdk.src = "https://dapi.kakao.com/v2/maps/sdk.js?appkey=358283f945823ab37a1aa0778845e544&autoload=false";
+sdk.onerror = () => document.getElementById("nomap").hidden = false;
+sdk.onload = () => kakao.maps.load(() => {
+  map = new kakao.maps.Map(document.getElementById("map"), { center: new kakao.maps.LatLng(STATIONS[0][1], STATIONS[0][2]), level: 5 });
+  map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+  STATIONS.forEach(([n, lat, lng]) => {
+    const st = document.createElement("div"); st.className = "st"; st.textContent = n;
+    new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(lat, lng), content: st, yAnchor: .5, zIndex: 2 });
+  });
+  overlays = S.map((s, i) => {
+    const el = document.createElement("div");
+    el.innerHTML = `<i><span></span></i><em>${s.name}</em>`;
+    el.onclick = () => pick(i, true);
+    const o = new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(s.lat, s.lng), content: el, xAnchor: 0, yAnchor: 0 });
+    return { el, o };
+  });
+  marks(); fit();
+});
+document.head.append(sdk);
+</script>
+<script src="../hub/back.js" data-cat="etc" defer></script>
+</body>
+</html>
