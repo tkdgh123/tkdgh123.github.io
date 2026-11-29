@@ -20,6 +20,7 @@ const ICON = {
   note: svg('<rect x="9" y="5" width="30" height="38" rx="3" fill="#f2f4f7" stroke="#9aa3ad"/><path d="M14 14h20M14 20h20M14 26h14" stroke="#7d8793" stroke-width="2"/>'),
   explorer: svg('<path d="M4 12a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#e8b03a"/><path d="M4 18h40v19a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#f6c94e"/><rect x="10" y="24" width="28" height="3" rx="1.5" fill="#3a8fd9"/>'),
   start: svg('<path d="M6 6h17v17H6zM25 6h17v17H25zM6 25h17v17H6zM25 25h17v17H25z" fill="#2f86e0"/>'),
+  wifi: svg('<path d="M6 19a26 26 0 0 1 36 0M11 25a19 19 0 0 1 26 0M16 31a12 12 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="37" r="3" fill="currentColor"/>'),
   arrow: '<svg class="lnk" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="2" fill="#fff" stroke="#8a929c"/><path d="M5 11c0-4 2-6 6-6M8 4h3.5v3.5" fill="none" stroke="#2f6fd0" stroke-width="1.8"/></svg>',
   cut: svg('<circle cx="16" cy="34" r="5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M19 30L34 8M29 30L14 8" stroke="currentColor" stroke-width="3"/>'),
   copy: svg('<rect x="16" y="14" width="22" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 34V9a3 3 0 0 1 3-3h17" fill="none" stroke="currentColor" stroke-width="3"/>'),
@@ -29,7 +30,7 @@ const ICON = {
 function iconOf(n) {
   if (n.kind === "folder") return ICON.folder;
   if (n.kind === "zip") return ICON.zip;
-  if (n.kind === "app") return ICON[n.app] || ICON.note;
+  if (n.kind === "app") return (ICON[n.app] || ICON.note) + (n.arrow ? ICON.arrow : "");
   if (n.kind === "lnk") { const t = n.sim.node(n.target); return (t ? iconOf(t) : ICON.file("")) + ICON.arrow; }
   return ICON.file(n.ext);
 }
@@ -57,6 +58,8 @@ class Sim {
     this.toastMsg = null; this.snipping = false; this.ncenter = false; this.startOpen = false; this.renaming = null;
     this.dlBubble = false; this.alttab = null; this.locked = false;
     this.procs = []; this.startup = []; this.notes = []; this.power = { screen: "5분", sleep: "15분" };
+    this.iconsOn = true; this.showHidden = false; this.assoc = {}; this.clipOn = false; this.clipHist = []; this.clipPanel = false;
+    this.pinned = ["explorer", "browser", "chat"]; this.quick = false; this.netList = false; this.wifi = "SSU-WiFi"; this.nets = []; this.apps = []; this.upd = null;
     const R = this.root = this.mk({ name: "로컬 디스크 (C:)", real: "C:", kind: "folder" });
     const users = this.mk({ name: "사용자", real: "Users", kind: "folder" }, R);
     const me = this.home = this.mk({ name: "user", real: "user", kind: "folder" }, users);
@@ -66,6 +69,8 @@ class Sim {
     this.pics = this.mk({ name: "사진", real: "Pictures", kind: "folder" }, me);
     this.shots = this.mk({ name: "스크린샷", real: "Screenshots", kind: "folder" }, this.pics);
     this.kakao = this.mk({ name: "카카오톡 받은 파일", kind: "folder" }, this.docs);
+    const ad = this.mk({ name: "AppData", kind: "folder", hidden: true }, me), lo = this.mk({ name: "Local", kind: "folder" }, ad);
+    this.mk({ name: "Roaming", kind: "folder" }, ad); this.temp = this.mk({ name: "Temp", kind: "folder" }, lo);
     this.bin = [];
     this.mk({ name: "휴지통", kind: "app", app: "binicon", sys: true }, this.desk);
     if (this.opt.setup) this.opt.setup(this);
@@ -80,6 +85,8 @@ class Sim {
   }
   node(id) { return this.nodes[id]; }
   kids(n) { return n.children.map(id => this.nodes[id]).filter(Boolean); }
+  vis(n) { return this.kids(n).filter(k => !k.hidden || this.showHidden); }
+  search(f, q) { const out = []; const go = n => this.vis(n).forEach(k => { if (k.name.toLowerCase().includes(q)) out.push(k); if (k.children && k.kind !== "zip") go(k); }); go(f); return out; }
   find(name, under = this.root) { for (const k of this.kids(under)) { if (k.name === name) return k; if (k.children) { const f = this.find(name, k); if (f) return f; } } return null; }
   file(name, parent, extra = {}) { return this.mk(Object.assign({ name, kind: name.endsWith(".zip") ? "zip" : "file" }, extra), parent); }
   folder(name, parent) { return this.mk({ name, kind: "folder" }, parent); }
@@ -134,8 +141,19 @@ class Sim {
       return this.open("explorer", { folder: n.id }, { w: 640, h: 400 });
     }
     const z = this.zipOf(n);
-    this.open("doc", { node: n.id, app: APPN[n.ext] || "앱", ext: n.ext, ro: !!z }, { w: 520, h: 360 });
+    this.open("doc", { node: n.id, app: this.assoc[n.ext] || APPN[n.ext] || "앱", ext: n.ext, ro: !!z }, { w: 520, h: 360 });
     if (z) this.emit("openInZip", { node: n, zip: z });
+  }
+  openWith(n) {
+    const apps = ["Microsoft Edge", "한글", "메모장", "사진"];
+    this.ask("연결 프로그램", `'.${n.ext}' 파일을 어떤 앱으로 열까요?`, apps.concat("취소"), app => {
+      if (app === "취소") return;
+      setTimeout(() => this.ask("기본 앱으로 정하기", `앞으로 .${n.ext} 파일을 항상 ${app}(으)로 열까요?`, ["항상", "한 번만"], b => {
+        if (b === "항상") this.assoc[n.ext] = app;
+        this.emit("openWith", { node: n, app, always: b === "항상" });
+        this.open("doc", { node: n.id, app, ext: n.ext }, { w: 520, h: 360 });
+      }), 0);
+    });
   }
   zipOf(n) { for (let x = this.nodes[n.parent]; x; x = this.nodes[x.parent]) if (x.kind === "zip") return x; return null; }
 
@@ -156,7 +174,8 @@ class Sim {
     const from = n.parent; this.detach(n); n.name = this.uniq(n.name, to); this.attach(n, to); n.x = n.y = undefined;
     this.undo.push({ t: "move", n, from }); this.emit("move", { node: n, to }); this.render();
   }
-  copy(n, cut) { if (!n || n.sys) return; this.clip = { op: cut ? "cut" : "copy", id: n.id }; this.emit(cut ? "cut" : "copy", { node: n }); this.toast(cut ? "잘라냈어요. 넣을 곳에서 Ctrl+V" : "복사했어요. 넣을 곳에서 Ctrl+V"); this.render(); }
+  remember(c, label) { if (this.clipOn) { this.clipHist.unshift(Object.assign({ label }, c)); this.clipHist = this.clipHist.slice(0, 8); } }
+  copy(n, cut) { if (!n || n.sys) return; this.clip = { op: cut ? "cut" : "copy", id: n.id }; this.remember(this.clip, n.name); this.emit(cut ? "cut" : "copy", { node: n }); this.toast(cut ? "잘라냈어요. 넣을 곳에서 Ctrl+V" : "복사했어요. 넣을 곳에서 Ctrl+V"); this.render(); }
   paste() {
     const to = this.where();
     if (to === "chat") return this.chatPaste();
@@ -199,12 +218,12 @@ class Sim {
       this.open("explorer", { folder: f.id }, { w: 600, h: 380 });
     });
   }
-  copyPath(n) { const p = '"' + this.pathOf(n) + '"'; this.clip = { kind: "text", text: p }; this.emit("copyPath", { node: n, path: p }); this.toast("경로를 복사했어요  " + p); }
+  copyPath(n) { const p = '"' + this.pathOf(n) + '"'; this.clip = { kind: "text", text: p }; this.remember(this.clip, p); this.emit("copyPath", { node: n, path: p }); this.toast("경로를 복사했어요  " + p); }
   chatPaste() {
     const w = this.wins.find(x => x.type === "chat"); if (!w) return;
     if (!this.clip) return this.toast("클립보드가 비어 있어요");
     const m = this.clip.kind === "image" ? { me: 1, img: 1 } : this.clip.kind === "text" ? { me: 1, t: this.clip.text } : { me: 1, file: this.node(this.clip.id)?.name };
-    w.data.msgs = (w.data.msgs || []).concat(m); this.emit("chatPaste", { kind: this.clip.kind || "file" }); this.render();
+    w.data.msgs = (w.data.msgs || []).concat(m); this.emit("chatPaste", { kind: this.clip.kind || "file", text: this.clip.text || "" }); this.render();
   }
   download(name) {
     const f = this.file(this.uniq(name, this.down), this.down);
@@ -213,16 +232,18 @@ class Sim {
 
   /* ---------- 글쇠 ---------- */
   key(combo) {
-    if (this.locked) { this.locked = false; this.render(); return true; }
+    if (this.locked) { this.locked = false; this.emit("unlock"); this.render(); return true; }
     const c = combo, w = this.win(this.focus), sel = this.node(this.sel);
     if (this.dialog) { if (c === "Enter" || c === "Esc") this.answer(c === "Enter" ? this.dialog.btns[0] : this.dialog.btns[this.dialog.btns.length - 1]); return true; }
     if (this.renaming) { const i = this.el.querySelector(".ren"); if (i && c === "Enter") this.rename(this.node(this.renaming), i.value); else if (c === "Esc") { this.renaming = null; this.render(); } return true; }
-    if (c === "Esc") { this.menu = null; this.snipping = false; this.ncenter = false; this.startOpen = false; this.dlBubble = false; this.render(); return true; }
+    if (c === "Esc") { this.menu = null; this.snipping = false; this.ncenter = false; this.startOpen = false; this.dlBubble = false; this.quick = false; this.clipPanel = false; this.render(); return true; }
     const A = {
       "Win+D": () => this.toggleDesk(),
       "Win+M": () => { this.wins.forEach(x => x.min = true); this.focus = "desk"; this.emit("minAll"); },
       "Win+E": () => this.open("explorer", { folder: this.home.id }, { w: 640, h: 400 }),
-      "Win+I": () => this.open("settings", {}, { w: 620, h: 420 }),
+      "Win+I": () => this.open("settings", { page: "system" }, { w: 640, h: 420 }),
+      "Win+V": () => { this.clipPanel = !this.clipPanel; if (this.clipPanel) this.emit("clipPanel"); },
+      "Win+A": () => { this.quick = !this.quick; if (this.quick) this.emit("quick"); },
       "Win+N": () => { this.ncenter = !this.ncenter; if (this.ncenter) this.emit("ncenter"); },
       "Win+L": () => { this.locked = true; this.emit("lock"); },
       "Win+Shift+S": () => { this.snipping = true; this.menu = null; this.emit("snipStart"); },
@@ -270,22 +291,26 @@ class Sim {
   /* ---------- 그리기 ---------- */
   render() {
     const old = this.el.querySelector(".ren"), oldVal = old ? old.value : null;
-    const e = this.el, deskNodes = this.kids(this.desk);
+    const xs = document.activeElement && document.activeElement.classList.contains("xsearch") ? document.activeElement.closest("[data-win]").dataset.win : null;
+    const e = this.el, deskNodes = this.iconsOn ? this.vis(this.desk) : [];
     let col = 0, row = 0; const rows = 5;
     const icons = deskNodes.map(n => {
       if (n.x === undefined) { n.x = 10 + col * 88; n.y = 8 + row * 96; row++; if (row >= rows) { row = 0; col++; } } else { row++; if (row >= rows) { row = 0; col++; } }
       return this.item(n, `style="left:${n.x}px;top:${n.y}px"`);
     }).join("");
     const wins = this.wins.filter(w => !w.min).sort((a, b) => a.z - b.z).map(w => this.winHTML(w)).join("");
-    const tb = [["start", "시작"], ["explorer", "파일 탐색기"], ["browser", "Chrome"], ["chat", "카카오톡"]];
+    const TBN = { explorer: "파일 탐색기", browser: "Chrome", chat: "카카오톡", gear: "설정", task: "작업 관리자", note: "메모장" };
+    const tb = [["start", "시작"]].concat(this.pinned.map(k => [k, TBN[k]]));
     e.innerHTML = `<div class="desk${this.focus === "desk" ? " on" : ""}" data-drop="${this.desk.id}">${icons}</div>${wins}
       <div class="tb"><div class="tb-mid">${tb.map(([k, t]) => {
-        const open = this.wins.find(w => k === "explorer" ? w.type === "explorer" : w.type === k);
+        const open = this.wins.find(w => this.isApp(w, k));
         return `<button type="button" class="tbi${open ? " run" : ""}${open && this.focus === open.id ? " act" : ""}" data-tb="${k}" title="${t}">${ICON[k]}</button>`;
-      }).join("")}${this.wins.filter(w => !["explorer", "browser", "chat"].includes(w.type)).map(w => `<button type="button" class="tbi run${this.focus === w.id ? " act" : ""}" data-tbw="${w.id}" title="${esc(this.title(w))}">${this.wicon(w)}</button>`).join("")}</div>
-      <div class="tb-r"><span class="tray">한</span><button type="button" class="clock" data-act="ncenter">오후 10:30<br>2026-11-29</button><button type="button" class="peek" data-act="peek" title="바탕 화면 보기"></button></div></div>
+      }).join("")}${this.wins.filter(w => !this.pinned.some(k => this.isApp(w, k))).map(w => `<button type="button" class="tbi run${this.focus === w.id ? " act" : ""}" data-tbw="${w.id}" title="${esc(this.title(w))}">${this.wicon(w)}</button>`).join("")}</div>
+      <div class="tb-r"><span class="tray">한</span><button type="button" class="trayb${this.wifi ? "" : " off"}" data-act="quick" title="네트워크">${ICON.wifi}</button><button type="button" class="clock" data-act="ncenter">오후 10:30<br>2026-11-29</button><button type="button" class="peek" data-act="peek" title="바탕 화면 보기"></button></div></div>
       ${this.startOpen ? this.startHTML() : ""}
       ${this.ncenter ? this.ncHTML() : ""}
+      ${this.quick ? this.quickHTML() : ""}
+      ${this.clipPanel ? this.clipHTML() : ""}
       ${this.menu ? this.menuHTML() : ""}
       ${this.alttab ? `<div class="alttab">${this.alttab.map(id => { const w = this.win(id); return w ? `<div class="${this.focus === id ? "on" : ""}"><i>${this.wicon(w)}</i><span>${esc(this.title(w))}</span></div>` : ""; }).join("")}</div>` : ""}
       ${this.snipping ? `<div class="snip" data-snip="1"><div class="snip-bar">끌어서 캡처할 곳을 고르세요 · Esc 취소</div></div>` : ""}
@@ -293,12 +318,14 @@ class Sim {
       ${this.toastMsg ? `<div class="toast">${esc(this.toastMsg)}</div>` : ""}
       ${this.locked ? `<div class="lock" data-act="unlock"><b>10:30</b><span>11월 29일 일요일</span><em>아무 데나 누르면 다시 들어가요</em></div>` : ""}`;
     if (this.renaming) { const i = e.querySelector(".ren"); if (i) { i.focus(); if (oldVal !== null) i.value = oldVal; else i.select(); } }
+    if (xs) { const i = e.querySelector(`[data-win="${xs}"] .xsearch`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
+  isApp(w, k) { return w.type === ({ gear: "settings", task: "taskmgr", note: "app" }[k] || k) && (k !== "note" || w.data.icon === "note"); }
   item(n, attr = "") {
     const cut = this.clip && this.clip.op === "cut" && this.clip.id === n.id;
     const label = this.renaming === n.id ? `<input class="ren" value="${esc(this.show(n))}" spellcheck="false">` : `<span>${esc(n.app === "binicon" ? "휴지통" : this.show(n))}</span>`;
     const ic = n.app === "binicon" ? ICON.bin(this.bin.length) : iconOf(n);
-    return `<div class="it${this.sel === n.id ? " sel" : ""}${cut ? " cut" : ""}" data-node="${n.id}" ${n.kind === "folder" || n.app === "binicon" ? `data-drop="${n.app === "binicon" ? "bin" : n.id}"` : ""} ${attr}><i>${ic}</i>${label}</div>`;
+    return `<div class="it${this.sel === n.id ? " sel" : ""}${cut ? " cut" : ""}${n.hidden ? " hid" : ""}" data-node="${n.id}" ${n.kind === "folder" || n.app === "binicon" ? `data-drop="${n.app === "binicon" ? "bin" : n.id}"` : ""} ${attr}><i>${ic}</i>${label}</div>`;
   }
   winHTML(w) {
     const geo = w.max ? `left:0;top:0;width:${W}px;height:${H - TB}px` : w.snap ? `left:${w.snap === "left" ? 0 : W / 2}px;top:0;width:${W / 2}px;height:${H - TB}px` : `left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px`;
@@ -314,18 +341,19 @@ class Sim {
     const cr = [], chain = []; for (let x = f; x; x = this.nodes[x.parent]) chain.unshift(x);
     const from = chain.findIndex(x => x.id === this.home.id);
     (from >= 0 ? chain.slice(from) : chain).forEach(x => cr.push(`<button type="button" data-go="${x.id}">${esc(x.id === this.home.id ? "user" : x.name)}</button>`));
-    const items = this.kids(f);
+    const q = (w.data.q || "").trim().toLowerCase(), items = q ? this.search(f, q) : this.vis(f);
     return `<div class="exp"><div class="xtool">
         <button type="button" data-xb="back" title="뒤로">${svg('<path d="M28 12L16 24l12 12" fill="none" stroke="currentColor" stroke-width="3"/>')}</button>
         <button type="button" data-xb="up" title="위로">${svg('<path d="M24 34V14M14 23l10-10 10 10" fill="none" stroke="currentColor" stroke-width="3"/>')}</button>
         ${w.data.edit ? `<input class="addr edit" value="${esc(this.pathOf(f))}" readonly data-addr="1">` : `<div class="addr" data-addr="1">${cr.join('<b>›</b>')}</div>`}
+        <input class="xsearch" placeholder="${esc(f.name)} 검색" value="${esc(w.data.q || "")}" spellcheck="false">
         <button type="button" class="vbtn" data-xb="view">보기 ▾</button>
         ${inZip ? `<button type="button" class="vbtn pri" data-xb="extract">모두 압축 풀기</button>` : ""}
       </div>
-      ${w.data.view ? `<div class="vmenu"><div class="vi has">표시 ▸<div class="vsub"><button type="button" data-xb="ext">${this.showExt ? "✓ " : ""}파일 확장명</button><button type="button" data-xb="none">숨긴 항목</button></div></div></div>` : ""}
+      ${w.data.view ? `<div class="vmenu"><div class="vi has">표시 ▸<div class="vsub"><button type="button" data-xb="ext">${this.showExt ? "✓ " : ""}파일 확장명</button><button type="button" data-xb="hidden">${this.showHidden ? "✓ " : ""}숨긴 항목</button></div></div></div>` : ""}
       <div class="xmain"><nav class="xnav">${nav}</nav>
-      <div class="xlist" data-drop="${f.kind === "zip" ? "" : f.id}" data-area="${w.id}">${items.length ? items.map(n => this.item(n)).join("") : `<p class="empty">이 폴더는 비어 있습니다.</p>`}</div></div>
-      <footer class="xstat">${items.length}개 항목${this.sel && this.nodes[this.sel] && this.nodes[this.sel].parent === f.id ? " · 1개 항목 선택함" : ""}</footer></div>`;
+      <div class="xlist" data-drop="${f.kind === "zip" ? "" : f.id}" data-area="${w.id}">${items.length ? items.map(n => this.item(n)).join("") : `<p class="empty">${q ? "검색 결과와 일치하는 항목이 없습니다." : "이 폴더는 비어 있습니다."}</p>`}</div></div>
+      <footer class="xstat">${q ? `'${esc(w.data.q)}' 검색 결과 ` : ""}${items.length}개 항목${this.sel && this.nodes[this.sel] && this.nodes[this.sel].parent === f.id ? " · 1개 항목 선택함" : ""}</footer></div>`;
   }
   body_bin() {
     return `<div class="exp"><div class="xtool"><button type="button" class="vbtn" data-act="emptybin">휴지통 비우기</button><button type="button" class="vbtn" data-act="restoresel">선택한 항목 복원</button></div>
@@ -333,7 +361,7 @@ class Sim {
   }
   body_doc(w) {
     const d = w.data, n = this.node(d.node);
-    return `<div class="doc">${d.ro ? `<p class="warn">압축 파일 안에서 연 문서예요. 임시 폴더 C:\\Users\\user\\AppData\\Local\\Temp 에 잠깐 풀린 사본이라, 고쳐도 원래 자리에 저장되지 않아요.</p>` : ""}<div class="paper"><b>${esc(n ? this.show(n) : d.name || "")}</b><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div></div>`;
+    return `<div class="doc">${d.ro ? `<p class="warn">압축 파일 안에서 연 문서예요. 임시 폴더 C:\\Users\\user\\AppData\\Local\\Temp 에 잠깐 풀린 사본이라, 고쳐도 원래 자리에 저장되지 않아요.</p>` : ""}${d.app === "메모장" && d.ext && d.ext !== "txt" ? `<pre class="junk">%PDF-1.7 %âãÏÓ\n4 0 obj &lt;&lt;/Filter/FlateDecode/Length 3121&gt;&gt;stream\nxœ­ZÛ’ÛÆ}ç×è%¥¹Ä µ¢ŒÂ°Ì¼Ù¤&amp;œ•Ë.oÚ\n¶ÔB‰R(üÞ…ÁŠ ÿØÿà JFIF</pre><p class="warn">메모장은 글자 파일만 읽을 줄 알아서 PDF 속 숫자가 깨진 글자로 보여요.</p>` : `<div class="paper"><b>${esc(n ? this.show(n) : d.name || "")}</b><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>`}</div>`;
   }
   body_app(w) { return `<div class="doc"><div class="paper"><b>${esc(w.data.title)}</b><i></i><i class="s"></i>${w.data.hung ? `<p class="warn">이 프로그램이 멈췄어요. 눌러도 반응이 없어요.</p>` : ""}</div></div>`; }
   body_taskmgr(w) {
@@ -345,10 +373,14 @@ class Sim {
       <div class="tmm"><div class="tmh"><b>${t === "proc" ? "프로세스" : "시작 앱"}</b>${btn}</div>
       <table><thead><tr><th>이름</th><th>${t === "proc" ? "CPU" : "상태"}</th><th>${t === "proc" ? "메모리" : "시작 영향"}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
-  body_settings() {
+  body_settings(w) {
+    const pg = w.data.page || "system", NAV = [["system", "시스템"], ["", "블루투스 및 장치"], ["", "네트워크 및 인터넷"], ["", "개인 설정"], ["apps", "앱"], ["", "계정"], ["update", "Windows 업데이트"]];
+    const nav = `<nav><b>설정</b>${NAV.map(([k, t]) => `<button type="button"${k ? ` data-page="${k}"` : " disabled"} class="${pg === k ? "on" : ""}">${t}</button>`).join("")}</nav>`;
+    if (pg === "apps") return `<div class="set">${nav}<div class="setm"><p class="crumb">앱 › <b>설치된 앱</b></p><div class="card apps">${this.apps.map((a, i) => `<div class="app"><span>${esc(a.name)}</span><em>${esc(a.size)}</em><button type="button" class="dots" data-appm="${i}" title="더 보기">⋯</button>${w.data.appm === i ? `<div class="appmenu"><button type="button" disabled>수정</button><button type="button" data-uninst="${i}">제거</button></div>` : ""}</div>`).join("") || "<p>설치된 앱이 없어요</p>"}</div></div></div>`;
+    if (pg === "update") { const u = this.upd || {}; return `<div class="set">${nav}<div class="setm"><p class="crumb"><b>Windows 업데이트</b></p><div class="card"><h5>${u.when ? `다시 시작 예약됨: ${esc(u.when)}` : u.paused ? "업데이트를 1주 동안 미뤘어요" : "다시 시작해야 업데이트를 마칠 수 있어요"}</h5><p class="small">2026-11 누적 업데이트. 다시 시작하기 전에 열린 파일을 저장하세요.</p><div class="row2"><button type="button" class="vbtn pri" data-upd="now">지금 다시 시작</button><button type="button" class="vbtn" data-upd="plan">다시 시작 예약</button><button type="button" class="vbtn" data-upd="pause">1주 동안 일시 중지</button></div></div><div class="card"><h5>사용 시간</h5><p class="small">오전 8시부터 오전 2시 사이에는 자동으로 다시 시작하지 않아요.</p></div></div></div>`; }
     const opts = ["1분", "3분", "5분", "10분", "15분", "30분", "1시간", "안 함"];
     const sel = (k) => `<select data-pw="${k}">${opts.map(o => `<option${this.power[k] === o ? " selected" : ""}>${o}</option>`).join("")}</select>`;
-    return `<div class="set"><nav><b>설정</b><span>시스템</span><span>블루투스 및 장치</span><span>네트워크 및 인터넷</span><span>개인 설정</span><span>앱</span><span>계정</span><span>Windows 업데이트</span></nav>
+    return `<div class="set">${nav}
       <div class="setm"><p class="crumb">시스템 › <b>전원 및 배터리</b></p><div class="card"><h5>화면 및 절전</h5>
       <label><span>전원 연결 시 다음 시간이 지나면 화면 끄기</span>${sel("screen")}</label>
       <label><span>전원 연결 시 다음 시간이 지나면 디바이스를 절전 모드로 전환</span>${sel("sleep")}</label></div></div></div>`;
@@ -368,15 +400,24 @@ class Sim {
     const apps = [["explorer", "파일 탐색기"], ["browser", "Chrome"], ["chat", "카카오톡"], ["gear", "설정"], ["task", "작업 관리자"], ["note", "메모장"]];
     return `<div class="startm"><input placeholder="앱, 설정, 문서 검색" readonly><b>고정됨</b><div class="sgrid">${apps.map(([k, t]) => `<button type="button" data-start="${k}"><i>${ICON[k]}</i><span>${t}</span></button>`).join("")}</div><div class="sfoot"><span>user</span><button type="button" data-act="power" title="전원">${svg('<path d="M24 8v14M15 13a14 14 0 1 0 18 0" fill="none" stroke="currentColor" stroke-width="3"/>')}</button></div></div>`;
   }
+  quickHTML() {
+    if (this.netList) return `<div class="qs"><p class="qh"><button type="button" data-act="qback">‹</button> Wi-Fi</p>${this.nets.map(n => `<div class="net${this.wifi === n.name ? " on" : ""}"><i>${ICON.wifi}</i><span>${esc(n.name)}<em>${this.wifi === n.name ? "연결됨" : n.lock ? "보안" : "열림"}</em></span>${this.wifi === n.name ? `<button type="button" class="vbtn" data-net-off="1">연결 끊기</button>` : `<button type="button" class="vbtn pri" data-net="${esc(n.name)}">연결</button>`}</div>`).join("")}</div>`;
+    return `<div class="qs"><div class="tiles"><div class="tile${this.wifi ? " on" : ""}"><button type="button" data-act="wifitog">${ICON.wifi}</button><button type="button" class="more" data-act="netlist" title="Wi-Fi 연결 관리">›</button><small>${this.wifi ? esc(this.wifi) : "Wi-Fi"}</small></div><div class="tile"><button type="button" disabled>${svg('<path d="M16 14l16 20-8 6V8l8 6-16 20" fill="none" stroke="currentColor" stroke-width="3"/>')}</button><small>블루투스</small></div><div class="tile"><button type="button" disabled>${svg('<path d="M24 6v36M10 24l14-6 14 6M16 38l8-3 8 3" fill="none" stroke="currentColor" stroke-width="3"/>')}</button><small>비행기 모드</small></div></div><p class="small">소리, 밝기, 배터리도 여기서 바꿔요</p></div>`;
+  }
+  clipHTML() {
+    return `<div class="cbh"><b>클립보드</b>${!this.clipOn ? `<p>클립보드 기록이 꺼져 있어요. 켜면 여러 개를 복사해 두고 골라 붙일 수 있어요.</p><button type="button" class="vbtn pri" data-act="clipon">켜기</button>` : this.clipHist.length ? this.clipHist.map((c, i) => `<button type="button" class="cbi" data-clip="${i}">${esc(c.label)}</button>`).join("") : `<p>아직 복사한 것이 없어요. 복사하면 여기에 쌓여요.</p>`}</div>`;
+  }
   ncHTML() { return `<div class="nc"><b>알림</b>${this.notes.length ? this.notes.map(n => `<div class="nt"><em>${esc(n.app)} · ${esc(n.time)}</em><p>${esc(n.text)}</p></div>`).join("") : "<p>새 알림 없음</p>"}<div class="cal">2026년 11월 29일 일요일</div></div>`; }
   menuHTML() {
     const m = this.menu, n = this.node(m.id), s = [];
-    if (m.kind === "desk") s.push(["보기", "", 1], ["정렬 기준", "", 1], ["새로 고침", "refresh"], ["붙여넣기", "paste", !this.clip || this.clip.kind], ["새로 만들기 › 폴더", "newfolder"]);
+    if (m.kind === "pin") s.push([this.pinned.includes(m.key) ? "작업 표시줄에서 고정 해제" : "작업 표시줄에 고정", "pin"]);
+    else if (m.kind === "desk") s.push([`보기 › ${this.iconsOn ? "✓ " : ""}바탕 화면 아이콘 표시`, "icons"], ["정렬 기준", "", 1], ["새로 고침", "refresh"], ["붙여넣기", "paste", !this.clip || this.clip.kind], ["새로 만들기 › 폴더", "newfolder"]);
     else if (m.kind === "bin") s.push(["복원", "restore"], ["삭제", "permdel"]);
     else if (n) {
       s.push(["열기", "open"]);
       if (n.kind === "zip") s.push(["모두 압축 풀기...", "extract"]);
       if (n.kind === "lnk") s.push(["파일 위치 열기", "openloc"]);
+      if (n.kind === "file") s.push(["연결 프로그램...", "openwith"]);
       s.push(["경로로 복사", "copypath"], ["속성", "", 1], ["더 많은 옵션 표시", "more"]);
     }
     const top = m.kind === "item" && n && !n.sys ? `<div class="mtop">${[["cut", "잘라내기"], ["copy", "복사"], ["rename", "이름 바꾸기"], ["trash", "삭제"]].map(([k, t]) => `<button type="button" data-m="${k}" title="${t}">${ICON[k]}<small>${t}</small></button>`).join("")}</div>` : "";
@@ -388,12 +429,20 @@ class Sim {
   bindInput() {
     const e = this.el;
     e.addEventListener("contextmenu", ev => {
-      ev.preventDefault(); const p = this.pt(ev), it = ev.target.closest("[data-node]");
-      if (it) { this.sel = it.dataset.node; this.menu = { kind: it.dataset.inbin ? "bin" : "item", id: it.dataset.node, x: p.x, y: p.y }; this.emit("rightClick", { node: this.node(it.dataset.node) }); }
+      ev.preventDefault(); const p = this.pt(ev), it = ev.target.closest("[data-node]"), pk = ev.target.closest("[data-start], [data-tb]");
+      if (pk && (pk.dataset.start || pk.dataset.tb) !== "start") { this.menu = { kind: "pin", key: pk.dataset.start || pk.dataset.tb, x: p.x, y: p.y }; this.emit("rightClick", { pin: this.menu.key }); }
+      else if (it) { this.sel = it.dataset.node; this.menu = { kind: it.dataset.inbin ? "bin" : "item", id: it.dataset.node, x: p.x, y: p.y }; this.emit("rightClick", { node: this.node(it.dataset.node) }); }
       else if (ev.target.closest(".desk")) { this.sel = null; this.menu = { kind: "desk", x: p.x, y: p.y }; this.focus = "desk"; this.emit("rightClick", { desk: true }); }
       this.render();
     });
+    e.addEventListener("input", ev => {
+      if (!ev.target.classList.contains("xsearch")) return;
+      const w = this.win(ev.target.closest("[data-win]").dataset.win); w.data.q = ev.target.value;
+      const q = w.data.q.trim().toLowerCase(), hits = q ? this.search(this.node(w.data.folder), q) : [];
+      this.render(); if (q) this.emit("search", { q, count: hits.length, hits });
+    });
     e.addEventListener("keydown", ev => {
+      if (ev.target.classList.contains("xsearch")) { if (ev.key === "Escape") { ev.target.value = ""; ev.target.dispatchEvent(new Event("input", { bubbles: true })); } return; }
       if (ev.target.classList.contains("ren")) { if (ev.key === "Enter") { ev.preventDefault(); this.rename(this.node(this.renaming), ev.target.value); } if (ev.key === "Escape") { this.renaming = null; this.render(); } return; }
       const k = { Escape: "Esc", ArrowLeft: "Left", ArrowRight: "Right", ArrowUp: "Up", ArrowDown: "Down", Delete: "Delete", Enter: "Enter", Tab: "Tab", F2: "F2", F4: "F4", F10: "F10" }[ev.key] || (ev.key.length === 1 ? ev.key.toUpperCase() : null);
       if (!k || ["Control", "Shift", "Alt", "Meta"].includes(ev.key)) return;
@@ -411,20 +460,31 @@ class Sim {
     if (q(".cmenu")) { const b = q("[data-m]"); if (b && !b.disabled) this.menuAct(b.dataset.m); return; }
     if (this.menu) { this.menu = null; this.render(); }
     if (q("[data-ans]")) return this.answer(q("[data-ans]").dataset.ans);
-    if (q("[data-act=unlock]")) { this.locked = false; return this.render(); }
+    if (q("[data-act=unlock]")) { this.locked = false; this.emit("unlock"); return this.render(); }
+    if (q(".xsearch")) { if (w && this.focus !== w.id) { this.front(w); this.render(); this.el.querySelector(`[data-win="${w.id}"] .xsearch`).focus(); } return; }
+    if (!q(".qs") && !q("[data-act=quick]")) { this.quick = false; this.netList = false; }
+    if (!q(".cbh")) this.clipPanel = false;
+    if (q("[data-act=quick]")) { this.quick = !this.quick; this.netList = false; if (this.quick) this.emit("quick"); return this.render(); }
+    if (q("[data-act=netlist]")) { this.netList = true; this.emit("netList"); return this.render(); }
+    if (q("[data-act=qback]")) { this.netList = false; return this.render(); }
+    if (q("[data-act=wifitog]")) { if (this.wifi) { this.lastWifi = this.wifi; this.wifi = null; } else this.wifi = this.lastWifi || null; this.emit("wifiToggle", { on: !!this.wifi }); return this.render(); }
+    if (q("[data-net]")) { this.wifi = this.lastWifi = q("[data-net]").dataset.net; this.emit("wifi", { name: this.wifi }); this.toast(`${this.wifi}에 연결됐어요`); return this.render(); }
+    if (q("[data-net-off]")) { this.lastWifi = this.wifi; this.wifi = null; this.emit("wifiOff"); return this.render(); }
+    if (q("[data-act=clipon]")) { this.clipOn = true; this.clipPanel = true; this.emit("clipOn"); return this.render(); }
+    if (q("[data-clip]")) { const c = this.clipHist[+q("[data-clip]").dataset.clip]; this.clip = Object.assign({}, c); delete this.clip.label; this.clipPanel = false; this.emit("clipPick", { item: c }); return this.toast("골랐어요. 붙일 곳에서 Ctrl+V"); }
     if (!q(".startm") && !q("[data-tb=start]")) this.startOpen = false;
     if (!q(".nc") && !q("[data-act=ncenter]")) this.ncenter = false;
     const tb = q("[data-tb]");
     if (tb) {
       const k = tb.dataset.tb;
       if (k === "start") { this.startOpen = !this.startOpen; this.emit("startMenu"); return this.render(); }
-      const ex = this.wins.find(x => x.type === k);
+      const ex = this.wins.find(x => this.isApp(x, k));
       if (ex) { if (ex.min || this.focus !== ex.id) this.front(ex); else { ex.min = true; this.focus = "desk"; } return this.render(); }
-      if (k === "explorer") return this.open("explorer", { folder: this.home.id }, { w: 640, h: 400 });
-      return this.openNode({ kind: "app", app: k, name: k });
+      this.emit("tbOpen", { app: k });
+      return this.startApp(k);
     }
     if (q("[data-tbw]")) { const x = this.win(q("[data-tbw]").dataset.tbw); if (x.min || this.focus !== x.id) this.front(x); else { x.min = true; this.focus = "desk"; } return this.render(); }
-    if (q("[data-start]")) { const k = q("[data-start]").dataset.start; this.startOpen = false; if (k === "gear") return this.open("settings", {}, { w: 620, h: 420 }); if (k === "task") return this.open("taskmgr", { tab: "proc" }, { w: 560, h: 380 }); if (k === "explorer") return this.open("explorer", { folder: this.home.id }, { w: 640, h: 400 }); return this.openNode({ kind: "app", app: k, name: { browser: "Chrome", chat: "카카오톡", note: "메모장" }[k] }); }
+    if (q("[data-start]")) { this.startOpen = false; return this.startApp(q("[data-start]").dataset.start); }
     if (q("[data-act=peek]")) { this.toggleDesk(); return this.render(); }
     if (q("[data-act=ncenter]")) { this.ncenter = !this.ncenter; if (this.ncenter) this.emit("ncenter"); return this.render(); }
     if (q("[data-act=power]")) { this.startOpen = false; this.toast("연습 화면이라 전원은 끌 수 없어요"); return; }
@@ -439,6 +499,7 @@ class Sim {
         if (a === "back" && w.data.hist.length) w.data.folder = w.data.hist.pop();
         if (a === "up" && f.parent) { w.data.hist.push(f.id); w.data.folder = f.parent; }
         if (a === "view") w.data.view = !w.data.view;
+        if (a === "hidden") { this.showHidden = !this.showHidden; w.data.view = false; this.emit("toggleHidden", { on: this.showHidden }); }
         if (a === "ext") { this.showExt = !this.showExt; w.data.view = false; this.emit("toggleExt", { on: this.showExt }); }
         if (a === "extract") { const z = f.kind === "zip" ? f : this.zipOf(f); this.extract(z); }
         return this.render();
@@ -446,6 +507,13 @@ class Sim {
       if (q("[data-addr]") && !w.data.edit) { w.data.edit = true; this.emit("pathView", { path: this.pathOf(this.node(w.data.folder)) }); this.render(); const i = this.el.querySelector(".addr.edit"); if (i) { i.focus(); i.select(); } return; }
       if (w.data.edit && !q("[data-addr]")) w.data.edit = false;
       const go = q("[data-go]"); if (go) { w.data.hist.push(w.data.folder); w.data.folder = go.dataset.go; this.sel = null; w.data.edit = false; this.emit("navigate", { node: this.node(go.dataset.go), win: w }); return this.render(); }
+      const pgb = q("[data-page]"); if (pgb) { w.data.page = pgb.dataset.page; w.data.appm = null; this.emit("settingsPage", { page: w.data.page }); return this.render(); }
+      const am = q("[data-appm]"); if (am) { w.data.appm = w.data.appm === +am.dataset.appm ? null : +am.dataset.appm; return this.render(); }
+      const un = q("[data-uninst]"); if (un) { const a = this.apps[+un.dataset.uninst]; w.data.appm = null; return this.ask("제거", `${a.name} 앱 및 관련 정보가 제거됩니다.`, ["제거", "취소"], b => { if (b === "제거") { this.apps = this.apps.filter(x => x !== a); this.emit("uninstall", { app: a }); } }); }
+      const up = q("[data-upd]"); if (up) { const a = up.dataset.upd;
+        if (a === "now") { this.emit("updNow"); return this.toast("연습 화면이라 다시 시작하는 흉내만 내요. 실제로는 열린 파일을 저장하고 눌러요"); }
+        if (a === "pause") { this.upd = { paused: true }; this.emit("updPause"); return this.render(); }
+        return this.ask("다시 시작 예약", "언제 다시 시작할까요?", ["오늘 밤 11:00", "내일 새벽 3:00", "취소"], b => { if (b !== "취소") { this.upd = { when: b }; this.emit("updSchedule", { when: b }); } }); }
       const tab = q("[data-tab]"); if (tab) { w.data.tab = tab.dataset.tab; w.data.pick = null; this.emit("tmTab", { tab: w.data.tab }); return this.render(); }
       const pick = q("[data-pick]"); if (pick) { w.data.pick = +pick.dataset.pick; return this.render(); }
       if (q("[data-act=endtask]") && w.data.pick != null) { const p = this.procs[w.data.pick]; this.procs.splice(w.data.pick, 1); w.data.pick = null; this.wins = this.wins.filter(x => x.data.proc !== p.name); this.emit("endTask", { proc: p }); return this.render(); }
@@ -467,6 +535,12 @@ class Sim {
     if (w && q(".xlist")) { this.sel = null; return this.render(); }
     this.render();
   }
+  startApp(k) {
+    if (k === "gear") return this.open("settings", { page: "system" }, { w: 640, h: 420 });
+    if (k === "task") return this.open("taskmgr", { tab: "proc" }, { w: 560, h: 380 });
+    if (k === "explorer") return this.open("explorer", { folder: this.home.id }, { w: 640, h: 400 });
+    return this.openNode({ kind: "app", app: k, name: { browser: "Chrome", chat: "카카오톡", note: "메모장" }[k] || k });
+  }
   menuAct(a) {
     const m = this.menu, n = this.node(m.id); this.menu = null;
     ({
@@ -477,6 +551,9 @@ class Sim {
       openloc: () => { const t = this.node(n.target); if (!t) return; this.open("explorer", { folder: t.parent }, { w: 600, h: 380 }); this.sel = t.id; this.emit("openLocation", { node: n, target: t }); },
       more: () => this.toast("예전 메뉴가 열려요. 키보드 Shift+F10도 같아요"),
       paste: () => { this.focus = "desk"; this.paste(); },
+      icons: () => { this.iconsOn = !this.iconsOn; this.emit("toggleIcons", { on: this.iconsOn }); },
+      openwith: () => this.openWith(n),
+      pin: () => { const k = m.key, on = !this.pinned.includes(k); this.pinned = on ? this.pinned.concat(k) : this.pinned.filter(x => x !== k); this.emit("pin", { app: k, on }); },
       refresh: () => {}, newfolder: () => { const f = this.folder(this.uniq("새 폴더", this.desk), this.desk); this.sel = f.id; this.renaming = f.id; this.emit("newFolder", { node: f }); },
       restore: () => this.restore(n), permdel: () => this.ask("파일 삭제", `'${this.show(n)}'을(를) 영구히 삭제하시겠습니까?`, ["예", "아니요"], b => { if (b === "예") { this.bin = this.bin.filter(x => x !== n); delete this.nodes[n.id]; this.emit("permDelete", { node: n }); } }),
     }[a] || (() => {}))();
@@ -491,7 +568,7 @@ class Sim {
       const mv = e => { const p = this.pt(e); Object.assign(box.style, { left: Math.min(p.x, p0.x) + "px", top: Math.min(p.y, p0.y) + "px", width: Math.abs(p.x - p0.x) + "px", height: Math.abs(p.y - p0.y) + "px" }); };
       const up = e => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); const p = this.pt(e); this.snipping = false;
         if (Math.abs(p.x - p0.x) < 8 || Math.abs(p.y - p0.y) < 8) return this.render();
-        this.clip = { kind: "image" }; const f = this.file(`스크린샷 2026-11-29 2230${String(10 + this.kids(this.shots).length).slice(-2)}.png`, this.shots);
+        this.clip = { kind: "image" }; this.remember(this.clip, "캡처한 화면"); const f = this.file(`스크린샷 2026-11-29 2230${String(10 + this.kids(this.shots).length).slice(-2)}.png`, this.shots);
         this.emit("capture", { node: f }); this.toast("캡처한 화면이 클립보드에 복사됐어요. 사진 > 스크린샷 폴더에도 저장돼요"); };
       addEventListener("pointermove", mv); addEventListener("pointerup", up); return;
     }
