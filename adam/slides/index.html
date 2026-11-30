@@ -149,9 +149,13 @@ function textBox(runs, o) {
     String(r.text).split("\n").forEach((piece, i) => { if (i) paras.push([]); if (piece) paras[paras.length - 1].push({ t: piece, ro }); });
     if (ro.breakLine) paras.push([]);
   });
+  const ls = o.lineSpacingMultiple || 1;
   paras.forEach(list => {
     const p = el("p"), pfs = list.length ? Math.max(...list.map(x => x.ro.fontSize || base)) : base;
     if (pfs !== base) p.style.fontSize = pfs / base + "em";
+    // 줄 간격을 크게 벌린 글은 PowerPoint가 CSS보다 줄을 조금 아래에 둔다. 장마다 PowerPoint 그림과 겹쳐 보고 맞춘 값 (밑에 붙는 영어 뜻 자리)
+    if (ls > 1.2) { p.style.position = "relative"; p.style.top = (ls - 1) * 1.2 * pfs * PT * 0.12 + "px"; }
+    if (list.length && list[0].ro.paraSpaceBefore) p.style.marginTop = list[0].ro.paraSpaceBefore * PT + "px";
     list.forEach(({ t, ro }) => {
       const s = el("span"); s.textContent = t;
       if (ro.bold) s.style.fontWeight = 700;
@@ -417,7 +421,7 @@ function openGrid(P) {
   const g = $("grid"), cells = $("cells");
   if (!cells.childElementCount) D.slides.forEach((S, i) => {
     const b = el("button", "cell"); b.appendChild(mini(i, CLICKS[i]));
-    const t = S.objs.find(o => o.ph === "title"); const sp = el("span"); sp.textContent = `${i + 1}. ${t.runs.map(r => r.text).join("").replace(/\n/g, " ")}`; b.appendChild(sp);
+    const t = S.objs.find(o => o.ph === "title"); const sp = el("span"); sp.textContent = `${i + 1}. ${t.runs.map(r => r.text + ((r.options || {}).breakLine ? " " : "")).join("").replace(/\n/g, " ")}`; b.appendChild(sp);
     b.onclick = () => { g.hidden = true; P.go(i, 0); }; cells.appendChild(b);
   });
   [...cells.children].forEach((c, i) => c.classList.toggle("on", i === P.s));
