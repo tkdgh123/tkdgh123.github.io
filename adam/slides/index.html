@@ -141,6 +141,7 @@ function textBox(runs, o) {
   tx.style.lineHeight = 1.2 * (o.lineSpacingMultiple || 1);
   if (o.color) tx.style.color = col(o.color);
   if (o.bold) tx.style.fontWeight = 700;
+  if (o.italic) tx.style.fontStyle = "italic";
   if (o.fontFace) tx.style.fontFamily = FONT[o.fontFace] || o.fontFace;
   // 문단마다 가장 큰 글자로 줄 높이를 잡음 (PowerPoint처럼)
   const paras = [[]];
@@ -149,16 +150,13 @@ function textBox(runs, o) {
     String(r.text).split("\n").forEach((piece, i) => { if (i) paras.push([]); if (piece) paras[paras.length - 1].push({ t: piece, ro }); });
     if (ro.breakLine) paras.push([]);
   });
-  const ls = o.lineSpacingMultiple || 1;
   paras.forEach(list => {
     const p = el("p"), pfs = list.length ? Math.max(...list.map(x => x.ro.fontSize || base)) : base;
     if (pfs !== base) p.style.fontSize = pfs / base + "em";
-    // 줄 간격을 크게 벌린 글은 PowerPoint가 CSS보다 줄을 조금 아래에 둔다. 장마다 PowerPoint 그림과 겹쳐 보고 맞춘 값 (밑에 붙는 영어 뜻 자리)
-    if (ls > 1.2) { p.style.position = "relative"; p.style.top = (ls - 1) * 1.2 * pfs * PT * 0.12 + "px"; }
-    if (list.length && list[0].ro.paraSpaceBefore) p.style.marginTop = list[0].ro.paraSpaceBefore * PT + "px";
     list.forEach(({ t, ro }) => {
       const s = el("span"); s.textContent = t;
       if (ro.bold) s.style.fontWeight = 700;
+      if (ro.italic) s.style.fontStyle = "italic";
       if (ro.color) s.style.color = col(ro.color);
       if ((ro.fontSize || base) !== pfs) s.style.fontSize = (ro.fontSize || base) / pfs + "em";
       if (ro.fontFace) s.style.fontFamily = FONT[ro.fontFace] || ro.fontFace;
@@ -210,8 +208,8 @@ function chart(data, o) {
   if (catT) catT.setAttribute("x", (left + right) / 2);
   ticks.forEach(t => { sv("line", { x1: left, x2: right, y1: Y(t), y2: Y(t), stroke: col(o.valGridLine.color), "stroke-width": 0.75 }, s); txt(String(t), left - 8, Y(t) + fL * 0.35, fL, mute, "end"); });
   const ax = Y(Math.min(Math.max(0, min), max));
-  sv("line", { x1: left, x2: right, y1: ax, y2: ax, stroke: "#A6ABB2", "stroke-width": 1 }, s);
-  if (o.catAxisMajorTickMark !== "none") for (let j = 0; j <= n; j++) sv("line", { x1: left + j * cw, x2: left + j * cw, y1: ax, y2: ax + 5, stroke: "#A6ABB2", "stroke-width": 1 }, s);
+  sv("line", { x1: left, x2: right, y1: ax, y2: ax, stroke: col(o.catAxisLineColor || "A6ABB2"), "stroke-width": 1 }, s);
+  if (o.catAxisMajorTickMark !== "none") for (let j = 0; j <= n; j++) sv("line", { x1: left + j * cw, x2: left + j * cw, y1: ax, y2: ax + 5, stroke: col(o.catAxisLineColor || "A6ABB2"), "stroke-width": 1 }, s);
   const freq = o.catAxisLabelFrequency || 1;
   data[0].labels.forEach((l, j) => { if (j % freq === 0) txt(l, X(j), labY, fL, mute); });
   data.forEach((d, i) => sv("polyline", { points: d.values.map((v, j) => X(j).toFixed(1) + "," + Y(v).toFixed(1)).join(" "), fill: "none", stroke: col(o.chartColors[i]), "stroke-width": (o.lineSize || 2.5) * PT, "stroke-linejoin": "round", "stroke-linecap": "round" }, s));
@@ -241,7 +239,7 @@ function render(i) {
     }
     if (ob.k === "chart") { add(chart(ob.data, o), o.objectName, "chart"); return; }
     // 도형
-    if (ob.type === "roundRect" || ob.type === "ellipse") {
+    if (ob.type === "roundRect" || ob.type === "rect" || ob.type === "ellipse") {
       const e = el("div", "o"); place(e, o.x * IN, o.y * IN, o.w * IN, o.h * IN); fillLine(e, o);
       e.style.borderRadius = ob.type === "ellipse" ? "50%" : Math.min((o.rectRadius || 0) * IN, Math.min(o.w, o.h) * IN / 2) + "px";
       add(e, o.objectName, ob.type === "ellipse" ? "oval" : "card"); return;
