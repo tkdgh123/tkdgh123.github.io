@@ -195,7 +195,34 @@ td.c,th.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .goal{margin-top:40px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
 .goal h2{max-width:28ch}
 
+/* 처음부터 4판: 샤워기 이야기 */
+.story{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.story>div{background:var(--soft);border-radius:12px;padding:16px}
+.story b{display:block;font-size:15px;color:var(--blue)}
+.story p{margin:4px 0 0;font-size:15px;color:var(--sub);line-height:1.6}
+.story .r{background:var(--ink)}.story .r b{color:var(--bg)}.story .r p{color:color-mix(in srgb,var(--bg) 75%,var(--ink))}
+.look{border-left:3px solid var(--orange);padding:10px 0 10px 16px;margin:14px 0 22px}
+.look>b{display:block;font-size:14px;color:var(--orange);margin-bottom:4px}
+.look ol{margin:0;padding-left:20px}.look li{margin:3px 0;color:var(--sub)}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.ctrl label{display:flex;align-items:center;gap:10px;font-weight:600;flex:1;min-width:220px}
+.ctrl input[type=range]{flex:1;accent-color:var(--blue)}
+.ctrl .pick{margin:0}
+.act{font:600 14px var(--sans);border:0;background:var(--blue);color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer}
+.act.ghost{background:none;color:var(--sub);box-shadow:inset 0 0 0 1px var(--rule)}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--sub);margin:4px 0 8px}
+.kv b{color:var(--ink);font-variant-numeric:tabular-nums}.kv .way{color:var(--blue);font-weight:600}
+.alg{counter-reset:a;list-style:none;padding:0;margin:16px 0}
+.alg li{counter-increment:a;display:grid;grid-template-columns:36px 1fr;column-gap:8px;padding:10px 0;border-top:1px solid var(--rule)}
+.alg li::before{content:counter(a);grid-row:span 2;font:700 24px/1 var(--serif);color:var(--blue)}
+.alg span{color:var(--mute);font-size:14px}
+.qh{margin-top:24px}
+i.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
+.qa details p.src{margin-top:6px}
+
 @media (max-width:860px){
+  .story{grid-template-columns:1fr 1fr}
   .hero h1,.hero .meta,.core .f,.core p{grid-column:1/-1}
   .wv .row{grid-template-columns:1fr;gap:2px}
   .gl{grid-template-columns:1fr}.gl dd{border-top:0;padding-top:0}
@@ -222,207 +249,294 @@ td.c,th.c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="wrap" id="easy">
   <div class="talk-h easy-h">
     <h1>처음부터 <b>천천히</b></h1>
-    <p>학습이 무엇인지부터 시작해서 논문이 풀려는 문제, m과 v, bias correction까지 한 칸씩 쌓아요. 표의 숫자는 논문 기본값으로 직접 계산했어요.</p>
+    <p>샤워기 손잡이 하나로 시작해서 Adam까지 갑니다. 그림은 전부 직접 움직여 볼 수 있고, 그림과 표마다 아래에 "여기를 보세요" 칸이 있어요.</p>
   </div>
 
   <section class="goal" id="e0" aria-labelledby="g0">
-    <div class="no">Adam이 하려는 것</div>
-    <h2 id="g0">learning rate를 parameter마다 <b>손으로 맞추지 않아도</b> SGD 학습이 잘 되게 해요</h2>
-    <div class="eq">$$\theta_{\text{새}} = \theta_{\text{옛}} - \alpha \times g$$</div>
-    <p>SGD는 이 식으로 parameter θ를 고쳐요. g는 gradient, α는 learning rate예요. parameter가 100만 개여도 α는 하나뿐이라서 모든 parameter가 같은 α를 써요. 여기서 문제가 두 개 생겨요.</p>
-    <div class="three">
-      <div><b>parameter마다 gradient 크기가 달라요</b><small>gradient가 늘 100인 parameter와 늘 0.01인 parameter를 α 하나로 같이 맞출 수 없어요. 한쪽에 맞추면 다른 쪽은 튀거나 거의 안 움직여요.</small></div>
-      <div><b>mini-batch gradient에 noise가 있어요</b><small>데이터 일부만 보고 gradient를 구해서 뽑을 때마다 값이 흔들려요. 흔들린 값을 그대로 믿고 α만큼 가면 엉뚱한 쪽으로도 가요.</small></div>
-      <div class="r"><b>Adam의 답</b><small>parameter마다 m과 v를 들고 다녀요. m은 최근 gradient의 평균이라 방향을 알려 주고 v는 gradient 제곱의 평균이라 크기를 알려 줘요. α × m̂ ÷ √v̂만큼 움직이면 gradient가 크든 작든 step size가 대략 α가 되고 noise가 크면 더 작아져요.</small></div>
+    <div class="no">한눈에</div>
+    <h2 id="g0">Adam은 <b>손잡이마다 알맞은 만큼</b> 돌려 주는 방법이에요</h2>
+    <div class="story">
+      <div><b>1~3단계</b><p>학습은 손잡이를 돌려서 "틀린 정도"를 줄이는 일이에요. 어느 쪽으로 돌릴지는 gradient가 알려 줘요.</p></div>
+      <div><b>4단계</b><p>손잡이가 여러 개면 문제가 생겨요. 예민한 손잡이와 둔한 손잡이를 같은 양만큼 돌리면 한쪽은 튀고 한쪽은 안 움직여요.</p></div>
+      <div><b>5~8단계</b><p>Adam은 손잡이마다 "평소에 gradient가 얼마나 컸는지"(v)와 "요즘 어느 쪽을 가리켰는지"(m)를 기억해서, 나눠 주고 평균 내요.</p></div>
+      <div class="r"><b>9단계 이후</b><p>다섯 줄짜리 Algorithm 1을 숫자로 따라가 보고, 논문 실험 그래프 읽는 법과 예상 질문까지 봐요.</p></div>
     </div>
   </section>
 
   <div class="body e">
     <nav class="toc" aria-label="목차">
-      <a href="#e1"><i>01</i>학습이 하는 일</a>
-      <a href="#e2"><i>02</i>막히는 곳</a>
-      <a href="#e3"><i>03</i>논문의 목적</a>
-      <a href="#e4"><i>04</i>m</a>
-      <a href="#e5"><i>05</i>v</a>
-      <a href="#e6"><i>06</i>m ÷ √v</a>
-      <a href="#e7"><i>07</i>Bias correction</a>
-      <a href="#e8"><i>08</i>직접 넣어 보기</a>
-      <a href="#e9"><i>09</i>이름과 결과</a>
-      <a href="#e10"><i>10</i>용어 사전</a>
+      <a href="#e1"><i>1</i>손잡이와 loss</a>
+      <a href="#e2"><i>2</i>gradient</a>
+      <a href="#e3"><i>3</i>한 걸음씩 내려가기</a>
+      <a href="#e4"><i>4</i>손잡이가 둘이면</a>
+      <a href="#e5"><i>5</i>평소 크기로 나누기</a>
+      <a href="#e6"><i>6</i>v, 평소 크기 기억</a>
+      <a href="#e7"><i>7</i>m, 흔들림 지우기</a>
+      <a href="#e8"><i>8</i>bias correction</a>
+      <a href="#e9"><i>9</i>Adam 전체</a>
+      <a href="#e10"><i>10</i>실험 그래프 읽기</a>
+      <a href="#e11"><i>11</i>한계와 그 뒤</a>
+      <a href="#e12"><i>12</i>예상 질문</a>
+      <a href="#e13"><i>13</i>용어 사전</a>
     </nav>
 
     <main>
+      <!-- 1 -->
       <section id="e1">
-        <div class="no">01 학습이 하는 일</div>
-        <h2>학습은 <b>parameter를 고치는 일</b>이에요</h2>
-        <p>인공지능 모델 안에는 숫자가 아주 많이 들어 있어요. 이 숫자를 parameter라고 하고 논문은 θ(세타)로 써요. 사진을 보고 고양이인지 맞히는 모델이라면 이 숫자들이 어느 픽셀을 얼마나 무겁게 볼지 정해요.</p>
-        <p>모델이 답을 내면 정답과 비교해서 얼마나 틀렸는지를 숫자 하나로 계산해요. 이 값이 loss이고 논문은 objective function f(θ)라고 불러요. 학습은 loss가 작아지는 쪽으로 parameter를 조금씩 고치는 일을 수만 번 되풀이하는 과정이에요. 논문 제목의 Optimization이 이 일을 가리켜요.</p>
-        <div class="ex">
-          <b>parameter 하나짜리 모델로 해 보기</b>
-          <p>집 넓이 x로 집값을 맞히는 모델 <b>예측 = w × x</b>가 있다고 해요. parameter는 w 하나예요. 넓이 2, 진짜 값 6인 집을 넣어요.</p>
-          <p>지금 w = 1이면 예측은 2예요. 정답보다 4 모자라고 loss는 (2 − 6)² = 16이에요.</p>
-          <p>w를 아주 조금 늘리면 loss가 얼마나 바뀌는지가 gradient예요. 이 모델에서는 2 × (예측 − 정답) × x = 2 × (−4) × 2 = <b>−16</b>이에요. 음수니까 w를 늘리면 loss가 줄어요.</p>
+        <div class="no">1단계</div>
+        <h2>학습은 <b>손잡이를 맞추는 일</b>이에요</h2>
+        <p>샤워를 하려고 해요. 원하는 물 온도는 38도예요. 손잡이를 돌리면 물 온도가 바뀌어요. 아래 그림에서는 손잡이를 돌린 만큼 온도가 그대로 바뀐다고 할게요.</p>
+        <p>원하는 온도와 지금 온도가 얼마나 다른지를 숫자 하나로 적은 것이 <b>loss</b>(틀린 정도)예요. 여기서는 차이를 제곱해서 loss = (지금 온도 − 38)²로 셀게요. 제곱하면 너무 차가워도, 너무 뜨거워도 loss가 커지고 딱 맞으면 0이에요.</p>
+        <div class="viz" id="k1"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>손잡이를 끌어 보세요. 그래프 위의 점이 곡선을 따라 움직여요. 가로는 손잡이(온도), 세로는 loss예요.</li>
+          <li>점이 곡선의 가장 낮은 곳(38도)에 오면 loss가 0이 돼요. 학습이 찾는 곳이 바로 여기예요.</li>
+          <li>38도에서 멀어질수록 곡선이 가파르게 올라가요. 멀리 있을수록 loss가 빨리 커져요.</li>
+        </ol></div>
+        <div class="ex"><b>인공지능으로 바꿔 말하면</b>
+          <p>모델 안에는 이런 손잡이가 아주 많아요. 큰 모델은 수백만 개예요. 손잡이 하나하나를 <b>parameter</b>라고 해요. 모델이 고양이 사진을 보고 "개"라고 답하면, 그 틀린 정도가 loss예요.</p>
+          <p>문제는 컴퓨터가 정답 손잡이 위치(38도)를 모른다는 거예요. 지금 얼마나 틀렸는지만 알 수 있어요. 그래서 손잡이를 조금씩 돌려 보면서 loss를 줄여 가요. 이 일을 학습, 또는 optimization이라고 해요.</p>
         </div>
-        <p>눈을 가리고 산에서 가장 낮은 곳을 찾아 내려간다고 생각하면 쉬워요. 지도는 없고 발밑이 어느 쪽으로 기울었는지만 느낄 수 있어요. 그 기울어짐이 gradient예요. parameter가 100만 개면 100만 방향의 gradient를 한 번에 느끼는 셈이에요.</p>
       </section>
 
+      <!-- 2 -->
       <section id="e2">
-        <div class="no">02 막히는 곳</div>
-        <h2>gradient 반대로 가기, <b>그런데</b></h2>
-        <div class="eq">$$w_{\text{새}} = w_{\text{옛}} - \alpha \times \text{gradient}$$</div>
-        <p>α(알파)는 한 번에 얼마나 움직일지 정하는 step size예요. learning rate라고도 해요. 위 예에서 α = 0.01이면 새 w = 1 − 0.01 × (−16) = 1.16이에요. 예측이 2.32로 올라서 정답 6에 조금 가까워졌어요. 강의안 lec4-1 25쪽의 Gradient Descent가 이 식이에요.</p>
-        <p>실제 딥러닝에서 이 식을 그대로 쓰면 세 군데서 막혀요.</p>
-        <div class="props">
-          <div><div><h3>gradient가 매번 흔들려요</h3><p>데이터가 100만 장이면 step마다 100만 장을 다 보고 gradient를 구하기엔 너무 느려요. 그래서 128장 같은 일부(mini-batch)만 보고 gradient를 구하는데 어떤 128장을 뽑았느냐에 따라 gradient가 매번 달라져요. 이 흔들림을 noise라고 해요. 이렇게 하는 gradient descent가 SGD(stochastic gradient descent)이고 논문 제목의 Stochastic이 이 흔들림을 가리켜요. 학습 중 뉴런을 무작위로 끄는 dropout도 gradient를 흔들어요.</p></div></div>
-          <div><div><h3>parameter마다 gradient 크기가 달라요</h3><p>어떤 parameter는 gradient가 늘 100쯤이고 어떤 건 늘 0.01쯤이에요. α를 0.01로 정하면 앞의 것은 한 번에 1씩 튀고 뒤의 것은 0.0001씩만 움직여요. 둘 다 맞는 α 하나는 없어요.</p></div></div>
-          <div><div><h3>α를 고르기 어려워요</h3><p>α가 크면 골짜기를 넘어 반대편으로 튀고 작으면 학습이 끝나지 않아요. 사람이 여러 값을 직접 돌려 봐야 해요. CNN을 SGD로 학습할 때는 층마다 gradient 크기가 크게 달라서 convolutional layer에 더 작은 learning rate를 따로 주곤 했어요(논문 6.3절).</p></div></div>
-        </div>
-        <p>curvature까지 쓰는 Newton-Raphson 방법(같은 25쪽)은 step size를 알아서 맞추지만 parameter가 n개면 n × n 표(Hessian)가 필요해요. parameter가 100만 개면 칸이 1조 개라서 만들 수 없어요. 논문도 이런 higher-order 방법은 맞지 않는다고 보고 gradient만 쓰는 first-order 방법으로 범위를 좁혀요.</p>
-        <div class="q">“In these cases, higher-order optimization methods are ill-suited, and discussion in this paper will be restricted to first-order methods.”<br><span class="src">1절</span></div>
+        <div class="no">2단계</div>
+        <h2>gradient는 <b>어느 쪽으로 돌려야 하는지</b> 알려 줘요</h2>
+        <p>눈을 가리고 샤워기 앞에 서 있다고 해 볼게요. 정답 온도는 모르지만 손잡이를 아주 조금 돌려 보고 "덜 불편해졌나, 더 불편해졌나"는 알 수 있어요.</p>
+        <p>손잡이를 아주 조금 돌렸을 때 loss가 얼마나 변하는지가 <b>gradient</b>예요. 아래에서 "1도 돌려 보기"를 눌러 보세요.</p>
+        <div class="viz" id="k2"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>30도에서 1도 돌리면 loss가 64에서 49로 15 줄어요. 아주 조금만 돌리면 이 값이 −16에 가까워져요. 30도에서 gradient는 −16이에요.</li>
+          <li>부호가 방향을 알려 줘요. 음수면 "손잡이를 올리면 loss가 줄어요", 양수면 "내리면 줄어요"예요.</li>
+          <li>크기가 가파른 정도를 알려 줘요. 그래프의 주황 접선이 기울기예요. 38도에서 멀수록 접선이 가파르고 gradient 크기도 커요. 38도에서는 0이에요.</li>
+        </ol></div>
       </section>
 
+      <!-- 3 -->
       <section id="e3">
-        <div class="no">03 논문의 목적</div>
-        <h2>gradient만으로 <b>parameter마다 step size 맞추기</b></h2>
-        <p class="lead">맨 위에서 본 목표를 논문은 1절에서 이렇게 적어요.</p>
-        <div class="q">“We propose Adam, a method for efficient stochastic optimization that only requires first-order gradients with little memory requirement. The method computes individual adaptive learning rates for different parameters from estimates of first and second moments of the gradients.”<br><span class="src">1절</span></div>
-        <p class="eng">first-order gradient만 필요하고 메모리를 적게 쓰는 stochastic optimization 방법 Adam을 제안한다. 이 방법은 gradient의 first moment와 second moment 추정값으로 parameter마다 따로 맞춘 learning rate를 계산한다.</p>
-        <p>초록에는 이 방법이 갖추려는 조건이 줄줄이 나와요. 앞의 막히는 곳과 짝지으면 이래요.</p>
-        <div class="tw"><table>
-          <tr><th>초록 원문</th><th>쉬운 말</th><th>풀리는 문제</th></tr>
-          <tr><td>computationally efficient, little memory requirements</td><td>gradient를 구한 뒤 덧셈, 곱셈 몇 번만 더해요. parameter마다 숫자 두 개(m, v)만 더 저장해요.</td><td>Newton의 1조 칸</td></tr>
-          <tr><td>invariant to diagonal rescaling of the gradients</td><td>parameter마다 gradient에 다른 수를 곱해도 step이 그대로예요.</td><td>크기가 다른 gradient</td></tr>
-          <tr><td>very noisy and/or sparse gradients</td><td>noise가 큰 gradient에도 되고 대부분 0이고 가끔만 나오는 sparse gradient에도 돼요.</td><td>흔들리는 gradient</td></tr>
-          <tr><td>hyper-parameters have intuitive interpretations and typically require little tuning</td><td>α가 “한 step의 대략적인 최대 크기”라는 뜻을 가져서 고르기 쉽고 기본값 그대로 써도 대부분 돼요.</td><td>α 고르기</td></tr>
-          <tr><td>large in terms of data and/or parameters, non-stationary objectives</td><td>데이터와 parameter가 많아도 되고 학습하는 동안 loss의 모양이 바뀌어도 따라가요.</td><td>쓸 수 있는 범위</td></tr>
-        </table></div>
-        <p>설계 목표는 먼저 나온 두 방법의 장점을 합치는 거였어요. sparse gradient에 강한 AdaGrad(2011)와 non-stationary 문제에 강한 RMSProp(2012)예요(1절).</p>
+        <div class="no">3단계</div>
+        <h2>gradient <b>반대쪽으로 조금씩</b> 돌려요</h2>
+        <p>gradient가 −16이면 손잡이를 올려야 해요. 얼마나 올릴지는 우리가 정하는 숫자 <b>α</b>(learning rate, step size)가 정해요.</p>
+        <div class="eq">새 손잡이 = 옛 손잡이 − α × gradient</div>
+        <p>14도에서 시작해서 "한 걸음"을 눌러 보세요. α를 바꾸면 움직임이 달라져요. 이 방법이 gradient descent이고, 데이터를 조금씩 뽑아서 할 때 SGD라고 불러요.</p>
+        <div class="viz" id="k3"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>표의 "움직인 양" 칸이 α × gradient예요. 처음엔 gradient가 커서 많이 움직이고, 38도에 가까워지면 gradient가 작아져서 저절로 조금씩 움직여요.</li>
+          <li>α = 0.05면 점이 아주 천천히 와요. 20걸음을 가도 38도에 못 닿아요.</li>
+          <li>α = 0.95면 38도를 지나 건너편으로 튀었다가 다시 돌아와요. 너무 크면 왔다 갔다 해요.</li>
+          <li>α를 잘 고르는 게 중요하다는 것까지가 수업 4-1의 내용이에요.</li>
+        </ol></div>
       </section>
 
+      <!-- 4 -->
       <section id="e4">
-        <div class="no">04 m</div>
-        <h2>m은 <b>최근 gradient의 평균</b>이에요</h2>
-        <p>m은 parameter마다 하나씩 들고 다니는 숫자예요. 이번 gradient 하나만 믿지 않고 최근 gradient들을 평균 내서 “대체로 어느 쪽으로 가야 하는지”를 기억해요. 논문은 1st moment estimate라고 불러요. 통계에서 first moment는 평균이에요.</p>
-        <div class="eq">$$m_t = \beta_1\, m_{t-1} + (1-\beta_1)\, g_t \qquad \beta_1 = 0.9$$</div>
-        <p>t는 몇 번째 step인지, g<sub>t</sub>는 이번 gradient예요. 식을 말로 읽으면 “지난번 m을 90% 남기고 이번 gradient를 10% 섞는다”예요. 매번 이렇게 섞으면 오래된 gradient일수록 비중이 0.9배씩 줄어서 조금씩 잊혀요. 이런 평균을 exponential moving average(EMA)라고 해요.</p>
-        <div class="wv" id="wv"></div>
-        <div class="ex">
-          <b>숫자로 따라가기</b>
-          <p>진짜 내려갈 방향은 +1인데 mini-batch 때문에 gradient가 3, −1, 3, −1로 흔들린다고 해요. m은 0에서 시작해요.</p>
-        </div>
-        <div class="tw"><table>
-          <tr><th>t</th><th class="c">gradient g</th><th class="c">m</th><th class="c">m̂ (bias correction)</th><th>계산</th></tr>
-          <tr><td>1</td><td class="c">3</td><td class="c">0.300</td><td class="c">3.00</td><td>0.9 × 0 + 0.1 × 3</td></tr>
-          <tr><td>2</td><td class="c">−1</td><td class="c">0.170</td><td class="c">0.89</td><td>0.9 × 0.3 + 0.1 × (−1)</td></tr>
-          <tr><td>3</td><td class="c">3</td><td class="c">0.453</td><td class="c">1.67</td><td>0.9 × 0.17 + 0.1 × 3</td></tr>
-          <tr><td>4</td><td class="c">−1</td><td class="c">0.308</td><td class="c">0.89</td><td></td></tr>
-          <tr><td>⋮</td><td></td><td></td><td></td><td></td></tr>
-          <tr><td>19</td><td class="c">3</td><td class="c">0.984</td><td class="c">1.14</td><td></td></tr>
-          <tr class="hl"><td>20</td><td class="c">−1</td><td class="c">0.786</td><td class="c">0.89</td><td>gradient는 3과 −1을 오가도 m̂은 1 근처</td></tr>
-        </table></div>
-        <p>m 자체는 0에서 출발해서 천천히 차올라요. 그 모자란 만큼을 메운 값이 m̂(엠 햇)이고 07의 bias correction에서 자세히 봐요. m̂은 gradient가 3과 −1을 오가는데도 0.9와 1.1 사이에 모여요. noise는 서로 지워지고 진짜 방향 +1이 남은 거예요.</p>
-        <p>이 생각은 예전 방법인 momentum에서 왔어요. 비탈을 구르는 공은 작은 돌부리에 부딪혀도 원래 구르던 쪽으로 계속 가요.</p>
+        <div class="no">4단계</div>
+        <h2>손잡이가 둘이면 <b>α 하나로는 안 돼요</b></h2>
+        <p>이번엔 손잡이가 두 개예요. 온도 손잡이 A는 아주 예민해서 조금만 돌려도 불편함이 확 바뀌어요. 물 세기 손잡이 B는 둔해서 많이 돌려야 조금 바뀌어요. 실제 모델에서도 parameter마다 이렇게 예민한 정도가 달라요.</p>
+        <p>아래 그림은 위에서 내려다본 지도예요. 둥근 선(등고선)은 loss가 같은 곳을 이은 선이고, 가운데 별이 정답이에요. 세로가 손잡이 A, 가로가 손잡이 B예요. SGD는 두 손잡이에 같은 α를 써요.</p>
+        <div class="viz" id="c4"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>등고선이 위아래로 촘촘하고 옆으로 길어요. 위아래(손잡이 A)는 조금만 움직여도 loss가 크게 바뀌고, 옆(손잡이 B)은 많이 움직여야 바뀐다는 뜻이에요.</li>
+          <li>표 첫 줄을 보면 gradient A는 40, gradient B는 1.6이에요. 25배 차이예요. 같은 α를 곱하면 A는 25배 더 크게 움직여요.</li>
+          <li>α = 0.02면 A는 금방 맞는데 B는 40걸음을 가도 별에 한참 못 가요.</li>
+          <li>α = 0.09로 키우면 B는 조금 빨라지지만 A가 위아래로 튀어서 지그재그가 돼요. 표지 그림의 회색 지그재그가 이거예요.</li>
+          <li>α = 0.11이면 A가 튀는 폭이 점점 커져서 지도 밖으로 나가요. A에 맞추면 B가 안 가고, B에 맞추면 A가 터져요.</li>
+        </ol></div>
       </section>
 
+      <!-- 5 -->
       <section id="e5">
-        <div class="no">05 v</div>
-        <h2>v는 <b>gradient 제곱의 평균</b>이에요</h2>
-        <p>v도 parameter마다 하나씩 있어요. 이번엔 gradient를 제곱해서 평균을 내요. 논문은 2nd raw moment estimate라고 불러요.</p>
-        <div class="eq">$$v_t = \beta_2\, v_{t-1} + (1-\beta_2)\, g_t^2 \qquad \beta_2 = 0.999$$</div>
-        <p>제곱하면 부호가 사라져요. 3² = 9이고 (−1)² = 1이에요. 그래서 v는 방향을 잊고 “이 parameter의 gradient가 평소 얼마나 큰지”만 기억해요. 제곱해서 평균을 냈으니 √v를 하면 다시 gradient와 같은 단위가 돼요. √v가 gradient의 평소 크기예요.</p>
-        <p>β₂ = 0.999라서 이번 gradient를 0.1%만 섞어요. 위 그림에서 40번 전 gradient도 0.96의 무게로 남아 있고 1000번 전 gradient도 0.37이 남아요. 크기는 오래 봐야 믿을 만한 값이 나와서 m보다 훨씬 길게 기억해요.</p>
-        <div class="tw"><table>
-          <tr><th>t</th><th class="c">gradient g</th><th class="c">g²</th><th class="c">v</th><th class="c">v̂ (bias correction)</th><th class="c">√v̂</th></tr>
-          <tr><td>1</td><td class="c">3</td><td class="c">9</td><td class="c">0.0090</td><td class="c">9.00</td><td class="c">3.00</td></tr>
-          <tr><td>2</td><td class="c">−1</td><td class="c">1</td><td class="c">0.0100</td><td class="c">5.00</td><td class="c">2.24</td></tr>
-          <tr><td>3</td><td class="c">3</td><td class="c">9</td><td class="c">0.0190</td><td class="c">6.33</td><td class="c">2.52</td></tr>
-          <tr><td>⋮</td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr class="hl"><td>20</td><td class="c">−1</td><td class="c">1</td><td class="c">0.0990</td><td class="c">5.00</td><td class="c">2.24</td></tr>
-        </table></div>
-        <p>9와 1의 평균은 5이고 √5 ≈ 2.24예요. gradient가 평소 2.24 정도 크기로 출렁인다는 뜻이에요. v 자체는 0.1%씩만 차올라서 20번째에도 0.099로 아주 작아요. 이것도 07의 bias correction으로 메워요.</p>
-        <div class="tw"><table>
-          <tr><th></th><th>m</th><th>v</th></tr>
-          <tr><td><b>무엇의 평균</b></td><td>gradient g</td><td>gradient 제곱 g²</td></tr>
-          <tr><td><b>알려 주는 것</b></td><td>방향 (+인지 −인지)</td><td>평소 크기</td></tr>
-          <tr><td><b>이번 gradient를 섞는 비율</b></td><td>10% (β₁ = 0.9)</td><td>0.1% (β₂ = 0.999)</td></tr>
-          <tr><td><b>주로 보는 길이</b></td><td>최근 10 step쯤 (전체 무게의 65%)</td><td>최근 1000 step쯤 (전체 무게의 63%)</td></tr>
-          <tr><td><b>3, −1 예에서</b></td><td>m̂ ≈ 1</td><td>v̂ ≈ 5, √v̂ ≈ 2.24</td></tr>
-          <tr><td><b>먼저 쓴 방법</b></td><td>momentum</td><td>AdaGrad, RMSProp</td></tr>
-        </table></div>
+        <div class="no">5단계</div>
+        <h2>손잡이마다 <b>평소 크기로 나누면</b> 둘 다 알맞게 가요</h2>
+        <p>Adam의 첫째 생각은 이거예요. gradient를 그대로 쓰지 말고, 그 손잡이의 "평소 gradient 크기"로 나눠서 써요.</p>
+        <div class="eq">움직일 양 = α × (이번 gradient ÷ 평소 gradient 크기)</div>
+        <p>손잡이 A는 gradient가 늘 40쯤이니 40 ÷ 40 = 1, 손잡이 B는 늘 1.6쯤이니 1.6 ÷ 1.6 = 1이에요. 둘 다 1이 돼서, 예민하든 둔하든 한 번에 대략 α씩 움직여요.</p>
+        <div class="viz" id="c5"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>주황 길(평소 크기로 나누기)은 처음엔 두 손잡이가 같은 폭으로 움직여서 대각선으로 내려오고, A가 맞은 뒤에는 B만 꾸준히 가요. 40걸음이면 별 바로 옆(B 0.88)까지 와요. 회색 SGD는 같은 40걸음에 지그재그를 하다가 B 3.87에 머물러요.</li>
+          <li>표에서 주황 줄의 "A 움직임"과 "B 움직임"이 둘 다 0.3 근처예요. α = 0.3을 그대로 따라가요. SGD 줄은 A가 3.6, B가 0.14로 25배 차이예요.</li>
+          <li>논문은 이걸 "gradient 크기가 바뀌어도 step이 그대로"라고 써요(2.1절). gradient에 몇 배를 곱해도 위와 아래가 같이 커져서 나눗셈에서 지워져요.</li>
+        </ol></div>
       </section>
 
+      <!-- 6 -->
       <section id="e6">
-        <div class="no">06 m ÷ √v</div>
-        <h2>둘을 나누면 <b>얼마나 확신하는지</b>가 나와요</h2>
-        <div class="eq">$$\theta_t = \theta_{t-1} - \alpha \cdot \frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}$$</div>
-        <p>Adam이 실제로 움직이는 양이에요. 위는 방향(m̂), 아래는 평소 크기(√v̂)라서 나눈 값은 “평소 크기에 비해 방향이 얼마나 한쪽으로 쏠렸나”를 재요. 논문 2.1절은 이 값을 signal-to-noise ratio(SNR)라고 불러요. signal은 진짜 방향, noise는 흔들림이에요. ε은 √v̂이 0일 때 0으로 나누지 않으려고 더한 아주 작은 수(10⁻⁸)예요.</p>
+        <div class="no">6단계</div>
+        <h2>평소 크기는 <b>v</b>가 기억해요</h2>
+        <p>"평소 크기"를 알려면 지난 gradient들을 기억해야 해요. 그런데 gradient는 +일 때도 −일 때도 있어서 그냥 평균 내면 서로 지워져요. 그래서 제곱해서 평균 내요. 제곱하면 부호가 사라지고 크기만 남아요. 이 평균이 <b>v</b>이고, 평소 크기는 √v예요.</p>
+        <div class="eq">v = 0.999 × 지난 v + 0.001 × gradient²</div>
+        <p>지난 v를 99.9% 남기고 이번 gradient²을 0.1% 섞어요. 오래된 gradient일수록 조금씩 잊혀요. 이런 평균을 exponential moving average라고 해요. 0.999가 논문 기본값 β₂예요.</p>
+        <div class="wv" id="wv"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>막대 하나가 지난 gradient 하나이고, 막대 높이가 그 gradient를 평균에 얼마나 넣는지예요. 맨 왼쪽이 이번 gradient예요.</li>
+          <li>v(아래 줄)는 40번 전 막대도 거의 안 줄어요. 크기는 오래 봐야 믿을 만해서 최근 1000번쯤을 봐요.</li>
+          <li>위 줄 m은 다음 7단계에서 볼 값이에요. 10번 전이면 벌써 35%로 줄어요. 최근 10번쯤만 봐요.</li>
+        </ol></div>
         <div class="tw"><table>
-          <tr><th>최근 gradient</th><th class="c">m̂</th><th class="c">√v̂</th><th class="c">m̂ ÷ √v̂</th><th>움직임</th></tr>
-          <tr><td>2, 2, 2, …</td><td class="c">2</td><td class="c">2</td><td class="c"><b>1</b></td><td>α만큼</td></tr>
-          <tr><td>0.002, 0.002, …</td><td class="c">0.002</td><td class="c">0.002</td><td class="c"><b>1</b></td><td>똑같이 α만큼</td></tr>
-          <tr><td>3, −1, 3, −1, …</td><td class="c">≈ 1</td><td class="c">≈ 2.24</td><td class="c"><b>≈ 0.45</b></td><td>절반쯤</td></tr>
-          <tr><td>2, −2, 2, −2, …</td><td class="c">≈ 0.1</td><td class="c">2</td><td class="c"><b>≈ 0.05</b></td><td>거의 제자리</td></tr>
+          <tr><th>예</th><th class="c">gradient</th><th class="c">gradient²</th><th class="c">v (평균)</th><th class="c">√v (평소 크기)</th></tr>
+          <tr><td>손잡이 A</td><td class="c">40, 40, 40 …</td><td class="c">1600</td><td class="c">1600</td><td class="c"><b>40</b></td></tr>
+          <tr><td>손잡이 B</td><td class="c">1.6, 1.6 …</td><td class="c">2.56</td><td class="c">2.56</td><td class="c"><b>1.6</b></td></tr>
+          <tr class="hl"><td>흔들리는 손잡이</td><td class="c">3, −1, 3, −1 …</td><td class="c">9, 1, 9, 1 …</td><td class="c">5</td><td class="c"><b>2.24</b></td></tr>
         </table></div>
-        <div class="props">
-          <div><div><h3>gradient 크기에 흔들리지 않아요</h3><p>2짜리와 0.002짜리가 똑같이 α만큼 가요. gradient에 c를 곱하면 m̂도 c배, √v̂도 c배가 되어 나눗셈에서 지워지거든요. 크기가 다른 gradient 문제가 여기서 풀려요.</p></div></div>
-          <div><div><h3>noise가 크면 작게 움직여요</h3><p>방향이 오락가락하면 m̂이 0에 가까워지고 step도 작아져요. 최적점 근처에서는 gradient 방향이 흔들려서 저절로 천천히 가요. 논문은 이걸 automatic annealing이라고 불러요. lec4-1 14쪽 Simulated Annealing이 온도를 낮추며 점점 덜 돌아다니는 데서 따온 이름이에요.</p></div></div>
-          <div><div><h3>한 step이 대략 α를 넘지 않아요</h3><p>평균의 크기는 제곱 평균의 제곱근보다 클 수 없어서 비율이 보통 1 안쪽이에요. 그래서 α가 “한 번에 갈 수 있는 거리”라는 뜻을 가져요. 논문은 이 범위를 trust region이라고 불러요. α 고르기가 쉬워지는 이유예요.</p></div></div>
-        </div>
-        <div class="ex">
-          <b>집값 예로 한 step</b>
-          <p>01의 집값 모델은 첫 gradient가 −16이었어요. SGD(α = 0.01)는 w를 0.16 옮겼어요. gradient가 1600이었다면 16을 옮겨서 정답을 한참 지나쳤을 거예요.</p>
-          <p>Adam(α = 0.001)의 첫 step은 m = 0.1 × (−16) = −1.6, v = 0.001 × 256 = 0.256이에요. bias correction을 하면 m̂ = −16, v̂ = 256, √v̂ = 16이라서 m̂ ÷ √v̂ = −1이에요. w는 1 + 0.001 = 1.001이 돼요. gradient가 16이든 1600이든 첫 step은 α예요.</p>
-        </div>
+        <div class="look"><b>표에서 볼 것</b><ol>
+          <li>오른쪽 끝 칸 √v가 "평소 크기"예요. 손잡이 A는 40, B는 1.6이라서 5단계의 나눗셈에 그대로 쓰여요.</li>
+          <li>파란 줄처럼 3과 −1을 오가도 제곱하면 9와 1이 돼서, 평소 크기는 2.24로 나와요. 방향(+, −)은 v에 남지 않아요.</li>
+        </ol></div>
       </section>
 
+      <!-- 7 -->
       <section id="e7">
-        <div class="no">07 Bias correction</div>
-        <h2>0에서 출발한 값을 <b>바로잡기</b></h2>
-        <p>m과 v는 0에서 시작해요(Algorithm 1의 m₀ ← 0, v₀ ← 0). 그래서 처음 몇 번은 실제보다 훨씬 작게 나와요. gradient가 계속 2인데 첫 m은 0.1 × 2 = 0.2, 첫 v는 0.001 × 4 = 0.004예요. 논문은 이걸 “biased towards zero”라고 해요. 0 쪽으로 치우쳤다는 뜻이고 이 치우침이 bias예요.</p>
-        <p>v가 m보다 훨씬 더 작게 잡혀서 문제가 돼요. m은 10%씩, v는 0.1%씩 차오르니까요. 그대로 나누면 0.2 ÷ √0.004 = 3.16, α의 세 배가 넘는 step이 나와요. 처음엔 gradient를 거의 모르는데 오히려 가장 크게 움직이는 셈이에요.</p>
-        <div class="eq">$$\hat m_t=\frac{m_t}{1-\beta_1^{\,t}}\qquad \hat v_t=\frac{v_t}{1-\beta_2^{\,t}}$$</div>
-        <p>t = 1이면 1 − 0.9 = 0.1로 나눠서 m̂ = 0.2 ÷ 0.1 = 2, v̂ = 0.004 ÷ 0.001 = 4가 돼요. √4 = 2라서 비율이 정확히 1이에요. t가 커지면 0.9<sup>t</sup>와 0.999<sup>t</sup>가 0에 가까워져서 나누는 값이 1이 되고 bias correction은 저절로 사라져요.</p>
+        <div class="no">7단계</div>
+        <h2>흔들리는 gradient는 <b>m</b>으로 평균 내요</h2>
+        <p>실제 학습에서는 데이터 전체가 아니라 128장 같은 일부(mini-batch)만 보고 gradient를 구해요. 온도계가 볼 때마다 흔들리는 것과 같아요. 진짜로 가야 할 방향은 +1인데 3이 나왔다가 −1이 나왔다가 해요. 논문 제목의 Stochastic이 이 흔들림을 말해요.</p>
+        <p>그래서 Adam은 최근 gradient의 평균 <b>m</b>도 기억해요. 흔들림은 평균 내면 지워지고 방향만 남아요.</p>
+        <div class="eq">m = 0.9 × 지난 m + 0.1 × 이번 gradient</div>
+        <div class="viz" id="n7"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>회색 선(그때그때 gradient)은 위아래로 크게 흔들려요. 파란 선(m)은 진짜 방향 +1 근처에 모여요.</li>
+          <li>"다시 뽑기"를 누르면 흔들림이 바뀌어도 파란 선은 여전히 1 근처예요.</li>
+          <li>Adam이 실제로 움직이는 양은 m ÷ √v예요. 아래 표에서 이 값이 무엇을 뜻하는지 보세요.</li>
+        </ol></div>
         <div class="tw"><table>
-          <tr><th>t (gradient 계속 2)</th><th class="c">m</th><th class="c">v</th><th class="c">bias correction 없는 step</th><th class="c">1 − 0.9ᵗ</th><th class="c">1 − 0.999ᵗ</th><th class="c">Adam step</th></tr>
-          <tr><td>1</td><td class="c">0.20</td><td class="c">0.0040</td><td class="c">3.16α</td><td class="c">0.100</td><td class="c">0.0010</td><td class="c">1α</td></tr>
-          <tr><td>2</td><td class="c">0.38</td><td class="c">0.0080</td><td class="c">4.25α</td><td class="c">0.190</td><td class="c">0.0020</td><td class="c">1α</td></tr>
-          <tr class="hl"><td>12</td><td class="c">1.44</td><td class="c">0.0477</td><td class="c">6.57α</td><td class="c">0.718</td><td class="c">0.0119</td><td class="c">1α</td></tr>
-          <tr><td>100</td><td class="c">2.00</td><td class="c">0.381</td><td class="c">3.24α</td><td class="c">1.000</td><td class="c">0.0952</td><td class="c">1α</td></tr>
-          <tr><td>1000</td><td class="c">2.00</td><td class="c">2.53</td><td class="c">1.26α</td><td class="c">1.000</td><td class="c">0.632</td><td class="c">1α</td></tr>
-          <tr><td>3000</td><td class="c">2.00</td><td class="c">3.80</td><td class="c">1.03α</td><td class="c">1.000</td><td class="c">0.950</td><td class="c">1α</td></tr>
+          <tr><th>최근 gradient</th><th class="c">m (방향)</th><th class="c">√v (평소 크기)</th><th class="c">m ÷ √v</th><th>움직임</th></tr>
+          <tr><td>2, 2, 2, …</td><td class="c">2</td><td class="c">2</td><td class="c y">1</td><td>α만큼</td></tr>
+          <tr><td>0.002, 0.002, …</td><td class="c">0.002</td><td class="c">0.002</td><td class="c y">1</td><td>α만큼</td></tr>
+          <tr class="hl"><td>3, −1, 3, −1, …</td><td class="c">≈ 1</td><td class="c">≈ 2.24</td><td class="c y">≈ 0.45</td><td>절반쯤</td></tr>
+          <tr><td>2, −2, 2, −2, …</td><td class="c">≈ 0.1</td><td class="c">2</td><td class="c y">≈ 0.05</td><td>거의 제자리</td></tr>
         </table></div>
-        <p>m은 30 step쯤이면 거의 다 차지만 v는 수천 step이 걸려요. bias correction이 없으면 학습 초반 수천 step 동안 α보다 크게 움직이고 12번째 step에서는 6.57배까지 커져요. 논문 6.4절(Figure 4)은 β₂가 1에 가까울수록 bias correction이 없는 쪽이 학습 초반에 크게 튀는 걸 실험으로 보였어요. 논문은 bias correction을 뺀 Adam을 momentum을 단 RMSProp으로 보기 때문에 이 실험은 Adam과 RMSProp의 비교이기도 해요.</p>
+        <div class="look"><b>표에서 볼 것</b><ol>
+          <li>파란 숫자 칸(m ÷ √v)만 보면 돼요. 이 값에 α를 곱한 만큼 움직여요.</li>
+          <li>첫째, 둘째 줄: gradient가 2든 0.002든 늘 같은 쪽이면 1이에요. 크기와 상관없이 α만큼 가요(5단계).</li>
+          <li>셋째 줄: 방향이 흔들리면 0.45로 줄어요. 확신이 덜하니 덜 가요.</li>
+          <li>넷째 줄: +와 −를 똑같이 오가면 방향이 거의 없으니 거의 안 움직여요. 정답 근처에서 이런 일이 생겨서, 정답에 가까워지면 저절로 천천히 가요. 논문은 이걸 automatic annealing이라고 불러요.</li>
+          <li>m ÷ √v는 보통 1을 넘지 않아요. 그래서 한 걸음이 대략 α 안쪽이고, α는 "한 번에 갈 최대 거리"라는 뜻이 돼요. 논문은 trust region이라고 불러요.</li>
+        </ol></div>
       </section>
 
+      <!-- 8 -->
       <section id="e8">
-        <div class="no">08 직접 넣어 보기</div>
-        <h2>gradient를 넣으면 <b>m, v, step</b>이 나와요</h2>
+        <div class="no">8단계</div>
+        <h2>처음엔 0에서 시작해서 <b>bias correction</b>으로 바로잡아요</h2>
+        <p>m과 v는 맨 처음에 0이에요. gradient가 계속 2라고 해 볼게요. 첫 걸음에서 m = 0.1 × 2 = 0.2, v = 0.001 × 4 = 0.004예요. 진짜 평균은 2와 4인데 아직 0 쪽으로 치우쳐 있어요.</p>
+        <p>이대로 나누면 0.2 ÷ √0.004 = 3.16이에요. 아는 게 가장 없는 첫 걸음에서 α의 세 배 넘게 움직여요. 그래서 첫 몇 걸음 동안 m을 (1 − 0.9ᵗ)로, v를 (1 − 0.999ᵗ)로 나눠서 키워 줘요. t는 몇 번째 걸음인지예요. 첫 걸음이면 m̂ = 0.2 ÷ 0.1 = 2, v̂ = 0.004 ÷ 0.001 = 4라서 2 ÷ √4 = 1, 정확히 α가 돼요.</p>
+        <div class="viz" id="b8"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>주황 선(바로잡지 않음)은 처음에 3.16α에서 시작해서 12번째 걸음에 6.57α까지 올라가요. 그 뒤에도 수백 걸음 동안 1보다 커요.</li>
+          <li>파란 선(Adam)은 첫 걸음부터 1α로 평평해요. gradient가 계속 같으면 늘 α만큼 가는 게 맞는 답이에요.</li>
+          <li>v가 m보다 훨씬 천천히 차서(0.999) 이 차이가 생겨요. 논문 6.4절 실험에서도 β₂가 1에 가까울수록 바로잡지 않은 쪽이 학습 초반에 튀었어요.</li>
+        </ol></div>
+        <div class="tw"><table id="b8t"></table></div>
+        <div class="look"><b>표에서 볼 것</b><ol>
+          <li>"바로잡지 않음" 칸과 "Adam" 칸을 같은 줄에서 비교하세요. 왼쪽 숫자가 1보다 클수록 처음에 너무 크게 움직인다는 뜻이에요.</li>
+          <li>t가 커지면 (1 − 0.9ᵗ)와 (1 − 0.999ᵗ)가 1에 가까워져서 바로잡는 효과가 저절로 사라져요. 처음에만 필요한 장치예요.</li>
+        </ol></div>
+      </section>
+
+      <!-- 9 -->
+      <section id="e9">
+        <div class="no">9단계</div>
+        <h2>모으면 <b>반복문 안의 다섯 줄</b>이에요</h2>
+        <p>논문의 Algorithm 1은 지금까지 본 것을 손잡이마다 따로 되풀이해요.</p>
+        <ol class="alg">
+          <li><b>gradient g 구하기</b><span>데이터 128장으로, 손잡이마다 하나씩 (2단계)</span></li>
+          <li><b>m = 0.9 × m + 0.1 × g</b><span>방향 기억 (7단계)</span></li>
+          <li><b>v = 0.999 × v + 0.001 × g²</b><span>평소 크기 기억 (6단계)</span></li>
+          <li><b>m̂ = m ÷ (1 − 0.9ᵗ), v̂ = v ÷ (1 − 0.999ᵗ)</b><span>0에서 시작한 몫 채우기 (8단계)</span></li>
+          <li><b>손잡이 = 손잡이 − α × m̂ ÷ (√v̂ + ε)</b><span>α = 0.001, ε = 10⁻⁸은 0으로 나누지 않으려는 아주 작은 수 (5단계)</span></li>
+        </ol>
+        <p>아래 지도에서 세 방법을 같이 보세요. 이번엔 gradient에 흔들림(noise)도 섞었어요.</p>
+        <div class="viz" id="c9"></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>회색 SGD는 흔들림까지 그대로 따라가서 위아래로 크게 튀어요.</li>
+          <li>주황(평소 크기로 나누기만)은 곧게 가지만 흔들림 때문에 길이 삐뚤빼뚤해요.</li>
+          <li>파랑 Adam은 m이 흔들림을 평균 내서 길이 가장 매끈하고, 40걸음 뒤 별에 가장 가까워요. 표의 회색 줄 "40걸음째" 값을 비교해 보세요(B가 SGD 4.64, 나누기만 3.03, Adam 2.03).</li>
+        </ol></div>
         <div class="calc">
-          <label for="gin">gradient를 차례대로 (쉼표로 띄워서 40개까지)</label>
-          <input id="gin" inputmode="decimal" autocomplete="off" spellcheck="false" value="3, -1, 3, -1, 3, -1, 3, -1, 3, -1">
-          <div class="pick" id="gpre" role="group" aria-label="예시">
-            <button type="button" data-g="3,-1,3,-1,3,-1,3,-1,3,-1">진짜 방향 1에 noise</button>
-            <button type="button" data-g="2,2,2,2,2,2,2,2,2,2,2,2">계속 2</button>
-            <button type="button" data-g="200,200,200,200,200,200">계속 200</button>
-            <button type="button" data-g="2,-2,2,-2,2,-2,2,-2,2,-2">번갈아</button>
-            <button type="button" data-g="0,0,0,0,5,0,0,0,0,5,0,0">가끔만 나옴 (sparse)</button>
+          <label for="gin">gradient를 직접 넣어 보세요 (쉼표로 구분)</label>
+          <input id="gin" value="2, 2, 2, 2, 2, 2, 2, 2, 2, 2" inputmode="decimal" autocomplete="off">
+          <div class="pick" id="gpre">
+            <button type="button" data-g="2,2,2,2,2,2,2,2,2,2">늘 2</button>
+            <button type="button" data-g="3,-1,3,-1,3,-1,3,-1,3,-1">3과 −1</button>
+            <button type="button" data-g="2,-2,2,-2,2,-2,2,-2,2,-2">2와 −2</button>
+            <button type="button" data-g="0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002">아주 작게</button>
           </div>
-          <div class="legend"><span><i style="background:var(--blue)"></i>Adam step</span><span><i style="background:var(--orange)"></i>bias correction 없을 때</span></div>
           <div class="tw"><table id="gout"></table></div>
         </div>
-        <p>“계속 2”와 “계속 200”의 step이 똑같아요. “가끔만 나옴”은 sparse gradient예요. 0이 나오는 동안에도 m이 바로 0이 되지 않아서 같은 방향으로 조금씩 계속 가요. v는 5가 나왔던 걸 오래 기억해서 다음 5가 나와도 step이 α의 절반쯤으로 묶여요.</p>
+        <div class="look"><b>계산표에서 볼 것</b><ol>
+          <li>굵은 "step" 칸이 그 걸음에 실제로 움직인 양이에요(α 단위). 파란 막대로도 보여요.</li>
+          <li>"늘 2"와 "아주 작게"는 step이 똑같이 1α예요. 크기에 흔들리지 않아요.</li>
+          <li>"3과 −1"은 0.5α 근처, "2와 −2"는 0에 가깝게 줄어요.</li>
+          <li>오른쪽 "bias correction 없으면" 칸과 주황 막대는 8단계의 바로잡지 않은 값이에요.</li>
+        </ol></div>
       </section>
 
-      <section id="e9">
-        <div class="no">09 이름과 결과</div>
-        <h2>Adam은 <b>moment estimation</b>에서 온 이름이에요</h2>
-        <p>Adam은 adaptive moment estimation의 줄임말이에요. gradient의 moment(m, v)를 추정해서(estimation) parameter마다 step size를 맞춘다(adaptive)는 뜻이에요. 사람 이름 아담과는 관계없어요.</p>
-        <p>논문은 logistic regression(MNIST, IMDB), multi-layer neural network(MNIST), CNN(CIFAR-10), VAE 네 가지로 실험했어요. Adam은 모든 실험에서 다른 방법보다 빠르거나 비슷했어요(6절). 원문 그림과 설명은 <a href="?t=read#s7" data-read="s7">내용 정리 탭 07</a>에 있어요.</p>
-        <p>뒤에 고칠 점도 나왔어요. 4절의 convergence 증명에 오류가 있어서 2018년에 AMSGrad가 나왔고 2019년에는 weight decay를 따로 떼어 낸 AdamW가 나왔어요. 지금도 Adam과 AdamW가 딥러닝 학습의 기본값이에요(<a href="?t=read#s8" data-read="s8">내용 정리 탭 08</a>).</p>
-      </section>
-
+      <!-- 10 -->
       <section id="e10">
-        <div class="no">10 용어 사전</div>
+        <div class="no">10단계</div>
+        <h2>논문 실험 그래프는 <b>이렇게</b> 읽어요</h2>
+        <p>네 그래프 모두 읽는 법이 같아요. 가로축은 데이터 전체를 몇 번 돌았는지(학습 시간), 세로축은 training cost(= loss, 틀린 정도)예요. 선이 <b>더 빨리, 더 낮게</b> 내려갈수록 좋은 방법이에요. 비교는 같은 가로 위치에서 어느 선이 더 아래에 있는지 보면 돼요.</p>
+        <div class="figs">
+          <div class="fig"><div class="img"><img src="img/fig1.webp" alt="논문 Figure 1, MNIST와 IMDB logistic regression" loading="lazy"></div>
+            <div><h3>실험 1, 가장 단순한 모델 (6.1절)</h3>
+              <div class="look"><b>여기를 보세요</b><ol>
+                <li>왼쪽 MNIST(손글씨 숫자)에서 Adam은 빨간 선이에요. 초록 SGD와 거의 겹치고 파랑 AdaGrad보다 아래예요.</li>
+                <li>오른쪽 IMDB(영화 리뷰, 단어 1만 개)에서 Adam은 하늘색이에요. 리뷰 하나에 나오는 단어가 적어서 gradient가 대부분 0(sparse)인 데이터예요. 이런 데이터에 강한 AdaGrad만큼 낮고 SGD(빨강)보다 훨씬 아래예요.</li>
+                <li>결론: 단순한 모델에서도 가장 빠른 쪽이고, sparse한 데이터에서도 잘 돼요.</li>
+              </ol></div></div></div>
+          <div class="fig"><div class="img"><img src="img/fig2.webp" alt="논문 Figure 2, MNIST multi-layer neural network" loading="lazy"></div>
+            <div><h3>실험 2, 층을 쌓은 신경망 (6.2절)</h3>
+              <div class="look"><b>여기를 보세요</b><ol>
+                <li>왼쪽 (a)는 세로축이 10배씩 늘어나는 눈금(로그 눈금)이에요. 조금 아래만 있어도 차이가 커요. Adam(자홍색)이 다섯 방법 중 가장 아래예요.</li>
+                <li>오른쪽 (b) 위는 걸음 수, 아래는 실제 걸린 시간이 가로축이에요. Adam(초록)이 SFO(파랑)보다 둘 다 빨라요. SFO는 curvature까지 쓰는 방법이라 한 걸음에 5~10배 더 걸려요.</li>
+              </ol></div></div></div>
+          <div class="fig"><div class="img"><img src="img/fig3.webp" alt="논문 Figure 3, CIFAR-10 CNN" loading="lazy"></div>
+            <div><h3>실험 3, 사진 분류 CNN (6.3절)</h3>
+              <div class="look"><b>여기를 보세요</b><ol>
+                <li>왼쪽은 처음 3바퀴만 확대한 그림이에요. Adam(자홍)과 AdaGrad(파랑)가 처음에 빨리 내려가요.</li>
+                <li>오른쪽 45바퀴(로그 눈금)에서는 Adam과 SGD(빨강)가 AdaGrad보다 훨씬 아래로 내려가요.</li>
+                <li>논문도 SGD보다 "조금 나은" 정도라고 솔직하게 말해요. 대신 SGD는 층마다 α를 사람이 따로 골라야 하는데 Adam은 알아서 맞춰요.</li>
+              </ol></div></div></div>
+          <div class="fig"><div class="img"><img src="img/fig4.webp" alt="논문 Figure 4, VAE bias correction" loading="lazy"></div>
+            <div><h3>실험 4, bias correction이 필요한가 (6.4절)</h3>
+              <div class="look"><b>여기를 보세요</b><ol>
+                <li>이 그림만 읽는 법이 달라요. 작은 칸 하나가 β₁, β₂ 조합 하나이고, 칸 안의 가로축은 α(왼쪽일수록 작음), 세로축은 loss예요.</li>
+                <li>빨강이 bias correction 있음(Adam), 초록이 없음이에요. 같은 칸에서 초록이 위로 솟으면 바로잡지 않아서 학습이 망가졌다는 뜻이에요.</li>
+                <li>세 칸 묶음마다 오른쪽 칸(β₂ = 0.9999)과, 왼쪽 그림(10바퀴, 학습 초반)에서 초록이 크게 튀어요. 8단계 그래프에서 본 일이 실제로 일어나요.</li>
+              </ol></div></div></div>
+        </div>
+      </section>
+
+      <!-- 11 -->
+      <section id="e11">
+        <div class="no">11단계</div>
+        <h2>한계와 <b>그 뒤</b></h2>
+        <div class="tw"><table>
+          <tr><th>해</th><th>무슨 일</th><th>한 줄 뜻</th></tr>
+          <tr><td>2015</td><td>Adam 발표 (ICLR)</td><td>이 논문</td></tr>
+          <tr><td>2017</td><td>Transformer</td><td>ChatGPT 같은 모델의 뼈대. 원논문도 Adam으로 학습</td></tr>
+          <tr><td>2018</td><td>AMSGrad (Reddi 외)</td><td>논문 4절의 convergence(끝내 정답에 닿는다) 증명에 오류가 있다는 걸 보이고, v̂의 최댓값을 쓰도록 고친 판</td></tr>
+          <tr><td>2019</td><td>AdamW (Loshchilov, Hutter)</td><td>weight decay(손잡이를 조금씩 0 쪽으로 당기기)를 따로 떼어 낸 판. 지금 가장 흔한 기본값</td></tr>
+        </table></div>
+        <div class="look"><b>표에서 볼 것</b><ol>
+          <li>증명은 틀린 데가 있었지만 실제 학습에서는 지금도 Adam과 AdamW가 가장 흔히 쓰여요. "이론은 고쳐졌고 실전은 그대로 쓰인다"가 핵심이에요.</li>
+        </ol></div>
+      </section>
+
+      <!-- 12 -->
+      <section id="e12">
+        <div class="no">12단계</div>
+        <h2>발표 뒤에 나올 수 있는 <b>질문</b></h2>
+        <p>발표한 내용에서 나올 만한 질문이에요. 짧은 답은 그대로 말해도 되게 썼고, 괄호 안은 논문 근거예요.</p>
+        <h3 class="qh">교수님이 물을 수 있는 질문</h3>
+        <div class="qa" id="qa-p"></div>
+        <h3 class="qh">학생이 물을 수 있는 질문</h3>
+        <div class="qa" id="qa-s"></div>
+      </section>
+
+      <!-- 13 -->
+      <section id="e13">
+        <div class="no">13단계</div>
         <h2>논문에 나오는 <b>용어</b></h2>
         <dl class="gl">
           <dt>optimization<small>최적화</small></dt><dd><p>어떤 값을 가장 작게(또는 크게) 만드는 입력을 찾는 일이에요.</p><span class="s">예: loss를 가장 작게 하는 w 찾기</span></dd>
@@ -674,24 +788,24 @@ const $ = id => document.getElementById(id);
 
 // 발표 순서: [시작(초), 끝(초), 슬라이드, 제목, 보여 줄 것, 할 말(PPT 메모와 같음), 내용 칸(e는 처음부터 탭, s는 내용 정리 탭)]
 const S = [
-  [0, 25, 1, "Adam: A Method for Stochastic Optimization", "제목, loss 지형 위 SGD와 Adam이 지나간 길", "오늘 발표할 논문은 Adam이에요. 2015년 ICLR에 실린 논문이고 지금 딥러닝에서 가장 많이 쓰는 optimizer예요. 배경의 등고선은 loss 지형이고 회색이 SGD, 파랑이 Adam이 같은 곳에서 출발해 실제로 지나간 길이에요. SGD는 좁은 골짜기에서 지그재그로 가고 Adam은 곧게 내려가요.", "e3"],
+  [0, 25, 1, "Adam: A Method for Stochastic Optimization", "제목, loss 지형 위 SGD와 Adam이 지나간 길", "오늘 발표할 논문은 Adam이에요. 2015년 ICLR에 실린 논문이고 지금 딥러닝에서 가장 많이 쓰는 optimizer예요. 이름은 adaptive moment estimation에서 따왔어요. 배경의 등고선은 loss 지형이고 회색이 SGD, 파랑이 Adam이 같은 곳에서 출발해 실제로 지나간 길이에요. SGD는 좁은 골짜기에서 지그재그로 가고 Adam은 곧게 내려가요.", "e4"],
   [25, 65, 2, "목적, 방법, 결과를 먼저 한 장으로 볼게요", "목적, 방법, 결과 세 칸", "본론 전에 한 장으로 먼저 정리할게요. (클릭) 이 논문의 목적은 learning rate를 parameter마다 사람이 맞추지 않아도 학습이 잘 되게 하는 거예요. (클릭) 방법은 parameter마다 gradient의 평균 m과 제곱의 평균 v를 기억해서 m을 √v로 나눈 만큼 움직이는 거예요. (클릭) 결과는 실험 네 개에서 비교한 방법보다 빠르거나 비슷하게 loss를 낮췄다는 거예요. 이 순서대로 하나씩 볼게요.", "e0"],
   [65, 120, 3, "학습은 숫자를 고치는 일이에요", "집값 모델, loss 곡선 위의 공", "먼저 학습이 뭔지부터 볼게요. 모델 안에는 parameter라는 숫자가 있고 학습은 이 숫자를 고치는 일이에요. 집 넓이로 집값을 맞히는 모델, 예측 = w × x를 예로 들게요. 넓이 2, 진짜 값 6인 집이 있어요. (클릭) w가 1이면 예측은 2예요. (클릭) 얼마나 틀렸는지를 loss로 재면 (2 − 6)²으로 16이에요. (클릭) w를 조금 늘릴 때 loss가 어떻게 바뀌는지가 gradient인데 여기서는 −16이에요. 음수니까 w를 늘려야 loss가 줄어요. (클릭) 눈을 가리고 발밑 gradient만 느끼면서 산을 내려가는 거라고 보면 돼요.", "e1"],
-  [120, 170, 4, "gradient 반대 방향으로 α만큼 움직여요", "Gradient descent 식, α가 작을 때와 클 때", "수업 4-1에서 본 gradient descent가 이 식이에요. gradient 반대 방향으로 α만큼 움직여요. α는 강의안에서 step size라고 하고 흔히 learning rate라고도 불러요. α가 0.01이면 w는 1.16이 되고 공이 조금 내려가요. (클릭) 그런데 α가 너무 작으면 이렇게 조금씩만 내려가서 오래 걸려요. (클릭) 반대로 α를 0.25로 키우면 1에서 5로, 다시 1로 골짜기 건너편을 왔다 갔다 해요. α 하나 고르는 것도 쉽지 않아요.", "e2"],
-  [170, 245, 5, "실제 딥러닝에서는 세 군데서 막혀요", "막히는 곳 카드 셋, Newton", "실제 딥러닝에서는 이 식이 세 군데서 막혀요. (클릭) 첫째, 데이터가 너무 많아서 128장 같은 mini-batch만 보고 gradient를 구해요. 그래서 gradient에 noise가 섞여요. 논문 제목의 Stochastic이 이 뜻이에요. (클릭) 둘째, parameter마다 gradient 크기가 달라서 α 하나로는 다 맞출 수 없어요. (클릭) 셋째, 방금 본 것처럼 α를 고르기 어려워요. (클릭) curvature까지 쓰는 Newton 방법은 parameter가 100만 개면 Hessian이 1조 칸이라서 쓸 수 없어요.", "e2"],
-  [245, 295, 6, "목적은 learning rate를 손으로 맞추지 않아도 되게 하는 거예요", "1절 원문, 목표 다섯 줄", "그래서 이 논문의 목적은 learning rate를 parameter마다 사람이 맞추지 않아도 되게 하는 거예요. 1절에 이렇게 적혀 있어요. (클릭을 이어 가며) 조건은 다섯 개예요. gradient만 써요. parameter마다 숫자 두 개만 더 저장해요. gradient 크기가 달라도 같은 step size로 가요. noise가 섞인 gradient에도 돼요. 기본값 그대로 써도 대부분 돼요. 아래 세 개는 앞에서 본 세 문제와 하나씩 짝이 맞아요. (클릭) sparse gradient에 강한 AdaGrad와 non-stationary 문제에 강한 RMSProp의 장점을 합치는 데서 출발했어요.", "e3"],
-  [295, 360, 7, "m은 최근 gradient의 평균이에요", "m 식, 흔들리는 gradient와 m 그래프", "Adam은 parameter마다 숫자 두 개를 들고 다녀요. 첫째가 m이에요. (클릭) 지난 m을 90% 남기고 이번 gradient를 10% 섞어요. 오래된 gradient는 0.9배씩 잊히는데 이런 평균을 exponential moving average라고 해요. (클릭) 그래서 m은 가야 할 방향을 기억해요. 논문은 first moment라고 불러요. (클릭) 진짜 방향은 +1인데 gradient가 3, −1로 흔들린다고 해 볼게요. 회색이 gradient, 파란 선이 m이에요. gradient는 오르내리는데 m은 1 근처에 모여요. noise는 지워지고 방향이 남아요.", "e4"],
-  [360, 420, 8, "v는 gradient 제곱의 평균이에요", "v 식, 기억하는 길이 그래프", "둘째 숫자는 v예요. 앞에서 본 m은 방향으로 옆에 두고 이번엔 gradient를 제곱해서 평균을 내요. 논문은 second raw moment라고 불러요. (클릭) 제곱하면 3도 −1도 양수가 돼서 방향은 사라지고 크기만 남아요. (클릭) 그래서 √v는 이 parameter의 gradient가 평소 얼마나 큰지를 알려 줘요. 앞의 예에서는 9와 1의 평균이 5라서 √v는 약 2.24예요. (클릭) 오른쪽은 몇 번 전 gradient를 얼마나 기억하는지예요. 파란 m은 40번 전 gradient를 거의 잊는데 주황 v는 40번 전 것도 96%를 기억해요. 크기는 오래 봐야 믿을 만해서 v는 최근 1000번쯤을 봐요.", "e5"],
-  [420, 490, 9, "둘을 나누면 얼마나 확신하는지가 나와요", "분수 모양 m̂ ÷ √v̂, 네 경우 표", "이제 둘을 나눠요. 위에 방향 m을, 아래에 크기 √v를 두면 크기에 비해 방향이 얼마나 쏠렸는지가 나와요. 논문은 이걸 signal-to-noise ratio(SNR)라고 불러요. 여기에 α를 곱한 만큼 움직여요. (클릭) gradient가 계속 2면 위아래가 둘 다 2라서 1, α만큼 가요. (클릭) 0.002로 아주 작아도 둘 다 0.002라서 똑같이 α만큼 가요. (클릭) 3과 −1로 흔들리면 1 나누기 2.24로 0.45, 절반쯤만 가요. (클릭) 2와 −2를 오가면 방향이 거의 0이라 제자리에 가까워요.", "e6"],
-  [490, 550, 10, "나눗셈 하나로 앞의 세 문제가 풀려요", "성질 셋과 풀리는 문제", "이 나눗셈 하나로 앞의 세 문제가 풀려요. (클릭) gradient에 몇 배를 곱해도 위아래가 같이 커져서 step size가 그대로예요. gradient 크기가 다른 parameter 문제가 풀려요. (클릭) 방향이 흔들리면 step이 작아져요. 최적점 근처에서는 저절로 천천히 가는데 논문은 이걸 automatic annealing이라고 불러요. (클릭) 비율이 보통 1을 넘지 않아서 한 step이 대략 α 안쪽이에요. 그래서 α가 한 번에 갈 최대 거리라는 뜻을 갖고 고르기 쉬워져요.", "e6"],
-  [550, 615, 11, "0에서 출발한 값을 bias correction으로 바로잡아요", "3.16α와 1α, bias correction 있음과 없음 그래프", "남은 게 bias correction이에요. m과 v는 0에서 시작해요. 그래서 gradient가 계속 2라도 첫 m은 0.2, 첫 v는 0.004예요. (클릭) 그대로 나누면 3.16, α의 세 배가 넘게 움직여요. 처음엔 아는 게 없는데 오히려 가장 크게 움직이는 거예요. (클릭) 그래서 1 빼기 0.9의 t제곱, 1 빼기 0.999의 t제곱으로 나눠서 바로잡아요. 첫 step이면 2 나누기 루트 4, 정확히 1이 돼요. (클릭) 주황 선이 bias correction이 없을 때예요. 12번째 step에서 6.57배까지 커지고 수백 step이 지나도 1보다 커요. 파란 선은 bias correction을 한 Adam이라 처음부터 1이에요.", "e7"],
-  [615, 670, 12, "방법을 모으면 반복문 안의 다섯 줄이에요", "Algorithm 1 원문과 다섯 줄", "지금까지 본 방법을 모으면 논문의 Algorithm 1이에요. 반복문 안은 다섯 줄이에요. (클릭) gradient를 구하고 (클릭) m을 갱신하고 (클릭) v를 갱신하고 (클릭) 두 값에 bias correction을 하고 (클릭) α 곱하기 m̂ 나누기 √v̂만큼 움직여요. 논문 기본값은 α 0.001, β1 0.9, β2 0.999예요. parameter마다 따로 계산해서 각자 자기 step size를 가져요.", "s3"],
-  [670, 710, 13, "단순한 모델에서도 가장 빠른 쪽이에요", "Figure 1, 확인할 것, 설정, 결과", "첫 번째 실험은 가장 단순한 logistic regression이에요. x축은 데이터 전체를 몇 번 돌았는지, y축은 training cost이고 낮을수록 좋아요. (클릭) 이 실험으로 확인할 건 sparse한 데이터에서도 빠른지예요. (클릭) MNIST 손글씨와 IMDB 영화 리뷰로 실험했어요. Adam은 왼쪽에서 빨강, 오른쪽에서 하늘색이에요. (클릭) 결과는 왼쪽 MNIST에서 Adam이 momentum SGD만큼 빠르고 AdaGrad보다 빨라요. 오른쪽 IMDB는 단어 1만 개짜리 sparse한 데이터인데 sparse gradient에 강한 AdaGrad만큼 빨라요.", "s7"],
-  [710, 750, 14, "Multi-layer neural network에서 가장 빨리 내려가요", "Figure 2, 확인할 것, 설정, 결과", "두 번째는 hidden layer가 두 개인 neural network예요. (클릭) 확인할 건 neural network에서도 다른 방법보다 빠른지예요. (클릭) MNIST로 학습했고 Adam은 왼쪽에서 자홍색, 오른쪽에서 초록이에요. (클릭) 결과는 왼쪽 (a)에서 dropout을 넣은 학습인데 Adam이 다른 네 방법보다 확실히 낮게 내려가요. 오른쪽 (b)는 curvature 정보를 쓰는 SFO와 비교한 건데 Adam이 iteration 수로도, 실제 걸린 시간으로도 더 빨라요. SFO는 iteration 한 번에 5배에서 10배 더 걸려요.", "s7"],
-  [750, 790, 15, "CNN에서도 SGD와 함께 가장 낮아요", "Figure 3, 확인할 것, 설정, 결과", "세 번째는 CIFAR-10 이미지 분류용 CNN이에요. (클릭) 확인할 건 CNN에서 층마다 learning rate를 사람이 안 골라도 되는지예요. (클릭) convolutional layer 세 단에 fully connected layer를 붙였고 Adam은 자홍색이에요. (클릭) 결과는 처음 3 epoch에서 Adam과 AdaGrad가 빨리 내려가고 45 epoch까지 보면 Adam과 SGD가 AdaGrad보다 훨씬 낮아요. 논문은 SGD보다 조금 나은 정도라고 솔직하게 말해요. 대신 SGD는 층마다 learning rate를 사람이 골라야 하는데 Adam은 알아서 맞춰 줘요.", "s7"],
-  [790, 830, 16, "β₂가 1에 가까울수록 bias correction이 꼭 필요해요", "Figure 4, 확인할 것, 설정, 결과", "마지막 실험은 앞에서 계산해 본 bias correction을 실제로 확인한 거예요. (클릭) 확인할 건 bias correction이 정말 필요한지예요. (클릭) β1, β2, α를 여러 값으로 바꿔 가며 VAE를 학습했어요. 칸마다 β 조합이 다르고 가로축은 α, 세로축은 loss예요. 빨강이 bias correction 있음, 초록이 없음이에요. (클릭) 결과는 β2가 0.9999처럼 1에 가까울수록 초록 선이 위로 튀고 학습 초반인 10 epoch에서 특히 심해요. bias correction을 뺀 Adam은 momentum을 단 RMSProp이라서 이 실험은 RMSProp과의 비교이기도 한데 Adam이 어떤 설정에서도 같거나 나았어요.", "s7"],
-  [830, 865, 17, "증명엔 오류가 있었지만 지금도 기본값이에요", "2015년부터 2019년까지 연표, 한계", "한계도 있어요. (클릭) 2015년에 Adam이 나왔고 (클릭) 2017년 Transformer 원논문도 Adam으로 학습했어요. (클릭) 그런데 4절의 convergence 증명에 오류가 있어서 2018년에 Adam이 converge하지 않는 예와 함께 AMSGrad가 나왔어요. (클릭) 2019년에는 weight decay를 따로 떼어 낸 AdamW가 나왔어요. (클릭) 증명에는 오류가 있었지만 지금도 Adam과 AdamW가 딥러닝 학습의 기본값이에요.", "s8"],
-  [865, 895, 18, "방향(m)과 크기(v)를 따로 기억해서 parameter마다 step size를 정해요", "정리 한 문장, 목적, 방법, 결과 세 칸", "정리하면 Adam은 gradient의 방향 m과 크기 v를 따로 기억해서 parameter마다 step size를 정해요. (클릭) 목적은 learning rate를 parameter마다 손으로 맞추지 않아도 되게 하는 거였어요. 방법은 m을 √v로 나눈 만큼 움직이고 0에서 시작한 값은 bias correction으로 바로잡는 거예요. 결과는 실험 네 개에서 비교한 방법보다 빠르거나 비슷했어요. (클릭) 감사합니다. 질문 받을게요.", "e9"],
+  [120, 170, 4, "gradient 반대 방향으로 α만큼 움직여요", "Gradient descent 식, α가 작을 때와 클 때", "수업 4-1에서 본 gradient descent가 이 식이에요. gradient 반대 방향으로 α만큼 움직여요. α는 강의안에서 step size라고 하고 흔히 learning rate라고도 불러요. α가 0.01이면 w는 1.16이 되고 공이 조금 내려가요. (클릭) 그런데 α가 너무 작으면 이렇게 조금씩만 내려가서 오래 걸려요. (클릭) 반대로 α를 0.25로 키우면 1에서 5로, 다시 1로 골짜기 건너편을 왔다 갔다 해요. α 하나 고르는 것도 쉽지 않아요.", "e3"],
+  [170, 245, 5, "실제 딥러닝에서는 세 군데서 막혀요", "막히는 곳 카드 셋, Newton", "실제 딥러닝에서는 이 식이 세 군데서 막혀요. (클릭) 첫째, 데이터가 너무 많아서 128장 같은 mini-batch만 보고 gradient를 구해요. 그래서 gradient에 noise가 섞여요. 논문 제목의 Stochastic이 이 뜻이에요. (클릭) 둘째, parameter마다 gradient 크기가 달라서 α 하나로는 다 맞출 수 없어요. (클릭) 셋째, 방금 본 것처럼 α를 고르기 어려워요. (클릭) curvature까지 쓰는 Newton 방법은 parameter가 100만 개면 Hessian이 1조 칸이라서 쓸 수 없어요.", "e4"],
+  [245, 295, 6, "learning rate를 손으로 맞추지 않아도 되게 해요", "1절 원문, 목표 다섯 줄", "그래서 이 논문의 목적은 learning rate를 parameter마다 사람이 맞추지 않아도 되게 하는 거예요. 1절에 이렇게 적혀 있어요. (클릭을 이어 가며) 조건은 다섯 개예요. gradient만 써요. parameter마다 숫자 두 개만 더 저장해요. gradient 크기가 달라도 같은 step size로 가요. noise가 섞인 gradient에도 돼요. 기본값 그대로 써도 대부분 돼요. 아래 세 개는 앞에서 본 세 문제와 하나씩 짝이 맞아요. (클릭) sparse gradient에 강한 AdaGrad와 non-stationary 문제에 강한 RMSProp의 장점을 합치는 데서 출발했어요.", "e5"],
+  [295, 360, 7, "m은 최근 gradient의 평균이에요", "m 식, 흔들리는 gradient와 m 그래프", "Adam은 parameter마다 숫자 두 개를 들고 다녀요. 첫째가 m이에요. (클릭) 지난 m을 90% 남기고 이번 gradient를 10% 섞어요. 오래된 gradient는 0.9배씩 잊히는데 이런 평균을 exponential moving average라고 해요. (클릭) 그래서 m은 가야 할 방향을 기억해요. 예전 방법 momentum과 같은 생각이고 논문은 first moment라고 불러요. (클릭) 진짜 방향은 +1인데 gradient가 3, −1로 흔들린다고 해 볼게요. 회색이 gradient, 파란 선이 m이에요. gradient는 오르내리는데 m은 1 근처에 모여요. noise는 지워지고 방향이 남아요.", "e7"],
+  [360, 420, 8, "v는 gradient 제곱의 평균이에요", "v 식, 기억하는 길이 그래프", "둘째 숫자는 v예요. 이번엔 gradient를 제곱해서 평균을 내요. 논문은 second raw moment라고 불러요. (클릭) 제곱하면 3도 −1도 양수가 돼서 방향은 사라지고 크기만 남아요. (클릭) 그래서 √v는 이 parameter의 gradient가 평소 얼마나 큰지를 알려 줘요. 앞의 예에서는 9와 1의 평균이 5라서 √v는 약 2.24예요. (클릭) 오른쪽은 몇 번 전 gradient를 얼마나 기억하는지예요. 파란 m은 40번 전 gradient를 거의 잊는데 주황 v는 40번 전 것도 96%를 기억해요. 크기는 오래 봐야 믿을 만해서 v는 최근 1000번쯤을 봐요.", "e6"],
+  [420, 490, 9, "둘을 나누면 얼마나 확신하는지가 나와요", "분수 모양 m̂ ÷ √v̂, 네 경우 표", "이제 둘을 나눠요. 위에 방향 m을, 아래에 크기 √v를 두면 크기에 비해 방향이 얼마나 쏠렸는지가 나와요. 논문은 이걸 signal-to-noise ratio라고 불러요. 여기에 α를 곱한 만큼 움직여요. (클릭) gradient가 계속 2면 위아래가 둘 다 2라서 1, α만큼 가요. (클릭) 0.002로 아주 작아도 둘 다 0.002라서 똑같이 α만큼 가요. (클릭) 3과 −1로 흔들리면 1 나누기 2.24로 0.45, 절반쯤만 가요. (클릭) 2와 −2를 오가면 방향이 거의 0이라 제자리에 가까워요.", "e7"],
+  [490, 550, 10, "나눗셈 하나로 앞의 세 문제가 풀려요", "성질 셋과 풀리는 문제", "이 나눗셈 하나로 앞의 세 문제가 풀려요. (클릭) gradient에 몇 배를 곱해도 위아래가 같이 커져서 step size가 그대로예요. gradient 크기가 다른 parameter 문제가 풀려요. (클릭) 방향이 흔들리면 step이 작아져요. 최적점 근처에서는 저절로 천천히 가는데 논문은 이걸 automatic annealing이라고 불러요. 수업 4-1의 simulated annealing과 같은 말이에요. (클릭) 비율이 보통 1을 넘지 않아서 한 step이 대략 α 안쪽이에요. 논문은 trust region이라고 불러요. 그래서 α가 한 번에 갈 최대 거리라는 뜻을 갖고 고르기 쉬워져요.", "e7"],
+  [550, 615, 11, "0에서 출발한 값을 바로잡아요", "3.16α와 1α, bias correction 있음과 없음 그래프", "남은 게 bias correction이에요. m과 v는 0에서 시작해요. 그래서 gradient가 계속 2라도 첫 m은 0.2, 첫 v는 0.004예요. (클릭) 그대로 나누면 3.16, α의 세 배가 넘게 움직여요. 처음엔 아는 게 없는데 오히려 가장 크게 움직이는 거예요. (클릭) 그래서 1 빼기 0.9의 t제곱, 1 빼기 0.999의 t제곱으로 나눠서 바로잡아요. 첫 step이면 2 나누기 루트 4, 정확히 1이 돼요. (클릭) 주황 선이 bias correction이 없을 때예요. 12번째 step에서 6.57배까지 커지고 수백 step이 지나도 1보다 커요. 파란 선은 bias correction을 한 Adam이라 처음부터 1이에요.", "e8"],
+  [615, 670, 12, "방법을 모으면 반복문 안의 다섯 줄이에요", "Algorithm 1 원문과 다섯 줄", "지금까지 본 방법을 모으면 논문의 Algorithm 1이에요. 반복문 안은 다섯 줄이에요. (클릭) mini-batch로 gradient를 구하고 (클릭) m을 갱신하고 (클릭) v를 갱신하고 (클릭) 두 값에 bias correction을 하고 (클릭) α 곱하기 m̂ 나누기 √v̂만큼 움직여요. 논문 기본값은 α 0.001, β1 0.9, β2 0.999예요. parameter마다 따로 계산해서 각자 자기 step size를 가져요.", "e9"],
+  [670, 710, 13, "단순한 모델에서도 가장 빠른 쪽이에요", "Figure 1, 확인할 것, 설정, 결과", "첫 번째 실험은 가장 단순한 logistic regression이에요. x축은 데이터 전체를 몇 번 돌았는지, y축은 training cost이고 낮을수록 좋아요. (클릭) 이 실험으로 확인할 건 sparse한 데이터에서도 빠른지예요. (클릭) MNIST 손글씨와 IMDB 영화 리뷰로 실험했어요. Adam은 왼쪽에서 빨강, 오른쪽에서 하늘색이에요. (클릭) 결과는 왼쪽 MNIST에서 Adam이 momentum SGD만큼 빠르고 AdaGrad보다 빨라요. 오른쪽 IMDB는 단어 1만 개짜리 sparse한 데이터인데 sparse gradient에 강한 AdaGrad만큼 빨라요.", "e10"],
+  [710, 750, 14, "층을 쌓은 신경망에서 가장 빨리 내려가요", "Figure 2, 확인할 것, 설정, 결과", "두 번째는 hidden layer가 두 개인 neural network예요. (클릭) 확인할 건 neural network에서도 다른 방법보다 빠른지예요. (클릭) MNIST로 학습했고 Adam은 왼쪽에서 자홍색, 오른쪽에서 초록이에요. (클릭) 결과는 왼쪽 (a)에서 dropout을 넣은 학습인데 Adam이 다른 네 방법보다 확실히 낮게 내려가요. 오른쪽 (b)는 curvature 정보를 쓰는 SFO와 비교한 건데 Adam이 iteration 수로도, 실제 걸린 시간으로도 더 빨라요. SFO는 iteration 한 번에 5배에서 10배 더 걸려요.", "e10"],
+  [750, 790, 15, "CNN에서도 SGD와 함께 가장 낮아요", "Figure 3, 확인할 것, 설정, 결과", "세 번째는 CIFAR-10 이미지 분류용 CNN이에요. (클릭) 확인할 건 CNN에서 층마다 learning rate를 사람이 안 골라도 되는지예요. (클릭) convolutional layer 세 단에 fully connected layer를 붙였고 Adam은 자홍색이에요. (클릭) 결과는 처음 3 epoch에서 Adam과 AdaGrad가 빨리 내려가고 45 epoch까지 보면 Adam과 SGD가 AdaGrad보다 훨씬 낮아요. 논문은 SGD보다 조금 나은 정도라고 솔직하게 말해요. 대신 SGD는 층마다 learning rate를 사람이 골라야 하는데 Adam은 알아서 맞춰 줘요.", "e10"],
+  [790, 830, 16, "β₂가 1에 가까울수록 바로잡기가 꼭 필요해요", "Figure 4, 확인할 것, 설정, 결과", "마지막 실험은 앞에서 계산해 본 bias correction을 실제로 확인한 거예요. (클릭) 확인할 건 bias correction이 정말 필요한지예요. (클릭) β1, β2, α를 여러 값으로 바꿔 가며 VAE를 학습했어요. 칸마다 β 조합이 다르고 가로축은 α, 세로축은 loss예요. 빨강이 bias correction 있음, 초록이 없음이에요. (클릭) 결과는 β2가 0.9999처럼 1에 가까울수록 초록 선이 위로 튀고 학습 초반인 10 epoch에서 특히 심해요. bias correction을 뺀 Adam은 momentum을 단 RMSProp이라서 이 실험은 RMSProp과의 비교이기도 한데 Adam이 어떤 설정에서도 같거나 나았어요.", "e10"],
+  [830, 865, 17, "증명엔 오류가 있었지만 지금도 기본값이에요", "2015년부터 2019년까지 연표, 한계", "한계도 있어요. (클릭) 2015년에 Adam이 나왔고 (클릭) 2017년 Transformer 원논문도 Adam으로 학습했어요. (클릭) 그런데 4절의 convergence 증명에 오류가 있어서 2018년에 Adam이 converge하지 않는 예와 함께 AMSGrad가 나왔어요. (클릭) 2019년에는 weight decay를 따로 떼어 낸 AdamW가 나왔어요. (클릭) 증명에는 오류가 있었지만 지금도 Adam과 AdamW가 딥러닝 학습의 기본값이에요.", "e11"],
+  [865, 895, 18, "방향(m)과 크기(v)를 따로 기억해서 parameter마다 step size를 정해요", "정리 한 문장, 목적, 방법, 결과 세 칸", "정리하면 Adam은 gradient의 방향 m과 크기 v를 따로 기억해서 parameter마다 step size를 정해요. (클릭) 목적은 learning rate를 parameter마다 손으로 맞추지 않아도 되게 하는 거였어요. 방법은 m을 √v로 나눈 만큼 움직이고 0에서 시작한 값은 bias correction으로 바로잡는 거예요. 결과는 실험 네 개에서 비교한 방법보다 빠르거나 비슷했어요. (클릭) 감사합니다. 질문 받을게요.", "e0"],
 ];
 const mm = x => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, "0")}`;
 $("time").innerHTML = S.map(s => `<span style="flex:${s[1] - s[0]}"></span>`).join("");
@@ -737,6 +851,194 @@ function calc() {
 $("gin").addEventListener("input", calc);
 $("gpre").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("gin").value = b.dataset.g.split(",").join(", "); calc(); };
 calc();
+
+// ── 처음부터 탭 그림 ──
+const NS = "http://www.w3.org/2000/svg";
+const f1 = x => (Math.round(x * 10) / 10).toString(), f2 = x => x.toFixed(2);
+const btns = (items, cur) => items.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v == cur}">${t}</button>`).join("");
+
+// 1~3단계: 샤워기 손잡이 하나. 손잡이 = 온도, loss = (온도 − 38)²
+const T0 = 10, T1 = 60, LMAX = 800, TG = 38, lossT = t => (t - TG) ** 2, gradT = t => 2 * (t - TG);
+function curve(W, H, pad) {
+  const X = t => pad.l + (t - T0) / (T1 - T0) * (W - pad.l - pad.r), Y = l => pad.t + (1 - Math.min(l, LMAX) / LMAX) * (H - pad.t - pad.b);
+  let d = ""; for (let t = T0; t <= T1; t += .5) d += (d ? "L" : "M") + X(t).toFixed(1) + " " + Y(lossT(t)).toFixed(1);
+  const ticks = [10, 20, 30, 38, 50, 60].map(t => `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${t}${t === 38 ? "도" : ""}</text>`).join("");
+  const yt = [0, 200, 400, 600, 800].map(l => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(l)}" y2="${Y(l)}"/><text x="${pad.l - 8}" y="${Y(l) + 4}" text-anchor="end">${l}</text>`).join("");
+  return { X, Y, base: `<g class="grid">${yt}${ticks}</g><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text x="${W - pad.r}" y="${pad.t + 10}" text-anchor="end">loss</text>` };
+}
+const PADC = { l: 46, r: 14, t: 14, b: 28 }, WC = 640, HC = 300;
+
+{ // 1단계
+  const el = $("k1"), c = curve(WC, HC, PADC);
+  el.innerHTML = `<div class="ctrl"><label>손잡이 <input type="range" min="10" max="60" step="1" value="30" id="k1r"></label><div class="kv" id="k1v"></div></div>
+    <div class="plot"><svg viewBox="0 0 ${WC} ${HC}" role="img" aria-label="손잡이 위치에 따른 loss 곡선">${c.base}<line id="k1l" stroke="var(--mute)" stroke-dasharray="4 4"/><circle id="k1d" r="8" fill="var(--blue)" stroke="var(--soft)" stroke-width="3"/></svg></div>`;
+  const draw = () => {
+    const t = +$("k1r").value, l = lossT(t), d = $("k1d"), ln = $("k1l");
+    d.setAttribute("cx", c.X(t)); d.setAttribute("cy", c.Y(l));
+    ln.setAttribute("x1", c.X(t)); ln.setAttribute("x2", c.X(t)); ln.setAttribute("y1", c.Y(l)); ln.setAttribute("y2", HC - PADC.b);
+    $("k1v").innerHTML = `<span>지금 온도 <b>${t}도</b></span><span>원하는 온도 <b>38도</b></span><span>차이 <b>${t - TG > 0 ? "+" : ""}${t - TG}도</b></span><span>loss = (${t} − 38)² = <b>${l}</b></span>`;
+  };
+  $("k1r").oninput = draw; draw();
+}
+
+{ // 2단계
+  const el = $("k2"), c = curve(WC, HC, PADC);
+  el.innerHTML = `<div class="ctrl"><label>손잡이 <input type="range" min="12" max="58" step="1" value="30" id="k2r"></label><button type="button" class="act" id="k2b">1도 돌려 보기</button></div><div class="kv" id="k2v"></div>
+    <div class="plot"><svg viewBox="0 0 ${WC} ${HC}" role="img" aria-label="한 점의 기울기">${c.base}<line id="k2t" stroke="var(--orange)" stroke-width="2.5"/><circle id="k2e" r="6" fill="var(--orange)" visibility="hidden"/><circle id="k2d" r="8" fill="var(--blue)" stroke="var(--soft)" stroke-width="3"/></svg></div>`;
+  let tried = false;
+  const draw = () => {
+    const t = +$("k2r").value, l = lossT(t), g = gradT(t), d = $("k2d"), tl = $("k2t"), e = $("k2e");
+    d.setAttribute("cx", c.X(t)); d.setAttribute("cy", c.Y(l));
+    const a = t - 6, b = t + 6; tl.setAttribute("x1", c.X(a)); tl.setAttribute("x2", c.X(b)); tl.setAttribute("y1", c.Y(l + g * (a - t))); tl.setAttribute("y2", c.Y(l + g * (b - t)));
+    e.setAttribute("cx", c.X(t + 1)); e.setAttribute("cy", c.Y(lossT(t + 1))); e.setAttribute("visibility", tried ? "visible" : "hidden");
+    const dl = lossT(t + 1) - l, way = g < 0 ? "손잡이를 올리면 loss가 줄어요" : g > 0 ? "손잡이를 내리면 loss가 줄어요" : "여기가 바닥이에요";
+    $("k2v").innerHTML = (tried ? `<span>${t}도 loss <b>${l}</b></span><span>${t + 1}도 loss <b>${lossT(t + 1)}</b></span><span>1도 돌렸더니 <b>${dl > 0 ? "+" : ""}${dl}</b></span>` : "") +
+      `<span>gradient = 2 × (${t} − 38) = <b>${g}</b></span><span class="way">${way}</span>`;
+  };
+  $("k2r").oninput = draw; $("k2b").onclick = () => { tried = true; draw(); }; draw();
+}
+
+{ // 3단계
+  const el = $("k3"), c = curve(WC, HC, PADC), A = [[0.05, "α = 0.05"], [0.4, "α = 0.4"], [0.95, "α = 0.95"]];
+  let a = 0.4, k = 0;
+  el.innerHTML = `<div class="ctrl"><div class="pick" id="k3a">${btns(A, a)}</div><button type="button" class="act" id="k3s">한 걸음</button><button type="button" class="act" id="k3all">20걸음</button><button type="button" class="act ghost" id="k3z">처음으로</button></div>
+    <div class="plot"><svg viewBox="0 0 ${WC} ${HC}" role="img" aria-label="gradient descent 걸음">${c.base}<g id="k3g"></g></svg></div><div class="tw"><table id="k3t"></table></div>`;
+  const seq = () => { const s = [14]; for (let i = 0; i < 20; i++) { const t = s[s.length - 1]; s.push(t - a * gradT(t)); } return s; };
+  const draw = () => {
+    const s = seq().slice(0, k + 1); let g = "";
+    for (let i = 1; i < s.length; i++) g += `<line x1="${c.X(s[i - 1])}" y1="${c.Y(lossT(s[i - 1]))}" x2="${c.X(s[i])}" y2="${c.Y(lossT(s[i]))}" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
+    s.forEach((t, i) => { g += `<circle cx="${c.X(t)}" cy="${c.Y(lossT(t))}" r="${i === s.length - 1 ? 8 : 4}" fill="var(--blue)" opacity="${i === s.length - 1 ? 1 : .45}"/>`; });
+    $("k3g").innerHTML = g;
+    const all = seq(); let rows = "";
+    for (let i = 0; i < Math.min(k, 8); i++) { const t = all[i], gr = gradT(t); rows += `<tr><td>${i + 1}</td><td class="c">${f1(t)}도</td><td class="c">${f1(gr)}</td><td class="c">${a} × ${f1(gr)} = ${f1(a * gr)}</td><td class="c"><b>${f1(all[i + 1])}도</b></td></tr>`; }
+    $("k3t").innerHTML = `<tr><th>걸음</th><th class="c">지금 손잡이</th><th class="c">gradient</th><th class="c">움직인 양 (α × gradient)</th><th class="c">새 손잡이 (빼기)</th></tr>` + (rows || `<tr><td colspan="5">"한 걸음"을 눌러 보세요. 14도에서 시작해요.</td></tr>`) + (k > 8 ? `<tr><td colspan="5">… ${k}걸음째 손잡이 ${f1(s[s.length - 1])}도</td></tr>` : "");
+  };
+  $("k3a").onclick = e => { const b = e.target.closest("button"); if (!b) return; a = +b.dataset.v; k = 0; for (const x of $("k3a").children) x.setAttribute("aria-pressed", x === b); draw(); };
+  $("k3s").onclick = () => { k = Math.min(20, k + 1); draw(); }; $("k3all").onclick = () => { k = 20; draw(); }; $("k3z").onclick = () => { k = 0; draw(); };
+  draw();
+}
+
+// 4, 5, 9단계: 손잡이 둘. loss = 10·A² + 0.1·B², 정답 (0, 0), 출발 (A 2, B 8)
+const KA = 20, KB = 0.2, N2 = 40, START2 = [2, 8];
+let sd = 11; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, gs = () => Math.sqrt(-2 * Math.log(rn())) * Math.cos(2 * Math.PI * rn());
+const NOISE = Array.from({ length: N2 }, () => [gs() * 14, gs() * 1.1]);
+function sim(kind, a, noisy) {
+  let [A, B] = START2, m = [0, 0], v = [0, 0]; const P = [{ A, B }];
+  for (let t = 1; t <= N2; t++) {
+    const g = [KA * A + (noisy ? NOISE[t - 1][0] : 0), KB * B + (noisy ? NOISE[t - 1][1] : 0)];
+    let st;
+    if (kind === "sgd") st = g.map(x => a * x);
+    else {
+      m = m.map((x, i) => .9 * x + .1 * g[i]); v = v.map((x, i) => .999 * x + .001 * g[i] * g[i]);
+      const vh = v.map(x => x / (1 - .999 ** t)), top = kind === "adam" ? m.map(x => x / (1 - .9 ** t)) : g;
+      st = top.map((x, i) => a * x / (Math.sqrt(vh[i]) + 1e-8));
+    }
+    A -= st[0]; B -= st[1];
+    P.push({ A, B, gA: g[0], gB: g[1], sA: st[0], sB: st[1] });
+  }
+  return P;
+}
+const MC = { sgd: ["SGD", "var(--mute)"], rms: ["평소 크기로 나누기", "var(--orange)"], adam: ["Adam", "var(--blue)"] };
+function contour(id, list, choices) {
+  const el = $(id), W = 640, H = 340, bx = [-2.5, 10], ay = [-3.2, 3.2];
+  const X = b => 34 + (b - bx[0]) / (bx[1] - bx[0]) * (W - 48), Y = a => 14 + (1 - (a - ay[0]) / (ay[1] - ay[0])) * (H - 44);
+  const sx = (W - 48) / (bx[1] - bx[0]), sy = (H - 44) / (ay[1] - ay[0]);
+  const ell = [0.1, 0.4, 1, 2, 4, 6.4, 12, 25, 46].map(c => `<ellipse cx="${X(0)}" cy="${Y(0)}" rx="${Math.sqrt(c / 0.1) * sx}" ry="${Math.sqrt(c / 10) * sy}" fill="none" stroke="var(--rule)" stroke-width="1.2"/>`).join("");
+  let k = 0, cur = list.map(o => ({ ...o }));
+  el.innerHTML = `<div class="ctrl">${choices ? `<div class="pick" id="${id}a">${btns(choices, cur[0].a)}</div>` : ""}<button type="button" class="act" id="${id}s">한 걸음</button><button type="button" class="act" id="${id}all">40걸음</button><button type="button" class="act ghost" id="${id}z">처음으로</button></div>
+    <div class="legend">${cur.map(o => `<span><i style="background:${MC[o.kind][1]}"></i>${MC[o.kind][0]}${o.kind === "sgd" ? "" : ""}</span>`).join("")}<span>★ 정답</span></div>
+    <div class="plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="손잡이 두 개의 loss 지도"><defs><clipPath id="${id}c"><rect x="34" y="14" width="${W - 48}" height="${H - 44}"/></clipPath></defs>
+      <g clip-path="url(#${id}c)">${ell}<g id="${id}g"></g></g>
+      <text x="${X(0)}" y="${Y(0) + 6}" text-anchor="middle" style="font-size:18px;fill:var(--ink)">★</text>
+      <line x1="34" x2="${W - 14}" y1="${H - 30}" y2="${H - 30}" stroke="var(--rule)"/><line x1="34" x2="34" y1="14" y2="${H - 30}" stroke="var(--rule)"/>
+      <text x="${W - 14}" y="${H - 10}" text-anchor="end">손잡이 B (물 세기, 둔함)</text><text x="40" y="26">손잡이 A (온도, 예민)</text>
+    </svg></div><div class="tw"><table id="${id}t"></table></div>`;
+  const draw = () => {
+    let g = "";
+    cur.forEach(o => {
+      const P = sim(o.kind, o.a, o.noisy).slice(0, k + 1), col = MC[o.kind][1];
+      g += `<polyline points="${P.map(p => X(p.B).toFixed(1) + "," + Y(p.A).toFixed(1)).join(" ")}" fill="none" stroke="${col}" stroke-width="${o.kind === "adam" ? 3 : 2}" stroke-linejoin="round"/>`;
+      const e = P[P.length - 1]; g += `<circle cx="${X(e.B)}" cy="${Y(e.A)}" r="6" fill="${col}" stroke="var(--soft)" stroke-width="2"/>`;
+    });
+    g += `<circle cx="${X(START2[1])}" cy="${Y(START2[0])}" r="5" fill="var(--ink)"/>`;
+    $(id + "g").innerHTML = g;
+    let rows = "";
+    cur.forEach(o => {
+      const P = sim(o.kind, o.a, o.noisy);
+      for (let i = 1; i <= Math.min(Math.max(k, 1), 3); i++) { const p = P[i]; rows += `<tr><td><i class="dot" style="background:${MC[o.kind][1]}"></i>${MC[o.kind][0]}${o.kind === "sgd" ? ` (α ${o.a})` : ` (α ${o.a})`}</td><td class="c">${i}</td><td class="c">${f1(p.gA)}</td><td class="c">${f2(p.gB)}</td><td class="c"><b>${f2(Math.abs(p.sA))}</b></td><td class="c"><b>${f2(Math.abs(p.sB))}</b></td></tr>`; }
+      const e = P[Math.max(k, 0)];
+      rows += `<tr class="sum"><td colspan="6">${MC[o.kind][0]} ${k}걸음째: A ${f2(e.A)}, B ${f2(e.B)} ${Math.abs(e.A) > 3.2 ? "(지도 밖으로 튐)" : Math.hypot(e.A, e.B) < .5 ? "(정답 도착)" : ""}</td></tr>`;
+    });
+    $(id + "t").innerHTML = `<tr><th>방법</th><th class="c">걸음</th><th class="c">gradient A</th><th class="c">gradient B</th><th class="c">A 움직임</th><th class="c">B 움직임</th></tr>` + rows;
+  };
+  if (choices) $(id + "a").onclick = e => { const b = e.target.closest("button"); if (!b) return; cur[0].a = +b.dataset.v; k = 0; for (const x of $(id + "a").children) x.setAttribute("aria-pressed", x === b); draw(); };
+  $(id + "s").onclick = () => { k = Math.min(N2, k + 1); draw(); }; $(id + "all").onclick = () => { k = N2; draw(); }; $(id + "z").onclick = () => { k = 0; draw(); };
+  draw();
+}
+contour("c4", [{ kind: "sgd", a: 0.02 }], [[0.02, "α = 0.02"], [0.09, "α = 0.09"], [0.11, "α = 0.11"]]);
+contour("c5", [{ kind: "sgd", a: 0.09 }, { kind: "rms", a: 0.3 }]);
+contour("c9", [{ kind: "sgd", a: 0.09, noisy: 1 }, { kind: "rms", a: 0.3, noisy: 1 }, { kind: "adam", a: 0.3, noisy: 1 }]);
+
+{ // 7단계: 흔들리는 gradient와 m
+  const el = $("n7"), W = 640, H = 260, n = 30, L = 40, R = 14, T = 12, B = 26, YL = [-4, 6];
+  el.innerHTML = `<div class="ctrl"><button type="button" class="act" id="n7b">다시 뽑기</button></div><div class="legend"><span><i style="background:var(--mute)"></i>그때그때 gradient</span><span><i style="background:var(--blue)"></i>m (평균)</span><span><i style="background:var(--orange)"></i>진짜 방향 +1</span></div><div class="plot"><svg viewBox="0 0 ${W} ${H}" id="n7s" role="img" aria-label="흔들리는 gradient와 m"></svg></div>`;
+  const X = i => L + i / (n - 1) * (W - L - R), Y = y => T + (1 - (y - YL[0]) / (YL[1] - YL[0])) * (H - T - B);
+  const draw = () => {
+    const g = Array.from({ length: n }, () => 1 + gs() * 2); let m = 0; const ms = g.map((x, i) => { m = .9 * m + .1 * x; return m / (1 - .9 ** (i + 1)); });
+    const pl = a => a.map((y, i) => X(i).toFixed(1) + "," + Y(Math.max(YL[0], Math.min(YL[1], y))).toFixed(1)).join(" ");
+    $("n7s").innerHTML = `<g class="grid">${[-4, -2, 0, 2, 4, 6].map(y => `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${y}</text>`).join("")}${[1, 10, 20, 30].map(i => `<text x="${X(i - 1)}" y="${H - 6}" text-anchor="middle">${i}번째</text>`).join("")}</g>
+      <line x1="${L}" x2="${W - R}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--orange)" stroke-dasharray="5 4" stroke-width="1.5"/>
+      <polyline points="${pl(g)}" fill="none" stroke="var(--mute)" stroke-width="1.5"/><polyline points="${pl(ms)}" fill="none" stroke="var(--blue)" stroke-width="3"/>`;
+  };
+  $("n7b").onclick = draw; draw();
+}
+
+{ // 8단계: bias correction
+  const el = $("b8"), W = 640, H = 260, n = 200, L = 40, R = 14, T = 12, B = 26, YM = 7;
+  let m = 0, v = 0; const raw = [], cor = [], rowsAt = [1, 2, 3, 5, 12, 50, 200], rows = [];
+  for (let t = 1; t <= n; t++) { m = .9 * m + .2; v = .999 * v + .004; raw.push(m / Math.sqrt(v)); cor.push((m / (1 - .9 ** t)) / Math.sqrt(v / (1 - .999 ** t))); if (rowsAt.includes(t)) rows.push([t, m, v, m / Math.sqrt(v)]); }
+  const X = i => L + i / (n - 1) * (W - L - R), Y = y => T + (1 - y / YM) * (H - T - B), pl = a => a.map((y, i) => X(i).toFixed(1) + "," + Y(y).toFixed(1)).join(" ");
+  el.innerHTML = `<div class="legend"><span><i style="background:var(--orange)"></i>바로잡지 않음</span><span><i style="background:var(--blue)"></i>Adam (bias correction)</span></div><div class="plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="gradient가 계속 2일 때 한 걸음 크기">
+    <g class="grid">${[0, 1, 2, 4, 6].map(y => `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${y ? y + "α" : 0}</text>`).join("")}${[1, 50, 100, 150, 200].map(t => `<text x="${X(t - 1)}" y="${H - 6}" text-anchor="middle">${t}걸음</text>`).join("")}</g>
+    <polyline points="${pl(raw)}" fill="none" stroke="var(--orange)" stroke-width="2.5"/><polyline points="${pl(cor)}" fill="none" stroke="var(--blue)" stroke-width="3"/>
+    <text x="${X(11) + 8}" y="${Y(raw[11]) - 6}" style="fill:var(--orange);font-weight:600">12번째 6.57α</text></svg></div>`;
+  $("b8t").innerHTML = `<tr><th>걸음 t</th><th class="c">m</th><th class="c">v</th><th class="c">바로잡지 않음 m ÷ √v</th><th class="c">Adam m̂ ÷ √v̂</th></tr>` +
+    rows.map(([t, m, v, r]) => `<tr${t === 12 ? ' class="hl"' : ""}><td>${t}</td><td class="c">${m.toFixed(3)}</td><td class="c">${v.toFixed(4)}</td><td class="c"><b>${r.toFixed(2)}α</b></td><td class="c y">1.00α</td></tr>`).join("");
+}
+
+// 12단계: 예상 질문 [질문, 짧은 답, 근거]
+const QP = [
+  ["v로 나누지 않고 왜 √v로 나누나요?", "v는 gradient의 제곱이라 단위가 gradient²예요. √v로 나눠야 gradient ÷ gradient가 되어 단위가 없는 비율이 되고, gradient에 c를 곱해도 c ÷ √(c²) = 1이라 step이 그대로예요. v로 나누면 gradient가 c배일 때 step이 1/c배가 돼서 크기 문제가 다시 생겨요.", "2.1절 마지막 문장, (c × m̂) ÷ √(c² × v̂) = m̂/√v̂"],
+  ["v는 분산인가요?", "평균을 빼지 않은 2차 moment E[g²]이에요. 논문도 uncentered variance라고 불러요. 진짜 분산은 E[g²] − E[g]²이고, E[g²]이 E[g]²보다 늘 크거나 같아서 m̂ ÷ √v̂의 크기가 보통 1을 넘지 않아요.", "2절, 2.1절 |E[g]/√E[g²]| ≤ 1"],
+  ["한 걸음이 α를 넘는 경우가 있나요?", "있어요. 아주 오랫동안 gradient가 0이다가 갑자기 값이 생기는 가장 심한 sparse 경우에 최대 α × (1 − β₁)/√(1 − β₂), 기본값으로 약 3.16α까지 가요. 그 밖에는 대략 α 안쪽이에요. 그래서 α를 한 번에 갈 최대 거리로 볼 수 있어요.", "2.1절, trust region"],
+  ["bias correction 식은 어떻게 나왔나요?", "v를 지난 gradient들의 합으로 풀면 v_t = (1 − β₂) Σ β₂^(t−i) g_i²이고, 기댓값을 내면 E[v_t] = E[g²] × (1 − β₂ᵗ)이에요. 0에서 시작한 탓에 (1 − β₂ᵗ)만큼 작게 나오니 그 값으로 나눠 줘요. m도 같은 방식이에요.", "3절 식 (1)~(4)"],
+  ["β₂가 1에 가까우면 왜 bias correction이 더 중요한가요?", "1 − β₂ᵗ가 천천히 1에 다가가서 치우침이 오래가요. β₂ = 0.999면 1000걸음 가까이 v가 작게 나와요. sparse gradient를 안정적으로 재려면 β₂를 1에 가깝게 해야 하는데, 바로 그때 보정이 없으면 처음 걸음이 커지고 학습이 튀어요. 실험 4(Figure 4)가 이걸 보여요.", "3절 마지막 문단, 6.4절"],
+  ["AdaGrad, RMSProp과 정확히 어떻게 다른가요?", "RMSProp은 Adam의 v로 나누는 것과 같지만 bias correction이 없고, momentum을 쓸 때 나눈 뒤의 값에 momentum을 걸어요. Adam은 m과 v를 각각 평균 내서 바로 나눠요. AdaGrad는 β₁ = 0, β₂를 1에 아주 가깝게, α를 α/√t로 줄이면 Adam과 같아져요. 그래서 둘의 특별한 경우를 다 품어요.", "5절"],
+  ["convergence 증명은 믿을 수 있나요?", "논문은 볼록 함수가 차례로 주어지는 online convex 설정에서 regret이 O(√T)라고 보였어요. 다만 α를 α/√t로 줄이고 β₁도 점점 줄인다는 가정이 붙고, 딥러닝 같은 볼록하지 않은 문제는 다루지 않아요. 2018년 Reddi 외가 증명에 오류가 있고 수렴하지 않는 예가 있다는 걸 보여서 AMSGrad가 나왔어요.", "4절, 정리 4.1, Reddi 외 2018"],
+  ["실험 비교는 공정했나요?", "같은 초기값으로 시작했고, 각 방법의 learning rate와 momentum을 촘촘한 격자에서 찾아 가장 좋은 결과를 비교했다고 써 있어요. 실험 1의 logistic regression에서는 Adam에도 α/√t 감소를 썼어요.", "6절 첫 문단, 6.1절"],
+  ["CNN 실험에서 Adam이 SGD보다 크게 낫지 않은 이유는요?", "논문은 몇 epoch 뒤 v̂가 거의 0이 돼서 ε가 분모를 차지했다고 설명해요. CNN에서는 v가 지형을 잘 반영하지 못했고, 오히려 m으로 mini-batch 흔들림을 줄인 효과가 빨라진 이유였다고 해요. AdaGrad가 느렸던 것도 같은 이유예요.", "6.3절"],
+  ["ε는 무슨 역할인가요?", "v̂가 0에 가까울 때 0으로 나누지 않게 분모에 더하는 아주 작은 수예요. 기본값 10⁻⁸이에요. 6.3절처럼 v̂가 아주 작아지면 ε가 걸음 크기를 좌우하기도 해요.", "Algorithm 1, 6.3절"],
+  ["β₁ = 0.9, β₂ = 0.999는 무슨 뜻인가요?", "평균이 대략 최근 1/(1 − β)걸음을 본다는 뜻이에요. m은 최근 10걸음쯤, v는 최근 1000걸음쯤이에요. 방향은 최근 것을 따라가야 하고, 크기는 오래 봐야 믿을 만해서 v를 더 길게 봐요.", "Algorithm 1 기본값"],
+  ["메모리와 계산 비용은요?", "parameter마다 m과 v 두 개만 더 저장하고 계산도 원소별 곱셈과 나눗셈이라 gradient 계산에 비하면 작아요. 비교한 SFO는 curvature 정보를 저장해야 해서 메모리가 mini-batch 묶음 수에 비례하고 한 걸음이 5~10배 느렸어요.", "1절, 5절, 6.2절"],
+  ["v̂를 Hessian이나 Fisher 정보와 연결할 수 있나요?", "논문은 v̂가 Fisher 정보 행렬의 대각 성분을 근사한다고 보고, Adam을 그 제곱근의 역수로 조절하는 방법이라고 설명해요. natural gradient보다 보수적으로 조절한다는 거예요. curvature를 직접 쓰지는 않아요.", "5절 첫 문단"],
+  ["AdaMax는 무엇인가요?", "√v(제곱 평균의 제곱근, L2) 대신 지난 gradient 크기의 최댓값(무한 노름)으로 나누는 변형이에요. u = max(β₂u, |g|) 한 줄이고 bias correction이 필요 없으며 걸음이 늘 α 이하예요.", "7.1절"],
+];
+const QS = [
+  ["Adam이라는 이름은 무슨 뜻인가요?", "adaptive moment estimation, 즉 gradient의 moment(평균과 제곱 평균)를 추정해서 알맞게 맞춘다는 뜻이에요. 사람 이름이 아니에요.", "1절"],
+  ["그럼 learning rate는 이제 안 정해도 되나요?", "α는 여전히 정해요. 다만 parameter마다 따로 맞출 필요가 없고, 기본값 α = 0.001이 여러 문제에서 그대로 잘 돼서 고르기가 훨씬 쉬워요. 걸음이 대략 α 안쪽이라 α의 뜻도 분명해요.", "Algorithm 1, 2.1절"],
+  ["m과 v를 한 마디로 하면요?", "m은 요즘 gradient가 어느 쪽을 가리켰는지(방향), v는 gradient가 평소 얼마나 컸는지(크기)예요. Adam은 m을 √v로 나눈 만큼 움직여요.", "2절"],
+  ["왜 parameter마다 따로 계산해요?", "parameter마다 예민한 정도, 즉 gradient 크기가 달라서예요. 같은 α를 쓰면 예민한 parameter는 튀고 둔한 parameter는 안 움직여요. 4단계 지도 그림이 그 예예요.", "1절, 6.3절"],
+  ["제곱하지 않고 절댓값으로 평균 내면 안 되나요?", "될 수도 있어요. 제곱 평균은 통계에서 2차 moment라 다루기 쉬워서 썼고, 논문 7.1절은 최댓값을 쓰는 AdaMax라는 변형도 소개해요.", "7.1절"],
+  ["bias correction을 안 하면 어떻게 돼요?", "처음 몇백 걸음 동안 걸음이 너무 커요. gradient가 계속 2인 예에서 첫 걸음 3.16α, 12번째 6.57α까지 커져요. 실험 4에서도 β₂가 1에 가까울 때 학습 초반이 튀었어요.", "3절, 6.4절"],
+  ["Adam이 항상 SGD보다 좋아요?", "논문 실험에서는 같거나 더 빨랐지만, CNN에서는 SGD와 비슷했어요. 대신 층마다 learning rate를 고를 필요가 없었어요. 뒤의 연구에서는 Adam으로 학습한 모델이 새 데이터에서 SGD보다 덜 잘 맞는 경우도 있다는 보고가 있어요.", "6.3절, Wilson 외 2017"],
+  ["noise가 있다는 게 무슨 뜻이에요?", "데이터 전체 대신 128장씩 뽑아서 gradient를 구하니 뽑을 때마다 값이 조금씩 달라요. 그 흔들림이 noise예요. 제목의 Stochastic이 이 뜻이고, m이 평균을 내서 줄여 줘요.", "1절, 2절"],
+  ["실험 그래프는 어떻게 읽어요?", "가로축은 데이터를 몇 바퀴 돌았는지, 세로축은 loss예요. 같은 가로 위치에서 더 아래에 있는 선이 더 잘 배운 거예요. 실험 2, 3 오른쪽은 세로가 10배씩 늘어나는 로그 눈금이에요.", "6절 Figure 1~4"],
+  ["계산이 SGD보다 오래 걸리지 않아요?", "parameter마다 곱셈과 나눗셈 몇 번이 더 들 뿐이라 거의 차이가 없어요. 오래 걸리는 건 gradient를 구하는 부분이고 그건 SGD와 같아요.", "1절"],
+  ["수업 4-1 내용과 어떻게 이어져요?", "4-1의 gradient descent에서 α × gradient 부분을 parameter마다 알맞게 바꾼 방법이에요. 정답 근처에서 저절로 천천히 가는 성질을 논문은 annealing이라고 부르는데, 4-1의 simulated annealing과 같은 말이에요.", "2.1절, lec4-1"],
+  ["지금도 Adam을 써요?", "네. Transformer 원논문도 Adam으로 학습했고, 지금은 weight decay를 따로 떼어 낸 AdamW가 가장 흔한 기본값이에요.", "Vaswani 외 2017, Loshchilov, Hutter 2019"],
+];
+const qa = list => list.map(([q, a, s]) => `<details><summary>${q}</summary><p>${a}</p><p class="src">근거: ${s}</p></details>`).join("");
+$("qa-p").innerHTML = qa(QP); $("qa-s").innerHTML = qa(QS);
 
 // 목차 현재 위치
 const links = [...document.querySelectorAll(".toc a")];
