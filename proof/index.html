@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>교정지</title>
+<meta name="description" content="글을 붙여 넣으면 AI 티 나는 표현에 교정지처럼 빨간 펜 표시를 해 주는 도구. 글은 브라우저 밖으로 나가지 않아요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&display=swap">
+<style>
+:root {
+  --desk: #d9dcdf; --paper: #f7f7f5; --ink: #1f1f20; --ink-2: #5d5e61; --rule: #cfd1d3;
+  --pen: #c8231b; --pen-soft: rgb(200 35 27 / .1); --doubt: #8a5a00; --doubt-soft: rgb(138 90 0 / .1);
+  --serif: "Nanum Myeongjo", "Batang", serif; --sans: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
+  --hand: "Nanum Pen Script", "Nanum Myeongjo", cursive;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 400 15px/1.7 var(--sans); padding-inline: 16px; min-height: 100vh }
+button, textarea, input { font: inherit; color: inherit }
+header { max-width: 1180px; margin: 0 auto; padding: 28px 0 18px; display: flex; align-items: end; gap: 16px 28px; flex-wrap: wrap }
+header h1 { margin: 0; font: 800 34px/1 var(--serif); letter-spacing: -.02em }
+header h1 span { color: var(--pen); font: 400 34px/1 var(--hand); margin-left: 8px; letter-spacing: 0 }
+header p { margin: 0; color: var(--ink-2); font-size: 14px; flex: 1 1 280px }
+.tabs { display: flex; gap: 2px; background: #c8cbcf; padding: 3px; border-radius: 6px }
+.tabs button { border: 0; background: none; padding: 7px 16px; border-radius: 4px; cursor: pointer; font-weight: 600; color: var(--ink-2) }
+.tabs button[aria-pressed="true"] { background: var(--paper); color: var(--ink) }
+
+main { max-width: 1180px; margin: 0 auto 80px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; align-items: start }
+@media (max-width: 900px) { main { grid-template-columns: 1fr } }
+.sheet { background: var(--paper); box-shadow: 0 1px 0 #b9bcc0, 0 12px 30px -18px rgb(0 0 0 / .35); position: relative; min-height: 70vh }
+.sheet::before { content: ""; position: absolute; top: 0; bottom: 0; right: 210px; border-left: 1px solid var(--rule) }
+@media (max-width: 700px) { .sheet::before { display: none } }
+.slug { display: flex; justify-content: space-between; gap: 10px; padding: 14px 28px 10px; border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-2); margin-right: 210px }
+@media (max-width: 700px) { .slug { margin-right: 0 } }
+textarea { display: block; width: calc(100% - 210px); min-height: 66vh; border: 0; background: transparent; resize: vertical; padding: 22px 28px 40px; font: 400 17px/2.05 var(--serif); outline: none }
+@media (max-width: 700px) { textarea { width: 100% } }
+textarea:focus-visible { box-shadow: inset 0 0 0 2px rgb(200 35 27 / .35) }
+.tabs button:focus-visible, .rule input:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px }
+textarea::placeholder { color: #a3a5a8 }
+.proof { position: relative; padding: 22px 238px 60px 28px; font: 400 17px/2.05 var(--serif); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere }
+@media (max-width: 700px) { .proof { padding-right: 28px } }
+.proof mark { background: none; color: inherit; position: relative; cursor: pointer; border-radius: 2px }
+.proof mark.sure { text-decoration: line-through var(--pen) 2px; background: var(--pen-soft) }
+.proof mark.sure.under { text-decoration: underline wavy var(--pen) 1.5px; text-underline-offset: 5px }
+.proof mark.doubt { text-decoration: underline dashed var(--doubt) 1.5px; text-underline-offset: 6px; background: var(--doubt-soft) }
+.proof mark.on { outline: 2px solid var(--pen); outline-offset: 1px }
+.proof mark sup { position: absolute; top: -1.05em; left: -2px; font: 400 15px/1 var(--hand); color: var(--pen); pointer-events: none; white-space: nowrap }
+.proof mark.doubt sup { color: var(--doubt) }
+.notes { position: absolute; top: 0; right: 0; width: 210px; height: 100% }
+@media (max-width: 700px) { .notes { display: none } }
+.line-note { position: absolute; left: 14px; right: 10px; display: flex; flex-wrap: wrap; gap: 0 10px; font: 400 19px/1.15 var(--hand) }
+.note { color: var(--pen); cursor: pointer; white-space: nowrap }
+.note.doubt { color: var(--doubt) }
+.note b { font-weight: 400; margin-right: 2px; font-size: 15px; vertical-align: 1px }
+.note.on { text-decoration: underline }
+.empty-proof { color: var(--ink-2); font-family: var(--sans); font-size: 15px }
+
+aside { position: sticky; top: 16px; display: grid; gap: 14px }
+.box { background: var(--paper); padding: 16px 18px; box-shadow: 0 1px 0 #b9bcc0 }
+.box h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700 }
+.tally { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap }
+.tally b { font: 800 40px/1 var(--serif); color: var(--pen) }
+.tally span { font-size: 13.5px; color: var(--ink-2) }
+.counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--ink-2) }
+.counts strong { display: block; font: 700 18px var(--sans); color: var(--ink); font-variant-numeric: tabular-nums }
+.rules { display: grid; gap: 2px; max-height: 46vh; overflow: auto; margin: 0 -6px }
+.rule { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 4px; font-size: 13px; cursor: pointer }
+.rule:hover { background: #ecedeb }
+.rule input { appearance: none; width: 30px; height: 17px; border-radius: 9px; background: #c4c6c9; position: relative; cursor: pointer; margin: 0; transition: background-color .15s }
+.rule input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: transform .15s }
+.rule input:checked { background: var(--ink) }
+.rule input:checked::after { transform: translateX(13px) }
+.rule em { font-style: normal; font-weight: 700; color: var(--pen); font-variant-numeric: tabular-nums; min-width: 1.5em; text-align: right }
+.rule em.zero { color: #b1b3b6; font-weight: 400 }
+.grp { font-size: 11.5px; color: var(--ink-2); padding: 8px 6px 2px; font-weight: 700 }
+.legend { font-size: 12.5px; color: var(--ink-2); display: grid; gap: 4px }
+.legend span { display: flex; gap: 8px; align-items: center }
+.legend i { width: 28px; height: 10px; flex: none }
+.priv { font-size: 12.5px; color: var(--ink-2); margin: 0 }
+.sheet-tip { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--ink); color: #fff; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center }
+.sheet-tip b { color: #ffb4ae; font-size: 15px }
+.sheet-tip p { margin: 2px 0 0; font-size: 14px }
+.sheet-tip button { border: 0; border-radius: 4px; padding: 8px 10px; font-weight: 700; cursor: pointer; background: #fff; color: var(--ink); font-size: 13px }
+.sheet-tip #stX { background: #3a3b3e; color: #fff }
+.tip { position: fixed; z-index: 10; max-width: 300px; background: var(--ink); color: #fff; padding: 9px 12px; border-radius: 4px; font-size: 13px; line-height: 1.5; pointer-events: none }
+.tip b { color: #ffb4ae }
+</style>
+</head>
+<body>
+<header>
+  <h1>교정지<span>빨간 펜</span></h1>
+  <p>글을 붙여 넣고 교정 보기를 누르면 AI 티 목록(번역투, 부풀린 낱말, 줄표 같은 25가지)에 걸린 표현에 빨간 펜이 그어져요. AI가 썼는지 판별하지는 않아요. 글은 이 브라우저 밖으로 나가지 않아요.</p>
+  <div class="tabs" role="group" aria-label="보기"><button type="button" data-v="write" aria-pressed="true">원고</button><button type="button" data-v="proof" aria-pressed="false">교정 보기</button></div>
+</header>
+<main>
+  <div class="sheet">
+    <div class="slug"><span id="slugL">원고</span><span id="slugR"></span></div>
+    <textarea id="src" placeholder="여기에 글을 붙여 넣어요. 과제, 보고서, 발표 대본, 답장 무엇이든." spellcheck="false"></textarea>
+    <div class="proof" id="proof" hidden></div>
+  </div>
+  <aside>
+    <div class="box">
+      <div class="tally"><b id="nHit">0</b><span>곳에 펜이 갔어요</span></div>
+      <div class="counts"><div>공백 포함<strong id="c1">0</strong></div><div>공백 빼고<strong id="c2">0</strong></div><div>문장<strong id="c3">0</strong></div><div>확실 / 의심<strong id="c4">0 / 0</strong></div></div>
+    </div>
+    <div class="box">
+      <div class="legend">
+        <span><i style="background:var(--pen-soft);border-bottom:2px solid var(--pen)"></i>확실히 걸림: 빼거나 바꿔요</span>
+        <span><i style="background:var(--doubt-soft);border-bottom:2px dashed var(--doubt)"></i>의심: 문맥 보고 판단해요</span>
+      </div>
+    </div>
+    <div class="box"><h2>규칙</h2><div class="rules" id="rules"></div></div>
+    <label class="rule box" style="grid-template-columns:auto 1fr;padding:12px 14px"><input type="checkbox" id="keep"><span>이 기기에 원고 저장<br><small style="color:var(--ink-2)">끄면 창을 닫을 때 원고가 사라져요</small></span></label>
+  </aside>
+</main>
+<div class="tip" id="tip" hidden></div>
+<div class="sheet-tip" id="stip" hidden><div><b id="stName"></b><p id="stFix"></p></div><button type="button" id="stGo">원고에서 고치기</button><button type="button" id="stX">닫기</button></div>
+<script>
+// 규칙: [id, 묶음, 이름, 정규식, 확실(1)/의심(0), 고치는 법]
+const R = [
+  ["dash", "기호", "줄표", /[—–]/g, 1, "줄표 대신 쉼표나 마침표로 끊어요"],
+  ["arrow", "기호", "화살표", /[→←⇒⟶➡]|->/g, 1, "화살표 대신 '그래서', '에서 ~로' 같은 말로"],
+  ["dot", "기호", "가운뎃점", /·/g, 1, "가운뎃점 대신 쉼표로"],
+  ["quote", "기호", "낫표", /[『』「」]/g, 1, "낫표 대신 큰따옴표나 그냥 글로"],
+  ["emoji", "기호", "이모지", /\p{Extended_Pictographic}/gu, 1, "이모지는 빼요"],
+  ["md", "기호", "마크다운 기호", /^#{1,6}\s|\*\*[^*\n]+\*\*/gm, 1, "#, ** 같은 기호가 그대로 보이면 빼요"],
+  ["colon", "기호", "제목 속 콜론", /^[^\n.?!]{1,30}:\s*\S[^\n]{0,40}$/gm, 0, "제목은 '주제: 설명' 대신 한 마디로"],
+  ["tong", "번역투", "~를 통해", /[을를]\s?통(해|하여|한)/g, 0, "'~로', '~에서'처럼 쉬운 조사로. 길을 지나간 뜻이면 그대로 둬요"],
+  ["daehae", "번역투", "~에 대해", /에\s?대(해서?|한|하여)/g, 1, "'~을', '~에서'로 바꾸거나 빼요"],
+  ["giban", "번역투", "~에 기반하여", /[에을를]\s?기반(하여|한|해|으로)/g, 1, "'~을 바탕으로' 또는 '~로'"],
+  ["eiseo", "번역투", "~함에 있어", /[함음]에\s?있어(서)?/g, 1, "'~할 때'로"],
+  ["passive", "번역투", "겹친 피동, ~에 의해", /되어지|되어진|에\s?의해(서)?/g, 1, "누가 했는지 주어를 넣어 능동으로"],
+  ["vague", "낱말", "부풀린 낱말", /다양한|효과적(인|으로)|혁신적(인|으로)|획기적(인|으로)|핵심적(인|으로)|심오한|엮어\s?낸|입증(한다|했다|하는|해)/g, 1, "이름이나 숫자로 바꿔요"],
+  ["role", "낱말", "중요한 역할, ~가 중요하다", /중요한\s?역할을\s?(한다|합니다|해요|했다|했습니다|했어요)|것이\s?중요(하다|합니다|해요)|할\s?필요가\s?있(다|습니다|어요)/g, 1, "무엇이 어떻게 중요한지 하나만 써요"],
+  ["hedge", "낱말", "얼버무림", /라고\s?할\s?수\s?있(다|습니다|어요)|것\s?같(다|습니다|아요|네요)/g, 1, "아는 건 단정하고, 모르면 모른다고"],
+  ["wrap", "낱말", "맺음 말버릇", /결론적으로|다시\s?말해|궁극적으로|정리하자면|요약하자면|주목할\s?만하다|시사하는\s?바가\s?크다|그럼에도\s?불구하고/g, 1, "빼고 바로 말해요"],
+  ["cliche", "낱말", "식상한 비유", /시대가\s?(왔다|열렸다)|기로에\s?(섰다|서\s?있다)|포문을\s?열었다|신호탄|마주했다|마주하게|마주하고|마주한/g, 1, "있었던 일을 그대로 써요"],
+  ["fun", "낱말", "흥미롭다", /흥미롭|흥미로운/g, 0, "왜 흥미로운지 구체적으로, 아니면 빼요"],
+  ["eng", "낱말", "영어 병기", /[가-힣]+\((?=[^)]*[a-z])[A-Za-z][A-Za-z\s\-]+\)/g, 0, "전공 용어가 아니면 괄호 영어는 빼요"],
+  ["opener", "문장", "접속어로 시작", /(^|[.?!]\s+)(또한|한편|따라서|게다가|더욱이|아울러|나아가)[,\s]/gm, 0, "지워도 이어지면 지워요"],
+  ["comma", "문장", "연결어미 뒤 쉼표", /[가-힣](고|며|면서|지만|는데|은데|아서|어서|여서|니까|으며|므로|도록),\s/g, 0, "연결어미 뒤 쉼표는 빼요"],
+  ["contrast", "문장", "대비 문장", /[가이]\s?아니라|[을를]\s?넘어|라기보다(는)?|뿐만\s?아니라/g, 0, "'A가 아니라 B' 대신 B만 말해요"],
+  ["noun", "문장", "~것이다로 맺기", /것이다[.\s]|것입니다[.\s]|하는\s?것\.|것이에요[.\s]/g, 0, "명사로 끝내지 말고 동사로 풀어요"],
+  ["meta", "문장", "글 해설, 호응", /이\s?글에서는|본\s?글에서는|좋은\s?질문|살펴보(겠|도록)/g, 1, "해설과 호응은 빼고 바로 내용부터"],
+  ["same", "문장", "같은 어미 세 번", null, 0, "어미를 바꿔 리듬을 깨요"],
+];
+const groups = [...new Set(R.map(r => r[1]))];
+let off = new Set(JSON.parse(localStorage.getItem("proof-off") || "[]"));
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+function find(text) {
+  const hits = [];
+  for (const [id, , name, re, sure, fix] of R) {
+    if (off.has(id)) continue;
+    if (id === "same") { hits.push(...sameEnd(text, name, fix)); continue; }
+    re.lastIndex = 0;
+    for (const m of text.matchAll(re)) {
+      let s = m.index, e = m.index + m[0].length;
+      if (id === "opener") s += m[1].length, e = s + m[2].length;
+      if (id === "comma") s = e - 2, e -= 1;               // 쉼표만
+      if (id === "md" && m[0].startsWith("**")) e = s + 2;
+      hits.push({ s, e, id, name, sure, fix });
+    }
+  }
+  hits.sort((a, b) => a.s - b.s || b.e - a.e);
+  const out = []; let end = -1;                            // 겹치면 앞의 것만
+  for (const h of hits) if (h.s >= end) { out.push(h); end = h.e; }
+  return out;
+}
+function sameEnd(text, name, fix) {                       // 문장 끝 두 글자가 세 번 연달아 같으면
+  const out = [], re = /[^.?!\n]+[.?!]/g;
+  const ends = [...text.matchAll(re)].map(m => ({ i: m.index + m[0].length - 3, k: m[0].trim().slice(-3, -1) }));
+  for (let i = 2; i < ends.length; i++)
+    if (ends[i].k && ends[i].k === ends[i - 1].k && ends[i].k === ends[i - 2].k && !/\d/.test(ends[i].k))
+      out.push({ s: ends[i].i, e: ends[i].i + 2, id: "same", name, sure: 0, fix });
+  return out;
+}
+
+function counts(text, hits) {
+  $("#c1").textContent = text.length.toLocaleString();
+  $("#c2").textContent = text.replace(/\s/g, "").length.toLocaleString();
+  $("#c3").textContent = (text.match(/[^.?!\n]+[.?!]/g) || []).length;
+  const sure = hits.filter(h => h.sure).length;
+  $("#c4").textContent = `${sure} / ${hits.length - sure}`;
+  $("#nHit").textContent = hits.length;
+  const per = {}; for (const h of hits) per[h.id] = (per[h.id] || 0) + 1;
+  for (const el of document.querySelectorAll(".rule em")) { const n = per[el.dataset.id] || 0; el.textContent = off.has(el.dataset.id) ? "끔" : n; el.classList.toggle("zero", !n); }
+  $("#slugR").textContent = `${text.replace(/\s/g, "").length.toLocaleString()}자`;
+}
+
+function renderProof() {
+  const text = $("#src").value, hits = find(text), pf = $("#proof");
+  counts(text, hits);
+  if (!text.trim()) { pf.innerHTML = `<p class="empty-proof">원고 탭에 글을 먼저 붙여 넣어요.</p>`; return; }
+  let html = "", at = 0;
+  hits.forEach((h, i) => {
+    html += esc(text.slice(at, h.s));
+    const cls = (h.sure ? "sure" : "doubt") + (h.e - h.s <= 1 || h.id === "comma" ? " under" : "");
+    html += `<mark class="${cls}" data-i="${i}"><sup>${i + 1}</sup>${esc(text.slice(h.s, h.e))}</mark>`;
+    at = h.e;
+  });
+  html += esc(text.slice(at));
+  pf.innerHTML = html + `<div class="notes" id="notes"></div>`;
+  // 오른쪽 여백에 줄마다 번호와 이름을 한 덩어리로 적는다(고치는 법은 마우스를 올리면)
+  const notes = $("#notes"), lines = new Map();
+  pf.querySelectorAll("mark").forEach(m => {
+    const key = Math.round(m.offsetTop / 10);
+    if (!lines.has(key)) lines.set(key, { top: m.offsetTop, items: [] });
+    lines.get(key).items.push(+m.dataset.i);
+  });
+  let lastBottom = 0;
+  for (const { top, items } of [...lines.values()].sort((a, b) => a.top - b.top)) {
+    const box = document.createElement("div");
+    box.className = "line-note"; box.style.top = Math.max(top - 2, lastBottom + 2) + "px";
+    box.innerHTML = items.map(i => `<span class="note${hits[i].sure ? "" : " doubt"}" data-i="${i}"><b>${i + 1}</b>${hits[i].name}</span>`).join("");
+    notes.append(box); lastBottom = box.offsetTop + box.offsetHeight;
+  }
+  pf.style.minHeight = (lastBottom + 60) + "px";
+}
+
+function rulesUI() {
+  $("#rules").innerHTML = groups.map(g => `<div class="grp">${g}</div>` + R.filter(r => r[1] === g).map(([id, , name, , sure]) =>
+    `<label class="rule"><input type="checkbox" data-id="${id}" ${off.has(id) ? "" : "checked"} aria-label="${name} 켜기"><span>${name}${sure ? "" : " <small style='color:var(--doubt)'>의심</small>"}</span><em data-id="${id}">0</em></label>`).join("")).join("");
+  for (const c of document.querySelectorAll(".rule input")) c.onchange = () => {
+    c.checked ? off.delete(c.dataset.id) : off.add(c.dataset.id);
+    try { localStorage.setItem("proof-off", JSON.stringify([...off])); } catch {}
+    view === "proof" ? renderProof() : counts($("#src").value, find($("#src").value));
+  };
+}
+
+let view = "write";
+function setView(v) {
+  view = v;
+  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-pressed", b.dataset.v === v);
+  $("#src").hidden = v !== "write"; $("#proof").hidden = v !== "proof";
+  $("#slugL").textContent = v === "write" ? "원고" : "교정 보기 (빨간 줄을 누르면 원고의 그 자리로 가요)";
+  if (v === "proof") renderProof();
+}
+for (const b of document.querySelectorAll(".tabs button")) b.onclick = () => setView(b.dataset.v);
+
+// 빨간 줄이나 여백 메모를 누르면 원고의 그 자리를 골라서 바로 고치게
+function jump(h) {
+  $("#stip").hidden = true;
+  setView("write"); const ta = $("#src"); ta.focus(); ta.setSelectionRange(h.s, h.e);
+  const before = ta.value.slice(0, h.s).split("\n").length; ta.scrollTop = Math.max(0, (before - 3) * 35);
+}
+$("#proof").addEventListener("click", e => {
+  const t = e.target.closest("mark,.note"); if (!t) return;
+  const h = find($("#src").value)[+t.dataset.i]; if (!h) return;
+  if (matchMedia("(max-width: 700px)").matches) {     // 휴대폰은 여백이 없으니 설명 판을 먼저
+    $("#stName").textContent = `${+t.dataset.i + 1}. ${h.name}`; $("#stFix").textContent = h.fix; $("#stip").hidden = false;
+    $("#stGo").onclick = () => jump(h);
+    return;
+  }
+  jump(h);
+});
+$("#stX").onclick = () => { $("#stip").hidden = true; };
+const tip = $("#tip");
+$("#proof").addEventListener("mouseover", e => {
+  const t = e.target.closest("mark,.note");
+  document.querySelectorAll(".on").forEach(x => x.classList.remove("on"));
+  if (!t) { tip.hidden = true; return; }
+  document.querySelectorAll(`[data-i="${t.dataset.i}"]`).forEach(x => x.classList.add("on"));
+  {
+    const h = find($("#src").value)[+t.dataset.i], r = t.getBoundingClientRect();
+    tip.innerHTML = `<b>${h.name}</b><br>${h.fix}`; tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(innerWidth - 310, r.left)) + "px"; tip.style.top = (r.bottom + 8) + "px";
+  }
+});
+$("#proof").addEventListener("mouseleave", () => { tip.hidden = true; });
+
+const src = $("#src"), keep = $("#keep");
+let keepOn = false;
+try { keepOn = localStorage.getItem("proof-keep") === "1"; if (keepOn) src.value = localStorage.getItem("proof-text") || ""; } catch {}
+keep.checked = keepOn;
+keep.onchange = () => { keepOn = keep.checked; try { localStorage.setItem("proof-keep", keepOn ? "1" : "0"); keepOn ? localStorage.setItem("proof-text", src.value) : localStorage.removeItem("proof-text"); } catch {} };
+src.addEventListener("input", () => { if (keepOn) try { localStorage.setItem("proof-text", src.value); } catch {} counts(src.value, find(src.value)); });
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") setView(view === "write" ? "proof" : "write"); });
+rulesUI(); counts(src.value, find(src.value));
+if (src.value.trim()) setView("proof");
+</script>
+<script src="../hub/back.js" data-cat="make" defer></script>
+</body>
+</html>
