@@ -54,6 +54,8 @@ header p { margin: 0; color: var(--ink-2); flex: 1 1 300px; font-size: 14.5px }
 .stick button.go { margin-top: 8px; width: 100%; border: 1.5px solid var(--ink); background: transparent; padding: 7px 0; border-radius: 4px; font-weight: 700; cursor: pointer }
 .stick.on button.go { background: var(--ink); color: #fff }
 .stick .timer { font: 700 14px var(--sans); font-variant-numeric: tabular-nums; min-height: 22px }
+.past { margin: 18px 0 0; text-align: center; font-size: 13px; color: var(--ink-2) }
+.past span { display: inline-block; margin: 0 6px; padding: 2px 8px; background: var(--paper-2); border-radius: 3px; text-decoration: line-through }
 .empty { padding: 40px 20px; text-align: center; color: var(--ink-2); border: 1.5px dashed var(--rule); margin-top: 24px }
 
 .panel { margin-top: 34px; background: #fff; padding: 20px 22px; border-top: 3px solid var(--ink) }
@@ -91,6 +93,7 @@ header p { margin: 0; color: var(--ink-2); flex: 1 1 300px; font-size: 14.5px }
   </div>
 
   <div class="sticks" id="sticks"></div>
+  <p class="past" id="past" hidden></p>
 
   <section class="panel">
     <h2>과목</h2>
@@ -121,7 +124,8 @@ const toMin = t => { const m = /^(\d{1,2}):?(\d{2})?$/.exec(String(t).trim()); r
 function awakeUntil(t) {
   const up = toMin(S.up), down = toMin(S.down);
   if (up == null || down == null) return 0;
-  const awakeMin = ((down - up) + 1440) % 1440 || 1440;
+  const awakeMin = ((down - up) + 1440) % 1440;
+  if (!awakeMin) return 0;                                  // 일어나는 시각과 자는 시각이 같으면 계산하지 않는다
   const perDay = Math.max(0, awakeMin / 60 - (+S.fix || 0));
   // 어제부터 하루씩 깨어 있는 구간 [일어남, 잠듦)과 [지금, t)가 겹치는 만큼 더한다(자정 넘어 깨어 있는 날도 맞게)
   const now = Date.now(), end = t.getTime(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -139,7 +143,7 @@ const studiedToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); retur
 function plan() {
   const now = new Date();
   const subs = S.subs.filter(s => s.name && s.when && new Date(s.when) > now)
-    .map(s => ({ ...s, at: new Date(s.when), days: Math.max(.5, (new Date(s.when) - now) / 864e5) }))
+    .map(s => ({ ...s, at: new Date(s.when), days: Math.max(1 / 24, (new Date(s.when) - now) / 864e5) }))
     .sort((a, b) => a.at - b.at);
   // 시험이 빠른 순서로: 그 시험 전까지 쓸 수 있는 시간을 점수 비율로 나눈다
   let used = 0;
@@ -159,8 +163,9 @@ function plan() {
 function render() {
   const p = plan(), last = p.at(-1);
   const total = last ? awakeUntil(last.at) : 0;
-  $("#left").textContent = hm(total).replace(/ \d+분$/, "");
-  $("#leftSub").textContent = last ? `마지막 시험(${last.name})까지 남은 깨어 있는 시간` : "시험 날짜를 넣으면 남은 시간이 나와요";
+  $("#left").textContent = "약 " + hm(total).replace(/ \d+분$/, "");
+  const same = toMin(S.up) != null && toMin(S.up) === toMin(S.down);
+  $("#leftSub").textContent = same ? "일어나는 시각과 자는 시각이 같아요. 아래에서 고쳐 주세요" : last ? `마지막 시험(${last.name})까지 깨어 있는 시간에서 하루 고정 일정을 뺀 값` : "시험 날짜를 넣으면 남은 시간이 나와요";
   // 오늘 갈 먹: 남은 배분을 시험까지 남은 날로 나눈 값이 가장 큰 과목
   const pick = p.slice().sort((a, b) => b.leftH / b.days - a.leftH / a.days)[0];
   $("#today").hidden = !pick;
@@ -168,6 +173,9 @@ function render() {
   const st = studiedToday(); $("#pool").style.opacity = st > 0 ? Math.min(.95, .4 + st / 4 * .55) : 0;
   $("#pool").title = `오늘 간 먹 ${hm(st)}`;
   const box = $("#sticks");
+  const past = S.subs.filter(s => s.name && s.when && new Date(s.when) <= new Date());
+  $("#past").hidden = !past.length;
+  $("#past").innerHTML = past.length ? "끝난 시험 " + past.map(s => `<span>${esc(s.name)}, 간 시간 ${hm(studied(s.id))}</span>`).join("") : "";
   if (!p.length) { box.innerHTML = `<div class="empty" style="grid-column:1/-1">아래에 과목과 시험 날짜를 넣으면 과목마다 먹이 생겨요.</div>`; return; }
   const maxA = Math.max(...p.map(s => s.alloc), 1);
   box.innerHTML = p.map(s => {
@@ -192,8 +200,8 @@ function rowsUI() {
     S.subs.map(s => `<div class="row" data-id="${s.id}">
       <input value="${esc(s.name)}" data-k="name" placeholder="과목 이름" aria-label="과목 이름">
       <input type="datetime-local" value="${esc(s.when)}" data-k="when" aria-label="시험 날짜와 시각">
-      <div class="dots" data-k="conf">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${+s.conf === n ? "on" : ""}" data-n="${n}" aria-label="자신 ${n}">${n}</button>`).join("")}</div>
-      <div class="dots" data-k="weight">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${+s.weight === n ? "on" : ""}" data-n="${n}" aria-label="비중 ${n}">${n}</button>`).join("")}</div>
+      <div class="dots" data-k="conf">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${+s.conf === n ? "on" : ""}" data-n="${n}" aria-pressed="${+s.conf === n}" aria-label="자신 ${n}">${n}</button>`).join("")}</div>
+      <div class="dots" data-k="weight">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${+s.weight === n ? "on" : ""}" data-n="${n}" aria-pressed="${+s.weight === n}" aria-label="비중 ${n}">${n}</button>`).join("")}</div>
       <button class="del" type="button" aria-label="${esc(s.name)} 지우기">×</button></div>`).join("");
   for (const r of document.querySelectorAll("#rows .row[data-id]")) {
     const s = S.subs.find(x => x.id === r.dataset.id);
@@ -204,9 +212,10 @@ function rowsUI() {
 }
 $("#add").onclick = () => { S.subs.push({ id: Math.random().toString(36).slice(2, 8), name: "", when: "", conf: 3, weight: 3 }); save(); rowsUI(); document.querySelector("#rows .row:last-child input").focus(); };
 for (const [id, k] of [["#wUp", "up"], ["#wDown", "down"], ["#wFix", "fix"]]) { $(id).value = S[k]; $(id).oninput = () => { S[k] = $(id).value; save(); render(); }; }
-if (S.run) running = S.run;
+if (S.run && S.subs.some(x => x.id === S.run.id) && S.run.t <= Date.now()) running = S.run; else S.run = null;
 if (!S.subs.length) S.subs.push({ id: "a1", name: "", when: "", conf: 3, weight: 3 });
 rowsUI(); render();
+setInterval(render, 60000);
 setInterval(() => { if (running) render(); }, 15000);
 </script>
 <script src="../hub/back.js" data-cat="study" defer></script>
