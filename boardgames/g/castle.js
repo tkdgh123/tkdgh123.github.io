@@ -1,6 +1,6 @@
 // 성의 배신자 — 몰래 기사 편과 배신자 편으로 나뉘어, 원정대를 뽑고 투표하고, 원정 성공과 실패를 몰래 내는 정체 숨기기 게임 (5~10명)
 // 기사 편은 원정 셋을 성공시키면 이기지만, 그때 암살자가 예언자를 맞히면 뒤집힌다. 원정대 투표가 다섯 번 연달아 부결되면 배신자 편이 이긴다.
-import { esc, shuffle, pick, SEAT, logPush, nameB } from "../lib.js";
+import { esc, shuffle, pick, SEAT, logPush, nameB, rim } from "../lib.js";
 
 const EVIL = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 };
 const SIZE = { 5: [2, 3, 2, 3, 3], 6: [2, 3, 4, 3, 4], 7: [2, 3, 3, 4, 4], 8: [3, 4, 4, 5, 5], 9: [3, 4, 4, 5, 5], 10: [3, 4, 4, 5, 5] };
@@ -106,43 +106,69 @@ export default {
     if (s.phase === "quest") return { ...d, a: { t: "quest", ok: !evil || (s.q === 0 && rng() < .4) } };
     if (s.phase === "kill") { const good = [...Array(s.n).keys()].filter(p => !bad(s.role[p])); return { ...d, a: { t: "kill", p: pick(good, rng) } }; }
   },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.turn.includes(me), myR = v.sees[me];
     if (v.phase !== "pick" || !my) UI.team = [];
-    const size = v.size[Math.min(v.q, 4)];
+    if (v.phase !== "kill" || !my) UI.kill = null;
+    const size = v.size[Math.min(v.q, 4)], picking = v.phase === "pick" && my, killing = v.phase === "kill" && my;
+    const team = picking ? UI.team : v.team;
     let say;
     if (v.phase === "end") say = "판이 끝났어요";
-    else if (v.phase === "pick") say = my ? `원정대 ${size}명을 골라요 (나도 넣을 수 있어요)` : `대장 ${esc(n[v.leader])}이(가) 원정대를 고르는 중`;
+    else if (v.phase === "pick") say = my ? `원정대 ${size}명을 골라요. 사람을 눌러요 (나도 넣을 수 있어요)` : `대장 ${esc(n[v.leader])}이(가) 원정대를 고르는 중`;
     else if (v.phase === "vote") say = v.myVote != null ? "투표했어요. 다른 사람을 기다려요" : "이 원정대에 찬성하나요?";
     else if (v.phase === "quest") say = my ? "원정 카드를 몰래 내요" : "원정대가 카드를 내는 중";
-    else say = my ? "기사 편이 원정 셋을 성공했어요. 예언자로 보이는 사람을 골라요" : "암살자가 예언자를 찾는 중";
-    el.innerHTML = `<div class="castle">
-      ${me >= 0 && myR ? `<div class="myrole ${bad(myR) ? "evil" : ""}">나는 <b>${RN[myR]}</b>. ${myR === "seer" ? "배신자 편이 누군지 알아요. 들키지 않게 도와요" : myR === "knight" ? "원정 셋을 성공시켜요" : myR === "killer" ? "원정을 망치거나, 끝에 예언자를 맞혀요" : "원정을 몰래 망쳐요"}</div>` : ""}
+    else say = my ? "기사 편이 원정 셋을 성공했어요. 예언자로 보이는 사람을 눌러요" : "암살자가 예언자를 찾는 중";
+    // 역할 카드(그림은 art/role-*.webp, 없으면 색 바탕): 기사 편 good, 배신자 bad, 예언자 seer, 암살자 assassin
+    const RI = { knight: "good", spy: "bad", seer: "seer", killer: "assassin", evil: "bad" };
+    const rc = (r, cls = "") => `<span class="rcd ${cls} r-${r}" style="background-image:url(art/role-${RI[r]}.webp)"><b>${r === "evil" ? "배신자 편" : RN[r]}</b></span>`;
+    const rcBack = `<span class="rcd back"></span>`;
+    const seat = p => {
+      const sr = v.sees[p], inT = team.includes(p), lv = v.lastVote;
+      return `${sr ? rc(sr, "mini") : rcBack}
+        <span class="ctok">${p === v.leader ? `<i class="lead">대장</i>` : ""}${inT ? `<i class="inq" style="--s:${SEAT[p]}" data-k="q${p}"></i>` : ""}${v.phase === "vote" && v.voted.includes(p) ? `<i class="vd">투표함</i>` : ""}${v.phase === "quest" && v.played.includes(p) ? `<i class="vd">냄</i>` : ""}${lv && v.phase !== "vote" ? `<i class="vt ${lv.votes[p] ? "y" : "n"}${v.phase === "pick" ? " old" : ""}">${lv.votes[p] ? "찬성" : "반대"}</i>` : ""}</span>`;
+    };
+    const stamp = i => v.res[i] === true ? "성공" : v.res[i] === false ? "실패" : "";
+    const rim0 = rim(v, me, ui, seat).replace('class="rim"', `class="rim${v.n > 6 ? " many" : ""}"`);
+    const tl = team.length ? team.map(p => `<b style="--s:${SEAT[p]}">${esc(n[p])}</b>`).join("") : `<em>아직 없어요</em>`;
+    const elig = p => killing && !(v.sees[p] === "evil" || bad(v.sees[p] || "")) && p !== me;
+    el.innerHTML = `<div class="castlet">
       <p class="say">${say}</p>
-      <div class="quests">${v.size.map((k, i) => `<span class="${v.res[i] === true ? "ok" : v.res[i] === false ? "no" : i === v.q ? "now" : ""}"><b>${k}</b>명${v.fails2 && i === 3 ? "<small>실패 둘</small>" : ""}</span>`).join("")}<span class="rej">부결 ${v.rejects}/5</span></div>
-      <div class="knights">${[...Array(v.n).keys()].map(p => { const sr = v.sees[p]; const inT = v.team.includes(p) || UI.team.includes(p);
-        return `<button class="kn${inT ? " in" : ""}${p === v.leader ? " lead" : ""}" data-p="${p}" ${v.phase === "pick" && my ? "" : "disabled"} style="--s:${SEAT[p]}">
-          <b>${esc(n[p])}</b>${p === v.leader ? "<i>대장</i>" : ""}${sr && p !== me ? `<span class="${sr === "evil" || bad(sr) ? "ev" : ""}">${sr === "evil" ? "배신자 편" : RN[sr]}</span>` : ""}
-          ${v.lastVote ? `<small>${v.lastVote.votes[p] ? "찬성" : "반대"}</small>` : ""}${v.phase === "vote" && v.voted.includes(p) ? "<small>투표함</small>" : ""}${v.phase === "quest" && v.played.includes(p) ? "<small>냄</small>" : ""}</button>`; }).join("")}</div>
-      <div class="acts">
-        ${v.phase === "pick" && my ? `<button class="go" ${UI.team.length === size ? "" : "disabled"}>이 ${UI.team.length}명으로</button>` : ""}
-        ${v.phase === "vote" && v.myVote == null && me >= 0 ? `<button data-yes="1">찬성</button><button class="ghost" data-yes="0">반대</button>` : ""}
-        ${v.phase === "quest" && my ? `<button data-ok="1">성공</button>${bad(myR) ? `<button class="ghost" data-ok="0">실패</button>` : ""}` : ""}
+      ${rim0}
+      <div class="cmid mid">
+        <div class="cboard">
+          <div class="cq">${v.size.map((k, i) => `<span class="qs ${v.res[i] === true ? "ok" : v.res[i] === false ? "no" : i === v.q && v.phase !== "end" ? "now" : ""}"><b>${stamp(i) || k}</b><small>${stamp(i) ? k + "명" : v.fails2 && i === 3 ? "실패 둘" : "명"}</small></span>`).join("")}</div>
+          <div class="crj"><span>부결</span>${[0, 1, 2, 3, 4].map(i => `<i class="${i < v.rejects ? "on" : ""}${i === 4 ? " last" : ""}"></i>`).join("")}<em>${v.rejects}/5</em></div>
+        </div>
+        <div class="cteam"><small>${v.phase === "pick" ? (picking ? `내가 고른 원정대 ${team.length}/${size}` : "대장이 고르는 중") : "이번 원정대"}</small><div>${tl}</div></div>
+        ${v.lastQuest ? `<p class="cnote">지난 원정은 실패 카드 ${v.lastQuest.fails}장으로 ${v.lastQuest.ok ? "성공" : "실패"}</p>` : ""}
       </div>
-      ${v.lastQuest ? `<p class="dim">지난 원정: 실패 카드 ${v.lastQuest.fails}장, ${v.lastQuest.ok ? "성공" : "실패"}</p>` : ""}
-      ${v.phase === "kill" && my ? `<div class="acts">${[...Array(v.n).keys()].filter(p => !(v.sees[p] === "evil" || bad(v.sees[p] || ""))).map(p => `<button data-kill="${p}" style="background:${SEAT[p]}">${esc(n[p])}</button>`).join("")}</div>` : ""}
-      <p class="dim small">말로 하는 게임이에요. 같이 있거나 통화하면서 해요.</p>
+      <div class="acts">
+        ${picking ? `<button class="go" ${UI.team.length === size ? "" : "disabled"}>이 ${UI.team.length}명으로 가요</button>` : ""}
+        ${v.phase === "vote" && v.myVote == null && me >= 0 ? `<button class="vcard y" data-yes="1"><b>찬성</b></button><button class="vcard n" data-yes="0"><b>반대</b></button>` : ""}
+        ${v.phase === "quest" && my ? `<button class="vcard y" data-ok="1"><b>성공</b></button>${bad(myR) ? `<button class="vcard n" data-ok="0"><b>실패</b></button>` : ""}` : ""}
+        ${killing ? `<button class="go kill" ${UI.kill != null ? "" : "disabled"}>${UI.kill != null ? esc(n[UI.kill]) + "을(를) 지목" : "지목할 사람을 눌러요"}</button>` : ""}
+      </div>
+      ${me >= 0 && myR ? `<div class="myseat cmy" style="--s:${SEAT[me]}">${rc(myR, "me")}<div class="mt"><b>${esc(n[me])}${me === v.leader ? " (대장)" : ""}</b><span>${myR === "seer" ? "배신자 편이 누군지 알아요. 들키지 않게 도와요" : myR === "knight" ? "원정 셋을 성공시켜요" : myR === "killer" ? "원정을 망치거나, 끝에 예언자를 맞혀요" : "원정을 몰래 망쳐요"}</span>
+        ${picking ? `<button class="selfb${UI.team.includes(me) ? " on" : ""}">${UI.team.includes(me) ? "나를 뺄래요" : "나도 넣을래요"}</button>` : ""}</div></div>` : ""}
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
     const re = () => this.render(el, v, me, send, ui);
-    el.querySelectorAll(".kn:not([disabled])").forEach(b => b.onclick = () => { const p = +b.dataset.p; UI.team = UI.team.includes(p) ? UI.team.filter(x => x !== p) : UI.team.length < size ? [...UI.team, p] : UI.team; re(); });
-    el.querySelector(".go")?.addEventListener("click", () => { const team = UI.team; UI.team = []; send({ t: "team", team }); });
+    const toggle = p => { UI.team = UI.team.includes(p) ? UI.team.filter(x => x !== p) : UI.team.length < size ? [...UI.team, p] : UI.team; re(); };
+    el.querySelectorAll(".rim .tseat").forEach(t => {
+      const p = +t.dataset.p;
+      if (team.includes(p) || UI.kill === p) t.classList.add("in");
+      if (picking) { t.classList.add("tgt"); t.onclick = () => toggle(p); }
+      if (elig(p)) { t.classList.add("tgt"); t.onclick = () => { UI.kill = p; re(); }; }
+    });
+    el.querySelector(".selfb")?.addEventListener("click", () => toggle(me));
+    el.querySelector(".go:not(.kill)")?.addEventListener("click", () => { const team = UI.team; UI.team = []; send({ t: "team", team }); });
     el.querySelectorAll("[data-yes]").forEach(b => b.onclick = () => send({ t: "vote", yes: b.dataset.yes === "1" }));
     el.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => send({ t: "quest", ok: b.dataset.ok === "1" }));
-    el.querySelectorAll("[data-kill]").forEach(b => b.onclick = () => send({ t: "kill", p: +b.dataset.kill }));
+    el.querySelector(".kill")?.addEventListener("click", () => { const p = UI.kill; UI.kill = null; send({ t: "kill", p }); });
   }
 };
-const UI = { team: [] };
+const UI = { team: [], kill: null };
 function line(x, n) {
   switch (x.k) {
     case "team": return `${nameB(n, x.s)}의 원정대: ${x.team.map(p => esc(n[p])).join(", ")}`;

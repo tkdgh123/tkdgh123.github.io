@@ -1,6 +1,6 @@
 // 엉뚱한 증인 — 증인만 정답 낱말을 안다. 정답과 동떨어진 힌트 둘 중 하나를 골라 주면, 나머지 탐정들이 왜 그걸 골랐을지 거꾸로 짐작해 후보 여섯 중 정답을 짚는 협력 게임 (3~10명)
 // 판마다 증인이 바뀜. 맞힌 판 수가 모두의 점수. 말로 의논하는 게임이라 봇 없음.
-import { esc, shuffle, SEAT, logPush } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, rim } from "../lib.js";
 import { WORDS } from "./words.js";
 
 const ROUNDS = 8;
@@ -52,25 +52,36 @@ export default {
     if (s.phase === "show") return { delay: 400, a: { t: "next" } };
   },
   badge(v, i) { return i === v.wit ? "증인" : "탐정"; },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, amW = v.wit === me;
     let say;
     if (v.phase === "end") say = "판이 끝났어요";
-    else if (v.phase === "hint") say = amW ? "정답은 노란 칸이에요. 힌트 둘 중 그나마 이어질 것 같은 쪽을 골라요" : `증인 ${esc(n[v.wit])}이(가) 힌트를 고르는 중`;
-    else if (v.phase === "guess") say = amW ? "탐정들이 의논하는 중. 증인은 말하면 안 돼요" : me in Object.fromEntries(v.voted.map(x => [x, 1])) ? "골랐어요. 다른 탐정을 기다려요" : `힌트 "${esc(v.hint)}". 정답은 뭘까요?`;
+    else if (v.phase === "hint") say = amW ? "정답은 금색 띠 카드예요. 힌트 둘 중 그나마 이어질 것 같은 쪽을 골라요" : `증인 ${esc(n[v.wit])}이(가) 힌트를 고르는 중`;
+    else if (v.phase === "guess") say = amW ? "탐정들이 의논하는 중. 증인은 말하면 안 돼요" : v.voted.includes(me) ? "골랐어요. 다른 탐정을 기다려요" : "정답일 것 같은 카드를 눌러요";
     else say = v.result.ok ? "맞혔어요!" : `아쉬워요. 정답은 ${esc(v.cands[v.result.ans])}`;
     const canVote = v.phase === "guess" && !amW && me >= 0 && !v.voted.includes(me);
-    el.innerHTML = `<div class="odd">
-      <p class="say">${say}<small>${v.round}/${v.rounds}판, 맞힘 ${v.score}</small></p>
-      ${v.hint ? `<div class="topic"><small>증인의 힌트</small><b>${esc(v.hint)}</b></div>` : ""}
-      ${amW && v.phase === "hint" && v.hints ? `<div class="acts">${v.hints.map((h, i) => `<button data-h="${i}">${esc(h)}</button>`).join("")}</div>` : ""}
-      <div class="cands">${v.cands.map((c, i) => `<button class="cd${v.ans === i ? " ans" : ""}${v.result && v.result.ans === i ? " right" : ""}${v.result && v.result.pick === i && !v.result.ok ? " wrong" : ""}" data-i="${i}" ${canVote ? "" : "disabled"}>${esc(c)}${v.result ? `<small>${v.result.cnt[i] || ""}</small>` : ""}</button>`).join("")}</div>
+    // 판마다 결과 칸 여덟 개(로그는 최신이 앞)
+    const res = Array.from({ length: v.rounds }, (_, i) => { const x = v.log.find(l => l.round === i + 1); return x ? (x.ok ? "ok" : "no") : i + 1 === v.round && v.phase !== "end" ? "now" : ""; });
+    const seat = p => `${p === v.wit ? `<span class="otag">증인</span>` : v.phase === "guess" ? `<span class="otag d${v.voted.includes(p) ? " on" : ""}">${v.voted.includes(p) ? "골랐어요" : "고민 중"}</span>` : ""}`;
+    const hintArea = v.hint ? `<div class="ohint" data-k="hint" data-anim="flip"><small>증인의 힌트</small><b>${esc(v.hint)}</b></div>`
+      : amW && v.phase === "hint" && v.hints ? `<div class="ohints">${v.hints.map((h, i) => `<button class="ohint pick" data-h="${i}"><small>힌트 ${i + 1}</small><b>${esc(h)}</b></button>`).join("")}</div>`
+      : `<div class="ohints"><span class="ohint back"></span><span class="ohint back"></span></div>`;
+    el.innerHTML = `<div class="oddt">
+      <p class="say">${say}</p>
+      ${rim(v, me, ui, seat).replace('class="rim"', `class="rim${v.n > 6 ? " many" : ""}"`)}
+      <div class="omid mid">
+        <div class="orounds"><span>${v.round}/${v.rounds}판</span>${res.map(r => `<i class="${r}"></i>`).join("")}<em>맞힘 ${v.score}</em></div>
+        ${hintArea}
+        <div class="ocands">${v.cands.map((c, i) => `<button class="ocd${v.ans === i ? " ans" : ""}${v.result && v.result.ans === i ? " right" : ""}${v.result && v.result.pick === i && !v.result.ok ? " wrong" : ""}" data-i="${i}" data-k="cd${i}-${c}" ${canVote ? "" : "disabled"}><b>${esc(c)}</b>${v.ans === i && v.phase !== "show" ? `<u>정답</u>` : ""}${v.result ? `<em>${v.result.ans === i ? "정답" : v.result.pick === i ? "짚음" : ""}</em>${v.result.cnt[i] ? `<span class="otk">${Array.from({ length: v.result.cnt[i] }, () => "<i></i>").join("")}</span>` : ""}` : ""}</button>`).join("")}</div>
+      </div>
       ${v.phase === "show" && amW ? `<div class="acts"><button class="nx">다음 판</button></div>` : ""}
-      <p class="dim small">증인 ${esc(n[v.wit])}. 탐정끼리 소리 내어 의논해요.</p>
-      <ol class="log">${v.log.map(x => `<li>${x.round}판: "${esc(x.hint)}" → ${x.ok ? `${esc(x.ans)} 맞힘` : `${esc(x.pick)} 짚음, 정답 ${esc(x.ans)}`}</li>`.replace(" → ", ", ")).join("")}</ol>
+      ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${amW ? "증인" : "탐정"}</div>` : ""}
+      <ol class="log">${v.log.map(x => `<li>${x.round}판: "${esc(x.hint)}", ${x.ok ? `${esc(x.ans)} 맞힘` : `${esc(x.pick)} 짚음, 정답 ${esc(x.ans)}`}</li>`).join("")}</ol>
     </div>`;
+    el.querySelectorAll(".rim .tseat").forEach(t => { if (+t.dataset.p === v.wit) t.classList.add("wit"); });
     el.querySelectorAll("[data-h]").forEach(b => b.onclick = () => send({ t: "hint", i: +b.dataset.h }));
-    el.querySelectorAll(".cd:not([disabled])").forEach(b => b.onclick = () => send({ t: "vote", i: +b.dataset.i }));
+    el.querySelectorAll(".ocd:not([disabled])").forEach(b => b.onclick = () => send({ t: "vote", i: +b.dataset.i }));
     el.querySelector(".nx")?.addEventListener("click", () => send({ t: "next" }));
   }
 };

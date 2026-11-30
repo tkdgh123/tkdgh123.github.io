@@ -93,3 +93,20 @@ export function spinDice(root) {
     }, 65);
   });
 }
+
+// ───────── 둘러앉은 탁자 (11-30, 소라게 경주처럼 모든 게임이 같은 결로) ─────────
+// 나를 뺀 사람들을 탁자 위쪽 둘레(왼쪽 → 맞은편 → 오른쪽)에 앉힌다. 가운데 사람일수록 멀리(위로).
+// inner(p)는 그 자리에 놓인 공개 물건(뒤집힌 손패, 점수 칩 등)을 돌려준다.
+export function rim(v, me, ui, inner = () => "") {
+  const order = (ui.order || [...Array(v.n ?? ui.names.length).keys()]).filter(p => p !== me), k = order.length;
+  if (!k) return "";
+  const turn = v.turn || [];
+  return `<div class="rim" style="--k:${k}">${order.map((p, i) => {
+    const t = Math.PI * (1 - (i + 1) / (k + 1)), dy = Math.round((1 - Math.sin(t)) * 22);
+    return `<div class="tseat${turn.includes(p) ? " cur" : ""}" data-p="${p}" style="--s:${SEAT[p]};--dy:${dy}px"><b>${esc(ui.names[p])}</b>${inner(p)}</div>`;
+  }).join("")}</div>`;
+}
+// 뒤집힌 손패 몇 장(남 자리용): 카드 뒷면이 겹쳐 놓인 모양 + 장수
+export const backs = (n, max = 5) => !n ? "" : `<span class="backs" style="--n:${Math.min(n, max)}">${Array.from({ length: Math.min(n, max) }, (_, i) => `<i style="--i:${i}"></i>`).join("")}<em>${n}</em></span>`;
+// 손에 쥔 부채꼴: items는 카드 HTML 배열. 많으면 겹치고 가운데가 위로 휘게
+export const fan = (items, cls = "") => `<div class="fan ${cls}" style="--n:${items.length}">${items.map((x, i) => `<span class="fi" style="--i:${i}">${x}</span>`).join("")}</div>`;

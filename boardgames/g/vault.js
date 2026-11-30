@@ -145,6 +145,7 @@ export default {
   },
 
   badge(v, i) { return v.out.includes(i) ? "다 열림" : `닫힌 패 ${v.racks[i].filter(t => !t.open).length}`; },
+  css: true,
   render(el, v, me, send, ui) { render(el, v, me, send, ui); }
 };
 
@@ -173,7 +174,8 @@ export function candidates(v, seat) {
 // ───────── 화면 ─────────
 const UI = { sel: null };
 const lab = n => n === J ? "★" : n;
-const tileHTML = (t, attrs = "") => `<button data-k="v${t.id}" class="vt ${t.c ? "w" : "b"}${t.open ? " op" : ""}${t.nw ? " nw" : ""}" ${attrs}>${t.v !== undefined ? lab(t.v) : ""}</button>`;
+// 번호패: 남의 닫힌 패는 색만 보이고(번호는 그 사람 쪽), 열린 패와 내 패는 번호가 보임
+const tile = (t, cls = "", attrs = "") => `<button class="vk ${t.c ? "w" : "b"}${t.open ? " op" : ""}${t.nw ? " nw" : ""} ${cls}" data-k="v${t.id}" ${attrs}><i>${t.v !== undefined ? lab(t.v) : ""}</i></button>`;
 
 function say(v, me, names) {
   const who = names[v.cur];
@@ -202,38 +204,35 @@ function logLine(x, names) {
 }
 
 function render(el, v, me, send, ui) {
-  const mine = v.cur === me && v.phase !== "end";
-  if (!mine || !["guess", "more"].includes(v.phase)) UI.sel = null;
-  const opp = v.racks.map((r, p) => p).filter(p => p !== me);
-  el.innerHTML = `<div class="vault">
+  const mine = v.cur === me && v.phase !== "end", picking = mine && ["guess", "more"].includes(v.phase);
+  if (!picking) UI.sel = null;
+  const opp = (ui.order || v.racks.map((_, p) => p)).filter(p => p !== me);
+  const seat = (p, label) => `<div class="tseat${v.cur === p && v.phase !== "end" ? " cur" : ""}" style="--s:${SEAT[p]};--k:1;--dy:0px"><b>${label}</b></div>`;
+  el.innerHTML = `<div class="vaultt">
     <p class="say">${say(v, me, ui.names)}</p>
-    <div class="opps">${opp.map(p => `<div class="rack${v.out.includes(p) ? " gone" : ""}${v.cur === p ? " cur" : ""}">
-      <span class="who" style="--s:${SEAT[p]}">${esc(ui.names[p])}</span>
-      <div class="tiles">${v.racks[p].map((t, i) => tileHTML(t, `data-p="${p}" data-i="${i}" ${UI.sel && UI.sel.p === p && UI.sel.i === i ? 'aria-pressed="true"' : ""}`)).join("")}</div>
-    </div>`).join("")}</div>
-    <div class="mid">
-      ${UI.sel ? `<div class="pad"><p>${esc(ui.names[UI.sel.p])}의 ${UI.sel.i + 1}번째 패는?</p>${[...Array(12).keys(), J].map(n => `<button data-n="${n}">${lab(n)}</button>`).join("")}<button class="ghost x">취소</button></div>`
-        : `<div class="pool">
-          <button class="vt b big" data-c="0" ${mine && v.phase === "draw" && v.pool[0] ? "" : "disabled"}><small>검정</small>${v.pool[0]}</button>
-          <button class="vt w big" data-c="1" ${mine && v.phase === "draw" && v.pool[1] ? "" : "disabled"}><small>흰색</small>${v.pool[1]}</button>
-          ${mine && v.phase === "more" ? `<button class="stop">여기서 멈추기</button>` : ""}
-        </div>`}
+    <div class="vopps">${opp.map(p => `<div class="vrack${v.out.includes(p) ? " gone" : ""}">${seat(p, esc(ui.names[p]))}<small>${v.out.includes(p) ? "다 열림" : `닫힌 패 ${v.racks[p].filter(t => !t.open).length}`}</small>
+      <div class="vtiles">${v.racks[p].map((t, i) => tile(t, picking && !t.open && !v.out.includes(p) ? "can" : "", `data-p="${p}" data-i="${i}" ${UI.sel && UI.sel.p === p && UI.sel.i === i ? 'aria-pressed="true"' : ""}`)).join("")}</div></div>`).join("")}</div>
+    <div class="vmid mid">
+      ${UI.sel ? `<div class="vpad"><p>${esc(ui.names[UI.sel.p])}의 ${UI.sel.i + 1}번째 패는?</p>${[...Array(12).keys(), J].map(n => `<button data-n="${n}">${lab(n)}</button>`).join("")}<button class="ghost x">취소</button></div>`
+        : `<div class="vpool">
+          ${[0, 1].map(c => `<button class="vpile ${c ? "w" : "b"}" data-c="${c}" style="--h:${Math.min(4, Math.ceil(v.pool[c] / 3))}" ${mine && v.phase === "draw" && v.pool[c] ? "" : "disabled"}><small>${c ? "흰색" : "검정"}</small><b>${v.pool[c]}</b></button>`).join("")}
+        </div>
+        ${mine && v.phase === "more" ? `<button class="stop">여기서 멈추기</button>` : ""}`}
     </div>
-    ${me >= 0 ? `<div class="rack mine${v.out.includes(me) ? " gone" : ""}">
-      <span class="who" style="--s:${SEAT[me]}">내 금고</span>
-      <div class="tiles">${mine && v.phase === "joker"
-        ? v.racks[me].map((t, i) => `<button class="slot" data-pos="${i}">여기</button>` + tileHTML(t)).join("") + `<button class="slot" data-pos="${v.racks[me].length}">여기</button>`
-        : v.racks[me].map((t, i) => tileHTML(t, `data-mi="${i}"`)).join("")}</div>
-      <small class="dim">흐린 패는 남들도 아는 패예요</small>
+    ${me >= 0 ? `<div class="vrack mine${v.out.includes(me) ? " gone" : ""}">
+      <div class="vmy"><div class="tseat" style="--s:${SEAT[me]};--k:1;--dy:0px"><b>${esc(ui.names[me])}</b></div><small>${v.out.includes(me) ? "다 열림" : `닫힌 패 ${v.racks[me].filter(t => !t.open).length}`}</small></div>
+      <div class="vtiles">${mine && v.phase === "joker"
+        ? v.racks[me].map((t, i) => `<button class="slot" data-pos="${i}">여기</button>` + tile(t, "me")).join("") + `<button class="slot" data-pos="${v.racks[me].length}">여기</button>`
+        : v.racks[me].map((t, i) => tile(t, "me" + (mine && v.phase === "reveal" && !t.open ? " can" : ""), `data-mi="${i}"`)).join("")}</div>
     </div>` : ""}
     <ol class="log">${v.log.map(x => `<li>${logLine(x, ui.names)}</li>`).join("")}</ol>
   </div>`;
-  el.querySelectorAll(".pool [data-c]").forEach(b => b.onclick = () => send({ t: "draw", c: +b.dataset.c }));
+  el.querySelectorAll(".vpool [data-c]").forEach(b => b.onclick = () => send({ t: "draw", c: +b.dataset.c }));
   el.querySelector(".stop")?.addEventListener("click", () => send({ t: "stop" }));
   el.querySelectorAll(".slot").forEach(b => b.onclick = () => send({ t: "jpos", pos: +b.dataset.pos }));
-  if (mine && ["guess", "more"].includes(v.phase))
-    el.querySelectorAll(".opps .vt:not(.op)").forEach(b => b.onclick = () => { UI.sel = { p: +b.dataset.p, i: +b.dataset.i }; render(el, v, me, send, ui); });
-  el.querySelectorAll(".pad [data-n]").forEach(b => b.onclick = () => { const s = UI.sel; UI.sel = null; send({ t: "guess", to: s.p, idx: s.i, num: +b.dataset.n }); });
-  el.querySelector(".pad .x")?.addEventListener("click", () => { UI.sel = null; render(el, v, me, send, ui); });
-  if (mine && v.phase === "reveal") el.querySelectorAll(".mine .vt:not(.op)").forEach(b => b.onclick = () => send({ t: "reveal", idx: +b.dataset.mi }));
+  if (picking)
+    el.querySelectorAll(".vopps .vk.can").forEach(b => b.onclick = () => { UI.sel = { p: +b.dataset.p, i: +b.dataset.i }; render(el, v, me, send, ui); });
+  el.querySelectorAll(".vpad [data-n]").forEach(b => b.onclick = () => { const s = UI.sel; UI.sel = null; send({ t: "guess", to: s.p, idx: s.i, num: +b.dataset.n }); });
+  el.querySelector(".vpad .x")?.addEventListener("click", () => { UI.sel = null; render(el, v, me, send, ui); });
+  if (mine && v.phase === "reveal") el.querySelectorAll(".mine .vk.can").forEach(b => b.onclick = () => send({ t: "reveal", idx: +b.dataset.mi }));
 }

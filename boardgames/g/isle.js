@@ -1,6 +1,6 @@
 // 섬 개척 — 주사위로 자원을 받고, 바꾸고, 길과 마을과 도시를 지어 10점을 먼저 내는 게임 (3~4명)
 // 판은 매판 무작위(땅 19칸). 7이 나오면 카드가 8장 이상인 사람은 절반을 버리고, 굴린 사람이 해적을 옮겨 한 장 뺏는다.
-import { esc, shuffle, pick, SEAT, dieHTML, spinDice } from "../lib.js";
+import { esc, shuffle, pick, SEAT, dieHTML, spinDice, rim, backs, fan } from "../lib.js";
 
 export const RES = [["나무", "#3f7d3a"], ["흙", "#b5562f"], ["양털", "#9cc65b"], ["밀", "#e3b93c"], ["돌", "#8d939b"]];
 const COST = { road: [1, 1, 0, 0, 0], set: [1, 1, 1, 1, 0], city: [0, 0, 0, 2, 3], dev: [0, 0, 1, 1, 1] };
@@ -316,6 +316,7 @@ export default {
   bot(s, seat, rng) { return { delay: 700 + rng() * 600, a: botMove(s, seat, rng) }; },
 
   badge(v, i) { const p = v.pl[i]; return `${p.vp}점, 카드 ${p.nres}${v.lr === i ? ", 긴 길" : ""}${v.la === i ? ", 경비대" : ""}`; },
+  css: true,
   render(el, v, me, send, ui) { render(el, v, me, send, ui); }
 };
 
@@ -445,13 +446,13 @@ function board(v, me, mode, can) {
   HEX.forEach((hx, i) => {
     const t = v.hex[i], col = t.res < 0 ? "#e2cf9a" : RES[t.res][1];
     g += `<polygon class="hx${mode === "robber" && i !== v.robber ? " pick" : ""}" data-h="${i}" points="${poly(hx)}" fill="url(#t${t.res < 0 ? "d" : t.res})"/>`;
-    if (t.num) g += `<circle cx="${hx.x}" cy="${hx.y}" r=".36" class="tok"/><text x="${hx.x}" y="${hx.y + .13}" class="num${t.num === 6 || t.num === 8 ? " hot" : ""}">${t.num}</text><text x="${hx.x}" y="${hx.y + .3}" class="dots">${"•".repeat(pip(t.num))}</text>`;
-    if (i === v.robber) g += `<g class="rob" data-k="rob${i}"><circle cx="${hx.x}" cy="${hx.y - .5}" r=".3"/><text x="${hx.x}" y="${hx.y - .44}">해적</text></g>`;
+    if (t.num) g += `<circle cx="${hx.x}" cy="${hx.y}" r=".36" class="tok"/><text transform="translate(${hx.x} ${hx.y + .13}) scale(.01)" class="num${t.num === 6 || t.num === 8 ? " hot" : ""}">${t.num}</text><text transform="translate(${hx.x} ${hx.y + .3}) scale(.01)" class="dots">${"•".repeat(pip(t.num))}</text>`;
+    if (i === v.robber) g += `<g class="rob" data-k="rob${i}"><circle cx="${hx.x}" cy="${hx.y - .5}" r=".3"/><text transform="translate(${hx.x} ${hx.y - .44}) scale(.01)">해적</text></g>`;
   });
   for (const pt of v.ports) {
     const e = E[pt.e], mx = (V[e.a].x + V[e.b].x) / 2, my = (V[e.a].y + V[e.b].y) / 2, d = Math.hypot(mx, my), px = mx + mx / d * .5, py = my + my / d * .5;
     g += `<line x1="${V[e.a].x}" y1="${V[e.a].y}" x2="${px}" y2="${py}" class="pier"/><line x1="${V[e.b].x}" y1="${V[e.b].y}" x2="${px}" y2="${py}" class="pier"/>`;
-    g += `<circle cx="${px}" cy="${py}" r=".28" class="port" style="fill:${pt.r < 0 ? "#fff" : RES[pt.r][1]}"/><text x="${px}" y="${py + .09}" class="pt">${pt.r < 0 ? "3:1" : "2:1"}</text>`;
+    g += `<circle cx="${px}" cy="${py}" r=".28" class="port" style="fill:${pt.r < 0 ? "#fff" : RES[pt.r][1]}"/><text transform="translate(${px} ${py + .09}) scale(.01)" class="pt">${pt.r < 0 ? "3:1" : "2:1"}</text>`;
   }
   E.forEach((e, i) => {
     const o = v.eb[i];
@@ -499,14 +500,18 @@ function render(el, v, me, send, ui) {
   else if (!my) say = `${esc(n[v.cur])} 차례예요`;
   else say = { setup: v.setup?.step === "set" ? "처음 마을 자리를 골라요 (빛나는 점)" : "마을에 붙여 길을 놓아요", roll: "주사위를 굴려요", robber: "해적을 옮길 땅을 눌러요", steal: "한 장 뺏을 사람을 골라요", road2: `공짜 길 ${v.free}개를 놓아요`, main: v.trade ? "거래 답을 기다려요" : UI.mode ? { road: "길 놓을 곳을 눌러요", set: "마을 지을 곳을 눌러요", city: "도시로 바꿀 마을을 눌러요" }[UI.mode] : "짓거나 바꾸고, 다 했으면 차례 끝" }[v.phase];
 
-  const others = v.pl.map((p, i) => i).filter(i => i !== me);
-  el.innerHTML = `<div class="isle">
-    <p class="say">${say}${v.dice ? `<span class="dd">${dieHTML(v.dice[0], freshD ? "rolling" : "")}${dieHTML(v.dice[1], freshD ? "rolling" : "")}<b>${v.dice[0] + v.dice[1]}</b></span>` : ""}</p>
-    <div class="mapw">${board(v, me, UI.mode, can)}</div>
-    <ol class="others">${v.pl.map((p, i) => `<li style="--s:${SEAT[i]}" class="${i === v.cur ? "cur" : ""}${i === me ? " me" : ""}"><b>${esc(n[i])}</b><span>${p.vp}점</span><small>카드 ${p.nres}, 개척 ${p.ndev}, 경비 ${p.kn}, 길 ${p.lr}${v.lr === i ? " 가장 긴 길" : ""}${v.la === i ? ", 가장 큰 경비대" : ""}</small></li>`).join("")}</ol>
-    ${P ? `<div class="hand">${res.map((x, r) => resChip(r, x)).join("")}</div>` : ""}
+  // 남 자리: 자원 카드 뒷면(장수), 개척 카드 뒷면, 점수와 칭호
+  const seat = i => { const p = v.pl[i]; return `<div class="ihand">${backs(p.nres, 4)}${p.ndev ? `<span class="devb"><em>${p.ndev}</em></span>` : ""}</div><small><b>${p.vp}점</b>${p.kn ? `, 경비 ${p.kn}` : ""}${v.lr === i ? ", 긴 길" : ""}${v.la === i ? ", 경비대" : ""}</small>`; };
+  // 내 손: 자원 카드 묶음(같은 자원은 겹쳐 쌓음)과 개척 카드
+  const resCards = P ? res.map((x, r) => `<span class="rsc${x ? "" : " none"}" style="--r:${RES[r][1]};--ri:url(art/${TEX[r]}.webp);--n:${Math.min(x, 4)}" data-k="rs${r}"><i></i><small>${RES[r][0]}</small><b>${x}</b></span>`) : [];
+  const devCards = P ? P.dev.map((d, i) => `<button class="dvc${d.nw ? " nw" : ""}" data-dev="${d.k}" ${!my || d.nw || d.k === "vp" || v.played || !["roll", "main"].includes(v.phase) || (d.k !== "kn" && v.phase !== "main") ? "disabled" : ""}><b>${DEV[d.k]}</b><small>${d.nw ? "다음 차례부터" : DEVTXT[d.k]}</small></button>`) : [];
+  el.innerHTML = `<div class="isle islet">
+    <p class="say">${say}</p>
+    ${rim(v, me, ui, seat)}
+    <div class="mapw mid">${board(v, me, UI.mode, can)}${v.dice ? `<span class="dd${v.dice[0] + v.dice[1] === 7 ? " seven" : ""}">${dieHTML(v.dice[0], freshD ? "rolling" : "")}${dieHTML(v.dice[1], freshD ? "rolling" : "")}<b>${v.dice[0] + v.dice[1]}</b></span>` : ""}</div>
+    ${P ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${P.vp}점${v.lr === me ? ", 가장 긴 길" : ""}${v.la === me ? ", 가장 큰 경비대" : ""}</div>` : ""}
+    ${P ? fan([...resCards, ...devCards], "ifan") : ""}
     <div class="acts">${actions(v, me, my, P, afford, R)}</div>
-    ${P && P.dev.length ? `<div class="devs">${P.dev.map((d, i) => `<button class="dv${d.nw || d.k === "vp" ? " dim" : ""}" data-dev="${d.k}" ${!my || d.nw || d.k === "vp" || v.played || !["roll", "main"].includes(v.phase) || (d.k !== "kn" && v.phase !== "main") ? "disabled" : ""}><b>${DEV[d.k]}</b><small>${d.nw ? "다음 차례부터" : DEVTXT[d.k]}</small></button>`).join("")}</div>` : ""}
     ${panel(v, me, my, P, R, n)}
     <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
   </div>`;

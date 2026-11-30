@@ -299,9 +299,35 @@ function lobby() {
 }
 
 // 게임 설명 창: 움직이는 시범 + 봇끼리 실제 한 판 + 원작과 다른 점 + 규칙. 방 안에서는 시작 단추 없이.
+// 게임별 피드백 칸: 닉네임으로 남기고, 새 것부터 보여 줌. 인터넷 방에 못 붙으면 이 기기에만
+const feedNet = () => netFire || netLocal;
+function feedBox(sec, g) {
+  const list = sec.querySelector(".fb-list"), form = sec.querySelector(".fb-form"), ta = form.querySelector("textarea"), who = form.querySelector(".fb-who");
+  const when = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${new Date(t).getMonth() + 1}월 ${new Date(t).getDate()}일`; };
+  const load = async () => {
+    try {
+      const a = await feedNet().feeds(g);
+      list.innerHTML = a.length ? a.map(x => `<li><b>${esc(x.name)}</b><small>${when(x.at)}</small><p>${esc(x.text)}</p></li>`).join("") : `<li class="dim">아직 피드백이 없어요. 처음으로 남겨 주세요.</li>`;
+    } catch (e) { list.innerHTML = `<li class="dim">피드백을 못 불러왔어요.</li>`; }
+  };
+  who.textContent = getName() ? `${getName()}(으)로 남겨요` : "닉네임을 먼저 정해요";
+  form.onsubmit = e => {
+    e.preventDefault();
+    const text = ta.value.trim();
+    if (text.length < 2) return toast("두 글자 이상 적어 주세요");
+    withNick(async () => {
+      const b = form.querySelector("button"); b.disabled = true;
+      try { await feedNet().feed(g, getName().slice(0, 16), text.slice(0, 400)); ta.value = ""; toast("피드백을 남겼어요. 고마워요"); await load(); }
+      catch (err) { toast("못 남겼어요. 잠시 뒤에 다시 해 주세요"); }
+      b.disabled = false; who.textContent = `${getName()}(으)로 남겨요`;
+    });
+  };
+  load();
+}
+
 function detail(g, inRoom, auto) {
   const G = GAMES[g], R = RULES[g] || [], M = META[g], C = CAT[M[0]];
-  try { if (auto && localStorage.getItem("bg-rule:" + g)) return; localStorage.setItem("bg-rule:" + g, "1"); } catch {} // 한 번 본 설명은 방에서 저절로 안 뜸
+  try { if (auto === true && localStorage.getItem("bg-rule:" + g)) return; localStorage.setItem("bg-rule:" + g, "1"); } catch {} // 한 번 본 설명은 방에서 저절로 안 뜸
   document.querySelector(".dsheet")?._close?.();
   thumbs.forEach(t => t.pause(true));
   const nb = Math.min(G.max, Math.max(G.min, G.solo || 3));
@@ -318,6 +344,9 @@ function detail(g, inRoom, auto) {
     <section class="ds-diff"><h3>원작과 비교<span class="ds-same s${M[3]}">${SAME[M[3]]}</span></h3><p>${esc(M[4])}</p><a class="ds-yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(M[1] + (M[1] === G.name ? " 하는 법" : " 보드게임 규칙"))}" target="_blank" rel="noopener">유튜브에서 ${esc(M[1])} 규칙 영상 보기</a></section>
     ${inRoom ? "" : `<section class="ds-live"><h3>실제 한 판 구경</h3>${G.party ? `<p class="dim">말로 하는 게임이라 봇이 없어요. 모여서 방을 만들면 위 그림처럼 흘러가요.</p>` : `<button class="ghost ds-watch">봇 ${nb}명이 실제로 두는 판 보기</button><div class="ds-frame" hidden></div>`}</section>`}
     <section class="ds-rules"><h3>규칙 자세히</h3><ol>${R.map(r => `<li>${r}</li>`).join("")}</ol></section>
+    <section class="ds-feed" id="feed-${g}"><h3>해 본 사람들의 피드백</h3>
+      <form class="fb-form"><textarea maxlength="400" rows="3" placeholder="해 보니 어땠는지, 헷갈린 것, 바랐던 것을 적어 주세요"></textarea><div class="fb-row"><span class="fb-who"></span><button type="submit">남기기</button></div></form>
+      <ol class="fb-list"><li class="dim">불러오는 중</li></ol></section>
     ${inRoom ? `<div class="ds-go"><button class="ds-ok">알겠어요</button></div>` : `<div class="ds-go"><button class="ds-make">방 만들기</button>${G.party ? "" : `<button class="ghost ds-solo">봇이랑 혼자</button>`}</div>`}
   </div>`;
   document.body.appendChild(el);
@@ -336,6 +365,8 @@ function detail(g, inRoom, auto) {
   el.querySelector(".ds-ok")?.addEventListener("click", close);
   el.querySelector(".ds-make")?.addEventListener("click", () => withNick(() => { close(); makeRoom(g); }));
   el.querySelector(".ds-solo")?.addEventListener("click", () => withNick(() => { close(); soloRoom(g); }));
+  feedBox(el.querySelector(".ds-feed"), g);
+  if (auto === "feed") setTimeout(() => el.querySelector(".ds-feed").scrollIntoView({ block: "start" }), 50);
   el.querySelector(".ds-watch")?.addEventListener("click", e => {
     const f = el.querySelector(".ds-frame");
     e.currentTarget.hidden = true; f.hidden = false;
@@ -418,6 +449,8 @@ async function draw(d) {
   app.style.setProperty("--c", G.color); // 방 안 단추도 분류 색
   if (!app.querySelector(".bar") || app.dataset.g !== d.g) {
     app.dataset.g = d.g;
+    // 게임마다 따로 둔 화면 스타일(g/<id>.css, 11-30 리디자인)
+    if (G.css && !document.querySelector(`link[data-g="${d.g}"]`)) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="g/${d.g}.css" data-g="${d.g}">`);
     app.innerHTML = `<div class="bar" style="--c:${G.color}">
       <button class="out" aria-label="방에서 나가기">나가기</button>
       <b class="gname"></b>
@@ -561,11 +594,12 @@ function endBox(st, d, G, isHost) {
   box.innerHTML = `<h2>${esc(r.text || "끝")}</h2>
     <ol>${r.rank.map(([s, sc]) => `<li style="--s:${SEAT[s]}"><b>${esc(d.seats[s]?.name)}</b><span>${esc(sc ?? "")}</span></li>`).join("")}</ol>
     ${isHost ? `<div class="row"><button class="again">같은 사람들로 다시</button><button class="ghost back">대기실로</button></div>` : `<p class="dim">방장이 다음 판을 열 거예요.</p>`}
-    <button class="ghost peek">판 보기</button>`;
+    <div class="row"><button class="ghost peek">판 보기</button><button class="ghost fbk">이 게임 피드백 남기기</button></div>`;
   box.querySelectorAll("li").forEach((li, i) => li.style.setProperty("--i", i));
   st.appendChild(box);
   const key = code + JSON.stringify(r.rank); if (draw.confKey !== key) { draw.confKey = key; confetti(r.rank.map(([s]) => SEAT[s])); }
   box.querySelector(".peek").onclick = () => box.classList.toggle("min");
+  box.querySelector(".fbk").onclick = () => detail(d.g, true, "feed");
   if (isHost) {
     box.querySelector(".again").onclick = () => host.start();
     box.querySelector(".back").onclick = () => host.again();

@@ -1,7 +1,7 @@
 // 고스톱 — 화투 48장으로 같은 달끼리 짝을 맞춰 먹고, 점수가 나면 "고"로 더 갈지 "스톱"으로 끝낼지 정하는 전통 놀이 (2~3명, 돈 없이 점수만)
 // 점수 나는 기준: 둘이면 7점, 셋이면 3점. 광, 열끗, 띠, 피와 고도리, 홍단, 청단, 초단. 쪽, 뻑, 따닥, 싹쓸이는 피를 하나씩 빼앗음.
 // 11-27: 흔들기(같은 달 셋을 쥐고 바닥에 없을 때 보여 주고 내기)와 폭탄(같은 달 셋 + 바닥 하나를 한꺼번에 먹고 피 하나씩)은 한 번마다 점수 두 배.
-import { esc, shuffle, SEAT, logPush, nameB } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, backs, fan } from "../lib.js";
 
 const MON = ["", "송학", "매조", "벚꽃", "흑싸리", "난초", "모란", "홍싸리", "공산", "국화", "단풍", "오동", "비"];
 const MCOL = ["", "#3c7a3a", "#c94f7c", "#e88aa8", "#4a4a4a", "#6a5acd", "#d9472b", "#b33a5a", "#5a6f8a", "#e0a526", "#c8401f", "#6b4a2a", "#2f6fb0"];
@@ -143,25 +143,40 @@ export default {
     return { ...d, a: { t: "play", id: bc.id, shake: cnt(bc.m) === 3 && !s.floor.some(f => f.m === bc.m) } };
   },
   badge(v, i) { return `${v.scores[i].s}점${v.go[i] ? `, ${v.go[i]}고` : ""}${v.shake?.[i] ? `, 흔듦 ${v.shake[i]}` : ""}`; },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.cur === me && v.win == null && !v.nagari;
-    const card = (c, attrs = "", cls = "", k = true) => `<button ${k ? `data-k="h${c.id}"` : ""} class="hw k-${kind(c)} ${cls}" style="--h:${MCOL[c.m]}" ${attrs}><b>${c.m}</b><small>${MON[c.m]}</small><i>${LABEL(c)}</i></button>`;
-    const capView = (cap) => ["g", "y", "d", "p"].map(k => { const l = cap.filter(c => kind(c) === k); return l.length ? `<span class="cg"><small>${({ g: "광", y: "열끗", d: "띠", p: "피" })[k]} ${k === "p" ? l.reduce((a, c) => a + piv(c), 0) : l.length}</small>${l.map(c => `<i data-k="h${c.id}" style="--h:${MCOL[c.m]}">${c.m}</i>`).join("")}</span>` : ""; }).join("");
+    const SHORT = c => ({ g: "광", gb: "비광", y: "열끗", yb: "새", dh: "홍단", dq: "청단", dc: "초단", db: "띠", p: "피", pp: "쌍피" })[c.k];
+    // 화투 한 장: 달 그림(art/hw-N.webp) + 왼쪽 위 달 숫자 + 왼쪽 아래 종류. 그림이 없으면 달 색
+    const card = (c, tag = "span", attrs = "", cls = "", k = true, i = 0) => `<${tag} class="hwc s-${c.k} ${cls}" ${k ? `data-k="h${c.id}"` : ""} style="--h:${MCOL[c.m]};--img:url(../art/hw-${c.m}.webp);--i:${i}" title="${c.m}월 ${LABEL(c)}" ${attrs}><i class="hwm">${c.m}</i><em class="hwk">${SHORT(c)}</em></${tag}>`;
+    const mini = (c, i) => `<i class="hwc mini s-${c.k}" data-k="h${c.id}" style="--h:${MCOL[c.m]};--img:url(../art/hw-${c.m}.webp);--i:${i}" title="${c.m}월 ${LABEL(c)}"></i>`;
+    // 먹은 패 무더기: 광, 열끗, 띠, 피
+    const piles = (cap, cls) => `<div class="gpiles ${cls}">${[["g", "광"], ["y", "열끗"], ["d", "띠"], ["p", "피"]].map(([k, nm]) => { const l = cap.filter(c => kind(c) === k); return `<span class="gpile${l.length ? "" : " none"}" style="--n:${l.length}"><span class="gpc">${l.map(mini).join("")}</span><small>${nm} ${k === "p" ? l.reduce((a, c) => a + piv(c), 0) : l.length}</small></span>`; }).join("")}</div>`;
+    const others = [...Array(v.n).keys()].filter(p => p !== me);
     const hl = v.hand ? new Set(v.hand.filter(c => v.floor.some(f => f.m === c.m)).map(c => c.id)) : new Set();
-    el.innerHTML = `<div class="gostop">
-      <p class="say">${v.nagari ? "나가리예요" : v.win != null ? "판이 끝났어요" : my ? (v.phase === "gostop" ? `${v.scores[me].s}점! 고 할까요, 스톱 할까요?` : "낼 패를 골라요 (짝이 있는 패는 위로 올라와 있어요)") : `${esc(n[v.cur])} 차례`}<small>더미 ${v.deckN}장, ${v.need}점부터 스톱</small></p>
-      ${my && v.phase === "gostop" ? `<div class="acts"><button class="go">고 (${v.go[me] + 1}고)</button><button class="ghost st">스톱</button></div>` : ""}
-      <div class="floor">${v.floor.map(c => card(c, "disabled")).join("")}${v.flip ? `<div class="flipped"><small>방금 뒤집은 패</small>${card(v.flip, "disabled", "", false)}</div>` : ""}</div>
-      ${my && v.phase === "play" && v.hand ? (() => { const ms = [...new Set(v.hand.map(c => c.m))].filter(m => v.hand.filter(c => c.m === m).length === 3); const b = ms.map(m => { const f = v.floor.filter(c => c.m === m).length; return f === 1 ? `<button class="bomb" data-m="${m}">${m}월 폭탄 (넷 먹고 두 배)</button>` : f === 0 ? `<button class="ghost shk" data-id="${v.hand.find(c => c.m === m).id}">${m}월 흔들고 내기 (두 배)</button>` : ""; }).join(""); return b ? `<div class="acts">${b}</div>` : ""; })() : ""}
-      ${v.hand ? `<div class="hhand">${v.hand.map(c => card(c, `data-id="${c.id}" ${my && v.phase === "play" ? "" : "disabled"}`, hl.has(c.id) ? "up" : "")).join("")}</div>` : ""}
-      <div class="caps">${[...Array(v.n).keys()].map(p => `<div class="cp${p === v.cur ? " cur" : ""}" style="--s:${SEAT[p]}"><div class="ch"><b>${esc(n[p])}</b><span>${v.scores[p].s}점${v.go[p] ? `, ${v.go[p]}고` : ""}</span><small>손 ${v.counts[p]}</small></div><div class="cr">${capView(v.cap[p])}</div>${v.scores[p].why.length ? `<small class="why">${v.scores[p].why.join(", ")}</small>` : ""}</div>`).join("")}</div>
+    const byM = {}; v.floor.forEach(c => (byM[c.m] ||= []).push(c));
+    const months = Object.keys(byM).map(Number).sort((a, b) => a - b);
+    const hm = new Set(v.hand?.map(c => c.m));
+    const acts = my && v.phase === "play" && v.hand ? (() => { const ms = [...new Set(v.hand.map(c => c.m))].filter(m => v.hand.filter(c => c.m === m).length === 3); return ms.map(m => { const f = v.floor.filter(c => c.m === m).length; return f === 1 ? `<button class="bomb" data-m="${m}">${m}월 폭탄, 넷 먹고 두 배</button>` : f === 0 ? `<button class="ghost shk" data-id="${v.hand.find(c => c.m === m).id}">${m}월 흔들고 내기, 두 배</button>` : ""; }).join(""); })() : "";
+    el.innerHTML = `<div class="gostopt">
+      <p class="say">${v.nagari ? "나가리예요" : v.win != null ? "판이 끝났어요" : my ? (v.phase === "gostop" ? `${v.scores[me].s}점! 고 할까요, 스톱 할까요?` : "패를 골라요. 올라온 패는 짝이 있어요") : `${esc(n[v.cur])} 차례`}<small>${v.need}점부터 스톱</small></p>
+      ${rim(v, me, ui, p => `${backs(v.counts[p])}<small class="gsc">${v.scores[p].s}점${v.go[p] ? `, ${v.go[p]}고` : ""}${v.shake?.[p] ? `, 흔듦 ${v.shake[p]}` : ""}</small>${piles(v.cap[p], others.length === 1 ? "op1" : "op")}`)}
+      <div class="gmid mid" style="--fw:${(() => { const k = months.length + 1 + (v.flip ? 1 : 0); return k <= 6 ? 66 : k <= 8 ? 58 : k <= 10 ? 52 : 46; })()}px">
+        <div class="gdeck"><span class="gstack"><s></s><s></s><s></s><b>${v.deckN}</b></span>${v.flip ? `<span class="gflip">${card(v.flip, "span", "", "", false)}<small>뒤집은 패</small></span>` : ""}</div>
+        ${months.map(m => `<div class="gm${hm.has(m) && my ? " hit" : ""}" style="--n:${byM[m].length}">${byM[m].map((c, i) => card(c, "span", "", "", true, i)).join("")}</div>`).join("")}
+        ${v.floor.length ? "" : `<p class="gnone">바닥이 비었어요</p>`}
+      </div>
+      ${my && v.phase === "gostop" ? `<div class="acts"><button class="go">고 (${v.go[me] + 1}고)</button><button class="ghost gstop">스톱</button></div>` : ""}
+      ${acts ? `<div class="acts">${acts}</div>` : ""}
+      ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${v.scores[me].s}점${v.go[me] ? `, ${v.go[me]}고` : ""}${v.scores[me].why.length ? `<span class="gwhy">${v.scores[me].why.join(", ")}</span>` : ""}</div>${piles(v.cap[me], "me")}` : ""}
+      ${v.hand ? fan(v.hand.map(c => card(c, "button", `data-id="${c.id}" ${my && v.phase === "play" ? "" : "disabled"}`, hl.has(c.id) ? "up" : ""))) : ""}
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
-    el.querySelectorAll(".hhand .hw:not([disabled])").forEach(b => b.onclick = () => send({ t: "play", id: +b.dataset.id }));
+    el.querySelectorAll(".fan .hwc:not([disabled])").forEach(b => b.onclick = () => send({ t: "play", id: +b.dataset.id }));
     el.querySelectorAll(".bomb").forEach(b => b.onclick = () => send({ t: "bomb", m: +b.dataset.m }));
     el.querySelectorAll(".shk").forEach(b => b.onclick = () => send({ t: "play", id: +b.dataset.id, shake: true }));
     el.querySelector(".go")?.addEventListener("click", () => send({ t: "go" }));
-    el.querySelector(".st")?.addEventListener("click", () => send({ t: "stop" }));
+    el.querySelector(".gstop")?.addEventListener("click", () => send({ t: "stop" }));
   }
 };
 function line(x, n) {

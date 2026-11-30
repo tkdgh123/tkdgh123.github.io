@@ -1,7 +1,7 @@
 // 해적선 결투 — 선장, 갑판장, 해적, 배신자가 서로 정체를 숨기고 쏘는 카드 게임 (4~7명)
 // 선장만 정체를 밝힌다. 선장 편은 해적과 배신자를 모두 쓰러뜨리면, 해적은 선장을 쓰러뜨리면, 배신자는 마지막 혼자 남으면 이김.
 // 차례: 두 장 뽑고 원하는 만큼 낸 뒤, 체력보다 많은 카드는 버림. 쏘기는 차례에 한 번(연발총이면 여러 번).
-import { esc, shuffle, pick, SEAT, logPush, nameB } from "../lib.js";
+import { esc, shuffle, pick, SEAT, logPush, nameB, rim, backs, fan } from "../lib.js";
 
 const ROLE = { cap: ["선장", "#c8321f"], mate: ["갑판장", "#2f6fb0"], pir: ["해적", "#24272c"], trait: ["배신자", "#3c8d5a"] };
 const ROLES = { 4: ["cap", "trait", "pir", "pir"], 5: ["cap", "trait", "pir", "pir", "mate"], 6: ["cap", "trait", "pir", "pir", "pir", "mate"], 7: ["cap", "trait", "pir", "pir", "pir", "mate", "mate"] };
@@ -89,7 +89,7 @@ export default {
   },
   view(s, seat) {
     return { n: s.n, hp: s.hp, max: s.max, gear: s.gear, gun: s.gun, cur: s.cur, phase: s.phase, shots: s.shots, win: s.win, log: s.log,
-      resp: s.resp && { kind: s.resp.kind, by: s.resp.by, q: s.resp.q }, deckN: s.deck.length,
+      resp: s.resp && { kind: s.resp.kind, by: s.resp.by, q: s.resp.q, a: s.resp.a, b: s.resp.b }, deckN: s.deck.length, disc: s.disc.length ? s.disc[s.disc.length - 1].k : null,
       role: s.role.map((r, p) => p === seat || r === "cap" || s.hp[p] <= 0 || s.win ? r : null),
       counts: s.hands.map(h => h.length), hand: seat >= 0 ? s.hands[seat] : null, me: seat, turn: this.turn(s),
       dist: seat >= 0 ? [...Array(s.n).keys()].map(q => q === seat || s.hp[q] <= 0 || s.hp[seat] <= 0 ? null : dist(s, seat, q)) : null, range: seat >= 0 ? range(s, seat) : 1 };
@@ -212,45 +212,69 @@ export default {
     return { ...d, a: { t: "end" } };
   },
   badge(v, i) { return v.hp[i] > 0 ? `체력 ${v.hp[i]}` : "쓰러짐"; },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.turn.includes(me) && v.phase !== "end";
     if (!my) UI.card = null;
     const sel = UI.card != null ? v.hand?.find(c => c.id === UI.card) : null;
     const needsT = sel && ["shot", "duel", "steal", "toss"].includes(sel.k);
     const respNeed = v.resp && (v.resp.kind === "cannon" || v.resp.kind === "duel" ? "shot" : "dodge");
+    const resp = my && v.phase === "resp";
     let say;
     if (v.phase === "end") say = "판이 끝났어요";
     else if (v.phase === "resp") say = v.resp.q[0] === me ? `${esc(n[v.resp.by])}의 ${v.resp.kind === "shot" ? "쏘기" : v.resp.kind === "cannon" ? "대포" : "결투"}! ${CARD[respNeed][0]} 카드를 내거나 맞아요` : `${esc(n[v.resp.q[0]])}이(가) 대답하는 중`;
     else if (v.cur !== me) say = `${esc(n[v.cur])} 차례예요`;
-    else say = { draw: "카드 두 장을 뽑아요", main: sel ? (needsT ? "누구에게 쓸지 사람을 눌러요" : "이 카드를 쓸까요?") : "낼 카드를 고르거나 차례를 끝내요", disc: `체력보다 카드가 많아요. ${v.hand.length - v.hp[me]}장 버려요` }[v.phase];
-    el.innerHTML = `<div class="duel">
+    else say = { draw: "더미를 눌러 카드 두 장을 뽑아요", main: sel ? (needsT ? `${CARD[sel.k][0]}: 누구에게 쓸지 사람을 눌러요` : `${CARD[sel.k][0]}: ${CARD[sel.k][1]}`) : "낼 카드를 고르거나 차례를 끝내요", disc: `체력보다 카드가 많아요. ${v.hand.length - v.hp[me]}장 버려요` }[v.phase];
+    // 카드: 종류별 띠 색. 체력은 금화
+    const GROUP = k => ["shot", "volley", "cannon", "duel"].includes(k) ? "atk" : k === "dodge" ? "def" : ["rum", "feast"].includes(k) ? "heal" : GEAR.includes(k) ? "gear" : GUN[k] ? "gun" : "etc";
+    const GL = { atk: "공격", def: "방어", heal: "회복", gear: "장비", gun: "무기", etc: "행동" };
+    const C = (k, cls = "", at = "") => `<span class="dcd g-${GROUP(k)} ${cls}" ${at}><i>${GL[GROUP(k)]}</i><b>${CARD[k][0]}</b>${GUN[k] ? `<em>사거리 ${GUN[k]}</em>` : ""}</span>`;
+    const coins = p => `<span class="hpc">${Array.from({ length: v.max[p] }, (_, i) => `<i class="${i < v.hp[p] ? "on" : ""}"></i>`).join("")}</span>`;
+    const roleTag = p => { const r = v.role[p]; return `<span class="drole${r ? "" : " un"}" style="--r:${r ? ROLE[r][1] : "#7a8794"}">${r ? ROLE[r][0] : "정체 ?"}</span>`; };
+    const gear = p => `<span class="deq">${v.gun[p] ? `<u>${CARD[v.gun[p]][0]}</u>` : ""}${v.gear[p].map(g => `<u>${CARD[g][0]}</u>`).join("")}</span>`;
+    const seat = p => `${roleTag(p)}${coins(p)}${v.hp[p] > 0 ? `${backs(v.counts[p])}${gear(p)}${v.dist && v.dist[p] != null ? `<small>거리 ${v.dist[p]}</small>` : ""}` : `<small>쓰러짐</small>`}`;
+    // 가운데: 뽑을 더미, 지금 일어나는 일, 버린 더미
+    const ev = v.phase === "resp" ? `<div class="dev">${(() => { const a = v.resp.kind === "duel" ? (v.resp.q[0] === v.resp.a ? v.resp.b : v.resp.a) : v.resp.by; return `<b style="--s:${SEAT[a]}">${esc(n[a])}</b>`; })()}<i class="arr"></i><span class="dk">${v.resp.kind === "shot" ? "쏘기" : v.resp.kind === "cannon" ? "대포" : v.resp.kind === "duel" ? "결투" : "난사"}</span><i class="arr"></i><b style="--s:${SEAT[v.resp.q[0]]}">${esc(n[v.resp.q[0]])}</b></div>` : v.log[0] ? `<div class="dev one">${line(v.log[0], n)}</div>` : `<div class="dev one">차례가 시작돼요</div>`;
+    const canDraw = my && v.phase === "draw";
+    el.innerHTML = `<div class="duelt">
       <p class="say">${say}</p>
-      <div class="crew">${[...Array(v.n).keys()].map(p => {
-        const r = v.role[p], dead = v.hp[p] <= 0, can = needsT && !dead && p !== me && (sel.k === "toss" || sel.k === "duel" || (v.dist[p] != null && v.dist[p] <= (sel.k === "steal" ? 1 : v.range)));
-        return `<button class="mate${p === v.cur ? " cur" : ""}${dead ? " dead" : ""}${can ? " tgt" : ""}" data-p="${p}" ${can ? "" : "disabled"} style="--s:${SEAT[p]}">
-          <b>${esc(n[p])}</b><span class="role" style="--r:${r ? ROLE[r][1] : "#9aa3ae"}">${r ? ROLE[r][0] : "?"}</span>
-          <span class="hp">${"●".repeat(Math.max(0, v.hp[p]))}${"○".repeat(Math.max(0, v.max[p] - Math.max(0, v.hp[p])))}</span>
-          <small>손 ${v.counts[p]}${v.gun[p] ? `, ${CARD[v.gun[p]][0]}` : ""}${v.gear[p].map(g => `, ${CARD[g][0]}`).join("")}${v.dist && v.dist[p] != null ? `, 거리 ${v.dist[p]}` : ""}</small></button>`;
-      }).join("")}</div>
-      ${v.hand ? `<p class="dim small">내 사거리 ${v.range}. 남은 더미 ${v.deckN}장</p><div class="dhand">${v.hand.map(c => `<button class="dc k-${c.k}${UI.card === c.id ? " on" : ""}" data-id="${c.id}" ${my ? "" : "disabled"}><b>${CARD[c.k][0]}</b><small>${CARD[c.k][1]}</small></button>`).join("")}</div>` : ""}
+      ${rim(v, me, ui, seat)}
+      <div class="dmid mid">
+        <div class="dpiles"><button class="dpile draw${canDraw ? " can" : ""}" ${canDraw ? "" : "disabled"}><span class="dstack"><span class="bk"></span><span class="bk"></span><span class="bk"></span></span><small>더미 ${v.deckN}장</small></button>
+          <div class="dpile disc">${v.disc ? C(v.disc, "", 'data-k="dsc"') : `<span class="dcd slot"></span>`}<small>버린 카드</small></div></div>
+        ${ev}
+        ${v.hand ? `<p class="drng">내 사거리 ${v.range}${v.phase === "main" && v.cur === me ? `, 쏘기 ${v.shots}번 씀` : ""}</p>` : ""}
+      </div>
       <div class="acts">
         ${my && v.phase === "draw" ? `<button class="dr">두 장 뽑기</button>` : ""}
-        ${my && v.phase === "resp" ? `${v.hand.some(c => c.k === respNeed) ? `<button class="blk">${CARD[respNeed][0]} 내기</button>` : ""}<button class="ghost tk">맞기</button>` : ""}
+        ${resp ? `<button class="ghost tk">맞기 (체력 1)</button>` : ""}
         ${my && v.phase === "main" && sel && !needsT && sel.k !== "dodge" ? `<button class="use">${CARD[sel.k][0]} 쓰기</button>` : ""}
         ${my && v.phase === "main" ? `<button class="ghost en">차례 끝</button>` : ""}
         ${my && v.phase === "disc" && sel ? `<button class="dsc">${CARD[sel.k][0]} 버리기</button>` : ""}
       </div>
+      ${me >= 0 && v.hand ? `<div class="myseat dmy" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${roleTag(me)}${coins(me)}${gear(me)}</div>` : ""}
+      ${v.hand ? fan(v.hand.map(c => `<button class="dcd hand g-${GROUP(c.k)}${UI.card === c.id ? " sel" : ""}${resp && c.k === respNeed ? " can" : ""}" data-id="${c.id}" data-k="c${c.id}" ${resp ? (c.k === respNeed ? "" : "disabled") : my && v.phase !== "draw" ? "" : "disabled"}><i>${GL[GROUP(c.k)]}</i><b>${CARD[c.k][0]}</b>${GUN[c.k] ? `<em>사거리 ${GUN[c.k]}</em>` : ""}</button>`)) : ""}
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
+    el.querySelectorAll(".rim .tseat").forEach(t => {
+      const p = +t.dataset.p, dead = v.hp[p] <= 0;
+      if (dead) t.classList.add("dead");
+      if (v.resp && v.resp.q[0] === p) t.classList.add("tgt0");
+      const can = needsT && !dead && (sel.k === "toss" || sel.k === "duel" || (v.dist[p] != null && v.dist[p] <= (sel.k === "steal" ? 1 : v.range)));
+      if (needsT && !dead) { t.classList.add(can ? "tgt" : "far"); }
+      if (can) t.onclick = () => { const id = UI.card; UI.card = null; send({ t: "play", id, to: p }); };
+    });
     const re = () => this.render(el, v, me, send, ui);
-    el.querySelectorAll(".dc:not([disabled])").forEach(b => b.onclick = () => { UI.card = UI.card === +b.dataset.id ? null : +b.dataset.id; re(); });
+    el.querySelectorAll(".dcd.hand:not([disabled])").forEach(b => b.onclick = () => {
+      if (resp) return send({ t: "card", id: +b.dataset.id });
+      UI.card = UI.card === +b.dataset.id ? null : +b.dataset.id; re();
+    });
+    el.querySelector(".dpile.draw.can")?.addEventListener("click", () => send({ t: "draw" }));
     el.querySelector(".dr")?.addEventListener("click", () => send({ t: "draw" }));
     el.querySelector(".en")?.addEventListener("click", () => { UI.card = null; send({ t: "end" }); });
     el.querySelector(".use")?.addEventListener("click", () => { const id = UI.card; UI.card = null; send({ t: "play", id }); });
     el.querySelector(".dsc")?.addEventListener("click", () => { const id = UI.card; UI.card = null; send({ t: "disc", id }); });
     el.querySelector(".tk")?.addEventListener("click", () => send({ t: "take" }));
-    el.querySelector(".blk")?.addEventListener("click", () => send({ t: "card", id: v.hand.find(c => c.k === respNeed).id }));
-    el.querySelectorAll(".mate.tgt").forEach(b => b.onclick = () => { const id = UI.card; UI.card = null; send({ t: "play", id, to: +b.dataset.p }); });
   }
 };
 const UI = { card: null };

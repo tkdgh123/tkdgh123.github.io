@@ -1,6 +1,6 @@
 // 불꽃 축제 — 내 카드는 나만 못 본다. 서로 힌트를 주며 색마다 1부터 5까지 순서대로 쏘아 올리는 협력 게임 (2~5명)
 // 힌트 8개, 실수 3번이면 끝. 더미가 떨어지면 한 바퀴만 더. 쏘아 올린 숫자 합이 모두의 점수(최대 25).
-import { esc, shuffle, SEAT, logPush, nameB } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, fan } from "../lib.js";
 
 export const FC = [["빨강", "#d9472b"], ["노랑", "#e0a526"], ["초록", "#3c8d5a"], ["파랑", "#2f6fb0"], ["보라", "#8a4fb0"]];
 const COUNT = [3, 2, 2, 2, 1];
@@ -84,31 +84,43 @@ export default {
     if (s.hint < 8) { const c = H.find(x => x.hc == null && x.hn == null) || H.find(x => x.hn !== 5) || H[0]; return { ...d, a: { t: "disc", id: c.id } }; }
     for (let k = 1; k < s.n; k++) { const p = (seat + k) % s.n; return { ...d, a: { t: "hint", to: p, v: s.hands[p][0].v } }; }
   },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.cur === me && !v.done;
-    if (!my) { UI.card = null; UI.to = null; }
-    const card = (c, mine, attrs = "") => mine
-      ? `<button data-k="f${c.id}" class="fcd hid${UI.card === c.id ? " on" : ""}" ${attrs} style="--c:${c.hc != null ? FC[c.hc][1] : "#c8cdd2"}"><b>${c.hn ?? "?"}</b><small>${c.hc != null ? FC[c.hc][0] : "색 ?"}</small></button>`
-      : `<span data-k="f${c.id}" class="fcd" style="--c:${FC[c.c][1]}" ${attrs}><b>${c.v}</b>${c.hc != null || c.hn != null ? `<i>${[c.hc != null ? "색" : "", c.hn != null ? "수" : ""].filter(Boolean).join("+")} 앎</i>` : ""}</span>`;
-    el.innerHTML = `<div class="fire">
-      <p class="say">${v.done ? "판이 끝났어요" : my ? "내 카드를 골라 내거나 버리고, 아니면 다른 사람에게 힌트를 줘요" : `${esc(n[v.cur])} 차례예요`}${v.last != null && !v.done ? `<small>더미가 떨어져 ${v.last}번 남음</small>` : ""}</p>
-      <div class="stk">${v.stacks.map((x, c) => `<div class="st" data-k="s${c}-${x}" style="--c:${FC[c][1]}"><b>${x || ""}</b><small>${FC[c][0]}</small></div>`).join("")}</div>
-      <div class="tok"><span>힌트 <b>${v.hint}</b>/8</span><span>실수 <b>${3 - v.fuse}</b>/3</span><span>더미 <b>${v.deckN}</b></span><span>점수 <b>${v.score}</b></span></div>
-      ${[...Array(v.n).keys()].filter(p => p !== me).map(p => `<div class="fh${p === v.cur ? " cur" : ""}" style="--s:${SEAT[p]}"><span class="who">${esc(n[p])}</span><div>${v.hands[p].map(c => card(c, false)).join("")}</div>
-        ${my && v.hint > 0 ? `<div class="hints"><small>힌트</small>${[0, 1, 2, 3, 4].filter(c => v.hands[p].some(x => x.c === c)).map(c => `<button class="hb" data-to="${p}" data-c="${c}" style="background:${FC[c][1]}">${FC[c][0]}</button>`).join("")}${[1, 2, 3, 4, 5].filter(x => v.hands[p].some(c => c.v === x)).map(x => `<button class="hb ghost" data-to="${p}" data-v="${x}">${x}</button>`).join("")}</div>` : ""}</div>`).join("")}
-      ${me >= 0 ? `<div class="fh mine"><span class="who">내 카드 (안 보임)</span><div>${v.hands[me].map(c => card(c, true, `data-id="${c.id}" ${my ? "" : "disabled"}`)).join("")}</div>
-        ${my && UI.card != null ? `<div class="acts"><button class="pl">이 카드 쏘기</button><button class="ghost ds" ${v.hint >= 8 ? "disabled" : ""}>버리고 힌트 하나 받기</button></div>` : ""}</div>` : ""}
-      <div class="disc"><small>버린 카드</small>${v.disc.map(c => `<span class="mini" style="--c:${FC[c.c][1]}">${c.v}</span>`).join("") || "<span class='dim'>없음</span>"}</div>
+    if (!my) { UI.card = null; UI.hint = null; }
+    const others = [...Array(v.n).keys()].filter(p => p !== me);
+    const k = others.length, hsz = Math.max(4, ...others.map(p => v.hands[p].length));
+    const cw = Math.max(26, Math.min(58, Math.floor(((k <= 2 ? 350 / Math.max(k, 1) : 175) - 10 - (hsz - 1) * 3) / hsz)));
+    const canHint = my && v.hint > 0;
+    // 남 패: 앞면. 이미 준 힌트는 카드 아래 점으로(색 알려줌 = 색 점, 숫자 알려줌 = 흰 점)
+    const face = (c, p) => `<button class="fcc${UI.hint?.id === c.id ? " on" : ""}" data-k="f${c.id}" data-to="${p}" data-id="${c.id}" style="--c:${FC[c.c][1]}" ${canHint ? "" : "disabled"}><b>${c.v}</b>${c.hc != null || c.hn != null ? `<span class="fk">${c.hc != null ? `<u class="kc"></u>` : ""}${c.hn != null ? `<u class="kk"></u>` : ""}</span>` : ""}</button>`;
+    const mine = c => `<button class="fmine${UI.card === c.id ? " on" : ""}" data-k="f${c.id}" data-id="${c.id}" ${my ? "" : "disabled"}>${c.hn != null ? `<b>${c.hn}</b>` : ""}${c.hc != null ? `<i style="--c:${FC[c.hc][1]}">${FC[c.hc][0]}</i>` : ""}</button>`;
+    const hcard = UI.hint ? v.hands[UI.hint.to]?.find(c => c.id === UI.hint.id) : null;
+    const bar = !my ? "" : UI.card != null ? `<button class="pl">이 카드 쏘기</button><button class="ghost ds" ${v.hint >= 8 ? "disabled" : ""}>버리고 힌트 받기</button>`
+      : hcard ? `<span class="fbt">${esc(n[UI.hint.to])}에게</span><button class="fhb" data-to="${UI.hint.to}" data-c="${hcard.c}" style="background:${FC[hcard.c][1]}">${FC[hcard.c][0]} 알려주기</button><button class="fhb" data-to="${UI.hint.to}" data-v="${hcard.v}">${hcard.v} 알려주기</button>`
+      : `<span class="fbt">${v.hint ? "남의 카드를 눌러 힌트를 주거나, 내 카드를 눌러 쏘거나 버려요" : "힌트가 없어요. 내 카드를 버리면 하나 돌아와요"}</span>`;
+    const disc = [...v.disc].sort((a, b) => a.c - b.c || a.v - b.v);
+    el.innerHTML = `<div class="firet" style="--cw:${cw}px">
+      <p class="say">${v.done ? "판이 끝났어요" : my ? "내 카드를 쏘거나 버리고, 아니면 힌트를 줘요" : `${esc(n[v.cur])} 차례예요`}${v.last != null && !v.done ? `<small>더미가 떨어져 ${v.last}번 남음</small>` : ""}</p>
+      ${rim(v, me, ui, p => `<span class="fhand">${v.hands[p].map(c => face(c, p)).join("")}</span>`)}
+      <div class="fmid mid">
+        <div class="ftok"><span class="tk1">힌트<span class="pips">${Array.from({ length: 8 }, (_, i) => `<u class="${i < v.hint ? "on" : ""}"></u>`).join("")}</span></span><span class="tk2">실수<span class="pips">${[0, 1, 2].map(i => `<u class="bad${i < 3 - v.fuse ? " on" : ""}"></u>`).join("")}</span></span><span class="tk3"><span class="fdk"><s></s><s></s></span>${v.deckN}장</span><span class="tk4">점수 <b>${v.score}</b></span></div>
+        <div class="fcols">${v.stacks.map((x, c) => `<div class="fcol" style="--c:${FC[c][1]};--x:${x}"><span class="fw" style="background-image:url(art/fw-${c}.webp)"></span><span class="fst">${x ? Array.from({ length: x }, (_, i) => `<i class="fsc" data-k="s${c}-${i + 1}" style="--i:${i}">${i + 1}</i>`).join("") : `<i class="fsc empty" style="--i:0"></i>`}</span><small>${FC[c][0]}</small></div>`).join("")}</div>
+        <div class="fdisc"><small>버린 카드</small><span>${disc.map(c => `<i style="--c:${FC[c.c][1]}">${c.v}</i>`).join("") || `<em>없음</em>`}</span></div>
+      </div>
+      <div class="fbar${my ? "" : " off"}">${bar}</div>
+      ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${v.hands[me].length}장</div>${fan(v.hands[me].map(mine))}` : ""}
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
     const re = () => this.render(el, v, me, send, ui);
-    el.querySelectorAll(".fcd.hid:not([disabled])").forEach(b => b.onclick = () => { UI.card = UI.card === +b.dataset.id ? null : +b.dataset.id; re(); });
+    el.querySelectorAll(".fmine:not([disabled])").forEach(b => b.onclick = () => { UI.hint = null; UI.card = UI.card === +b.dataset.id ? null : +b.dataset.id; re(); });
+    el.querySelectorAll(".fcc:not([disabled])").forEach(b => b.onclick = () => { UI.card = null; UI.hint = UI.hint?.id === +b.dataset.id ? null : { to: +b.dataset.to, id: +b.dataset.id }; re(); });
     el.querySelector(".pl")?.addEventListener("click", () => { const id = UI.card; UI.card = null; send({ t: "play", id }); });
     el.querySelector(".ds")?.addEventListener("click", () => { const id = UI.card; UI.card = null; send({ t: "disc", id }); });
-    el.querySelectorAll(".hb").forEach(b => b.onclick = () => send({ t: "hint", to: +b.dataset.to, ...(b.dataset.c != null ? { c: +b.dataset.c } : { v: +b.dataset.v }) }));
+    el.querySelectorAll(".fhb").forEach(b => b.onclick = () => { UI.hint = null; send({ t: "hint", to: +b.dataset.to, ...(b.dataset.c != null ? { c: +b.dataset.c } : { v: +b.dataset.v }) }); });
   }
 };
-const UI = { card: null, to: null };
+const UI = { card: null, hint: null };
 function line(x, n) {
   const b = i => nameB(n, i);
   switch (x.k) {

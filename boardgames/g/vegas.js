@@ -1,6 +1,6 @@
 // 주사위 내기 — 주사위 여덟 개를 굴려 같은 눈을 모두 그 번호 술집에 건다. 가장 많이 건 사람이 큰돈, 같은 수로 비기면 둘 다 못 받음 (2~5명)
 // 네 판. 판마다 술집 여섯 곳에 5만 원 넘게 상금을 깔고 시작. 돈이 가장 많은 사람이 이김.
-import { esc, shuffle, SEAT, dieHTML, logPush, nameB, spinDice } from "../lib.js";
+import { esc, shuffle, SEAT, dieHTML, logPush, nameB, spinDice, rim } from "../lib.js";
 
 const ROUNDS = 4, DICE = 8;
 function newRound(s, rng) {
@@ -63,16 +63,28 @@ export default {
     return { ...d, a: { t: "bet", v: best } };
   },
   badge(v, i) { return `${v.money[i]}만`; },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.cur === me && !v.done;
     const rk = v.roll ? `${v.cur}-${v.round}-${v.left.join()}` : "", fresh = !!rk && rk !== UI.rk; UI.rk = rk;
-    el.innerHTML = `<div class="vegas">
-      <p class="say">${v.done ? "판이 끝났어요" : my ? (v.roll ? "걸 눈을 골라요. 같은 눈은 모두 그 술집으로 가요" : `주사위 ${v.left[me]}개를 굴려요`) : `${esc(n[v.cur])} 차례`}<small>${v.round}/${ROUNDS}판</small></p>
-      <div class="pubs">${v.casino.map((bills, c) => `<div class="pub${my && v.roll?.includes(c + 1) ? " can" : ""}" ${my && v.roll?.includes(c + 1) ? `data-v="${c + 1}"` : ""}>
-        ${dieHTML(c + 1)}<div class="bills">${bills.map(b => `<span>${b}만</span>`).join("")}</div>
-        <div class="bets">${v.bets[c].map((k, p) => k ? `<i style="--s:${SEAT[p]}">${k}</i>` : "").join("")}</div></div>`).join("")}</div>
-      ${my && v.roll ? `<div class="vroll">${v.roll.map(x => dieHTML(x, fresh ? "rolling" : "", `data-v="${x}"`)).join("")}</div>` : my ? `<div class="acts"><button class="rl">굴리기</button></div>` : ""}
-      <ol class="score">${v.money.map((m, p) => `<li style="--s:${SEAT[p]}" class="${p === v.cur ? "cur" : ""}"><b>${esc(n[p])}</b><span>${m}만, 남은 주사위 ${v.left[p]}</span></li>`).join("")}</ol>
+    const pip = (p, cls = "") => dieHTML(1, `vp ${cls}`, `style="--s:${SEAT[p]}"`);
+    const rollRow = v.roll ? v.roll.map(x => dieHTML(x, "vm")).join("") : "";
+    const seat = p => `<small>${v.money[p]}만</small><span class="vleft" style="--s:${SEAT[p]}"><i></i>${v.left[p]}</span>${p === v.cur && v.roll ? `<span class="vrolled">${rollRow}</span>` : ""}`;
+    const bar = (bills, c) => {
+      const can = my && v.roll?.includes(c + 1), cnt = v.bets[c];
+      const grp = {}; cnt.forEach(k => { if (k) grp[k] = (grp[k] || 0) + 1; });
+      const order = cnt.map((k, p) => p).filter(p => cnt[p]).sort((a, b) => cnt[b] - cnt[a]);
+      return `<div class="vbar${can ? " can" : ""}" ${can ? `data-v="${c + 1}"` : ""} style="--b:${c}">
+        <div class="vsign">${dieHTML(c + 1)}</div>
+        <div class="vbills">${bills.map((b, k) => `<span class="vbill" data-k="vb${v.round}-${c}-${k}" style="--i:${k}"><em>${b}</em>만</span>`).join("")}</div>
+        <div class="vbets">${order.map(p => `<span class="vpile${grp[cnt[p]] > 1 ? " tie" : ""}" style="--s:${SEAT[p]}">${Array.from({ length: Math.min(cnt[p], 8) }, (_, j) => dieHTML(c + 1, "vp", `data-k="vd${c}-${p}-${j}" style="--s:${SEAT[p]}"`)).join("")}</span>`).join("")}</div></div>`;
+    };
+    el.innerHTML = `<div class="vegt">
+      <p class="say">${v.done ? "판이 끝났어요" : my ? (v.roll ? "걸 눈을 눌러요. 같은 눈은 모두 그 술집으로 가요" : `주사위 ${v.left[me]}개를 굴려요`) : `${esc(n[v.cur])} 차례`}<small>${v.round}/${ROUNDS}판</small></p>
+      ${rim(v, me, ui, seat)}
+      <div class="vbars mid">${v.casino.map(bar).join("")}</div>
+      ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${v.money[me]}만<span class="vleft" style="--s:${SEAT[me]}"><i></i>${v.left[me]}</span></div>` : ""}
+      ${my && v.roll ? `<div class="vhand">${v.roll.map(x => dieHTML(x, fresh ? "rolling" : "", `data-v="${x}"`)).join("")}</div>` : my ? `<div class="acts"><button class="rl">굴리기</button></div>` : ""}
       <ol class="log">${v.log.map(x => `<li>${x.k === "bet" ? `${nameB(n, x.s)} ${x.v}번 술집에 ${x.n}개` : `${x.round}판 정산: ${x.pay.map(([c, p, b]) => `${c + 1}번 ${esc(n[p])} ${b}만`).join(", ") || "아무도 못 받음"}`}</li>`).join("")}</ol>
     </div>`;
     spinDice(el);

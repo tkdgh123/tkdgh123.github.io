@@ -1,6 +1,6 @@
 // 괴짜 달리기 — 경주마다 저마다 이상한 재주를 가진 선수를 하나 골라 운동장 30칸을 달린다 (2~6명)
 // 세 경주. 1등 4점, 2등 2점, 3등 1점. 재주가 서로 부딪히는 맛.
-import { esc, shuffle, SEAT, dieHTML, logPush, nameB } from "../lib.js";
+import { esc, shuffle, SEAT, dieHTML, logPush, nameB, rim } from "../lib.js";
 
 export const RACER = [
   ["날쌘돌이", "굴린 수 +1", 7], ["거북이", "굴리지 않고 늘 3칸. 꼴찌면 5칸", 5], ["업둥이", "누가 내 칸에서 출발하면 업혀서 같이 감", 5],
@@ -106,6 +106,7 @@ export default {
     return { ...d, a: { t: "roll" } };
   },
   badge(v, i) { return `${v.score[i]}점`; },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.turn.includes(me);
     let say;
@@ -113,22 +114,33 @@ export default {
     else if (v.phase === "draft") say = v.racer[me] != null ? "골랐어요. 다른 사람을 기다려요" : `${v.race}번째 경주에 나갈 선수를 골라요`;
     else if (v.phase === "reroll" && my) say = `${v.roll}이 나왔어요. 행운아라서 한 번 다시 굴릴 수 있어요`;
     else say = my ? "주사위를 굴려요" : `${esc(n[v.cur])} 차례예요`;
-    const lane = p => { const pc = v.pos[p] / GOAL * 100; return `<div class="lane${p === v.cur && v.phase !== "draft" ? " cur" : ""}" style="--s:${SEAT[p]}"><span class="nm">${esc(n[p])}${v.racer[p] >= 0 && v.racer[p] != null ? ` <i>${RACER[v.racer[p]][0]}</i>` : ""}</span><div class="trk"><b data-k="r${p}" style="left:${pc}%">${v.fin.includes(p) ? v.fin.indexOf(p) + 1 : ""}</b></div><small>${v.pos[p]}</small></div>`; };
-    el.innerHTML = `<div class="race">
+    const pk = `${v.cur}${v.phase}${v.race}`; if (pk !== UI.pk) { UI.pk = pk; UI.peek = null; }
+    const known = p => v.racer[p] != null && v.racer[p] >= 0;
+    const lane = p => Math.floor((p + .5) * 8 / v.n);
+    // 경주로 그림(art/track.webp)을 세로로 눕혀 아래가 출발, 위가 결승. 선수는 8개 줄 중 자기 줄에서 달림
+    const tok = p => {
+      const x = 13.07 + 74.26 * (lane(p) + .5) / 8, y = 100 * (1 - (.07 + .8 * v.pos[p] / GOAL)), fin = v.fin.indexOf(p);
+      return `<span class="rt${p === me ? " me" : ""}${p === v.cur && v.phase !== "draft" && v.phase !== "end" ? " cur" : ""}" data-k="r${p}" style="--s:${SEAT[p]};left:${x}%;top:${y}%"><b>${esc([...n[p]][0])}</b>${v.pos[p] ? `<em>${fin >= 0 ? fin + 1 + "등" : v.pos[p]}</em>` : ""}</span>`;
+    };
+    const peek = UI.peek != null && UI.peek < v.n && known(UI.peek) ? UI.peek : (v.phase !== "draft" && known(v.cur) ? v.cur : me >= 0 && known(me) ? me : -1);
+    const offer = v.phase === "draft" && v.racer[me] == null && me >= 0;
+    el.innerHTML = `<div class="racet">
       <p class="say">${say}<small>${v.race}/${RACES} 경주</small></p>
-      ${v.phase === "draft" && v.racer[me] == null && me >= 0 ? `<div class="offer">${v.offer[me].map(r => `<button class="rcard" data-r="${r}"><b>${RACER[r][0]}</b><span>${RACER[r][1]}</span></button>`).join("")}</div>` : ""}
-      <div class="lanes">${[...Array(v.n).keys()].map(lane).join("")}<div class="goal">결승 ${GOAL}칸</div></div>
+      ${rim(v, me, ui, p => `<span class="rn">${known(p) ? RACER[v.racer[p]][0] : v.racer[p] === -1 ? "고름" : "고르는 중"}</span><small>${v.score[p]}점</small>`)}
+      <div class="rtrack mid">${offer ? `<div class="roffer">${v.offer[me].map(r => `<button class="rpick" data-r="${r}"><span class="rt big" style="--s:${SEAT[me]}"><b>${esc([...n[me]][0])}</b></span><b>${RACER[r][0]}</b><span>${RACER[r][1]}</span></button>`).join("")}</div>` : `<span class="rgoal">결승 ${GOAL}칸</span>${[...Array(v.n).keys()].map(tok).join("")}`}</div>
+      ${peek >= 0 ? `<p class="rinfo" style="--s:${SEAT[peek]}"><b>${esc(n[peek])}</b>${RACER[v.racer[peek]][0]}<span>${RACER[v.racer[peek]][1]}</span></p>` : ""}
+      ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${known(me) ? RACER[v.racer[me]][0] : ""} ${v.score[me]}점</div>` : ""}
       ${v.phase === "reroll" && my ? `<div class="acts">${dieHTML(v.roll)}<button class="kp">${v.roll} 쓰기</button><button class="ghost rr">다시 굴리기</button></div>` : my && v.phase === "roll" ? `<div class="acts"><button class="rl">굴리기</button></div>` : ""}
-      ${v.phase !== "draft" ? `<div class="powers">${[...Array(v.n).keys()].map(p => v.racer[p] >= 0 ? `<p><b style="color:${SEAT[p]}">${RACER[v.racer[p]][0]}</b> ${RACER[v.racer[p]][1]}</p>` : "").join("")}</div>` : ""}
-      <ol class="score">${v.score.map((x, p) => `<li style="--s:${SEAT[p]}"><b>${esc(n[p])}</b><span>${x}점</span></li>`).join("")}</ol>
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
-    el.querySelectorAll(".rcard").forEach(b => b.onclick = () => send({ t: "pick", r: +b.dataset.r }));
+    el.querySelectorAll(".rpick").forEach(b => b.onclick = () => send({ t: "pick", r: +b.dataset.r }));
+    el.querySelectorAll(".rim .tseat").forEach(b => b.onclick = () => { UI.peek = +b.dataset.p; this.render(el, v, me, send, ui); });
     el.querySelector(".rl")?.addEventListener("click", () => send({ t: "roll" }));
     el.querySelector(".kp")?.addEventListener("click", () => send({ t: "keep" }));
     el.querySelector(".rr")?.addEventListener("click", () => send({ t: "reroll" }));
   }
 };
+const UI = { peek: null, pk: "" };
 function line(x, n) {
   const b = i => nameB(n, i);
   switch (x.k) {

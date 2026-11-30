@@ -1,6 +1,6 @@
 // 암호 단어 — 두 팀의 대장만 어느 낱말이 우리 팀인지 안다. 대장이 낱말 하나와 숫자 하나로 힌트를 주면 팀원이 짚는다 (4~8명)
 // 우리 낱말을 먼저 다 찾으면 이김. 암살자 낱말을 짚으면 바로 짐. 말로 하는 게임이라 봇은 없음.
-import { esc, shuffle, SEAT, logPush } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, rim } from "../lib.js";
 import { WORDS } from "./words.js";
 
 const TEAM = [["빨강 팀", "#c8321f"], ["파랑 팀", "#2a64b8"]];
@@ -60,26 +60,32 @@ export default {
     return { ...d, a: { t: "guess", i: left[Math.floor(rng() * left.length)] } };
   },
   badge(v, i) { return (i % 2 ? "파랑" : "빨강") + (v.spy.includes(i) ? " 대장" : ""); },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.turn.includes(me), amSpy = v.spy.includes(me), myTeam = me >= 0 ? team(me) : null;
     let say;
     if (v.win != null) say = "판이 끝났어요";
     else if (v.phase === "clue") say = my ? "우리 팀 낱말을 이어 줄 힌트 낱말 하나와 숫자를 적어요" : `${TEAM[v.team][0]} 대장 ${esc(n[v.spy[v.team]])}이(가) 힌트를 생각하는 중`;
-    else say = my ? `힌트 "${esc(v.clue.w)} ${v.clue.n}". 낱말을 짚어요 (${v.left}번 남음)` : `${TEAM[v.team][0]}이(가) "${esc(v.clue.w)} ${v.clue.n}"로 짚는 중`;
+    else say = my ? `낱말 카드를 눌러 짚어요 (${v.left}번 남음)` : `${TEAM[v.team][0]}이(가) 짚는 중`;
     const col = k => k == null ? "" : ["r", "b", "x", "a"][k];
-    el.innerHTML = `<div class="code">
-      ${me >= 0 ? `<div class="myteam" style="--t:${TEAM[myTeam][1]}">나는 ${TEAM[myTeam][0]}${amSpy ? " 대장 (정답 지도가 보여요)" : " 팀원"}</div>` : ""}
+    const KN = ["빨강", "파랑", "중립", "암살자"];
+    const side = t => `<span class="cside${v.win == null && v.team === t ? " cur" : ""}" style="--t:${TEAM[t][1]}"><b>${v.remain[t]}</b><small>${TEAM[t][0]} 남은 낱말</small></span>`;
+    const seat = p => `<span class="cchip" style="--t:${TEAM[team(p)][1]}">${team(p) ? "파랑" : "빨강"}${v.spy.includes(p) ? " 대장" : ""}</span>`;
+    const rim0 = rim(v, me, ui, seat).replace('class="rim"', `class="rim${v.n > 6 ? " many" : ""}"`);
+    const clue = v.clue ? `<div class="cclue" style="--t:${TEAM[v.team][1]}"><small>${TEAM[v.team][0]} 힌트</small><b>${esc(v.clue.w)}</b><em>${v.clue.n}</em></div>` : v.win == null ? `<div class="cclue wait" style="--t:${TEAM[v.team][1]}"><small>${TEAM[v.team][0]} 대장이 힌트를 주면 여기에 나와요</small></div>` : "";
+    el.innerHTML = `<div class="codet">
       <p class="say">${say}</p>
-      <div class="cscore"><span style="--t:${TEAM[0][1]}">빨강 남은 ${v.remain[0]}</span><span style="--t:${TEAM[1][1]}">파랑 남은 ${v.remain[1]}</span></div>
-      <div class="grid5">${v.words.map((w, i) => `<button class="cw ${col(v.key[i])}${v.open[i] ? " op" : ""}" data-i="${i}" data-k="w${i}-${v.open[i] ? 1 : 0}" ${v.open[i] ? 'data-anim="flip"' : ""} ${my && v.phase === "guess" && !v.open[i] ? "" : "disabled"}>${esc(w)}</button>`).join("")}</div>
-      ${my && v.phase === "clue" ? `<form class="clue"><input name="w" maxlength="12" placeholder="힌트 낱말" autocomplete="off"><select name="n">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<option>${k}</option>`).join("")}</select><button>힌트 주기</button></form>` : ""}
+      <div class="kscore">${side(0)}${clue}${side(1)}</div>
+      ${rim0}
+      <div class="cgrid mid">${v.words.map((w, i) => `<button class="kw ${col(v.key[i])}${v.open[i] ? " op" : ""}" data-i="${i}" data-k="w${i}-${v.open[i] ? 1 : 0}" ${v.open[i] ? 'data-anim="flip"' : ""} ${my && v.phase === "guess" && !v.open[i] ? "" : "disabled"}><span>${esc(w)}</span>${v.open[i] ? `<u>${KN[v.key[i]]}</u>` : ""}</button>`).join("")}</div>
+      ${my && v.phase === "clue" ? `<form class="kclue"><input name="w" maxlength="12" placeholder="힌트 낱말" autocomplete="off"><select name="n">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<option>${k}</option>`).join("")}</select><button>힌트 주기</button></form>` : ""}
       ${my && v.phase === "guess" && v.guessed ? `<div class="acts"><button class="ghost stop">여기까지</button></div>` : ""}
-      <div class="teams">${[0, 1].map(t => `<p style="--t:${TEAM[t][1]}"><b>${TEAM[t][0]}</b> ${[...Array(v.n).keys()].filter(p => team(p) === t).map(p => esc(n[p]) + (v.spy.includes(p) ? "(대장)" : "")).join(", ")}</p>`).join("")}</div>
-      <p class="dim small">말로 의논하는 게임이에요. 대장은 힌트 말고 다른 말을 하면 안 돼요.</p>
+      ${me >= 0 ? `<div class="myseat" style="--s:${TEAM[myTeam][1]}"><b>${esc(n[me])}</b>${TEAM[myTeam][0]}${amSpy ? " 대장, 낱말 아래 띠가 정답이에요" : " 팀원"}</div>` : ""}
       <ol class="log">${v.log.map(x => `<li>${x.k === "clue" ? `<b style="color:${TEAM[x.t][1]}">${TEAM[x.t][0]}</b> 힌트 "${esc(x.w)} ${x.n}"` : x.k === "guess" ? `${esc(n[x.s])}: ${esc(x.w)} (${["빨강", "파랑", "중립", "암살자"][x.r]})` : `${TEAM[x.t][0]} 멈춤`}</li>`).join("")}</ol>
     </div>`;
-    el.querySelectorAll(".grid5 .cw:not([disabled])").forEach(b => b.onclick = () => send({ t: "guess", i: +b.dataset.i }));
+    el.querySelectorAll(".rim .tseat").forEach(t => { const p = +t.dataset.p; t.style.setProperty("--s", TEAM[team(p)][1]); });
+    el.querySelectorAll(".cgrid .kw:not([disabled])").forEach(b => b.onclick = () => send({ t: "guess", i: +b.dataset.i }));
     el.querySelector(".stop")?.addEventListener("click", () => send({ t: "stop" }));
-    el.querySelector(".clue")?.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target); send({ t: "clue", w: f.get("w"), n: +f.get("n") }); });
+    el.querySelector(".kclue")?.addEventListener("submit", e => { e.preventDefault(); const f = new FormData(e.target); send({ t: "clue", w: f.get("w"), n: +f.get("n") }); });
   }
 };

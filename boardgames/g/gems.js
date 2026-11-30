@@ -1,7 +1,7 @@
 // 항구 상회 — 보석을 모아 가게 카드를 사고, 산 카드가 다음 값을 깎아 주는 게임 (2~4명)
 // 차례마다 하나: 다른 색 보석 셋 / 같은 색 둘(그 색이 4개 이상 남았을 때) / 카드 맡기기(금화 하나) / 카드 사기.
 // 15점에 닿으면 그 바퀴 끝까지 하고 점수가 높은 사람이 이긴다. 카드 목록은 이 게임용으로 새로 짰다.
-import { esc, shuffle, seeded, SEAT } from "../lib.js";
+import { esc, shuffle, seeded, SEAT, rim } from "../lib.js";
 
 export const GEM = [["진주", "#efece4", "#1d1d1d"], ["산호", "#d9472b", "#fff"], ["청옥", "#2f6fb0", "#fff"], ["비취", "#2e8b57", "#fff"], ["흑요석", "#2b2b2e", "#fff"], ["금화", "#e8b628", "#1d1d1d"]];
 const GOLD = 5, WIN = 15;
@@ -192,47 +192,52 @@ export default {
   },
 
   badge(v, i) { return `${v.pl[i].pts}점`; },
+  css: true,
   render(el, v, me, send, ui) { render(el, v, me, send, ui); }
 };
 
 // ───────── 화면 ─────────
-const UI = { pick: [], card: null };
+const UI = { pick: [], card: null, disc: null, bag: false, shownB: false, shownC: null };
+const tn = P => P.tok.reduce((a, b) => a + b, 0);
 const GI = c => c === 5 ? "art/coin.webp" : `art/gem${c}.webp`;
-const gem = (c, n, cls = "") => cls === "big" ? `<img class="gemimg" src="${GI(c)}" alt="${GEM[c][0]}">` : `<span class="gem ${cls}" style="--g:${GEM[c][1]};--gi:${GEM[c][2]}">${n ?? ""}</span>`;
-const cardHTML = (c, mine) => !c ? `<div class="gc none"></div>` : c.hid && c.b === undefined ? `<div class="gc back t${c.t}"><b>${["I", "II", "III"][c.t]}</b></div>` :
-  `<button class="gc t${c.t}${mine ? " can" : ""}" data-id="${c.id}" data-k="g${c.id}" style="--g:${GEM[c.b][1]};--gi:${GEM[c.b][2]}">
-    <span class="top"><b>${c.p || ""}</b>${gem(c.b, "", "big")}</span>
-    <span class="cost">${c.cost.map((n, x) => n ? gem(x, n) : "").join("")}</span>
+const gst = c => `--g:${GEM[c][1]};--gi:${GEM[c][2]}`;
+const dot = (c, n) => `<span class="gdot" style="${gst(c)}">${n}</span>`;
+// 칩 더미: 개수만큼 동전이 쌓여 높이로 보임
+const stack = (c, n, tag = "span", attrs = "", extra = "", noimg = false) => `<${tag} class="gst${noimg ? " ni" : ""}" ${attrs} style="${gst(c)}">${noimg ? "" : `<img src="${GI(c)}" alt="${GEM[c][0]}">`}<span class="gds">${"<i></i>".repeat(Math.min(n, 10))}</span><b>${n}</b>${extra}</${tag}>`;
+// 실물 스플렌더 카드: 위쪽에 점수와 주는 보석, 아래쪽에 값 동그라미
+const cardHTML = (c, can) => !c ? `<div class="gk none"></div>` : c.hid && c.b === undefined ? `<div class="gk back t${c.t}"><b>${["I", "II", "III"][c.t]}</b></div>` :
+  `<button class="gk t${c.t}${can ? " can" : ""}" data-id="${c.id}" data-k="g${c.id}" style="${gst(c.b)}">
+    <span class="gtop"><b>${c.p || ""}</b><img src="${GI(c.b)}" alt="${GEM[c.b][0]}"></span>
+    <span class="gcost">${c.cost.map((n, x) => n ? dot(x, n) : "").join("")}</span>
   </button>`;
+const mini = p => `<span class="gob">${p.bonus.map((x, c) => x ? `<i style="${gst(c)}"><img src="${GI(c)}" alt="">${x}</i>` : "").join("")}</span><span class="goc">${p.tok.map((x, c) => x ? dot(c, x) : "").join("")}${p.res.length ? `<span class="gresn">${"<u></u>".repeat(p.res.length)}</span>` : ""}</span>`;
 
 function render(el, v, me, send, ui) {
   const n = ui.names, mine = v.cur === me && v.phase !== "end", P = me >= 0 ? v.pl[me] : null;
-  if (!mine) { UI.pick = []; UI.card = null; }
+  if (!mine) { UI.pick = []; UI.disc = null; }
   const can = c => P && c && !c.hid && affordable(P, c);
   let say = v.phase === "end" ? "판이 끝났어요" : !mine ? `${esc(n[v.cur])} 차례예요` : v.phase === "disc" ? "보석이 10개를 넘었어요. 돌려줄 보석을 눌러요" : "보석을 가져오거나 카드를 사거나 맡겨요";
   if (v.endAt && v.phase !== "end") say += " (15점이 나와서 이번 바퀴가 마지막)";
-  const pk = UI.pick, take2 = pk.length === 2 && pk[0] === pk[1];
-  el.innerHTML = `<div class="gems">
+  const bagOpen = !!P && (UI.bag || mine && v.phase === "disc");
+  const stillB = bagOpen && UI.shownB, stillC = UI.card != null && UI.shownC === UI.card; UI.shownB = bagOpen; UI.shownC = UI.card;
+  const pk = UI.pick, take2 = pk.length === 2 && pk[0] === pk[1], dc = UI.disc || [0, 0, 0, 0, 0, 0];
+  const lay = t => Math.min(3, Math.ceil(v.deckN[t] / 6));
+  el.innerHTML = `<div class="gemt">
     <p class="say">${say}</p>
-    <div class="nobles">${v.nobles.map(nb => `<div class="nob"><b>3</b>${nb.need.map((x, c) => x ? gem(c, x, "sq") : "").join("")}</div>`).join("")}<small>선장(조건을 채우면 찾아와 3점)</small></div>
-    <div class="board">${[2, 1, 0].map(t => `<div class="row"><div class="gc back t${t}" data-deck="${t}"><b>${["I", "II", "III"][t]}</b><small>${v.deckN[t]}</small></div>${v.board[t].map(c => cardHTML(c, can(c))).join("")}</div>`).join("")}</div>
-    <div class="bank">${v.bank.map((x, c) => `<button class="gemb" data-c="${c}" ${c === 5 || !mine || v.phase !== "act" ? "disabled" : ""} style="--g:${GEM[c][1]};--gi:${GEM[c][2]}"><img src="${GI(c)}" alt=""><b>${x}</b><small>${GEM[c][0]}</small>${pk.filter(y => y === c).length ? `<i>+${pk.filter(y => y === c).length}</i>` : ""}</button>`).join("")}</div>
-    ${mine && v.phase === "act" && pk.length ? `<div class="acts"><button class="takeb">가져오기</button><button class="ghost clr">다시 고르기</button></div>` : ""}
-    ${mine && v.phase === "disc" ? `<div class="acts disc">${P.tok.map((x, c) => x ? `<button class="gemb" data-dc="${c}" style="--g:${GEM[c][1]};--gi:${GEM[c][2]}"><b>${x - (UI.disc?.[c] || 0)}</b><small>${GEM[c][0]}</small></button>` : "").join("")}<button class="discb">돌려주기</button></div>` : ""}
-    ${P ? `<div class="me">
-      <div class="hd"><b>내 상회</b><span>${P.pts}점</span></div>
-      <div class="line"><small>가진 보석 ${P.tok.reduce((a, b) => a + b, 0)}/10</small>${P.tok.map((x, c) => x ? gem(c, x) : "").join("")}</div>
-      <div class="line"><small>카드 할인</small>${P.bonus.map((x, c) => x ? gem(c, x, "sq") : "").join("") || "<span class='dim'>아직 없음</span>"}</div>
-      ${P.res.length ? `<div class="line res"><small>맡긴 카드</small>${P.res.map(c => cardHTML(c, can(c))).join("")}</div>` : ""}
-    </div>` : ""}
-    <ol class="others">${v.pl.map((p, i) => i === me ? "" : `<li style="--s:${SEAT[i]}" class="${i === v.cur ? "cur" : ""}"><b>${esc(n[i])}</b><span>${p.pts}점</span>
-      <span class="mini">${p.bonus.map((x, c) => x ? gem(c, x, "sq") : "").join("")}</span><span class="mini">${p.tok.map((x, c) => x ? gem(c, x) : "").join("")}</span>${p.res.length ? `<small>맡긴 ${p.res.length}</small>` : ""}</li>`).join("")}</ol>
-    ${mine && v.phase === "act" ? `<button class="ghost small passb">할 게 없으면 넘기기</button>` : ""}
+    ${rim(v, me, ui, p => mini(v.pl[p]))}
+    <div class="gmid mid">
+      <div class="gnobs">${v.nobles.map(nb => `<div class="gnob" title="선장"><b>3</b><span>${nb.need.map((x, c) => x ? dot(c, x) : "").join("")}</span></div>`).join("")}</div>
+      <div class="gboard">${[2, 1, 0].map(t => `<div class="grow"><div class="gk back t${t} deck" data-deck="${t}" style="--l:${lay(t)}"><b>${["I", "II", "III"][t]}</b><small>${v.deckN[t]}</small></div>${v.board[t].map(c => cardHTML(c, can(c))).join("")}</div>`).join("")}</div>
+      <div class="gbank" style="--mh:${Math.max(48, Math.min(10, Math.max(...v.bank)) * 5 + 44)}px">${v.bank.map((x, c) => stack(c, x, "button", `data-c="${c}" ${c === 5 || !mine || v.phase !== "act" ? "disabled" : ""}`, pk.includes(c) ? `<em>+${pk.filter(y => y === c).length}</em>` : "")).join("")}</div>
+    </div>
+    ${mine && v.phase === "act" ? `<div class="gact"><button class="takeb" ${pk.length ? "" : "disabled"}>가져오기</button><button class="ghost clr" ${pk.length ? "" : "disabled"}>다시 고르기</button><button class="ghost passb">넘기기</button></div>` : ""}
+    ${mine && v.phase === "disc" ? `<div class="gact"><button class="discb" ${dc.reduce((a, b) => a + b, 0) === P.tok.reduce((a, b) => a + b, 0) - 10 ? "" : "disabled"}>${P.tok.reduce((a, b) => a + b, 0) - 10 - dc.reduce((a, b) => a + b, 0)}개 더 돌려주기</button></div>` : ""}
+    ${P ? `<button class="gbagb" style="--s:${SEAT[me]}"><b>내 가방</b><span class="gbs">${P.tok.map((x, c) => x ? dot(c, x) : "").join("") || "<i>빈 가방</i>"}</span><em>${P.pts}점</em>${P.res.length ? `<u>맡김 ${P.res.length}</u>` : ""}${tn(P) > 10 ? "" : `<small>${tn(P)}/10</small>`}</button>` : ""}
     <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
-    ${UI.card ? sheet(UI.card, P, mine, v) : ""}
+    ${bagOpen ? bag(P, v, mine, n[me], dc, can, stillB) : ""}${UI.card != null ? sheet(UI.card, P, mine, v, stillC) : ""}
   </div>`;
   const re = () => render(el, v, me, send, ui);
-  el.querySelectorAll(".bank .gemb:not([disabled])").forEach(b => b.onclick = () => {
+  el.querySelectorAll(".gbank .gst:not([disabled])").forEach(b => b.onclick = () => {
     const c = +b.dataset.c;
     if (pk.includes(c)) { if (pk.length === 1 && v.bank[c] >= 4) pk.push(c); else UI.pick = pk.filter(x => x !== c); }
     else if (!take2 && pk.length < 3) pk.push(c);
@@ -241,24 +246,40 @@ function render(el, v, me, send, ui) {
   el.querySelector(".takeb")?.addEventListener("click", () => { const p = UI.pick; UI.pick = []; send(take2 ? { t: "take2", c: p[0] } : { t: "take", c: p }); });
   el.querySelector(".clr")?.addEventListener("click", () => { UI.pick = []; re(); });
   el.querySelector(".passb")?.addEventListener("click", () => send({ t: "pass" }));
-  el.querySelectorAll("button.gc").forEach(b => b.onclick = () => { UI.card = +b.dataset.id; re(); });
-  if (mine && v.phase === "act") el.querySelectorAll(".board .back[data-deck]").forEach(b => b.onclick = () => { if (v.deckN[+b.dataset.deck] && P.res.length < 3) send({ t: "res", deck: +b.dataset.deck }); else ui.toast("맡길 수 없어요"); });
+  el.querySelectorAll("button.gk").forEach(b => b.onclick = () => { UI.card = +b.dataset.id; re(); });
+  if (mine && v.phase === "act") el.querySelectorAll(".gboard .deck").forEach(b => b.onclick = () => { if (v.deckN[+b.dataset.deck] && P.res.length < 3) send({ t: "res", deck: +b.dataset.deck }); else ui.toast("맡길 수 없어요"); });
   el.querySelectorAll("[data-dc]").forEach(b => b.onclick = () => { UI.disc = UI.disc || [0, 0, 0, 0, 0, 0]; const c = +b.dataset.dc; if (UI.disc[c] < P.tok[c]) UI.disc[c]++; re(); });
+  el.querySelector(".gbagb")?.addEventListener("click", () => { UI.bag = true; re(); });
+  el.querySelectorAll(".gbag .bagx").forEach(b => b.onclick = () => { UI.bag = false; re(); });
+  el.querySelector(".gbag")?.addEventListener("click", e => { if (e.target.classList.contains("sheet")) { UI.bag = false; re(); } });
+  el.querySelector(".discb")?.addEventListener("click", () => { UI.bag = false; });
   el.querySelector(".discb")?.addEventListener("click", () => { const d = UI.disc || [0, 0, 0, 0, 0, 0]; UI.disc = null; send({ t: "disc", c: d }); });
-  el.querySelector(".sheet .buy")?.addEventListener("click", () => { const id = UI.card; UI.card = null; send({ t: "buy", id }); });
-  el.querySelector(".sheet .res")?.addEventListener("click", () => { const id = UI.card; UI.card = null; send({ t: "res", id }); });
+  el.querySelector(".sheet .buy")?.addEventListener("click", () => { const id = UI.card; UI.card = null; UI.bag = false; send({ t: "buy", id }); });
+  el.querySelector(".sheet .res")?.addEventListener("click", () => { const id = UI.card; UI.card = null; UI.bag = false; send({ t: "res", id }); });
   el.querySelector(".sheet .x")?.addEventListener("click", () => { UI.card = null; re(); });
+  el.querySelectorAll(".gsh:not(.gbag)").forEach(sh => sh.addEventListener("click", e => { if (e.target === sh) { UI.card = null; re(); } }));
+}
+function bag(P, v, mine, name, dc, can, still) {
+  const disc = mine && v.phase === "disc", over = tn(P) - 10 - dc.reduce((a, b) => a + b, 0);
+  return `<div class="sheet gsh gbag${still ? " still" : ""}"><div class="in">
+    <div class="gbh"><b>${esc(name)}의 가방</b><span>${P.pts}점</span><span>카드 ${P.bonus.reduce((a, b) => a + b, 0)}장</span></div>
+    ${disc ? `<p>보석이 10개를 넘었어요. 돌려줄 칩을 눌러요</p>` : `<p>보석 ${tn(P)}/10</p>`}
+    <div class="gcols">${[0, 1, 2, 3, 4, 5].map(c => `<div class="gcol" style="${gst(c)}">${c < 5 ? `<span class="gbc${P.bonus[c] ? "" : " zero"}"><img src="${GI(c)}" alt="${GEM[c][0]}">${P.bonus[c]}</span>` : `<span class="gbc gold"><img src="${GI(5)}" alt="금화"></span>`}${P.tok[c] - dc[c] > 0 ? stack(c, P.tok[c] - dc[c], disc ? "button" : "span", disc ? `data-dc="${c}"` : "", "", true) : `<span class="gst empty"></span>`}</div>`).join("")}</div>
+    <small class="gcap">위 칸은 산 카드가 깎아 주는 값, 아래 칸은 가진 보석</small>
+    ${P.res.length ? `<p>맡아 둔 카드, 눌러서 사거나 살필 수 있어요</p><div class="gres">${P.res.map(c => cardHTML(c, can(c))).join("")}</div>` : ""}
+    ${disc ? `<button class="discb" ${over === 0 ? "" : "disabled"}>${over > 0 ? `${over}개 더 돌려주기` : "돌려주기"}</button>` : `<button class="ghost bagx">닫기</button>`}
+  </div></div>`;
 }
 function affordable(P, c) {
   let gold = 0;
   for (let x = 0; x < 5; x++) gold += Math.max(0, c.cost[x] - P.bonus[x] - P.tok[x]);
   return gold <= P.tok[GOLD];
 }
-function sheet(id, P, mine, v) {
+function sheet(id, P, mine, v, still) {
   const c = [...v.board.flat(), ...(P?.res || [])].find(x => x && x.id === id);
   if (!c) return "";
   const inRes = P?.res.some(x => x.id === id), ok = P && affordable(P, c);
-  return `<div class="sheet"><div class="in">${cardHTML(c, ok)}
+  return `<div class="sheet gsh${still ? " still" : ""}"><div class="in">${cardHTML(c, ok)}
     <p>${GEM[c.b][0]} 할인 카드, ${c.p}점</p>
     ${mine && v.phase === "act" ? `<button class="buy" ${ok ? "" : "disabled"}>${ok ? "사기" : "보석이 모자라요"}</button>${!inRes ? `<button class="ghost res" ${P.res.length >= 3 ? "disabled" : ""}>맡기기 (금화 받음)</button>` : ""}` : ""}
     <button class="ghost x">닫기</button></div></div>`;

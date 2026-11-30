@@ -1,7 +1,7 @@
 // 시장 종 — 같은 과일이 딱 다섯 개 보이면 종을 치는 순발력 게임 (2~6명)
 // 판정: 인터넷 속도 차이로 승패가 갈리지 않게, 폰마다 "새 카드가 내 화면에 뜬 뒤 누르기까지" 시간을 재서 보낸다.
 // 방장은 첫 종이 오면 0.4초 동안 더 기다렸다가 가장 빠른 사람에게 준다.
-import { esc, shuffle, hash, SEAT } from "../lib.js";
+import { esc, shuffle, hash, SEAT, rim } from "../lib.js";
 
 export const FRUIT = [["귤", "orange"], ["포도", "grape"], ["딸기", "berry"], ["바나나", "banana"]];
 const COUNTS = [1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5]; // 과일마다 14장
@@ -133,6 +133,7 @@ export default {
   },
 
   badge(v, i) { return v.out[i] ? "탈락" : `손 ${v.left[i]}`; },
+  css: true,
   render(el, v, me, send, ui) { render(el, v, me, send, ui); }
 };
 
@@ -145,27 +146,33 @@ function render(el, v, me, send, ui) {
   const n = ui.names, myTurn = v.cur === me && !v.done && !v.ring;
   const left = Math.max(0, Math.ceil((v.start + LIMIT - Date.now()) / 60000));
   const lastWin = v.log[0];
-  el.innerHTML = `<div class="bell">
-    <div class="tbl t${v.n}">${[...(ui.order || [...Array(v.n).keys()]).slice(1), (ui.order || [0])[0]].map(p => `<div class="pl${p === v.cur ? " cur" : ""}${v.out[p] ? " gone" : ""}${p === me ? " me" : ""}" style="--s:${SEAT[p]}">
-      ${card(v.up[p], `b${p}-${v.upN[p]}`)}
-      <span class="nm">${esc(n[p])}</span><span class="cnt">손 ${v.left[p]}장${v.upN[p] ? `, 바닥 ${v.upN[p]}` : ""}</span>
-    </div>`).join("")}</div>
-    <p class="say">${v.done ? "판이 끝났어요" : v.ring ? "종 소리! 누가 먼저였는지 보는 중" : myTurn ? "내 카드를 뒤집어요" : `${esc(n[v.cur])} 차례, 다섯 개가 보이면 바로 종!`}
+  // 내 앞: 엎은 더미(누르면 뒤집기)와 펼친 카드. 남 앞도 같은 모양을 작게
+  const spot = p => `<div class="spot${v.out[p] ? " gone" : ""}">
+      <span class="deck" style="--n:${Math.min(4, Math.ceil(v.left[p] / 6))}"><em>${v.left[p]}</em></span>
+      ${card(v.up[p], `b${p}-${v.upN[p]}`)}</div>`;
+  const flash = lastWin && lastWin.k === "win" && v.last ? `<p class="flash ok">${esc(n[lastWin.s])} 종! ${lastWin.n}장 가져감 <small>${(lastWin.ms / 1000).toFixed(2)}초</small></p>`
+    : v.last?.k === "miss" ? `<p class="flash bad">${v.last.s.map(p => esc(n[p])).join(", ")} 잘못 쳐서 한 장씩 나눠 줌</p>` : "";
+  const can = me >= 0 && !v.out[me];
+  el.innerHTML = `<div class="bellt">
+    <p class="say">${v.done ? "판이 끝났어요" : v.ring ? "종 소리! 누가 먼저였는지 보는 중" : myTurn ? "내 더미를 눌러 한 장 뒤집어요" : `${esc(n[v.cur])} 차례, 같은 과일이 딱 다섯이면 바로 종!`}
       <small>${v.done ? "" : `${left}분 남음`}</small></p>
-    ${lastWin && lastWin.k === "win" && v.last ? `<p class="flash ok">${esc(n[lastWin.s])} 종! ${lastWin.n}장 가져감 (${(lastWin.ms / 1000).toFixed(2)}초)</p>` : ""}
-    ${v.last?.k === "miss" ? `<p class="flash bad">${v.last.s.map(p => esc(n[p])).join(", ")} 잘못 쳐서 한 장씩 나눠 줌</p>` : ""}
-    ${me >= 0 && !v.out[me] ? `<div class="pads">
-      <button class="flipb" ${myTurn ? "" : "disabled"}>뒤집기<small>${v.left[me]}장</small></button>
-      <button class="ringb" ${v.done || UI.rung === v.flip ? "disabled" : ""} aria-label="종 치기"><span>종</span></button>
-    </div>` : me >= 0 ? `<p class="dim">카드가 떨어져 탈락했어요. 구경하며 기다려요.</p>` : ""}
+    ${rim({ ...v, turn: v.done ? [] : [v.cur] }, me, ui, p => spot(p) + `<small>${v.out[p] ? "탈락" : v.upN[p] ? `바닥 ${v.upN[p]}장` : ""}</small>`)}
+    <div class="mid center">
+      <button class="ringb" ${!can || v.done || UI.rung === v.flip ? "disabled" : ""} aria-label="종 치기"><img src="art/bell.webp" alt=""></button>
+      ${flash}
+    </div>
+    ${me >= 0 ? `<div class="mine${myTurn ? " go" : ""}">
+      <button class="flipb" ${myTurn ? "" : "disabled"} aria-label="뒤집기"><span class="deck big" style="--n:${Math.min(5, Math.ceil(v.left[me] / 5))}"><em>${v.left[me]}</em></span><b>${myTurn ? "뒤집기" : "내 더미"}</b></button>
+      ${card(v.up[me], `b${me}-${v.upN[me]}`)}
+    </div><div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${v.out[me] ? "카드가 떨어져 탈락했어요" : `손 ${v.left[me]}장${v.upN[me] ? `, 바닥 ${v.upN[me]}장` : ""}`}</div>` : ""}
     <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
   </div>`;
   clearInterval(UI.clock); // 남은 분은 다시 그리지 않아도 줄어들게
-  UI.clock = setInterval(() => { const m = el.querySelector(".bell .say small"); if (!m || v.done) return clearInterval(UI.clock); m.textContent = `${Math.max(0, Math.ceil((v.start + LIMIT - Date.now()) / 60000))}분 남음`; }, 5000);
+  UI.clock = setInterval(() => { const m = el.querySelector(".bellt .say small"); if (!m || v.done) return clearInterval(UI.clock); m.textContent = `${Math.max(0, Math.ceil((v.start + LIMIT - Date.now()) / 60000))}분 남음`; }, 5000);
   el.querySelector(".flipb")?.addEventListener("click", () => send({ t: "flip" }));
   el.querySelector(".ringb")?.addEventListener("pointerdown", e => {
     e.preventDefault();
-    if (UI.rung === v.flip) return;
+    if (UI.rung === v.flip || e.currentTarget.disabled) return;
     UI.rung = v.flip;
     navigator.vibrate?.(30);
     e.currentTarget.disabled = true; e.currentTarget.classList.add("hit");

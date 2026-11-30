@@ -1,6 +1,6 @@
 // 모자이크 공방 — 가마에서 같은 색 조각을 한꺼번에 가져와 줄에 채우고, 다 찬 줄은 벽에 붙여 점수를 내는 게임 (2~4명)
 // 넘친 조각은 바닥에 떨어져 감점. 누가 벽 가로 한 줄을 채우면 그 판으로 끝. 가로 줄 +2, 세로 줄 +7, 한 색 다섯 +10.
-import { esc, shuffle, SEAT, logPush, nameB } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim } from "../lib.js";
 
 export const MC = [["바다", "#2f6fb0"], ["노을", "#e0a526"], ["산호", "#d9472b"], ["먹", "#24272c"], ["옥", "#5fb3a8"]];
 const FLOOR = [-1, -1, -2, -2, -2, -3, -3];
@@ -111,27 +111,35 @@ export default {
     return { delay: 900 + rng() * 600, a: best };
   },
   badge(v, i) { return `${v.boards[i].score}점`; },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.cur === me && !v.done;
     if (!my) UI.pick = null;
-    const tile = (c, attrs = "", cls = "") => c === FIRST ? `<span class="mt first" ${attrs}>1</span>` : `<span class="mt ${cls}" style="--m:${MC[c][1]}" ${attrs}></span>`;
     const B = me >= 0 ? v.boards[me] : null, pk = UI.pick;
     const okRow = r => { if (!pk || !B) return false; const ln = B.lines[r]; return !((ln.c != null && ln.c !== pk.c) || ln.n >= r + 1 || B.wall[r][wallCol(r, pk.c)]); };
-    const board = (b, p, mine) => `<div class="mb${p === v.cur ? " cur" : ""}" style="--s:${SEAT[p]}"><div class="mh"><b>${esc(n[p])}</b><span>${b.score}점</span></div>
-      <div class="mg">${b.lines.map((ln, r) => `<div class="mline${mine && okRow(r) ? " ok" : ""}" data-row="${r}">${Array.from({ length: r + 1 }, (_, k) => k < ln.n ? tile(ln.c) : `<span class="mt empty"></span>`).reverse().join("")}</div>
-        <div class="mwall">${[0, 1, 2, 3, 4].map(c => { const col = (c - r + 5) % 5; return `<span class="mt w${b.wall[r][c] ? " on" : ""}" style="--m:${MC[col][1]}"></span>`; }).join("")}</div>`).join("")}</div>
-      <div class="mfloor${mine && pk ? " ok" : ""}" data-row="-1"><small>바닥</small>${b.floor.map(t => tile(t)).join("")}${FLOOR.slice(b.floor.length).map(x => `<span class="mt empty"><i>${x}</i></span>`).join("")}</div></div>`;
-    el.innerHTML = `<div class="mosaic">
+    // 타일: 무늬 그림(art/mz-0~4), 먼저 하기 표는 mz-5
+    const tile = (c, attrs = "", cls = "") => c === FIRST ? `<span class="mz first ${cls}" ${attrs}></span>` : `<span class="mz c${c} ${cls}" style="--m:${MC[c][1]}" ${attrs}></span>`;
+    // 한 사람의 판: 왼쪽 줄(오른쪽 맞춤 계단), 오른쪽 벽, 아래 바닥. mine이면 누를 수 있음
+    const board = (b, p, mine) => `<div class="mbd${mine ? " mine" : ""}">
+      <div class="mgrid">${b.lines.map((ln, r) => `<div class="mrow${mine && okRow(r) ? " ok" : ""}" data-row="${r}">${Array.from({ length: r + 1 }, (_, k) => k < ln.n ? tile(ln.c, `data-k="L${p}-${r}-${k}"`) : `<span class="mz empty"></span>`).reverse().join("")}</div>
+        <div class="mwall">${[0, 1, 2, 3, 4].map(c => { const col = (c - r + 5) % 5; return b.wall[r][c] ? tile(col, `data-k="W${p}-${r}-${c}"`) : `<span class="mz w c${col}" style="--m:${MC[col][1]}"></span>`; }).join("")}</div>`).join("")}</div>
+      <div class="mfloor${mine && pk ? " ok" : ""}" data-row="-1">${b.floor.map((t, k) => tile(t, `data-k="F${p}-${k}"`)).join("")}${FLOOR.slice(b.floor.length).map(x => `<span class="mz empty"><i>${x}</i></span>`).join("")}</div></div>`;
+    const others = v.boards.map((_, p) => p).filter(p => p !== me);
+    const per = Math.ceil(v.fac.length / 2), W = (el.clientWidth || 360) - 16, plate = Math.max(56, Math.min(84, Math.floor((W - (per - 1) * 6) / per)));
+    const tw = Math.max(8, Math.min(11, Math.floor((W / Math.max(1, others.length) - 14) / 11)));
+    el.innerHTML = `<div class="mosaict" style="--p:${plate}px">
       <p class="say">${v.done ? "판이 끝났어요" : my ? (pk ? "놓을 줄을 눌러요 (바닥에 바로 버려도 돼요)" : "가마나 가운데에서 한 색을 골라요") : `${esc(n[v.cur])} 차례`}<small>${v.round}판</small></p>
-      <div class="facs">${v.fac.map((f, i) => `<div class="fac">${f.map(c => tile(c, my ? `data-f="${i}" data-c="${c}"` : "", pk && pk.f === i && pk.c === c ? "sel" : "")).join("")}</div>`).join("")}
-        <div class="fac center"><small>가운데</small>${v.center.map(c => tile(c, my && c !== FIRST ? `data-f="-1" data-c="${c}"` : "", pk && pk.f === -1 && pk.c === c ? "sel" : "")).join("")}</div></div>
-      ${B ? board(B, me, true) : ""}
-      <div class="others2">${v.boards.map((b, p) => p === me ? "" : board(b, p, false)).join("")}</div>
+      ${rim(v, me, ui, p => `<span class="msc" style="--t:${tw}px">${board(v.boards[p], p, false)}</span>`)}
+      <div class="mmid mid">
+        <div class="mfacs">${v.fac.map((f, i) => `<div class="mfac">${f.map((c, k) => tile(c, my ? `data-f="${i}" data-c="${c}"` : "", pk && pk.f === i && pk.c === c ? "sel" : "")).join("")}</div>`).join("")}</div>
+        <div class="mcenter"><small>가운데</small>${v.center.map(c => tile(c, my && c !== FIRST ? `data-f="-1" data-c="${c}"` : "", pk && pk.f === -1 && pk.c === c ? "sel" : "")).join("") || "<i>비었어요</i>"}</div>
+      </div>
+      ${B ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${B.score}점</div>${board(B, me, true)}` : ""}
       <ol class="log">${v.log.map(x => `<li>${nameB(n, x.s)} ${x.k === "take" ? `${MC[x.c][0]} ${x.n}개${x.row < 0 ? " 바닥으로" : `, ${x.row + 1}줄`}` : `벽에 붙여 ${x.g}점`}</li>`).join("")}</ol>
     </div>`;
     const re = () => this.render(el, v, me, send, ui);
     el.querySelectorAll("[data-f]").forEach(t => t.onclick = () => { UI.pick = { f: +t.dataset.f, c: +t.dataset.c }; re(); });
-    if (pk) el.querySelectorAll(".mb .mline.ok, .mb .mfloor.ok").forEach(r => r.onclick = () => { const p = UI.pick; UI.pick = null; send({ t: "take", f: p.f, c: p.c, row: +r.dataset.row }); });
+    if (pk) el.querySelectorAll(".mine .mrow.ok, .mine .mfloor.ok").forEach(r => r.onclick = () => { const p = UI.pick; UI.pick = null; send({ t: "take", f: p.f, c: p.c, row: +r.dataset.row }); });
   }
 };
 const UI = { pick: null };

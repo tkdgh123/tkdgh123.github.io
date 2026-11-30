@@ -1,5 +1,5 @@
 // 오목 — 15줄 바둑판에 돌 다섯 개를 먼저 한 줄로 잇는 전통 놀이 (2명)
-import { esc, SEAT, logPush } from "../lib.js";
+import { esc, SEAT, logPush, rim } from "../lib.js";
 
 const N = 15, DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
 function line(b, x, y, dx, dy, c) { let k = 0; for (let i = 1; i < 6; i++) { const X = x + dx * i, Y = y + dy * i; if (X < 0 || Y < 0 || X >= N || Y >= N || b[Y * N + X] !== c) break; k++; } return k; }
@@ -49,13 +49,34 @@ export default {
     return { delay: 700 + rng() * 500, a: { t: "put", i: best } };
   },
   badge(v, i) { return i ? "흰 돌" : "검은 돌"; },
+  css: true,
   render(el, v, me, send, ui) {
     const n = ui.names, my = v.cur === me && v.win == null;
-    el.innerHTML = `<div class="omok">
-      <p class="say">${v.win != null ? "판이 끝났어요" : my ? `내 차례 (${me ? "흰" : "검은"} 돌)` : `${esc(n[v.cur])} 차례`}</p>
-      <div class="go15">${v.b.map((c, i) => `<button ${c >= 0 ? `data-k="s${i}" data-anim="drop"` : ""} class="pt${c === 0 ? " bk" : c === 1 ? " wh" : ""}${v.last === i ? " last" : ""}" data-i="${i}" ${my && c < 0 ? "" : "disabled"} aria-label="${i % N + 1}, ${Math.floor(i / N) + 1}"></button>`).join("")}</div>
-      <p class="dim small">검은 돌 ${esc(n[0])}, 흰 돌 ${esc(n[1] || "")}</p>
+    if (!my || v.b[UI.sel] >= 0) UI.sel = null;
+    // 이긴 다섯 줄 찾기
+    const win = new Set();
+    if (v.win != null && v.last != null) {
+      const x = v.last % N, y = Math.floor(v.last / N);
+      for (const [dx, dy] of DIR) {
+        const a = line(v.b, x, y, dx, dy, v.win), b = line(v.b, x, y, -dx, -dy, v.win);
+        if (1 + a + b >= 5) { for (let k = -b; k <= a; k++) win.add((y + dy * k) * N + x + dx * k); break; }
+      }
+    }
+    const star = new Set(["3,3", "3,11", "7,7", "11,3", "11,11"]), bowl = p => `<span class="obowl ${p ? "w" : "b"}"><i></i><i></i><i></i></span>`;
+    const cell = (c, i) => {
+      const x = i % N, y = Math.floor(i / N);
+      return `<button class="opt${y === 0 ? " t" : ""}${y === N - 1 ? " b" : ""}${x === 0 ? " l" : ""}${x === N - 1 ? " r" : ""}${star.has(x + "," + y) ? " hoshi" : ""}${win.has(i) ? " win" : ""}" data-i="${i}" ${my && c < 0 ? "" : "disabled"} aria-label="${x + 1}, ${y + 1}">${c >= 0 ? `<i class="ostone ${c ? "wh" : "bk"}${v.last === i ? " last" : ""}" data-k="s${i}" data-anim="drop"></i>` : UI.sel === i ? `<i class="ostone ghost ${me ? "wh" : "bk"}"></i>` : ""}</button>`;
+    };
+    el.innerHTML = `<div class="omokt">
+      <p class="say">${v.win != null ? `${esc(n[v.win])}이(가) 다섯 개를 이었어요` : my ? `내 차례 (${me ? "흰" : "검은"} 돌)` : `${esc(n[v.cur])} 차례`}</p>
+      ${rim(v, me, ui, p => `${bowl(p)}<small>${p ? "흰 돌" : "검은 돌"}</small>`)}
+      <div class="obox mid"><div class="oboard">${v.b.map(cell).join("")}</div></div>
+      ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${bowl(me)}${me ? "흰 돌" : "검은 돌"}</div>` : ""}
+      ${my ? `<div class="acts"><button class="put" ${UI.sel == null ? "disabled" : ""}>${UI.sel == null ? "놓을 자리를 눌러요" : "여기에 두기"}</button></div>` : ""}
+      <ol class="log"><li>검은 돌 ${esc(n[0])}, 흰 돌 ${esc(n[1] || "")}, ${v.moves}수째</li></ol>
     </div>`;
-    el.querySelectorAll(".pt:not([disabled])").forEach(b => b.onclick = () => send({ t: "put", i: +b.dataset.i }));
+    el.querySelectorAll(".opt:not([disabled])").forEach(b => b.onclick = () => { const i = +b.dataset.i; if (UI.sel === i) { UI.sel = null; send({ t: "put", i }); } else { UI.sel = i; this.render(el, v, me, send, ui); } });
+    el.querySelector(".put")?.addEventListener("click", () => { const i = UI.sel; if (i == null) return; UI.sel = null; send({ t: "put", i }); });
   }
 };
+const UI = { sel: null };

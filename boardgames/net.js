@@ -21,6 +21,9 @@ export async function fireNet() {
     async write(c, data) { await F.setDoc(room(c), { ...data, at: F.serverTimestamp() }); },
     watch(c, cb, err) { return F.onSnapshot(room(c), s => cb(s.exists() ? s.data() : null), err); },
     async send(c, act) { await F.addDoc(F.collection(db, "bgroom", c, "act"), { ...act, t: Date.now() }); },
+    // 게임별 피드백(11-30): bgfeed/<게임>/notes, 새 것부터 30개
+    async feeds(g) { const q = await F.getDocs(F.query(F.collection(db, "bgfeed", g, "notes"), F.orderBy("at", "desc"), F.limit(30))); return q.docs.map(d => { const x = d.data(); return { name: x.name, text: x.text, at: x.at?.toMillis?.() || Date.now() }; }); },
+    async feed(g, name, text) { await F.addDoc(F.collection(db, "bgfeed", g, "notes"), { name, text, at: F.serverTimestamp() }); },
     acts(c, cb) {
       return F.onSnapshot(F.collection(db, "bgroom", c, "act"), s => {
         for (const ch of s.docChanges()) if (ch.type === "added") { cb(ch.doc.data()); F.deleteDoc(ch.doc.ref).catch(() => {}); }
@@ -60,6 +63,8 @@ export function localNet() {
       bc.postMessage({ k: "act", c, x });
       setTimeout(() => fire(actL, c, x));
     },
-    acts(c, cb) { return on(actL, c, cb); }
+    acts(c, cb) { return on(actL, c, cb); },
+    async feeds(g) { try { return JSON.parse(localStorage.getItem("bgl-feed:" + g) || "[]"); } catch { return []; } },
+    async feed(g, name, text) { const a = await this.feeds(g); a.unshift({ name, text, at: Date.now() }); try { localStorage.setItem("bgl-feed:" + g, JSON.stringify(a.slice(0, 30))); } catch {} }
   };
 }

@@ -1,6 +1,6 @@
 // 숫자 조합판 — 숫자 타일을 같은 숫자 묶음이나 같은 색 이어진 줄로 내려놓고, 판 위 조합을 고쳐 내 타일을 끼우는 게임 (2~4명)
 // 타일: 1~13 네 색 두 벌 + 별 둘(아무 타일). 처음 내려놓을 땐 내 타일만으로 합 30 이상. 못 내면 한 장 가져옴.
-import { esc, shuffle, SEAT, logPush, nameB } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, backs } from "../lib.js";
 
 export const TC = [["검정", "#24272c"], ["빨강", "#c8321f"], ["파랑", "#2a64b8"], ["주황", "#d97a12"]];
 const FIRST = 30;
@@ -88,6 +88,7 @@ export default {
     return { ...d, a: plan ? { t: "play", table: plan } : { t: "draw" } };
   },
   badge(v, i) { return `${v.counts[i]}개`; },
+  css: true,
   render(el, v, me, send, ui) { render(this, el, v, me, send, ui); }
 };
 
@@ -137,26 +138,43 @@ function botPlan(table, hand, melded) {
 
 // ───────── 화면: 판을 복사한 초안에서 고친 뒤 한 번에 낸다 ─────────
 const UI = { draft: null, key: null, sel: [] };
+// 판 줄이 많아져도 한 화면에 들어가도록 타일 크기를 고른다(줄바꿈을 어림해서 큰 쪽부터)
+function fitTw(lens, extra) {
+  const W = 340, H = 300;
+  for (const tw of [52, 46, 40, 35, 30, 26, 23]) {
+    const items = [58, ...lens.map(n => Math.min(W, n * (tw + 2) + 18)), ...(extra ? [120] : [])];
+    let lines = 1, x = 0;
+    for (const w of items) { if (x && x + w + 10 > W) { lines++; x = 0; } x += w + 10; }
+    if (lines * (tw * 1.37 + 20) + (lines - 1) * 14 <= H) return tw;
+  }
+  return 22;
+}
 function render(G, el, v, me, send, ui) {
   const n = ui.names, my = v.cur === me && !v.done;
   const key = JSON.stringify([v.table, v.hand?.length, v.cur]);
   if (UI.key !== key || !my) { UI.key = key; UI.draft = v.table.map(r => r.map(t => t.id)); UI.sel = []; }
   const all = new Map([...v.table.flat(), ...(v.hand || [])].map(t => [t.id, t]));
-  const onTable = new Set(UI.draft.flat());
+  const onTable = new Set(UI.draft.flat()), tableOld = new Set(v.table.flat().map(t => t.id));
   const handLeft = (v.hand || []).filter(t => !onTable.has(t.id)).sort((a, b) => a.c - b.c || a.v - b.v);
-  const tileB = (t, extra = "") => `<button data-k="t${t.id}" class="tl${UI.sel.includes(t.id) ? " on" : ""}${extra}" data-id="${t.id}" style="--c:${t.v ? TC[t.c][1] : "#8a4fb0"}" ${my ? "" : "disabled"}>${t.v || "★"}</button>`;
+  const tileB = (t, extra = "") => `<button data-k="t${t.id}" class="ttile${t.v ? "" : " star"}${UI.sel.includes(t.id) ? " on" : ""}${extra}" data-id="${t.id}" style="--c:${t.v ? TC[t.c][1] : "#8a4fb0"}" ${my ? "" : "disabled"}><b>${t.v || "★"}</b></button>`;
   const changed = JSON.stringify(UI.draft) !== JSON.stringify(v.table.map(r => r.map(t => t.id)));
-  el.innerHTML = `<div class="tile">
-    <p class="say">${v.done ? "판이 끝났어요" : my ? (UI.sel.length ? "옮길 줄을 누르거나 새 줄을 만들어요" : "타일을 눌러 고른 뒤 줄로 옮겨요. 다 맞으면 내기") : `${esc(n[v.cur])} 차례예요`}<small>더미 ${v.poolN}</small></p>
-    <div class="who">${v.counts.map((k, p) => `<span class="${p === v.cur ? "cur" : ""}" style="--s:${SEAT[p]}">${esc(n[p])} ${k}개${v.melded[p] ? "" : ", 첫 내려놓기 전"}</span>`).join("")}</div>
-    <div class="tbl">${UI.draft.map((r, i) => { const ts = r.map(id => all.get(id)); const ok = setInfo(ts); return `<div class="trow${ok ? "" : " bad"}" data-row="${i}">${ts.map(t => tileB(t, v.table.flat().some(x => x.id === t.id) ? "" : " new")).join("")}${my && UI.sel.length ? `<span class="drop">여기로</span>` : ""}</div>`; }).join("") || `<p class="dim">판이 비었어요</p>`}
-      ${my && UI.sel.length ? `<button class="ghost newrow">새 줄 만들기</button>` : ""}</div>
-    ${v.hand ? `<div class="thand">${handLeft.map(t => tileB(t)).join("")}</div>` : ""}
+  const shelves = []; for (let i = 0; i < handLeft.length; i += 8) shelves.push(handLeft.slice(i, i + 8));
+  el.innerHTML = `<div class="tilet">
+    <p class="say">${v.done ? "판이 끝났어요" : my ? (UI.sel.length ? "옮길 줄을 누르거나 새 줄을 만들어요" : "타일을 눌러 고른 뒤 줄로 옮겨요. 다 맞으면 내기") : `${esc(n[v.cur])} 차례예요`}</p>
+    ${rim(v, me, ui, p => `${backs(v.counts[p])}${v.melded[p] ? "" : `<u class="tfirst">첫 내리기 전</u>`}`)}
+    <div class="tmat mid" style="--tw:${fitTw(UI.draft.map(r => r.length), my && UI.sel.length ? 1 : 0)}px">
+      <div class="tpool"><s></s><s></s><s></s><b>${v.poolN}</b></div>
+      ${UI.draft.map((r, i) => { const ts = r.map(id => all.get(id)); const ok = setInfo(ts); return `<div class="trw${ok ? "" : " bad"}${my && UI.sel.length ? " tgt" : ""}" data-row="${i}">${ts.map(t => tileB(t, tableOld.has(t.id) ? "" : " new")).join("")}</div>`; }).join("")}
+      ${my && UI.sel.length ? `<button class="tnew newrow">새 줄 만들기</button>` : ""}
+      ${UI.draft.length ? "" : `<p class="tnone">판이 비었어요. 첫 조합을 내려놓아요</p>`}
+    </div>
     ${my ? `<div class="acts"><button class="go" ${changed ? "" : "disabled"}>내기</button><button class="ghost undo" ${changed || UI.sel.length ? "" : "disabled"}>되돌리기</button><button class="ghost drawb" ${changed ? "disabled" : ""}>${v.poolN ? "한 장 가져오고 끝" : "넘기기"}</button></div>` : ""}
+    ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>타일 ${v.counts[me]}개${v.melded[me] ? "" : ", 첫 내리기 합 30 이상"}</div>` : ""}
+    ${v.hand ? `<div class="tdock">${shelves.map(sh => `<div class="shelf">${sh.map(t => tileB(t)).join("")}</div>`).join("") || `<div class="shelf"><span class="tnone">타일을 다 냈어요</span></div>`}</div>` : ""}
     <ol class="log">${v.log.map(x => `<li>${nameB(n, x.s)} ${x.k === "play" ? `${x.n}개 내려놓음` : x.k === "draw" ? "한 장 가져옴" : "넘김"}</li>`).join("")}</ol>
   </div>`;
   const re = () => render(G, el, v, me, send, ui);
-  el.querySelectorAll(".tl:not([disabled])").forEach(b => b.onclick = e => {
+  el.querySelectorAll(".ttile:not([disabled])").forEach(b => b.onclick = e => {
     e.stopPropagation();
     const id = +b.dataset.id;
     UI.sel = UI.sel.includes(id) ? UI.sel.filter(x => x !== id) : [...UI.sel, id]; re();
@@ -167,10 +185,10 @@ function render(G, el, v, me, send, ui) {
     UI.draft = UI.draft.filter(r => r.length).map(r => r.map(id => all.get(id)).sort((a, b) => a.v - b.v || a.c - b.c).map(t => t.id));
     UI.sel = []; re();
   };
-  if (my && UI.sel.length) el.querySelectorAll(".trow").forEach(r => r.onclick = () => moveTo(+r.dataset.row));
+  if (my && UI.sel.length) el.querySelectorAll(".trw").forEach(r => r.onclick = () => moveTo(+r.dataset.row));
   el.querySelector(".newrow")?.addEventListener("click", () => moveTo(null));
-  el.querySelector(".thand")?.addEventListener("click", e => { // 고른 판 타일을 손패로 되돌리기(이번 차례에 낸 것만)
-    if (e.target.closest(".tl") || !UI.sel.length) return;
+  el.querySelector(".tdock")?.addEventListener("click", e => { // 고른 판 타일을 손패로 되돌리기(이번 차례에 낸 것만)
+    if (e.target.closest(".ttile") || !UI.sel.length) return;
     const mine = new Set((v.hand || []).map(t => t.id));
     UI.draft = UI.draft.map(r => r.filter(id => !(UI.sel.includes(id) && mine.has(id)))).filter(r => r.length); UI.sel = []; re();
   });

@@ -1,6 +1,6 @@
 // 여섯째 소 — 모두 동시에 카드 한 장을 내고, 줄의 여섯 번째가 되면 그 줄 소를 다 떠안는 게임 (2~10명)
 // 카드 1~104, 카드마다 소 머리(벌점) 1~7. 열 장씩 받아 열 번 내면 한 판. 누가 66점을 넘으면 끝, 벌점이 적은 사람이 이김.
-import { esc, shuffle, SEAT, logPush, nameB } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, fan } from "../lib.js";
 
 export const heads = c => c === 55 ? 7 : c % 11 === 0 ? 5 : c % 10 === 0 ? 3 : c % 5 === 0 ? 2 : 1;
 const END = 66;
@@ -85,21 +85,33 @@ export default {
     return { ...d, a: { t: "pick", c: best } };
   },
   badge(v, i) { return `벌점 ${v.score[i]}`; },
+  css: true,
   render(el, v, me, send, ui) {
-    const n = ui.names, H = c => `<span class="cw h${heads(c)}" data-k="w${c}"><b>${c}</b><i>${"▲".repeat(heads(c))}</i></span>`;
+    const n = ui.names, h = heads;
+    // 소 카드: 숫자, 소 그림, 머리 수만큼 작은 소. 머리 수에 따라 테두리 색(원작처럼 1 흰, 2 파랑, 3 노랑, 5 빨강, 7 보라)
+    const C = (c, k = "w") => `<span class="cc h${h(c)}" data-k="${k}${c}"><b>${c}</b><img src="art/cow.webp" alt=""><i>${"<u></u>".repeat(h(c))}</i></span>`;
     const mustTake = v.phase === "take" && v.taker === me;
-    let say = v.phase === "end" ? "판이 끝났어요" : mustTake ? `내 카드 ${v.shown[0][1]}은(는) 어느 줄보다 작아요. 가져갈 줄을 눌러요` :
-      v.phase === "take" ? `${esc(n[v.taker])}이(가) 가져갈 줄을 고르는 중` : v.mine != null ? "냈어요. 다른 사람을 기다려요" : "낼 카드를 골라요";
-    el.innerHTML = `<div class="cow">
-      <p class="say">${say}<small>${v.round}판째, 남은 카드 ${v.left}장</small></p>
-      <div class="rows">${v.rows.map((r, i) => `<div class="crow${mustTake ? " pickable" : ""}" data-r="${i}">${r.map(H).join("")}${Array(5 - r.length).fill('<span class="cw empty"></span>').join("")}<span class="cw six">6</span><small>${r.reduce((a, c) => a + heads(c), 0)}</small></div>`).join("")}</div>
-      ${v.shown ? `<div class="shown">${v.shown.map(([p, c]) => `<span style="--s:${SEAT[p]}">${esc(n[p])} ${c}</span>`).join("")}</div>` : v.last ? `<div class="shown dim">지난번: ${v.last.map((c, p) => `${esc(n[p])} ${c}`).join(", ")}</div>` : ""}
-      <div class="picked">${v.picked.map((x, p) => `<span class="${x ? "on" : ""}" style="--s:${SEAT[p]}">${esc(n[p])}</span>`).join("")}</div>
-      ${v.hand ? `<div class="hand cows">${v.hand.map(c => `<button class="cwb" data-c="${c}" ${v.phase !== "pick" || v.mine != null ? "disabled" : ""}>${H(c)}</button>`).join("")}${v.mine != null ? `<span class="mine">낸 카드 ${H(v.mine)}</span>` : ""}</div>` : ""}
-      <ol class="score">${v.score.map((x, p) => `<li style="--s:${SEAT[p]}"><b>${esc(n[p])}</b><span>벌점 ${x}</span></li>`).join("")}</ol>
+    const say = v.phase === "end" ? "판이 끝났어요" : mustTake ? `내 카드 ${v.shown[0][1]}은(는) 어느 줄 끝보다 작아요. 가져갈 줄을 눌러요` :
+      v.phase === "take" ? `${esc(n[v.taker])}이(가) 가져갈 줄을 고르는 중` : v.mine != null ? "냈어요. 다른 사람을 기다려요" : "모두 동시에 한 장씩 내요. 낼 카드를 눌러요";
+    // 남 자리 앞: 이번에 냈으면 엎은 카드, 아직이면 빈자리. 지난번 낸 카드는 작게 앞면으로
+    const shownOf = p => v.shown?.find(x => x[0] === p)?.[1];
+    const seat = p => {
+      const sh = shownOf(p), lst = v.last?.[p];
+      const front = sh != null ? C(sh, "p") : v.picked[p] ? `<span class="cc back" data-k="pb${p}"></span>` : `<span class="cc slot"></span>`;
+      return `<div class="cfront">${front}${lst != null && sh == null ? `<span class="cc mini h${h(lst)}"><b>${lst}</b></span>` : ""}</div><small>벌점 ${v.score[p]}</small>`;
+    };
+    const rowH = r => r.reduce((a, c) => a + h(c), 0);
+    el.innerHTML = `<div class="cowt">
+      <p class="say">${say}<small>${v.round}판째, 남은 손패 ${v.left}장</small></p>
+      ${rim(v, me, ui, seat)}
+      <div class="crows mid">${v.rows.map((r, i) => `<div class="crw${mustTake ? " pickable" : ""}${r.length === 5 ? " full" : ""}" data-r="${i}">
+        ${r.map(c => C(c)).join("")}${Array(5 - r.length).fill('<span class="cc slot"></span>').join("")}<span class="cc slot six">6</span>
+        <em class="heads"><img src="art/cow.webp" alt="">${rowH(r)}</em></div>`).join("")}</div>
+      ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>벌점 ${v.score[me]}${v.mine != null || shownOf(me) != null ? `<span class="mypick">${C(v.mine ?? shownOf(me), "p")}</span>` : ""}</div>` : ""}
+      ${v.hand ? fan(v.hand.map(c => `<button class="cb" data-c="${c}" ${v.phase !== "pick" || v.mine != null ? "disabled" : ""}>${C(c)}</button>`)) : ""}
       <ol class="log">${v.log.map(x => `<li>${nameB(n, x.s)} ${x.c}${x.k === "six" ? "이(가) 여섯 번째" : "이(가) 너무 작아"} 소 ${x.h}마리</li>`).join("")}</ol>
     </div>`;
-    el.querySelectorAll(".cwb:not([disabled])").forEach(b => b.onclick = () => send({ t: "pick", c: +b.dataset.c }));
-    if (mustTake) el.querySelectorAll(".crow").forEach(b => b.onclick = () => send({ t: "take", r: +b.dataset.r }));
+    el.querySelectorAll(".cb:not([disabled])").forEach(b => b.onclick = () => send({ t: "pick", c: +b.dataset.c }));
+    if (mustTake) el.querySelectorAll(".crw").forEach(b => b.onclick = () => send({ t: "take", r: +b.dataset.r }));
   }
 };
