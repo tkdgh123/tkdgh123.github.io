@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>검수대</title>
+<meta name="description" content="제출할 PDF나 docx를 올리면 파일 이름, 쪽수, 글꼴, 본문 글자 크기, 작성자 정보를 요구 서식과 대조해 통과와 다시를 찍어요. 파일은 브라우저 밖으로 나가지 않아요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --bench: #cfd3d6; --sheet: #fbfbfa; --ink: #18191b; --soft: #5d6168; --rule: #c9cdd1; --grid: #e3e6e9;
+  --pass: #1f6b3a; --pass-bg: #dcefe2; --fail: #b3261e; --fail-bg: #f7dedb; --note: #6b5a1e; --note-bg: #f4ecd2;
+  --sans: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
+  --mono: Consolas, "D2Coding", monospace;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bench); color: var(--ink); font: 400 15px/1.6 var(--sans); padding-inline: 16px; min-height: 100vh }
+button, input { font: inherit; color: inherit }
+main { max-width: 1120px; margin: 0 auto; padding-block: 26px 90px }
+header { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 24px; margin-bottom: 18px }
+header h1 { margin: 0; font-size: 34px; letter-spacing: -.02em }
+header p { margin: 0; color: var(--soft); font-size: 14px; flex: 1 1 320px }
+.grid2 { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 18px; align-items: start }
+@media (max-width: 880px) { .grid2 { grid-template-columns: 1fr } }
+
+.form, .sheet { background: var(--sheet); box-shadow: 0 1px 0 #aeb3b8 }
+.form { padding: 18px 18px 14px }
+.form h2, .sheet h2 { margin: 0 0 4px; font-size: 16px }
+.form .sub { margin: 0 0 12px; font-size: 13px; color: var(--soft) }
+.f { display: grid; gap: 4px; margin-bottom: 12px }
+.f label { font-size: 12.5px; font-weight: 700 }
+.f small { font-size: 12px; color: var(--soft) }
+.f input { border: 1px solid var(--rule); background: #fff; padding: 7px 9px; border-radius: 3px; width: 100% }
+.f input[type=checkbox] { width: auto; margin: 0 }
+.f input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.chk { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px }
+.chk label { display: flex; gap: 6px; align-items: center; font-weight: 400 }
+
+.drop { display: block; border: 2px dashed #8f959c; background: #eef0f2; padding: 30px 16px; text-align: center; cursor: pointer; margin-bottom: 18px; transition: background-color .15s, border-color .15s }
+.drop.over { background: #e2e8e4; border-color: var(--pass) }
+.drop b { display: block; font-size: 17px; margin-bottom: 4px }
+.drop span { font-size: 13px; color: var(--soft) }
+
+.sheet { padding: 0 0 6px }
+.sheet .head { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 16px 18px 12px; border-bottom: 2px solid var(--ink) }
+.sheet .head .name { font: 700 15px var(--mono); word-break: break-all }
+.sheet .head .meta { font-size: 12.5px; color: var(--soft) }
+.verdict { align-self: center; font-weight: 800; font-size: 15px; padding: 6px 12px; border: 2px solid currentColor; border-radius: 4px; transform: rotate(-3deg); white-space: nowrap }
+.verdict.pass { color: var(--pass); background: var(--pass-bg) }
+.verdict.fail { color: var(--fail); background: var(--fail-bg) }
+table { width: 100%; border-collapse: collapse; font-size: 14px }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--grid) }
+th { font-size: 12px; color: var(--soft); font-weight: 600 }
+td.k { font-weight: 700; white-space: nowrap; width: 110px }
+td.v { font-family: var(--mono); font-size: 13px; word-break: break-all }
+td.s { width: 84px; text-align: center }
+.tag { display: inline-block; font-weight: 800; font-size: 12.5px; padding: 2px 9px; border-radius: 3px; white-space: nowrap }
+.tag.pass { color: var(--pass); background: var(--pass-bg) }
+.tag.fail { color: var(--fail); background: var(--fail-bg) }
+.tag.note { color: var(--note); background: var(--note-bg) }
+.why { display: block; font-family: var(--sans); font-size: 12.5px; color: var(--fail); margin-top: 3px }
+.why.n { color: var(--note) }
+.empty { padding: 50px 20px; text-align: center; color: var(--soft) }
+.list { margin-top: 18px; display: grid; gap: 18px }
+.foot { font-size: 12.5px; color: var(--soft); margin: 14px 4px 0 }
+.err { background: var(--fail-bg); color: var(--fail); padding: 12px 16px; font-size: 14px }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>검수대</h1>
+    <p>제출할 파일을 올리기 전에 요구 서식과 맞는지 한 번 대 봐요. 파일은 이 브라우저 밖으로 나가지 않고, 요구 서식만 이 기기에 남아요.</p>
+  </header>
+  <div class="grid2">
+    <section class="form" aria-label="요구 서식">
+      <h2>요구 서식</h2>
+      <p class="sub">과제 공지에 적힌 대로 채워요. 비운 칸은 검사하지 않아요.</p>
+      <div class="f"><label for="rName">파일 이름</label><input id="rName" placeholder="예: 20261234_김숭실_과제1.pdf"><small>숫자는 #, 아무 글자나 * 로 적어도 돼요. 예: ########_*_과제1.pdf</small></div>
+      <div class="f"><label>파일 형식</label><div class="chk"><label><input type="checkbox" id="tPdf" checked>PDF</label><label><input type="checkbox" id="tDocx" checked>docx</label></div></div>
+      <div class="f"><label>쪽수</label><div class="pair"><input id="rPmin" inputmode="numeric" placeholder="최소"><input id="rPmax" inputmode="numeric" placeholder="최대"></div></div>
+      <div class="f"><label for="rFont">글꼴</label><input id="rFont" placeholder="예: 맑은 고딕, 함초롬바탕"><small>쉼표로 여러 개. 본문 글꼴이 이 중 하나여야 통과예요.</small></div>
+      <div class="f"><label for="rSize">본문 글자 크기(pt)</label><input id="rSize" inputmode="decimal" placeholder="예: 11"></div>
+      <div class="f"><label>작성자 정보</label><div class="chk"><label><input type="checkbox" id="rAuthor">작성자 칸이 비어 있어야 함(익명 제출)</label></div></div>
+    </section>
+    <section>
+      <label class="drop" id="drop" for="file"><b>파일을 여기에 놓거나 눌러서 고르기</b><span>PDF, docx. 한글(hwp)은 PDF로 저장한 뒤 올려요.</span><input type="file" id="file" accept=".pdf,.docx" multiple hidden></label>
+      <div class="list" id="list"><div class="sheet"><div class="empty">아직 올린 파일이 없어요.</div></div></div>
+      <p class="foot">글꼴 이름은 파일 안에 적힌 이름을 읽어요(예: MalgunGothic은 맑은 고딕). PDF 글자 크기는 글자 수가 가장 많은 크기를 본문으로 봐요. 줄 간격과 여백은 아직 못 재요.</p>
+    </section>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const KEY = "check-rules-v1";
+const F = ["rName", "rPmin", "rPmax", "rFont", "rSize"], C = ["tPdf", "tDocx", "rAuthor"];
+// 한국어 글꼴 이름과 파일 속 이름
+const ALIAS = { "맑은고딕": "malgungothic", "바탕": "batang", "바탕체": "batangche", "돋움": "dotum", "굴림": "gulim", "궁서": "gungsuh", "함초롬바탕": "hcrbatang", "함초롬돋움": "hcrdotum",
+  "나눔고딕": "nanumgothic", "나눔명조": "nanummyeongjo", "나눔바른고딕": "nanumbarungothic", "휴먼명조": "hymjre", "신명조": "hysmyeongjo", "한컴바탕": "hancombatang", "본고딕": "notosanskr", "노토산스": "notosanskr", "본명조": "notoserifkr", "프리텐다드": "pretendard" };
+const norm = s => { let x = String(s).toLowerCase().replace(/^[a-z]{6}\+/, "").replace(/[\s_\-]/g, "").replace(/,(bold|italic|bolditalic)$/, "").replace(/(bold|regular|light|medium|semibold|extrabold|italic|mt|ps|std|pro)+$/g, ""); return ALIAS[x] || x; };
+try { const r = JSON.parse(localStorage.getItem(KEY) || "{}"); F.forEach(k => { if (r[k] != null) $("#" + k).value = r[k]; }); C.forEach(k => { if (r[k] != null) $("#" + k).checked = r[k]; }); } catch {}
+const saveRules = () => { const r = {}; F.forEach(k => r[k] = $("#" + k).value); C.forEach(k => r[k] = $("#" + k).checked); try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} };
+let last = [];
+for (const k of [...F, ...C]) $("#" + k).addEventListener("input", () => { saveRules(); if (last.length) show(last); });
+
+async function readPdf(buf) {
+  const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+  const meta = await doc.getMetadata().catch(() => ({ info: {} }));
+  const fonts = new Map(), sizes = new Map();
+  let chars = 0;
+  const N = Math.min(doc.numPages, 40);                   // 40쪽까지만 글꼴과 크기를 본다
+  for (let i = 1; i <= N; i++) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    await page.getOperatorList();                         // 글꼴 파일 이름을 불러오게 한다
+    for (const it of tc.items) {
+      const n = (it.str || "").replace(/\s/g, "").length; if (!n) continue;
+      chars += n;
+      const size = Math.round(Math.hypot(it.transform[2], it.transform[3]) * 2) / 2;
+      sizes.set(size, (sizes.get(size) || 0) + n);
+      let name = it.fontName;
+      try { const f = page.commonObjs.get(it.fontName); name = f?.name || f?.loadedName || name; } catch {}
+      name = String(name).replace(/^[A-Z]{6}\+/, "").replace(/[,-](Bold|Italic|BoldItalic|Regular|Light|SemiBold|Medium)$/i, "");
+      fonts.set(name, (fonts.get(name) || 0) + n);
+    }
+  }
+  return { kind: "pdf", pages: doc.numPages, fonts, sizes, chars, author: meta.info?.Author || "", creator: [meta.info?.Creator, meta.info?.Producer].filter(Boolean).join(" / "), title: meta.info?.Title || "", partial: doc.numPages > N };
+}
+
+async function readDocx(buf) {
+  const z = await JSZip.loadAsync(buf);
+  const doc = await z.file("word/document.xml")?.async("string") || "";
+  const sty = await z.file("word/styles.xml")?.async("string") || "";
+  const core = await z.file("docProps/core.xml")?.async("string") || "";
+  const app = await z.file("docProps/app.xml")?.async("string") || "";
+  const P = new DOMParser(), W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const sd = P.parseFromString(sty, "application/xml"), dd = P.parseFromString(doc, "application/xml");
+  // 기본값: docDefaults → Normal 스타일
+  const fontOf = el => { const r = el?.getElementsByTagNameNS(W, "rFonts")[0]; return r ? (r.getAttributeNS(W, "eastAsia") || r.getAttributeNS(W, "ascii") || r.getAttributeNS(W, "hAnsi")) : null; };
+  const sizeOf = el => { const s = el?.getElementsByTagNameNS(W, "sz")[0]; return s ? +s.getAttributeNS(W, "val") / 2 : null; };
+  const defs = sd.getElementsByTagNameNS(W, "docDefaults")[0];
+  let baseFont = fontOf(defs), baseSize = sizeOf(defs);
+  for (const s of sd.getElementsByTagNameNS(W, "style")) if (s.getAttributeNS(W, "styleId") === "Normal") { baseFont = fontOf(s) || baseFont; baseSize = sizeOf(s) || baseSize; }
+  const fonts = new Map(), sizes = new Map(); let chars = 0;
+  for (const r of dd.getElementsByTagNameNS(W, "r")) {
+    const t = [...r.getElementsByTagNameNS(W, "t")].map(x => x.textContent).join("").replace(/\s/g, "");
+    if (!t) continue;
+    const rp = r.getElementsByTagNameNS(W, "rPr")[0];
+    const f = fontOf(rp) || baseFont || "(기본 글꼴)", sz = sizeOf(rp) || baseSize || 10;
+    fonts.set(f, (fonts.get(f) || 0) + t.length); sizes.set(sz, (sizes.get(sz) || 0) + t.length); chars += t.length;
+  }
+  const tag = (x, n) => (x.match(new RegExp(`<${n}[^>]*>([^<]*)</${n}>`)) || [])[1] || "";
+  const pages = +tag(app, "Pages") || null;
+  return { kind: "docx", pages, fonts, sizes, chars, author: [tag(core, "dc:creator"), tag(core, "cp:lastModifiedBy")].filter(Boolean).join(" / "), creator: tag(app, "Application"), title: tag(core, "dc:title"), pagesFromApp: true };
+}
+
+function nameRule(rule, name) {
+  if (!rule.trim()) return null;
+  const re = new RegExp("^" + rule.trim().replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/#/g, "\\d").replace(/\*/g, ".*") + "$", "i");
+  if (re.test(name)) return null;
+  // 규칙에 숫자나 *가 없으면 그대로 비교한 차이를 알려 준다
+  return `요구: ${rule.trim()}`;
+}
+
+function judge(file, d) {
+  const rows = [];
+  const add = (k, v, state, why) => rows.push({ k, v, state, why });
+  const ext = file.name.split(".").pop().toLowerCase();
+  const nr = nameRule($("#rName").value, file.name);
+  add("파일 이름", file.name, $("#rName").value.trim() ? (nr ? "fail" : "pass") : "note", nr || ($("#rName").value.trim() ? "" : "요구 이름을 적으면 대 봐요"));
+  const okType = (ext === "pdf" && $("#tPdf").checked) || (ext === "docx" && $("#tDocx").checked);
+  add("파일 형식", ext.toUpperCase(), okType ? "pass" : "fail", okType ? "" : "허용한 형식이 아니에요");
+  const pmin = +$("#rPmin").value || 0, pmax = +$("#rPmax").value || 0;
+  if (d.pages == null) add("쪽수", "알 수 없음", "note", "Word에서 저장하지 않은 docx는 쪽수가 안 적혀 있어요. PDF로 저장해 다시 올려요");
+  else if (d.pagesFromApp) add("쪽수", `${d.pages}쪽`, (pmin && d.pages < pmin) || (pmax && d.pages > pmax) ? "fail" : "note", ((pmin && d.pages < pmin) || (pmax && d.pages > pmax) ? "범위를 벗어나요. " : "") + "Word가 마지막에 저장할 때 적어 둔 값이라 다를 수 있어요. 정확히는 PDF로 저장해 올려요");
+  else add("쪽수", `${d.pages}쪽`, (pmin || pmax) ? ((pmin && d.pages < pmin) || (pmax && d.pages > pmax) ? "fail" : "pass") : "note", (pmin && d.pages < pmin) ? `최소 ${pmin}쪽보다 적어요` : (pmax && d.pages > pmax) ? `최대 ${pmax}쪽을 넘어요` : (pmin || pmax) ? "" : "쪽수 범위를 적으면 대 봐요");
+  if (d.kind === "pdf" && d.chars === 0) add("글자", "없음", "fail", "글자를 읽을 수 없어요. 스캔한 그림 PDF일 수 있어요");
+  const fonts = [...d.fonts.entries()].sort((a, b) => b[1] - a[1]);
+  const tot = fonts.reduce((a, f) => a + f[1], 0) || 1;
+  const want = $("#rFont").value.split(",").map(s => s.trim()).filter(Boolean);
+  const body = fonts[0]?.[0];
+  const fontText = fonts.slice(0, 5).map(([n, c]) => `${String(n).replace(/^[A-Z]{6}\+/, "")} ${Math.round(c / tot * 100)}%`).join(", ") || "읽지 못함";
+  if (want.length && body) {
+    const ok = want.some(w => norm(body).includes(norm(w)) || norm(w).includes(norm(body)));
+    const others = fonts.slice(1).filter(([n, c]) => c / tot > .05 && !want.some(w => norm(n).includes(norm(w)))).map(([n]) => String(n).replace(/^[A-Z]{6}\+/, ""));
+    add("글꼴", fontText, ok ? (others.length ? "note" : "pass") : "fail", ok ? (others.length ? `본문은 맞아요. 다른 글꼴도 5% 넘게 섞였어요: ${others.join(", ")}` : "") : `본문 글꼴이 요구 목록(${want.join(", ")})에 없어요`);
+  } else add("글꼴", fontText, "note", want.length ? "" : "요구 글꼴을 적으면 대 봐요");
+  const sizes = [...d.sizes.entries()].sort((a, b) => b[1] - a[1]);
+  const bodySize = sizes[0]?.[0], wantSize = parseFloat($("#rSize").value);
+  const sizeText = sizes.slice(0, 4).map(([s, c]) => `${s}pt ${Math.round(c / tot * 100)}%`).join(", ") || "읽지 못함";
+  if (wantSize && bodySize) add("본문 글자 크기", sizeText, Math.abs(bodySize - wantSize) <= .5 ? "pass" : "fail", Math.abs(bodySize - wantSize) <= .5 ? "" : `본문이 ${bodySize}pt예요(요구 ${wantSize}pt)`);
+  else add("본문 글자 크기", sizeText, "note", wantSize ? "" : "요구 크기를 적으면 대 봐요");
+  const au = d.author.trim();
+  if ($("#rAuthor").checked) add("작성자", au || "(비어 있음)", au ? "fail" : "pass", au ? "파일 속성에 작성자가 남아 있어요. 익명 제출이면 지우고 다시 저장해요" : "");
+  else add("작성자", au || "(비어 있음)", "note", au ? "파일 속성에 이 이름이 남아요. 맞는지 봐요" : "");
+  if (d.creator) add("만든 프로그램", d.creator, "note", "");
+  if (d.partial) add("주의", `앞 40쪽만 글꼴과 크기를 봤어요`, "note", "");
+  return rows;
+}
+
+function show(items) {
+  $("#list").innerHTML = items.map(({ file, d, err }) => {
+    if (err) return `<div class="sheet"><div class="head"><div><div class="name">${esc(file.name)}</div></div></div><div class="err">${esc(err)}</div></div>`;
+    const rows = judge(file, d), fail = rows.some(r => r.state === "fail");
+    return `<div class="sheet"><div class="head"><div><div class="name">${esc(file.name)}</div><div class="meta">${(file.size / 1024).toFixed(0)}KB, 글자 ${d.chars.toLocaleString()}자${d.title ? ", 제목 속성 " + esc(d.title) : ""}</div></div><div class="verdict ${fail ? "fail" : "pass"}">${fail ? "다시" : "통과"}</div></div>
+      <table><tr><th>항목</th><th>읽은 값</th><th style="text-align:center">판정</th></tr>${rows.map(r => `<tr><td class="k">${r.k}</td><td class="v">${esc(r.v)}${r.why ? `<span class="why${r.state === "note" ? " n" : ""}">${esc(r.why)}</span>` : ""}</td><td class="s"><span class="tag ${r.state}">${{ pass: "통과", fail: "다시", note: "확인" }[r.state]}</span></td></tr>`).join("")}</table></div>`;
+  }).join("");
+}
+
+async function take(files) {
+  $("#list").innerHTML = `<div class="sheet"><div class="empty">읽는 중이에요</div></div>`;
+  const out = [];
+  for (const file of files) {
+    const ext = file.name.split(".").pop().toLowerCase();
+    try {
+      const buf = await file.arrayBuffer();
+      if (ext === "pdf") out.push({ file, d: await readPdf(buf) });
+      else if (ext === "docx") out.push({ file, d: await readDocx(buf) });
+      else out.push({ file, err: ext === "hwp" || ext === "hwpx" ? "한글 파일은 직접 못 읽어요. 한글에서 PDF로 저장해 올려요." : "PDF나 docx만 읽어요." });
+    } catch (e) { out.push({ file, err: "파일을 읽지 못했어요. 암호가 걸렸거나 깨진 파일일 수 있어요." }); }
+  }
+  last = out; show(out);
+}
+$("#file").onchange = e => take([...e.target.files]);
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); take([...e.dataTransfer.files]); });
+</script>
+<script src="../hub/back.js" data-cat="make" defer></script>
+</body>
+</html>
