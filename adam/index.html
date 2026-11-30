@@ -128,6 +128,10 @@ tr.hl td{background:var(--blue-soft)}
 .fig .img{background:#fff;border-radius:12px;padding:12px;border:1px solid var(--rule)}
 .fig h3{margin-top:0}
 .fig p{color:var(--sub);margin:0}
+.why{background:var(--soft);border-left:3px solid var(--orange);border-radius:0 12px 12px 0;padding:12px 18px;margin:16px 0;font-size:16px}
+.why .wt{display:block;font-size:13px;color:var(--orange);margin-bottom:2px}
+.why p{margin:6px 0 0;color:var(--ink)}
+.props .why,.fig .why{margin:10px 0 0}
 
 /* 질문 */
 details{border-top:1px solid var(--rule);padding:14px 0}
@@ -630,6 +634,7 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
           <tr><td><b>Newton-Raphson</b></td><td>Hessian의 역행렬 \(H_f^{-1}\)</td><td>parameter가 n개면 n×n 행렬이에요. 수백만 개면 계산할 수 없어요.</td></tr>
         </table></div>
         <p><b>논문의 질문:</b> gradient만 가지고 parameter마다 step size를 맞출 수 없을까?</p>
+        <div class="why"><b class="wt">왜 중요한가</b><p>α를 잘못 고르면 학습이 튀거나 너무 느려서 α를 바꾸고 처음부터 다시 돌려야 해요. 모델이 클수록 한 번 다시 돌리는 데 드는 시간이 길어져요. Newton 방법은 이 문제를 풀지만 parameter가 100만 개면 Hessian이 10¹²칸이라 쓸 수 없어요. 그래서 "gradient만 쓰고, 저장은 조금만 더"라는 조건이 생기고 Adam의 모든 설계가 이 조건 안에서 나와요.</p></div>
       </section>
 
       <section id="s2">
@@ -643,6 +648,7 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
         <p>이 비율에 α를 곱한 값이 실제로 움직이는 양이에요. 방향이 확실하면 크게, 불확실하면 작게 움직여요.</p>
         <p>이름도 여기서 나왔어요. <b>Ada</b>ptive <b>M</b>oment estimation, gradient의 moment를 추정해서 step size를 맞춘다는 뜻이에요.</p>
         <div class="q">“we will call the ratio <em>m̂t/√v̂t</em> the signal-to-noise ratio (SNR). With a smaller SNR the effective stepsize Δt will be closer to zero.”<br><span class="src">2.1절</span></div>
+        <div class="why"><b class="wt">왜 중요한가</b><p><b>m</b> mini-batch gradient는 뽑을 때마다 흔들려요. 평균을 내면 흔들림은 서로 지워지고 여러 번 같은 쪽을 가리킨 방향만 남아서 noise에 끌려다니지 않아요.</p><p><b>√v</b> parameter마다 gradient가 평소 얼마나 큰지 알려 줘요. 이 값으로 나누니까 사람이 parameter마다 learning rate를 정해 줄 필요가 없어져요.</p><p><b>비율</b> 방향이 일관되면 크게, 흔들리면 작게 움직여요. parameter 100만 개의 step size를 사람 대신 이 값 하나가 정해요. 05의 성질 네 개가 모두 이 비율에서 나와요.</p></div>
       </section>
 
       <section id="s3">
@@ -658,6 +664,7 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
         </table></div>
         <div class="chips"><span>α = 0.001</span><span>β₁ = 0.9</span><span>β₂ = 0.999</span><span>ε = 10⁻⁸</span></div>
         <p>논문이 제시한 기본값이에요. 모든 계산은 element-wise로 해서 parameter마다 자기만의 m, v, step size를 가져요. 더 저장하는 건 m과 v 두 벡터뿐이에요.</p>
+        <div class="why"><b class="wt">왜 중요한가</b><p>다섯 줄 모두 parameter 하나씩 따로 하는 곱셈, 덧셈, 제곱근이에요. Hessian처럼 parameter 두 개씩 짝을 볼 필요가 없어서 계산과 메모리가 parameter 수에 비례해요(m, v로 parameter 2배만큼 더 저장). 그래서 parameter가 수십억 개인 모델에도 그대로 쓸 수 있고, PyTorch에서 <code>torch.optim.Adam</code> 한 줄로 바로 쓸 만큼 단순해요.</p></div>
       </section>
 
       <section id="s4">
@@ -682,16 +689,17 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
           <div class="stat" id="stat"></div>
         </div>
         <p>“아주 작게 일정”을 눌러도 그래프가 “방향 일정”과 똑같아요. gradient에 c를 곱하면 m̂은 c배, √v̂도 c배라서 비율이 그대로이기 때문이에요.</p>
+        <div class="why"><b class="wt">왜 중요한가</b><p>01에서 막혔던 "α 하나를 모든 parameter가 같이 씀"이 여기서 풀려요. 사람은 α 하나만 정하고 parameter마다 실제 step은 Adam이 다르게 만들어요. gradient가 0.002밖에 안 되는 parameter도 α만큼 움직여서, gradient가 작은 층이 학습에서 뒤처지지 않아요.</p></div>
       </section>
 
       <section id="s5">
         <div class="no">05 따라 나오는 성질</div>
         <h2>비율 하나에서 <b>네 가지</b>가 나와요</h2>
         <div class="props">
-          <div><div><h3>한 step은 대략 α를 넘지 않아요</h3><p>비율이 보통 ±1 안쪽이라 \(|\Delta_t|\lessapprox\alpha\)예요. 논문은 α를 “여기까지는 믿고 가도 되는 범위(trust region)”로 봐요. 그래서 α를 미리 정하기 쉬워요. <span class="src">2.1절</span></p></div></div>
-          <div><div><h3>최적점 근처에서 저절로 느려져요</h3><p>최적점에 가까워지면 gradient 방향이 흔들려 비율이 0에 가까워져요. 논문은 이걸 automatic annealing이라고 불러요. <span class="src">2.1절</span></p></div></div>
-          <div><div><h3>gradient 크기에 상관없어요</h3><p>\((c\,\hat m_t)/\sqrt{c^2\,\hat v_t}=\hat m_t/\sqrt{\hat v_t}\). 층마다 gradient 크기가 크게 달라도 같은 α로 돼요. <span class="src">2.1절</span></p></div></div>
-          <div><div><h3>bias correction이 첫 step을 지켜요</h3><p>m과 v가 0에서 시작해서 처음엔 둘 다 작게 나와요. gradient 2로 첫 step을 하면 \(m_1=0.2\), \(v_1=0.004\)라서 bias correction이 없으면 비율이 3.16이에요. gradient가 계속 2면 12번째 step에서 α의 6.57배까지 커져요. bias correction을 하면 처음부터 1이에요. <span class="src">3절, 위 그래프 주황 선</span></p></div></div>
+          <div><div><h3>한 step은 대략 α를 넘지 않아요</h3><p>비율이 보통 ±1 안쪽이라 \(|\Delta_t|\lessapprox\alpha\)예요. 논문은 α를 “여기까지는 믿고 가도 되는 범위(trust region)”로 봐요. 그래서 α를 미리 정하기 쉬워요. <span class="src">2.1절</span></p><div class="why"><b class="wt">왜 중요한가</b><p>α가 "한 step에 최대 이만큼"이라는 뜻을 갖게 돼요. parameter가 대략 어느 범위에서 움직일지 알면 α를 미리 정할 수 있어서 SGD처럼 여러 값을 돌려 보며 찾는 일이 줄어요.</p></div></div></div>
+          <div><div><h3>최적점 근처에서 저절로 느려져요</h3><p>최적점에 가까워지면 gradient 방향이 흔들려 비율이 0에 가까워져요. 논문은 이걸 automatic annealing이라고 불러요. <span class="src">2.1절</span></p><div class="why"><b class="wt">왜 중요한가</b><p>SGD는 끝에서 최적점 주위를 맴돌지 않게 사람이 learning rate를 시간에 따라 줄이는 일정(learning rate schedule)을 짜야 해요. Adam은 흔들림이 커지면 스스로 step을 줄여서 이 일의 일부를 대신해요.</p></div></div></div>
+          <div><div><h3>gradient 크기에 상관없어요</h3><p>\((c\,\hat m_t)/\sqrt{c^2\,\hat v_t}=\hat m_t/\sqrt{\hat v_t}\). 층마다 gradient 크기가 크게 달라도 같은 α로 돼요. <span class="src">2.1절</span></p><div class="why"><b class="wt">왜 중요한가</b><p>깊은 신경망은 앞쪽 층과 뒤쪽 층의 gradient 크기가 크게 다를 수 있어요. SGD라면 층마다 learning rate를 따로 정해야 할 상황에서 Adam은 α 하나로 충분해요. loss에 상수를 곱해 크기가 바뀌어도 α를 다시 고를 필요가 없어요.</p></div></div></div>
+          <div><div><h3>bias correction이 첫 step을 지켜요</h3><p>m과 v가 0에서 시작해서 처음엔 둘 다 작게 나와요. gradient 2로 첫 step을 하면 \(m_1=0.2\), \(v_1=0.004\)라서 bias correction이 없으면 비율이 3.16이에요. gradient가 계속 2면 12번째 step에서 α의 6.57배까지 커져요. bias correction을 하면 처음부터 1이에요. <span class="src">3절, 위 그래프 주황 선</span></p><div class="why"><b class="wt">왜 중요한가</b><p>학습 첫 몇 step은 아직 아는 게 가장 적은 때라 크게 움직이면 가장 위험해요. 보정이 없으면 바로 이때 α의 몇 배로 튀어서 초반에 학습이 망가질 수 있어요(07의 6.4절 그림, β₂ = 0.9999 칸). 보정이 있어야 β₂를 1에 가깝게 잡을 수 있고, 그래야 sparse gradient에서도 크기를 오래 보고 안정적으로 잴 수 있어요.</p></div></div></div>
         </div>
       </section>
 
@@ -708,6 +716,7 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
         </table></div>
         <p><b>AdaGrad</b>는 Adam에서 β₁ = 0, β₂를 1에 아주 가깝게, α를 \(\alpha/\sqrt t\)로 줄여 가게 둔 특수한 경우예요. <span class="src">5절</span></p>
         <p><b>RMSProp</b>에는 bias correction이 없어요. β₂가 1에 가까우면 step이 아주 커져 학습이 튀기도 해요. <span class="src">5절, 6.4절</span></p>
+        <div class="why"><b class="wt">왜 중요한가</b><p>Adam이 왜 나왔는지가 이 표에 있어요. AdaGrad는 gradient²를 처음부터 전부 더해서 sparse한 데이터에 강하지만, 합이 계속 커지니 오래 학습하면 step이 0에 가까워져 멈춰요. RMSProp은 최근만 봐서 그 문제가 없지만 bias correction이 없어 초반에 튈 수 있어요. Adam은 두 장점을 한 식에 담아서 문제 종류마다 optimizer를 바꿔 고르는 부담을 줄였어요.</p></div>
       </section>
 
       <section id="s7">
@@ -716,19 +725,19 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
         <div class="figs">
           <div class="fig w">
             <div class="img"><img src="img/fig1.webp" alt="logistic regression training cost, 왼쪽 MNIST, 오른쪽 IMDB" width="1083" height="520"></div>
-            <div><h3>6.1 Logistic regression (MNIST, IMDB)</h3><p>MNIST에선 Adam이 momentum SGD만큼 빠르고 AdaGrad보다 빨라요(왼쪽). 단어 1만 개짜리 sparse한 IMDB 리뷰에선 AdaGrad만큼 빨라요(오른쪽).</p><p class="src">Figure 1</p></div>
+            <div><h3>6.1 Logistic regression (MNIST, IMDB)</h3><p>MNIST에선 Adam이 momentum SGD만큼 빠르고 AdaGrad보다 빨라요(왼쪽). 단어 1만 개짜리 sparse한 IMDB 리뷰에선 AdaGrad만큼 빨라요(오른쪽).</p><p class="src">Figure 1</p><div class="why"><b class="wt">왜 중요한가</b><p>logistic regression은 loss가 볼록(convex)한 가장 단순한 문제라 결과를 해석하기 쉬워요. 여기서 SGD보다 못하면 다른 문제에서도 믿기 어려워요. IMDB는 sparse한 데이터라 "AdaGrad의 sparse 강점을 정말 가져왔나"를 확인하는 자리예요.</p></div></div>
           </div>
           <div class="fig w">
             <div class="img"><img src="img/fig2.webp" alt="MNIST multi-layer neural network training cost, (a) dropout 사용 (b) SFO와 비교" width="1083" height="550"></div>
-            <div><h3>6.2 Multi-layer neural network (MNIST)</h3><p>hidden layer 2개(1000개씩)예요. (a) dropout을 넣으면 자홍색 Adam이 AdaGrad, RMSProp, SGD+Nesterov, AdaDelta보다 낮게 내려가요. (b) second-order 정보를 쓰는 SFO와 비교하면 초록 Adam이 iteration 수와 시간 모두 빨라요(SFO는 iteration 한 번에 5~10배 느림).</p><p class="src">Figure 2</p></div>
+            <div><h3>6.2 Multi-layer neural network (MNIST)</h3><p>hidden layer 2개(1000개씩)예요. (a) dropout을 넣으면 자홍색 Adam이 AdaGrad, RMSProp, SGD+Nesterov, AdaDelta보다 낮게 내려가요. (b) second-order 정보를 쓰는 SFO와 비교하면 초록 Adam이 iteration 수와 시간 모두 빨라요(SFO는 iteration 한 번에 5~10배 느림).</p><p class="src">Figure 2</p><div class="why"><b class="wt">왜 중요한가</b><p>실제 딥러닝처럼 loss가 볼록하지 않은 문제에서도 되는지 보는 실험이에요. 논문 4절의 convergence 분석은 볼록한 경우만 다뤄서, 신경망에서 된다는 것은 실험으로만 보일 수 있어요. (b)는 second-order 정보를 쓰는 방법보다 gradient만 쓰는 Adam이 걸린 시간으로 따져도 낫다는 근거예요.</p></div></div>
           </div>
           <div class="fig w">
             <div class="img"><img src="img/fig3.webp" alt="CIFAR-10 CNN training cost, 왼쪽 처음 3 epoch, 오른쪽 45 epoch" width="1083" height="514"></div>
-            <div><h3>6.3 CNN (CIFAR-10)</h3><p>처음엔 Adam과 AdaGrad가 빨리 내려가지만(왼쪽) 45 epoch에서는 Adam과 SGD가 AdaGrad보다 훨씬 낮아요(오른쪽). SGD보다 조금 나은 정도지만 층마다 learning rate를 사람이 고를 필요가 없어요.</p><p class="src">Figure 3</p></div>
+            <div><h3>6.3 CNN (CIFAR-10)</h3><p>처음엔 Adam과 AdaGrad가 빨리 내려가지만(왼쪽) 45 epoch에서는 Adam과 SGD가 AdaGrad보다 훨씬 낮아요(오른쪽). SGD보다 조금 나은 정도지만 층마다 learning rate를 사람이 고를 필요가 없어요.</p><p class="src">Figure 3</p><div class="why"><b class="wt">왜 중요한가</b><p>논문의 목적인 "learning rate를 손으로 맞추지 않아도 된다"를 직접 확인하는 실험이에요. CNN은 층마다 gradient 크기가 달라 SGD로 학습할 때 층별 learning rate를 사람이 정하기도 해요. Adam은 그런 손질 없이 SGD와 비슷하거나 조금 나은 결과를 냈어요.</p></div></div>
           </div>
           <div class="fig w">
             <div class="img"><img src="img/fig4.webp" alt="VAE training loss, 빨강 bias correction 있음, 초록 없음, β 조합별" width="1083" height="423"></div>
-            <div><h3>6.4 Bias correction (VAE)</h3><p>칸마다 β₁, β₂ 조합이 다르고 가로축은 log₁₀ α예요. 빨강이 bias correction 있음, 초록이 없음이에요. β₂가 1에 가까우면 bias correction이 없는 쪽이 특히 초반(10 epoch)에 튀어요. hyperparameter를 어떻게 잡아도 Adam이 RMSProp보다 같거나 나았어요.</p><p class="src">Figure 4</p></div>
+            <div><h3>6.4 Bias correction (VAE)</h3><p>칸마다 β₁, β₂ 조합이 다르고 가로축은 log₁₀ α예요. 빨강이 bias correction 있음, 초록이 없음이에요. β₂가 1에 가까우면 bias correction이 없는 쪽이 특히 초반(10 epoch)에 튀어요. hyperparameter를 어떻게 잡아도 Adam이 RMSProp보다 같거나 나았어요.</p><p class="src">Figure 4</p><div class="why"><b class="wt">왜 중요한가</b><p>논문은 Adam에서 bias correction만 빼면 momentum을 단 RMSProp의 한 형태가 된다고 해요. 이 실험은 그 차이 하나만 떼어 비교해서 bias correction이 정말 효과가 있는지 보여 줘요. 이 실험이 없으면 Adam을 RMSProp과 구분할 근거가 약해져요.</p></div></div>
           </div>
         </div>
       </section>
@@ -743,6 +752,7 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
           <tr><td><b>CNN에서의 한계</b></td><td>몇 epoch 뒤 v̂가 0에 가까워져 ε이 step을 좌우했어요. 이때는 second moment보다 first moment가 속도를 냈어요.</td><td class="src">이 논문 6.3절</td></tr>
           <tr><td><b>그 뒤의 쓰임</b></td><td>Transformer 원논문(Attention Is All You Need)도 Adam으로 학습했어요.</td><td class="src">Vaswani 외, NeurIPS 2017</td></tr>
         </table></div>
+        <div class="why"><b class="wt">왜 중요한가</b><p>"그래서 지금도 쓰나?"에 답하는 근거예요. AMSGrad는 논문의 증명이 틀릴 수 있다는 걸, AdamW는 Adam에 regularization을 붙일 때 생기는 실제 문제를 보여 줘요. 지금 Transformer 계열 모델 학습에서 흔히 쓰는 AdamW도 m, v, bias correction은 Adam 그대로라서 Adam을 이해하면 지금 쓰는 optimizer의 대부분을 이해하게 돼요.</p></div>
       </section>
 
       <section id="s9">
@@ -804,7 +814,7 @@ const S = [
   [295, 360, 7, "m은 최근 gradient의 평균이에요", "m 식, 흔들리는 gradient와 m 그래프", "Adam은 parameter마다 숫자 두 개를 들고 다녀요. 첫째가 m이에요. (클릭) 지난 m을 90% 남기고 이번 gradient를 10% 섞어요. 오래된 gradient는 0.9배씩 잊히는데 이런 평균을 exponential moving average라고 해요. (클릭) 그래서 m은 가야 할 방향을 기억해요. 예전 방법 momentum과 같은 생각이고 논문은 first moment라고 불러요. (클릭) 진짜 방향은 +1인데 gradient가 3, −1로 흔들린다고 해 볼게요. 회색이 gradient, 파란 선이 m이에요. gradient는 오르내리는데 m은 1 근처에 모여요. noise는 지워지고 방향이 남아요.", "e7"],
   [360, 420, 8, "v는 gradient 제곱의 평균이에요", "v 식, 기억하는 길이 그래프", "둘째 숫자는 v예요. 이번엔 gradient를 제곱해서 평균을 내요. 논문은 second raw moment라고 불러요. (클릭) 제곱하면 3도 −1도 양수가 돼서 방향은 사라지고 크기만 남아요. (클릭) 그래서 √v는 이 parameter의 gradient가 평소 얼마나 큰지를 알려 줘요. 앞의 예에서는 9와 1의 평균이 5라서 √v는 약 2.24예요. (클릭) 오른쪽은 몇 번 전 gradient를 얼마나 기억하는지예요. 파란 m은 40번 전 gradient를 거의 잊는데 주황 v는 40번 전 것도 96%를 기억해요. 크기는 오래 봐야 믿을 만해서 v는 최근 1000번쯤을 봐요.", "e6"],
   [420, 490, 9, "둘을 나누면 얼마나 확신하는지가 나와요", "분수 모양 m̂ ÷ √v̂, 네 경우 표", "이제 둘을 나눠요. 위에 방향 m을, 아래에 크기 √v를 두면 크기에 비해 방향이 얼마나 쏠렸는지가 나와요. 논문은 이걸 signal-to-noise ratio라고 불러요. 여기에 α를 곱한 만큼 움직여요. (클릭) gradient가 계속 2면 위아래가 둘 다 2라서 1, α만큼 가요. (클릭) 0.002로 아주 작아도 둘 다 0.002라서 똑같이 α만큼 가요. (클릭) 3과 −1로 흔들리면 1 나누기 2.24로 0.45, 절반쯤만 가요. (클릭) 2와 −2를 오가면 방향이 거의 0이라 제자리에 가까워요.", "e7"],
-  [490, 550, 10, "나눗셈 하나로 앞의 세 문제가 풀려요", "성질 셋과 풀리는 문제", "이 나눗셈 하나로 앞의 세 문제가 풀려요. (클릭) gradient에 몇 배를 곱해도 위아래가 같이 커져서 step size가 그대로예요. gradient 크기가 다른 parameter 문제가 풀려요. (클릭) 방향이 흔들리면 step이 작아져요. 최적점 근처에서는 저절로 천천히 가는데 논문은 이걸 automatic annealing이라고 불러요. 수업 4-1의 simulated annealing과 같은 말이에요. (클릭) 비율이 보통 1을 넘지 않아서 한 step이 대략 α 안쪽이에요. 논문은 trust region이라고 불러요. 그래서 α가 한 번에 갈 최대 거리라는 뜻을 갖고 고르기 쉬워져요.", "e7"],
+  [490, 550, 10, "나눗셈 하나로 앞의 세 문제가 풀려요", "성질 셋과 풀리는 문제", "이 나눗셈 하나로 앞의 세 문제가 풀려요. (클릭) gradient에 몇 배를 곱해도 위아래가 같이 커져서 step size가 그대로예요. gradient 크기가 다른 parameter 문제가 풀려요. (클릭) 방향이 흔들리면 step이 작아져요. 최적점 근처에서는 저절로 천천히 가는데 논문은 이걸 automatic annealing이라고 불러요. 4-1의 simulated annealing에서 온도를 낮추듯 step이 줄어든다는 뜻으로 같은 낱말을 쓰지만, 나쁜 쪽으로도 일부러 움직이는 simulated annealing과는 다른 방법이에요. (클릭) 비율이 보통 1을 넘지 않아서 한 step이 대략 α 안쪽이에요. 논문은 trust region이라고 불러요. 그래서 α가 한 번에 갈 최대 거리라는 뜻을 갖고 고르기 쉬워져요.", "e7"],
   [550, 615, 11, "0에서 출발한 값을 바로잡아요", "3.16α와 1α, bias correction 있음과 없음 그래프", "남은 게 bias correction이에요. m과 v는 0에서 시작해요. 그래서 gradient가 계속 2라도 첫 m은 0.2, 첫 v는 0.004예요. (클릭) 그대로 나누면 3.16, α의 세 배가 넘게 움직여요. 처음엔 아는 게 없는데 오히려 가장 크게 움직이는 거예요. (클릭) 그래서 1 빼기 0.9의 t제곱, 1 빼기 0.999의 t제곱으로 나눠서 바로잡아요. 첫 step이면 2 나누기 루트 4, 정확히 1이 돼요. (클릭) 주황 선이 bias correction이 없을 때예요. 12번째 step에서 6.57배까지 커지고 수백 step이 지나도 1보다 커요. 파란 선은 bias correction을 한 Adam이라 처음부터 1이에요.", "e8"],
   [615, 670, 12, "방법을 모으면 반복문 안의 다섯 줄이에요", "Algorithm 1 원문과 다섯 줄", "지금까지 본 방법을 모으면 논문의 Algorithm 1이에요. 반복문 안은 다섯 줄이에요. (클릭) mini-batch로 gradient를 구하고 (클릭) m을 갱신하고 (클릭) v를 갱신하고 (클릭) 두 값에 bias correction을 하고 (클릭) α 곱하기 m̂ 나누기 √v̂만큼 움직여요. 논문 기본값은 α 0.001, β1 0.9, β2 0.999예요. parameter마다 따로 계산해서 각자 자기 step size를 가져요.", "e9"],
   [670, 710, 13, "단순한 모델에서도 가장 빠른 쪽이에요", "Figure 1, 확인할 것, 설정, 결과", "첫 번째 실험은 가장 단순한 logistic regression이에요. x축은 데이터 전체를 몇 번 돌았는지, y축은 training cost이고 낮을수록 좋아요. (클릭) 이 실험으로 확인할 건 sparse한 데이터에서도 빠른지예요. (클릭) MNIST 손글씨와 IMDB 영화 리뷰로 실험했어요. Adam은 왼쪽에서 빨강, 오른쪽에서 하늘색이에요. (클릭) 결과는 왼쪽 MNIST에서 Adam이 momentum SGD만큼 빠르고 AdaGrad보다 빨라요. 오른쪽 IMDB는 단어 1만 개짜리 sparse한 데이터인데 sparse gradient에 강한 AdaGrad만큼 빨라요.", "e10"],
@@ -1041,7 +1051,7 @@ const QS = [
   ["noise가 있다는 게 무슨 뜻이에요?", "데이터 전체 대신 128장씩 뽑아서 gradient를 구하니 뽑을 때마다 값이 조금씩 달라요. 그 흔들림이 noise예요. 제목의 Stochastic이 이 뜻이고, m이 평균을 내서 줄여 줘요.", "1절, 2절"],
   ["실험 그래프는 어떻게 읽어요?", "가로축은 데이터를 몇 바퀴 돌았는지, 세로축은 loss예요. 같은 가로 위치에서 더 아래에 있는 선이 더 잘 배운 거예요. 실험 2, 3 오른쪽은 세로가 10배씩 늘어나는 로그 눈금이에요.", "6절 Figure 1~4"],
   ["계산이 SGD보다 오래 걸리지 않아요?", "parameter마다 곱셈과 나눗셈 몇 번이 더 들 뿐이라 거의 차이가 없어요. 오래 걸리는 건 gradient를 구하는 부분이고 그건 SGD와 같아요.", "1절"],
-  ["수업 4-1 내용과 어떻게 이어져요?", "4-1의 gradient descent에서 α × gradient 부분을 parameter마다 알맞게 바꾼 방법이에요. 정답 근처에서 저절로 천천히 가는 성질을 논문은 annealing이라고 부르는데, 4-1의 simulated annealing과 같은 말이에요.", "2.1절, lec4-1"],
+  ["수업 4-1 내용과 어떻게 이어져요?", "4-1의 gradient descent에서 α × gradient 부분을 parameter마다 알맞게 바꾼 방법이에요. 정답 근처에서 저절로 천천히 가는 성질을 논문은 automatic annealing이라고 불러요. 4-1의 simulated annealing처럼 갈수록 걸음이 줄어든다는 뜻으로 빌린 낱말이고, 나쁜 쪽으로도 일부러 움직이는 simulated annealing과는 다른 방법이에요.", "2.1절, lec4-1"],
   ["지금도 Adam을 써요?", "네. Transformer 원논문도 Adam으로 학습했고, 지금은 weight decay를 따로 떼어 낸 AdamW가 가장 흔한 기본값이에요.", "Vaswani 외 2017, Loshchilov, Hutter 2019"],
 ];
 const qa = list => list.map(([q, a, s]) => `<details><summary>${q}</summary><p>${a}</p><p class="src">근거: ${s}</p></details>`).join("");
