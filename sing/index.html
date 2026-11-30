@@ -213,11 +213,11 @@ function fitAt(s, shift) {
   const k = shift - Math.round(shift / 12) * 12;   // 옥타브를 뺀 키 이동
   let pen = Math.abs(k) * 4 + (Math.abs(shift) >= 7 ? 10 : 0);
   if (over > 0) pen += 22 * over;
-  let strain = 0, low = 0;
+  let strain = 0, low = 0;   // 최고음은 "몇 번 내도 괜찮은 음"이라 그 높이부터 힘든 시간으로 센다
   if (s.h) {
-    s.h.forEach((sec, i) => { const n = s.h0 + i + shift; if (n >= me.hi - 1) strain += sec; if (n < me.lo) low += sec; });
+    s.h.forEach((sec, i) => { const n = s.h0 + i + shift; if (n >= me.hi) strain += sec; if (n < me.lo) low += sec; });
     pen += 45 * strain / s.sing + 30 * low / s.sing;
-    if (s.chs != null && hi >= me.hi - 1) pen += 12 * s.chs;
+    if (s.chs != null && hi >= me.hi) pen += 12 * s.chs;
   } else {
     pen += 6;                                   // 최고음만 아는 곡은 덜 믿는다
     if (s.lo != null && s.lo + shift < me.lo) pen += 4 * (me.lo - s.lo - shift);
@@ -244,7 +244,7 @@ function bestFit(s) {
 }
 const keyWord = k => k === 0 ? "원키" : (Math.abs(k) >= 7 ? (k < 0 ? "옥타브 아래" : "옥타브 위") + (k % 12 ? ` ${k - Math.round(k / 12) * 12 > 0 ? "+" : ""}${k - Math.round(k / 12) * 12}` : "") : `${k > 0 ? "+" : ""}${k}키`);
 function badge(s) {
-  const f = bestFit(s);
+  const f = ft.fit.has("orig") ? fitAt(s, 0) : bestFit(s);   // 원키 칸을 고르면 원키 기준으로 보여 준다
   if (!f) return topOf(s) != null ? `<span class="fit">최고음 ${kr(topOf(s))}</span>` : `<span class="fit">높이 모름</span>`;
   if (f.score < 45) return `<span class="fit hard">어려움</span>`;
   if (f.shift === 0) return `<span class="fit ${f.score >= 75 ? "good" : ""}">${f.score >= 75 ? "원키 편함" : "원키 빠듯"}</span>`;
@@ -263,7 +263,7 @@ function mini(s) {
   let r = "";
   s.h.forEach((sec, i) => {
     const note = s.h0 + i + sh; if (note < lo || note >= hi || sec <= 0) return;
-    const h = Math.max(1.5, sec / mx * (H - 4)), c = me && note > me.hi ? "#d9472b" : me && note >= me.hi - 1 ? "#e9a23b" : "#2346c8";
+    const h = Math.max(1.5, sec / mx * (H - 4)), c = me && note > me.hi ? "#d9472b" : me && note === me.hi ? "#e9a23b" : "#2346c8";
     r += `<rect x="${((note - lo) * bw).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - .6).toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`;
   });
   if (me) { const x = ((me.hi + 1 - lo) * bw).toFixed(1); r += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#121418" stroke-width="1"/>`; }
@@ -283,7 +283,7 @@ function matches(s) {
   if (ft.fit.size) {
     const f = bestFit(s), t = topOf(s), male = s.voice ? /남/.test(s.voice) : null;
     for (const k of ft.fit) {
-      if (k === "orig" && !(f && f.score >= 70 && Math.abs(f.shift) <= 1)) return false;
+      if (k === "orig") { const o = fitAt(s, 0); if (!(o && o.score >= 70)) return false; }
       if (k === "easy" && !(f && f.score >= 75 && Math.abs(f.shift) <= 2)) return false;
       if (k === "push" && !(f && f.over >= -1 && f.over <= 1 && f.score >= 50)) return false;
       if ((k === "low" || k === "high") && (t == null || male == null)) return false;
@@ -381,9 +381,9 @@ function verdictHTML(s, shift) {
   let title;
   if (shift === best.shift) title = best.score < 45 ? "키를 내려도 어려운 곡이에요" : shift === 0 ? (f.score >= 75 ? "원키 그대로 편해요" : "원키로 되지만 높은 곳이 빠듯해요") : `${keyWord(shift)}로 부르면 편해요`;
   else title = `${keyWord(shift)}로 부르면 ${f.score >= 75 ? "편해요" : f.score >= 45 ? "빠듯해요" : "어려워요"}`;
-  const strainPct = s.sing ? Math.round(f.strain / s.sing * 100) : null;
+  const sec = Math.round(f.strain), pct = s.sing ? Math.round(f.strain / s.sing * 100) : 0;
   const parts = [`최고음이 ${both(hiNow)}${f.over > 0 ? `로 내 최고음보다 ${f.over}반음 높아요` : f.over === 0 ? "로 내 최고음과 같아요" : `로 내 최고음보다 ${-f.over}반음 낮아요`}`];
-  if (strainPct != null) parts.push(`내 한계 1반음 안에서 부르는 시간이 노래의 ${strainPct}%예요`);
+  if (s.h) parts.push(sec < 1 ? "내 최고음까지 올라가는 곳은 거의 없어요" : `내 최고음 높이에서 부르는 시간이 ${sec}초${pct >= 1 ? `(노래의 ${pct}%)` : ""}예요`);
   return `<div class="verdict ${cls}"><b>${title}</b><p>${parts.join(". ")}.</p></div>`;
 }
 
@@ -394,7 +394,7 @@ function histSVG(s, shift) {
   if (me) r += `<rect x="${(me.lo - lo) * bw + 4}" y="0" width="${(me.hi - me.lo + 1) * bw}" height="${H - P}" fill="#e8ecfb"/>`;
   s.h.forEach((sec, i) => {
     const note = s.h0 + i + shift; if (sec <= 0) return;
-    const h = Math.max(1, sec / mx * (H - P - 10)), c = me && note > me.hi ? "#d9472b" : me && note >= me.hi - 1 ? "#e9a23b" : "#2346c8";
+    const h = Math.max(1, sec / mx * (H - P - 10)), c = me && note > me.hi ? "#d9472b" : me && note === me.hi ? "#e9a23b" : "#2346c8";
     r += `<rect x="${((note - lo) * bw + 4.5).toFixed(1)}" y="${(H - P - h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${c}" rx="1"><title>${both(note)} ${sec}초</title></rect>`;
   });
   for (let m = Math.ceil(lo / 12) * 12; m < hi; m += 12) r += `<text x="${(m - lo) * bw + 4}" y="${H - 6}" font-size="12" fill="#7d838c">${kr(m)}</text><line x1="${(m - lo) * bw + 4}" x2="${(m - lo) * bw + 4}" y1="${H - P}" y2="${H - P + 4}" stroke="#7d838c"/>`;
@@ -467,7 +467,7 @@ function songHTML(s, d) {
     <div class="nums">${s.tj ? `<div><span>TJ</span><b>${s.tj}</b></div>` : ""}${s.ky ? `<div><span>금영</span><b>${s.ky}</b></div>` : ""}</div>
     ${verdictHTML(s, sh)}${keys}
     ${facts.length ? `<div class="sec"><h3>${sh ? keyWord(sh) + " 기준 " : ""}높이</h3><div class="facts">${facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div>` : ""}
-    ${s.h ? `<div class="sec"><h3>음마다 부르는 시간</h3>${histSVG(s, sh)}<div class="legend">${me ? `<span><i style="background:#e8ecfb"></i>내 높이</span><span><i style="background:#e9a23b"></i>내 한계 1반음 안</span><span><i style="background:#d9472b"></i>내 최고음 위</span>` : ""}</div></div>` : ""}
+    ${s.h ? `<div class="sec"><h3>음마다 부르는 시간</h3>${histSVG(s, sh)}<div class="legend">${me ? `<span><i style="background:#e8ecfb"></i>내 높이</span><span><i style="background:#e9a23b"></i>내 최고음 높이</span><span><i style="background:#d9472b"></i>내 최고음 위</span>` : ""}</div></div>` : ""}
     ${d && d.c ? `<div class="sec"><h3>곡의 흐름</h3>${flowSVG(s, d, sh)}<div class="legend"><span><i style="background:#2346c8"></i>목소리 높이</span><span><i style="background:#9fb0ea"></i>그 구간 높은 음</span><span><i style="background:#eef1fb"></i>후렴으로 보이는 곳</span><span><i style="background:#d9dce1"></i>반주 세기</span></div></div>` : ""}
     ${ds ? `<div class="sec desc"><h3>이 곡은</h3>${SECS.map(([k, t]) => ds[k] ? `<h4>${t}</h4><p>${esc(ds[k])}</p>` : "").join("")}${s.tags ? `<div class="tagrow">${s.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div>` : (d === null && !s.h ? "" : "")}
     ${simIds.length ? `<div class="sec"><h3>느낌이 비슷한 곡</h3>${relHTML(simIds, true)}</div>` : ""}
