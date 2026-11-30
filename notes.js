@@ -3483,7 +3483,7 @@ int main(void)
     return 0;
 }`,
      note:"<code>strlen</code>은 NULL 문자를 뺀 5, <code>sizeof</code>는 NULL 문자를 포함한 6이다. <code>strncpy(dst, \"world\", 3)</code>은 앞 3글자 <code>wor</code>만 복사하며 NULL 문자를 붙이지 않을 수 있어 <code>dst[3] = '\\0'</code>을 직접 넣었다. <code>strncmp</code>는 앞 2글자 <code>ap</code>까지만 비교해서 같다(0)고 나온다."},
-    {t:"out", h:"strlen=5, sizeof=6\nstrncpy: wor\nstrncat: worXYZ\nstrncmp(\"apple\", \"apricot\", 2)=0\nstrcmp(\"apple\", \"apricot\")&lt;0 이면 1"},
+    {t:"out", h:"strlen=5, sizeof=6\nstrncpy: wor\nstrncat: worXYZ\nstrncmp(\"apple\", \"apricot\", 2)=0\nstrcmp(\"apple\", \"apricot\")<0 이면 1"},
     {t:"ex", h:"중간 점검의 답. ① <code>strcpy(s2, s1);</code> ② \"String\"은 6글자이므로 NULL 문자 자리까지 7칸 이상이 필요하다. ③ strcmp 함수다. ④ strcpy는 전체를 복사하고 strncpy는 최대 n개까지만 복사한다. ⑤ <code>strcat(s1, s2);</code> ⑥ <code>strcmp(\"dog\", \"dog\")</code>의 반환값은 0이다."}
   ]},
   { id:"c12-8", title:"문자열 검색과 토큰 분리", en:"strchr, strstr, strtok",

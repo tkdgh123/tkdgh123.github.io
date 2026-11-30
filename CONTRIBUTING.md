@@ -21,7 +21,7 @@ GitHub Pages는 응답을 10분 동안 캐시해요. 올린 뒤에도 옛 화면
 | `hub/shots/` | 첫 화면 카드 그림(1280×800 webp) |
 | `about/` | 만든 사람 소개 |
 | `lock/`, `sw.js`, `.github/lock_sync.py` | 비공개 페이지 잠금(아래 "잠금" 칸) |
-| `study.html`과 루트의 `notes.js`, `quiz.js`, `hw.js`, `cmini.js`, `labfc.js`, `newfc.js`, `vsedit.js` | C언어 복습 노트. `quiz.js`는 `jobmap/`도 같이 써요. |
+| `study.html`과 루트의 `notes.js`, `quiz.js`, `hw.js`, `cmini.js`(브라우저 안 C 실행기), `bank.js`, `bank1014.js`, `labfc.js`, `newfc.js`, `vsedit.js` | C언어 복습 노트. `quiz.js`는 `jobmap/`도 같이 써요. |
 | `game-fx.js` | 데칼코마니(`decal/`)와 뒤집기 도장(`stamp/`)이 같이 쓰는 효과음, 흔들림 |
 | `icons.js` | 외부 라이브러리 AnimateIcons(MIT) 압축본. `ai.html`, `daily/`가 움직이는 아이콘에 써요. 직접 고치지 않아요. |
 | 그 밖의 폴더 | 작품 하나에 폴더 하나 |
