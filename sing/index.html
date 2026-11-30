@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>뭐 부르지 — 창업실</title>
+<meta name="description" content="노래방에서 부를 곡이 안 떠오를 때. 내 목소리 높이에 맞는 곡을 후렴 높이까지 재서 골라 주고, 키를 몇 내리면 되는지, 느낌이 비슷한 곡과 높이만 같은 다른 느낌 곡을 보여 줘요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --bg: #f2f3f5; --paper: #fff; --ink: #121418; --sub: #4c525b; --faint: #7d838c; --line: #dfe2e6;
+  --blue: #2346c8; --blue-soft: #e8ecfb; --over: #d9472b; --over-soft: #fbe9e5; --ok: #17805f;
+  --sans: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans); word-break: keep-all; -webkit-font-smoothing: antialiased }
+button { font: inherit; color: inherit; cursor: pointer }
+h1, h2, h3, p { margin: 0 }
+.page { max-width: 760px; margin: 0 auto; padding: 0 16px 120px }
+
+header { padding: 34px 0 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap }
+h1 { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1 }
+h1 small { display: block; font-size: 14px; font-weight: 600; color: var(--sub); letter-spacing: 0; margin-top: 8px }
+
+.me { display: flex; align-items: center; gap: 12px; background: var(--ink); color: #fff; border: 0; border-radius: 12px; padding: 10px 14px 10px 12px; text-align: left }
+.me .bar { width: 64px; height: 30px; position: relative }
+.me b { display: block; font-size: 15px; font-weight: 700 }
+.me span { font-size: 12.5px; color: #b8bdc6 }
+
+.tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--ink); margin-top: 8px; position: sticky; top: 0; background: var(--bg); z-index: 5; padding-top: 8px }
+.tabs button { background: none; border: 0; padding: 10px 14px 9px; font-weight: 700; font-size: 15.5px; color: var(--faint); border-radius: 8px 8px 0 0 }
+.tabs button[aria-selected="true"] { background: var(--ink); color: #fff }
+.tabs .n { font-size: 12px; font-weight: 700; margin-left: 4px; opacity: .8 }
+
+.filters { padding: 14px 0 4px; display: grid; gap: 8px }
+.row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px }
+.row::-webkit-scrollbar { display: none }
+.row > span { flex: none; font-size: 12.5px; font-weight: 700; color: var(--faint); width: 34px; padding-top: 7px }
+.chip { flex: none; border: 1px solid var(--line); background: var(--paper); color: var(--sub); border-radius: 8px; padding: 6px 11px; font-size: 14px; font-weight: 600 }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff }
+.find { width: 100%; font: 500 16px var(--sans); padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper) }
+
+.pick { display: flex; gap: 10px; align-items: stretch; margin: 14px 0 6px }
+.pick button.go { flex: 1; background: var(--blue); color: #fff; border: 0; border-radius: 12px; padding: 15px 18px; font-size: 17px; font-weight: 800; text-align: left; display: flex; justify-content: space-between; align-items: center }
+.pick button.go span { font-size: 13px; font-weight: 600; opacity: .85 }
+.count { font-size: 13px; color: var(--faint); padding: 10px 2px 6px }
+
+.list { list-style: none; margin: 0; padding: 0; background: var(--paper); border-radius: 14px; overflow: hidden }
+.song { display: grid; grid-template-columns: 78px 1fr 92px; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer }
+.song:last-child { border-bottom: 0 }
+.song:hover { background: #f8f9fa }
+.song.lit { background: var(--blue-soft) }
+.num { font-variant-numeric: tabular-nums; line-height: 1.15 }
+.num b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.02em }
+.num span { font-size: 12px; color: var(--faint); font-weight: 600 }
+.ti { min-width: 0 }
+.ti b { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ti span { font-size: 13.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block }
+.ti .fit, .fit { font-size: 12.5px; font-weight: 700; display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 6px; background: #eef0f2; color: var(--sub) }
+.fit.good { background: #e4f3ed; color: var(--ok) }
+.fit.key { background: var(--blue-soft); color: var(--blue) }
+.fit.hard { background: var(--over-soft); color: var(--over) }
+.mini { width: 92px; height: 34px; display: block }
+.more { display: block; width: 100%; margin-top: 10px; padding: 12px; border: 1px dashed var(--line); background: none; border-radius: 12px; color: var(--sub); font-weight: 600 }
+.empty { padding: 40px 18px; text-align: center; color: var(--sub) }
+
+/* 곡 창: 모든 곡이 같은 창, 같은 머리 줄 */
+.sheet { position: fixed; inset: 0; z-index: 20; display: grid; place-items: end center; background: rgba(15, 17, 20, .45) }
+.sheet[hidden] { display: none }
+.card { width: min(760px, 100%); max-height: 92vh; max-height: 92dvh; overflow-y: auto; background: var(--paper); border-radius: 18px 18px 0 0; padding: 0 0 40px }
+@media (min-width: 800px) { .sheet { place-items: center } .card { border-radius: 18px; max-height: 88vh } }
+.top { position: sticky; top: 0; background: var(--paper); z-index: 2; display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line) }
+.top .ttl { flex: 1; font-weight: 700; font-size: 14px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ib { border: 1px solid var(--line); background: var(--paper); border-radius: 9px; height: 36px; min-width: 36px; padding: 0 10px; font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 4px }
+.ib[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink) }
+.ib svg { width: 16px; height: 16px }
+.in { padding: 20px 20px 0 }
+.hd h2 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2 }
+.hd p { color: var(--sub); margin-top: 4px; font-size: 15px }
+.nums { display: flex; gap: 10px; margin-top: 16px }
+.nums div { flex: 1; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 12px }
+.nums div + div { border-color: var(--line) }
+.nums span { font-size: 12.5px; font-weight: 700; color: var(--sub) }
+.nums b { display: block; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.15 }
+.verdict { margin-top: 16px; border-radius: 12px; padding: 14px 16px; background: #eef0f2 }
+.verdict b { font-size: 18px; font-weight: 800; display: block }
+.verdict p { font-size: 14px; color: var(--sub); margin-top: 3px }
+.verdict.good { background: #e4f3ed } .verdict.good b { color: var(--ok) }
+.verdict.key { background: var(--blue-soft) } .verdict.key b { color: var(--blue) }
+.verdict.hard { background: var(--over-soft) } .verdict.hard b { color: var(--over) }
+.keys { display: flex; gap: 4px; margin-top: 12px; overflow-x: auto; scrollbar-width: none }
+.keys button { flex: none; width: 38px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums }
+.keys button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink) }
+.keys button.best { box-shadow: inset 0 -3px 0 var(--blue) }
+.oct { display: flex; gap: 6px; margin-top: 8px }
+.sec { margin-top: 26px }
+.sec h3 { font-size: 13px; font-weight: 800; color: var(--faint); margin-bottom: 8px }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px }
+.facts div { background: #f4f5f7; border-radius: 10px; padding: 10px 12px }
+.facts span { font-size: 12.5px; color: var(--sub); font-weight: 600; display: block }
+.facts b { font-size: 16px; font-weight: 800 }
+.chart { width: 100%; display: block }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--sub); margin-top: 6px }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px }
+.desc p { margin-bottom: 14px; font-size: 15.5px; line-height: 1.75 }
+.desc h4 { margin: 0 0 4px; font-size: 14px; font-weight: 800 }
+.tagrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px }
+.tagrow span { font-size: 13px; font-weight: 600; color: var(--sub); background: #f0f1f3; border-radius: 6px; padding: 3px 8px }
+.rel { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line) }
+.rel li { padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px }
+.rel b { font-weight: 700 }
+.rel .why { grid-column: 1 / -1; font-size: 13px; color: var(--sub) }
+.rel .k { font-size: 13px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums }
+.src { font-size: 12.5px; color: var(--faint); margin-top: 26px }
+.src a { color: var(--sub) }
+
+/* 내 목소리 창 */
+.voice .in > p { color: var(--sub); font-size: 14.5px }
+.seg { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap }
+.pickn { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-top: 10px; background: #f4f5f7; border-radius: 12px; padding: 10px }
+.pickn button { height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); font-size: 20px; font-weight: 700 }
+.pickn b { font-size: 22px; font-weight: 800; text-align: center; min-width: 150px; font-variant-numeric: tabular-nums }
+.mic { margin-top: 12px; border: 2px solid var(--ink); border-radius: 12px; padding: 14px }
+.mic .now { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; min-height: 44px }
+.mic .hold { height: 6px; background: #eceef1; border-radius: 3px; overflow: hidden; margin: 8px 0 12px }
+.mic .hold i { display: block; height: 100%; width: 0; background: var(--blue) }
+.mic p { font-size: 13.5px; color: var(--sub) }
+.big { width: 100%; margin-top: 18px; background: var(--ink); color: #fff; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 800 }
+.q { margin-top: 10px; display: grid; gap: 6px }
+.q li { display: flex; justify-content: space-between; gap: 10px }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>뭐 부르지<small id="sub">노래방에서 부를 곡이 안 떠오를 때</small></h1>
+    <button class="me" id="meBtn" aria-label="내 목소리 높이 정하기"><svg class="bar" id="meBar" viewBox="0 0 64 30" aria-hidden="true"></svg><div><b id="meTop">내 높이 정하기</b><span id="meLow">최고음을 알면 맞는 곡만 골라요</span></div></button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="rec">추천</button>
+    <button role="tab" aria-selected="false" data-tab="find">찾기</button>
+    <button role="tab" aria-selected="false" data-tab="keep">찜<span class="n" id="nKeep"></span></button>
+    <button role="tab" aria-selected="false" data-tab="queue">예약<span class="n" id="nQueue"></span></button>
+  </nav>
+
+  <section id="rec">
+    <div class="filters">
+      <div class="row" id="fGenre"><span>장르</span></div>
+      <div class="row" id="fSit"><span>상황</span></div>
+      <div class="row" id="fFit"><span>높이</span></div>
+    </div>
+    <div class="pick"><button class="go" id="go">한 곡 골라 줘<span id="goN"></span></button></div>
+    <p class="count" id="recCount"></p>
+    <ol class="list" id="recList"></ol>
+    <button class="more" id="recMore" hidden>더 보기</button>
+  </section>
+
+  <section id="find" hidden>
+    <div class="filters"><input class="find" id="q" type="search" placeholder="곡 이름, 가수, 초성, 번호, 이별송 같은 말" autocomplete="off"></div>
+    <p class="count" id="findCount"></p>
+    <ol class="list" id="findList"></ol>
+  </section>
+
+  <section id="keep" hidden><p class="count" id="keepCount"></p><ol class="list" id="keepList"></ol></section>
+  <section id="queue" hidden><p class="count" id="queueCount"></p><ol class="list" id="queueList"></ol></section>
+</div>
+
+<div class="sheet" id="sheet" hidden><div class="card" role="dialog" aria-modal="true" id="card"></div></div>
+
+<script>
+// ---------- 음 이름: 한국 노래방식 n옥 = 국제식 옥타브 n+2 (2옥 라 = A4 = MIDI 69)
+const KO = ["도", "도#", "레", "레#", "미", "파", "파#", "솔", "솔#", "라", "라#", "시"];
+const EN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const kr = m => { m = Math.round(m); return `${Math.floor(m / 12) - 3}옥 ${KO[(m % 12 + 12) % 12]}`; };
+const en = m => { m = Math.round(m); return `${EN[(m % 12 + 12) % 12]}${Math.floor(m / 12) - 1}`; };
+const both = m => `${kr(m)}(${en(m)})`;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// ---------- 저장 (이 기기에만)
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("sing." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("sing." + k, JSON.stringify(v)); } catch {} },
+};
+let me = store.get("me", null);            // {hi, lo, sex}
+let keep = store.get("keep", []);          // id 목록
+let queue = store.get("queue", []);        // id 목록 (부를 순서)
+let memos = store.get("memo", {});         // id: 메모
+
+let DATA, BY = {}, FAC = [];
+const GENRES = ["발라드", "댄스", "락", "힙합", "R&B", "트로트", "인디", "OST", "팝"];
+const SITS = [["첫 곡", "k_first"], ["분위기 띄우기", "k_hype"], ["마무리", "k_finale"], ["혼자", "k_solo"], ["둘이", "k_couple"], ["회식", "k_company"], ["노래 못해도", "k_easy"], ["떼창", "c_singalong"]];
+const FITS = [["원키로 되는 곡", "orig"], ["편한 곡", "easy"], ["조금 도전", "push"], ["낮은 곡", "low"], ["높은 곡", "high"]];
+const ft = { genre: new Set(), sit: new Set(), fit: new Set() };
+
+// 장르가 아직 없으면 차트 이름으로 짐작
+function genreOf(s) {
+  if (s.genre) return s.genre;
+  if (s.ch.kyballad) return "발라드"; if (s.ch.kytrot) return "트로트"; if (s.ch.kydance) return "댄스";
+  return null;
+}
+const fv = (s, k) => s.f ? s.f[FAC.indexOf(k)] : 0;
+const topOf = s => s.hi ?? s.nh ?? null;
+
+// ---------- 맞춤 계산: 키 -6~+6, 필요하면 한 옥타브 위아래까지 모두 대 보고 가장 편한 것
+// 최고음, 최저음만 보지 않고 반음마다 머무는 시간(h)으로 "내 한계 2반음 안에서 버티는 시간"을 잰다
+function fitAt(s, shift) {
+  if (!me) return null;
+  const top = topOf(s); if (top == null) return null;
+  const hi = top + shift, over = hi - me.hi;
+  const k = shift - Math.round(shift / 12) * 12;   // 옥타브를 뺀 키 이동
+  let pen = Math.abs(k) * 4 + (Math.abs(shift) >= 7 ? 10 : 0);
+  if (over > 0) pen += 22 * over;
+  let strain = 0, low = 0;
+  if (s.h) {
+    s.h.forEach((sec, i) => { const n = s.h0 + i + shift; if (n >= me.hi - 1) strain += sec; if (n < me.lo) low += sec; });
+    pen += 45 * strain / s.sing + 30 * low / s.sing;
+    if (s.chs != null && hi >= me.hi - 1) pen += 12 * s.chs;
+  } else {
+    pen += 6;                                   // 최고음만 아는 곡은 덜 믿는다
+    if (s.lo != null && s.lo + shift < me.lo) pen += 4 * (me.lo - s.lo - shift);
+  }
+  return { shift, score: Math.max(0, Math.round(100 - pen)), over, strain };
+}
+function shiftsFor(s) {
+  const out = []; for (let k = -6; k <= 6; k++) out.push(k);
+  if (!me) return out;
+  // 옥타브를 바꿔 부르는 건 남자가 여자 노래를(아래로), 여자가 남자 노래를(위로) 부를 때만
+  const top = topOf(s), sv = s.voice ? (/남/.test(s.voice) ? "남" : /여/.test(s.voice) ? "여" : null) : null;
+  const cross = sv && me.sex ? sv !== me.sex : null;
+  if (top != null && top - me.hi >= 5 && (cross ?? top - me.hi >= 9)) for (let k = -6; k <= 6; k++) out.push(k - 12);
+  if (top != null && me.hi - top >= 5 && (cross ?? me.hi - top >= 9)) for (let k = -6; k <= 6; k++) out.push(k + 12);
+  return out;
+}
+const fitCache = new Map();
+function bestFit(s) {
+  if (!me) return null;
+  if (fitCache.has(s.id)) return fitCache.get(s.id);
+  let best = null;
+  for (const k of shiftsFor(s)) { const f = fitAt(s, k); if (f && (!best || f.score > best.score)) best = f; }
+  fitCache.set(s.id, best); return best;
+}
+const keyWord = k => k === 0 ? "원키" : (Math.abs(k) >= 7 ? (k < 0 ? "옥타브 아래" : "옥타브 위") + (k % 12 ? ` ${k - Math.round(k / 12) * 12 > 0 ? "+" : ""}${k - Math.round(k / 12) * 12}` : "") : `${k > 0 ? "+" : ""}${k}키`);
+function badge(s) {
+  const f = bestFit(s);
+  if (!f) return topOf(s) != null ? `<span class="fit">최고음 ${kr(topOf(s))}</span>` : `<span class="fit">높이 모름</span>`;
+  if (f.score < 45) return `<span class="fit hard">어려움</span>`;
+  if (f.shift === 0) return `<span class="fit ${f.score >= 75 ? "good" : ""}">${f.score >= 75 ? "원키 편함" : "원키 빠듯"}</span>`;
+  return `<span class="fit key">${keyWord(f.shift)}</span>`;
+}
+
+// ---------- 작은 높이 그림: 반음마다 머문 시간, 내 최고음 위는 빨강
+function mini(s) {
+  const W = 92, H = 34;
+  if (!s.h) {
+    const t = topOf(s); if (t == null) return "";
+    const y = H - Math.max(2, Math.min(H - 2, (t - 50) / 32 * H));
+    return `<svg class="mini" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#9aa0a8" stroke-dasharray="3 3"/></svg>`;
+  }
+  const f = bestFit(s), sh = f ? f.shift : 0, lo = 45, hi = 84, n = hi - lo, bw = W / n, mx = Math.max(...s.h);
+  let r = "";
+  s.h.forEach((sec, i) => {
+    const note = s.h0 + i + sh; if (note < lo || note >= hi || sec <= 0) return;
+    const h = Math.max(1.5, sec / mx * (H - 4)), c = me && note > me.hi ? "#d9472b" : me && note >= me.hi - 1 ? "#e9a23b" : "#2346c8";
+    r += `<rect x="${((note - lo) * bw).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - .6).toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`;
+  });
+  if (me) { const x = ((me.hi + 1 - lo) * bw).toFixed(1); r += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#121418" stroke-width="1"/>`; }
+  return `<svg class="mini" viewBox="0 0 ${W} ${H}" aria-hidden="true">${r}</svg>`;
+}
+
+function rowHTML(s, lit) {
+  return `<li class="song${lit ? " lit" : ""}" data-id="${s.id}"><div class="num"><b>${s.tj ?? s.ky}</b><span>${s.tj ? (s.ky ? "금영 " + s.ky : "TJ") : "금영"}</span></div>
+  <div class="ti"><b>${esc(s.t)}</b><span>${esc(s.a)}</span>${badge(s)}</div>${mini(s)}</li>`;
+}
+
+// ---------- 추천 목록
+function matches(s) {
+  const g = genreOf(s);
+  if (ft.genre.size && !ft.genre.has(g)) return false;
+  for (const k of ft.sit) if (!s.f || fv(s, k) < 2) return false;
+  if (ft.fit.size) {
+    const f = bestFit(s), t = topOf(s), male = s.voice ? /남/.test(s.voice) : null;
+    for (const k of ft.fit) {
+      if (k === "orig" && !(f && f.score >= 70 && Math.abs(f.shift) <= 1)) return false;
+      if (k === "easy" && !(f && f.score >= 75 && Math.abs(f.shift) <= 2)) return false;
+      if (k === "push" && !(f && f.over >= -1 && f.over <= 1 && f.score >= 50)) return false;
+      if ((k === "low" || k === "high") && (t == null || male == null)) return false;
+      if (k === "low" && t > (male ? 66 : 71)) return false;
+      if (k === "high" && t < (male ? 71 : 76)) return false;
+    }
+  }
+  return true;
+}
+function popularity(s) {
+  const r = Object.values(s.ch); const best = r.length ? Math.min(...r) : 999;
+  return (r.length ? 2 + (100 - Math.min(best, 100)) / 50 + r.length * .15 : 0) + Math.log10((s.v || 0) + 10) / 5;
+}
+let recShown = 40, recItems = [];
+function renderRec() {
+  recItems = DATA.songs.filter(matches).map(s => {
+    const f = bestFit(s); return [s, (f ? f.score / 100 * 3 : 0) + popularity(s)];
+  }).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const good = recItems.filter(s => { const f = bestFit(s); return !me || (f && f.score >= 60); });
+  document.getElementById("goN").textContent = me ? `맞는 곡 ${good.length}개 중에서` : `${recItems.length}곡 중에서`;
+  document.getElementById("recCount").textContent = me ? `내 높이에 맞고 많이 부르는 순서` : `많이 부르는 순서. 내 높이를 정하면 맞는 곡이 위로 와요`;
+  document.getElementById("recList").innerHTML = recItems.slice(0, recShown).map(s => rowHTML(s)).join("") || `<li class="empty">조건에 맞는 곡이 없어요</li>`;
+  document.getElementById("recMore").hidden = recItems.length <= recShown;
+}
+
+function chips(el, items, set, key) {
+  el.insertAdjacentHTML("beforeend", items.map(([label, v]) => `<button class="chip" aria-pressed="false" data-v="${v}">${label}</button>`).join(""));
+  el.addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const v = b.dataset.v, on = !set.has(v);
+    if (key === "genre") { set.clear(); el.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", "false")); }
+    on ? set.add(v) : set.delete(v); b.setAttribute("aria-pressed", on);
+    recShown = 40; renderRec();
+  });
+}
+
+// ---------- 찾기: 이름, 가수, 초성, 번호
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 0xac00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join("");
+const norm = s => String(s).toLowerCase().replace(/[\s()\[\].,!?'"~\-]/g, "");
+// 상황 말로도 찾기: 장르, 분위기, 노래방 태그, 상황 칸 이름
+const words = s => [genreOf(s), s.sub, ...(s.mood || []), ...(s.tags || []), ...SITS.filter(([, k]) => s.f && fv(s, k) >= 2).map(([w]) => w)].filter(Boolean).map(norm);
+function renderFind() {
+  const q = norm(document.getElementById("q").value);
+  let out = [];
+  if (q) {
+    const onlyCho = /^[ㄱ-ㅎ]+$/.test(q);
+    out = DATA.songs.filter(s => {
+      if (/^\d+$/.test(q)) return String(s.tj).startsWith(q) || String(s.ky).startsWith(q);
+      const t = norm(s.t), a = norm(s.a);
+      if (onlyCho) return cho(t).includes(q) || cho(a).includes(q);
+      if (t.includes(q) || a.includes(q) || (t + a).includes(q)) return true;
+      return words(s).some(w => w.includes(q) || (q.length >= 2 && q.includes(w)));
+    }).sort((a, b) => popularity(b) - popularity(a)).slice(0, 80);
+  }
+  document.getElementById("findCount").textContent = q ? `${out.length}곡${out.length === 80 ? " 넘게" : ""}` : `${DATA.songs.length}곡에서 찾아요`;
+  document.getElementById("findList").innerHTML = out.map(s => rowHTML(s)).join("");
+}
+function renderLists() {
+  const k = keep.map(id => BY[id]).filter(Boolean), q = queue.map(id => BY[id]).filter(Boolean);
+  document.getElementById("nKeep").textContent = k.length || "";
+  document.getElementById("nQueue").textContent = q.length || "";
+  document.getElementById("keepCount").textContent = k.length ? `찜한 곡 ${k.length}개` : "곡 창에서 찜하면 여기 모여요";
+  document.getElementById("queueCount").innerHTML = q.length ? `부를 순서대로 ${q.length}곡 <button class="chip" id="copyQ" style="margin-left:8px">번호 복사</button> <button class="chip" id="clearQ">다 비우기</button>` : "곡 창에서 예약하면 부를 순서대로 모여요";
+  const cq = document.getElementById("copyQ");
+  if (cq) {
+    cq.onclick = () => navigator.clipboard?.writeText(q.map(s => `${s.t} TJ ${s.tj ?? "-"} 금영 ${s.ky ?? "-"}`).join("\n")).then(() => cq.textContent = "복사했어요");
+    document.getElementById("clearQ").onclick = () => { queue = []; store.set("queue", queue); renderLists(); };
+  }
+  document.getElementById("keepList").innerHTML = k.map(s => rowHTML(s)).join("");
+  document.getElementById("queueList").innerHTML = q.map(s => rowHTML(s)).join("");
+}
+
+// ---------- 곡 창
+const sheet = document.getElementById("sheet"), card = document.getElementById("card");
+let stack = [], viewShift = null;
+const ICON = {
+  back: '<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  x: '<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+};
+const SECS = [["one", "한 줄 느낌"], ["flow", "곡의 흐름"], ["sound", "소리와 편곡"], ["voice", "목소리와 창법"], ["lyric", "가사 정서"], ["height", "높이"], ["karaoke", "노래방에서"]];
+const detailCache = {};
+async function detail(id) {
+  if (id in detailCache) return detailCache[id];
+  try { const r = await fetch(`s/${id}.json`); detailCache[id] = r.ok ? await r.json() : null; } catch { detailCache[id] = null; }
+  return detailCache[id];
+}
+
+function verdictHTML(s, shift) {
+  const top = topOf(s);
+  if (!me) return `<div class="verdict"><b>내 높이를 정하면 키를 골라 드려요</b><p>최고음 ${top != null ? both(top) : "확인 못 함"}</p></div>`;
+  if (top == null) return `<div class="verdict"><b>이 곡은 아직 높이를 못 쟀어요</b></div>`;
+  const best = bestFit(s), f = fitAt(s, shift);
+  const hiNow = top + shift, cls = f.score < 45 ? "hard" : shift === 0 && f.score >= 75 ? "good" : "key";
+  let title;
+  if (shift === best.shift) title = best.score < 45 ? "키를 내려도 어려운 곡이에요" : shift === 0 ? (f.score >= 75 ? "원키 그대로 편해요" : "원키로 되지만 높은 곳이 빠듯해요") : `${keyWord(shift)}로 부르면 편해요`;
+  else title = `${keyWord(shift)}로 부르면 ${f.score >= 75 ? "편해요" : f.score >= 45 ? "빠듯해요" : "어려워요"}`;
+  const strainPct = s.sing ? Math.round(f.strain / s.sing * 100) : null;
+  const parts = [`최고음이 ${both(hiNow)}${f.over > 0 ? `로 내 최고음보다 ${f.over}반음 높아요` : f.over === 0 ? "로 내 최고음과 같아요" : `로 내 최고음보다 ${-f.over}반음 낮아요`}`];
+  if (strainPct != null) parts.push(`내 한계 1반음 안에서 부르는 시간이 노래의 ${strainPct}%예요`);
+  return `<div class="verdict ${cls}"><b>${title}</b><p>${parts.join(". ")}.</p></div>`;
+}
+
+// 반음마다 머문 시간 그림 (가로 = 음 높이, 내 높이 칸 표시)
+function histSVG(s, shift) {
+  const W = 700, H = 150, P = 22, lo = Math.min(s.h0 + shift, me ? me.lo - 2 : 99) - 1, hi = Math.max(s.h0 + s.h.length + shift, me ? me.hi + 3 : 0) + 1, n = hi - lo, bw = (W - 8) / n, mx = Math.max(...s.h);
+  let r = "";
+  if (me) r += `<rect x="${(me.lo - lo) * bw + 4}" y="0" width="${(me.hi - me.lo + 1) * bw}" height="${H - P}" fill="#e8ecfb"/>`;
+  s.h.forEach((sec, i) => {
+    const note = s.h0 + i + shift; if (sec <= 0) return;
+    const h = Math.max(1, sec / mx * (H - P - 10)), c = me && note > me.hi ? "#d9472b" : me && note >= me.hi - 1 ? "#e9a23b" : "#2346c8";
+    r += `<rect x="${((note - lo) * bw + 4.5).toFixed(1)}" y="${(H - P - h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${h.toFixed(1)}" fill="${c}" rx="1"><title>${both(note)} ${sec}초</title></rect>`;
+  });
+  for (let m = Math.ceil(lo / 12) * 12; m < hi; m += 12) r += `<text x="${(m - lo) * bw + 4}" y="${H - 6}" font-size="12" fill="#7d838c">${kr(m)}</text><line x1="${(m - lo) * bw + 4}" x2="${(m - lo) * bw + 4}" y1="${H - P}" y2="${H - P + 4}" stroke="#7d838c"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="음 높이마다 부르는 시간">${r}<line x1="0" x2="${W}" y1="${H - P}" y2="${H - P}" stroke="#c9cdd3"/></svg>`;
+}
+// 시간 흐름 그림: 2초마다 목소리 높이(선), 후렴(옅은 칸), 반주 세기(아래 회색)
+function flowSVG(s, d, shift) {
+  const W = 700, H = 170, P = 20, c = d.c, nb = c.length, xs = (W - 40) / nb;
+  const vals = c.filter(v => v != null).map(v => v + shift), tp = (d.top || []).filter(v => v != null).map(v => v + shift);
+  const lo = Math.min(...vals, me ? me.hi - 2 : 99) - 2, hi = Math.max(...tp, me ? me.hi + 2 : 0) + 2, y = v => (H - P - 30) - (v - lo) / (hi - lo) * (H - P - 40) + 4;
+  let r = "";
+  (d.cho || []).forEach((on, k) => { if (on) r += `<rect x="${40 + k * 2 * xs}" y="0" width="${2 * xs + .5}" height="${H - P}" fill="#eef1fb"/>`; });
+  d.e.forEach((e, i) => r += `<rect x="${40 + i * xs}" y="${H - P - e * 26}" width="${xs + .3}" height="${e * 26}" fill="#d9dce1"/>`);
+  if (me) r += `<line x1="40" x2="${W}" y1="${y(me.hi)}" y2="${y(me.hi)}" stroke="#d9472b" stroke-dasharray="4 4"/><text x="${W - 4}" y="${y(me.hi) - 5}" text-anchor="end" font-size="12" fill="#d9472b">내 최고음</text>`;
+  let path = "", tpath = "";
+  c.forEach((v, i) => { if (v == null) { path += " "; return; } path += `${path.endsWith(" ") || !path ? "M" : "L"}${(40 + (i + .5) * xs).toFixed(1)},${y(v + shift).toFixed(1)}`; });
+  (d.top || []).forEach((v, i) => { if (v == null) { tpath += " "; return; } tpath += `${tpath.endsWith(" ") || !tpath ? "M" : "L"}${(40 + (i + .5) * xs).toFixed(1)},${y(v + shift).toFixed(1)}`; });
+  r += `<path d="${tpath}" fill="none" stroke="#9fb0ea" stroke-width="1.4"/><path d="${path}" fill="none" stroke="#2346c8" stroke-width="2"/>`;
+  for (let m = Math.ceil(lo / 6) * 6; m < hi; m += 6) r += `<text x="0" y="${y(m) + 4}" font-size="11" fill="#7d838c">${kr(m)}</text>`;
+  for (let t = 0; t < nb * 2; t += 60) r += `<text x="${40 + t / 2 * xs}" y="${H - 4}" font-size="11" fill="#7d838c">${mmss(t)}</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="시간에 따른 목소리 높이">${r}</svg>`;
+}
+
+function relHTML(ids, withWhy) {
+  return `<ul class="rel">${ids.map(x => {
+    const [id, shared] = Array.isArray(x) ? x : [x, null], s = BY[id]; if (!s) return "";
+    const why = shared && shared.length ? "같은 점: " + shared.map(k => DATA.facets.find(f => f[0] === k)[1]).join(", ") : "";
+    const f = bestFit(s);
+    return `<li data-go="${id}"><b>${esc(s.t)} <span style="font-weight:500;color:var(--sub)">${esc(s.a)}</span></b><span class="k">${f ? keyWord(f.shift) : topOf(s) != null ? kr(topOf(s)) : ""}</span>${withWhy && why ? `<span class="why">${esc(why)}</span>` : genreOf(s) ? `<span class="why">${genreOf(s)}${s.mood ? ", " + s.mood.join(", ") : ""}</span>` : ""}</li>`;
+  }).join("")}</ul>`;
+}
+
+async function openSong(id, push = true) {
+  const s = BY[id]; if (!s) return;
+  if (push) stack.push(id);
+  const best = bestFit(s); viewShift = best ? best.shift : 0;
+  sheet.hidden = false; document.body.style.overflow = "hidden";
+  card.innerHTML = songHTML(s, null); card.scrollTop = 0;
+  const d = await detail(id);
+  if (stack[stack.length - 1] !== id) return;
+  card.innerHTML = songHTML(s, d);
+}
+function songHTML(s, d) {
+  const top = topOf(s), kept = keep.includes(s.id), queued = queue.includes(s.id), sh = viewShift ?? 0;
+  const keys = me && top != null ? (() => {
+    const best = bestFit(s), base = Math.round(sh / 12) * 12;
+    let k = ""; for (let i = -6; i <= 6; i++) { const v = base + i; k += `<button data-shift="${v}" aria-pressed="${v === sh}" class="${v === best.shift ? "best" : ""}">${i > 0 ? "+" + i : i}</button>`; }
+    const down = top - me.hi >= 5, other = base ? sh - base : sh + (down ? -12 : 12);
+    const oct = shiftsFor(s).some(x => Math.abs(x) >= 7) ? `<div class="oct"><button class="ib" data-shift="${other}">${base ? "원래 옥타브로" : down ? "한 옥타브 아래로" : "한 옥타브 위로"}</button></div>` : "";
+    return `<div class="keys" aria-label="키 바꾸기">${k}</div>${oct}`;
+  })() : "";
+  const facts = [];
+  if (s.hi != null) {
+    facts.push(["최고음", both(s.hi + sh)]);
+    facts.push(["가장 많이 머무는 음", `${kr(s.p[1] + sh)}~${kr(s.p[3] + sh)}`]);
+    if (s.cm != null && s.vm != null) facts.push(["후렴이 절보다", `${Math.round(s.cm - s.vm)}반음 높음`]);
+    if (s.chs != null) facts.push(["후렴 중 최고음 근처", `${Math.round(s.chs * 100)}%`]);
+    if (s.lo != null) facts.push(["최저음", both(s.lo + sh)]);
+  } else if (s.nh) facts.push(["최고음(나무위키)", both(s.nh + sh)]);
+  const ds = d && d.desc;
+  const simIds = DATA.sim[s.id] || [], diffIds = DATA.diff[s.id] || [];
+  return `<div class="top">
+    ${stack.length > 1 ? `<button class="ib" data-act="back" aria-label="앞 곡으로">${ICON.back}</button>` : ""}
+    <span class="ttl">${esc(s.t)}</span>
+    <button class="ib" data-act="keep" aria-pressed="${kept}">${kept ? "찜함" : "찜"}</button>
+    <button class="ib" data-act="queue" aria-pressed="${queued}">${queued ? "예약함" : "예약"}</button>
+    <button class="ib" data-act="close" aria-label="닫기">${ICON.x}</button></div>
+  <div class="in">
+    <div class="hd"><h2>${esc(s.t)}</h2><p>${esc(s.a)}${genreOf(s) ? `, ${s.sub || genreOf(s)}` : ""}${s.era ? `, ${s.era}` : ""}</p></div>
+    <div class="nums">${s.tj ? `<div><span>TJ</span><b>${s.tj}</b></div>` : ""}${s.ky ? `<div><span>금영</span><b>${s.ky}</b></div>` : ""}</div>
+    ${verdictHTML(s, sh)}${keys}
+    ${facts.length ? `<div class="sec"><h3>${sh ? keyWord(sh) + " 기준 " : ""}높이</h3><div class="facts">${facts.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div>` : ""}
+    ${s.h ? `<div class="sec"><h3>음마다 부르는 시간</h3>${histSVG(s, sh)}<div class="legend">${me ? `<span><i style="background:#e8ecfb"></i>내 높이</span><span><i style="background:#e9a23b"></i>내 한계 1반음 안</span><span><i style="background:#d9472b"></i>내 최고음 위</span>` : ""}</div></div>` : ""}
+    ${d && d.c ? `<div class="sec"><h3>곡의 흐름</h3>${flowSVG(s, d, sh)}<div class="legend"><span><i style="background:#2346c8"></i>목소리 높이</span><span><i style="background:#9fb0ea"></i>그 구간 높은 음</span><span><i style="background:#eef1fb"></i>후렴으로 보이는 곳</span><span><i style="background:#d9dce1"></i>반주 세기</span></div></div>` : ""}
+    ${ds ? `<div class="sec desc"><h3>이 곡은</h3>${SECS.map(([k, t]) => ds[k] ? `<h4>${t}</h4><p>${esc(ds[k])}</p>` : "").join("")}${s.tags ? `<div class="tagrow">${s.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div>` : (d === null && !s.h ? "" : "")}
+    ${simIds.length ? `<div class="sec"><h3>느낌이 비슷한 곡</h3>${relHTML(simIds, true)}</div>` : ""}
+    ${diffIds.length ? `<div class="sec"><h3>높이는 비슷한데 느낌이 다른 곡</h3>${relHTML(diffIds, false)}</div>` : ""}
+    <div class="sec"><h3>내 메모</h3><input class="find" id="memo" data-memo="${s.id}" value="${esc(memos[s.id] || "")}" placeholder="몇 키로 불렀는지, 잘 됐는지" maxlength="200"></div>
+    <p class="src">${s.hi != null ? `높이는 ${d && d.video ? `<a href="https://www.youtube.com/watch?v=${esc(d.video.id)}" target="_blank" rel="noopener">원곡 음원</a>` : "원곡 음원"}에서 목소리를 분리해 0.02초마다 잰 값이라 화음이나 반주가 섞이면 1~2반음 틀릴 수 있어요.` : ""}${s.nh ? ` 나무위키 최고음 표(CC BY-NC-SA)는 ${both(s.nh)}.` : ""}</p>
+  </div>`;
+}
+card.addEventListener("input", e => {
+  const id = e.target.dataset.memo; if (!id) return;
+  const v = e.target.value.trim(); v ? memos[id] = v : delete memos[id]; store.set("memo", memos);
+});
+card.addEventListener("click", e => {
+  const act = e.target.closest("[data-act]")?.dataset.act, go = e.target.closest("[data-go]")?.dataset.go, sb = e.target.closest("[data-shift]");
+  const id = stack[stack.length - 1], s = BY[id];
+  if (act === "close") return closeSheet();
+  if (act === "back") { stack.pop(); return openSong(stack[stack.length - 1], false); }
+  if (act === "keep" || act === "queue") {
+    const arr = act === "keep" ? keep : queue, i = arr.indexOf(id);
+    i >= 0 ? arr.splice(i, 1) : arr.push(id); store.set(act, arr); renderLists();
+    const b = e.target.closest("[data-act]"), on = arr.includes(id);
+    b.setAttribute("aria-pressed", on); b.textContent = act === "keep" ? (on ? "찜함" : "찜") : (on ? "예약함" : "예약"); return;
+  }
+  if (sb) { viewShift = +sb.dataset.shift; card.innerHTML = songHTML(s, detailCache[id]); return; }
+  if (go) openSong(go);
+});
+function closeSheet() { sheet.hidden = true; document.body.style.overflow = ""; stack = []; }
+sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+document.addEventListener("click", e => { const li = e.target.closest(".song"); if (li && !card.contains(li)) openSong(li.dataset.id); });
+
+// ---------- 한 곡 골라 줘: 맞는 곡 위쪽에서 무작위, 같은 곡 연달아 안 나오게
+let lastPick = [];
+document.getElementById("go").addEventListener("click", () => {
+  let pool = recItems.filter(s => { const f = bestFit(s); return !me || (f && f.score >= 60); }).slice(0, 120);
+  if (!pool.length) pool = recItems.slice(0, 60);
+  const fresh = pool.filter(s => !lastPick.includes(s.id)); if (fresh.length) pool = fresh;
+  const s = pool[Math.floor(Math.random() * pool.length)]; if (!s) return;
+  lastPick = [s.id, ...lastPick].slice(0, 30); openSong(s.id);
+});
+
+// ---------- 탭
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  for (const t of ["rec", "find", "keep", "queue"]) document.getElementById(t).hidden = t !== b.dataset.tab;
+  if (b.dataset.tab === "find") document.getElementById("q").focus();
+});
+document.getElementById("q").addEventListener("input", renderFind);
+document.getElementById("recMore").addEventListener("click", () => { recShown += 60; renderRec(); });
+
+// ---------- 내 목소리 창: 고르기 또는 마이크로 재기 (소리는 이 기기 밖으로 안 나감)
+const DEF = { 남: { hi: 67, lo: 48 }, 여: { hi: 74, lo: 55 } };
+function paintMe() {
+  document.getElementById("meTop").textContent = me ? `최고음 ${both(me.hi)}` : "내 높이 정하기";
+  document.getElementById("meLow").textContent = me ? `최저음 ${both(me.lo)}, 눌러서 바꾸기` : "최고음을 알면 맞는 곡만 골라요";
+  const b = document.getElementById("meBar");
+  b.innerHTML = me ? `<rect x="0" y="12" width="64" height="6" rx="3" fill="#3a3f47"/><rect x="${(me.lo - 40) / 45 * 64}" y="12" width="${(me.hi - me.lo) / 45 * 64}" height="6" rx="3" fill="#7f9cff"/>` : `<rect x="0" y="12" width="64" height="6" rx="3" fill="#3a3f47"/>`;
+}
+let draft = null, mic = null;
+function voiceHTML() {
+  return `<div class="top"><span class="ttl">내 목소리 높이</span><button class="ib" data-v="close" aria-label="닫기">${ICON.x}</button></div>
+  <div class="in voice">
+    <p>편하게 소리 낼 수 있는 가장 높은 음과 낮은 음이에요. 목을 쥐어짜야 나오는 음 말고, 노래 한 곡 내내 몇 번 내도 괜찮은 음으로 골라요.</p>
+    <div class="sec"><h3>보통 높이에서 시작</h3><div class="seg"><button class="chip" data-v="sex" data-s="남" aria-pressed="${draft.sex === "남"}">남자 보통</button><button class="chip" data-v="sex" data-s="여" aria-pressed="${draft.sex === "여"}">여자 보통</button></div></div>
+    <div class="sec"><h3>최고음</h3><div class="pickn"><button data-v="hi" data-d="-1" aria-label="반음 내리기">−</button><b>${both(draft.hi)}</b><button data-v="hi" data-d="1" aria-label="반음 올리기">+</button></div></div>
+    <div class="sec"><h3>최저음</h3><div class="pickn"><button data-v="lo" data-d="-1" aria-label="반음 내리기">−</button><b>${both(draft.lo)}</b><button data-v="lo" data-d="1" aria-label="반음 올리기">+</button></div></div>
+    <div class="sec"><h3>마이크로 재기</h3><div class="mic"><div class="now" id="micNow">${mic ? "" : "아직 안 켰어요"}</div><div class="hold"><i id="micHold"></i></div>
+      <p id="micMsg">"아" 소리로 한 음을 0.5초 넘게 버티면 그 음을 기록해요. 낮은 음부터 천천히 올라가 보세요.</p>
+      <div class="seg"><button class="chip" data-v="mic" aria-pressed="${!!mic}">${mic ? "마이크 끄기" : "마이크 켜기"}</button><button class="chip" data-v="micreset">기록 지우기</button></div>
+      <p id="micRec" style="margin-top:8px"></p></div></div>
+    <button class="big" data-v="save">이 높이로 곡 고르기</button>
+  </div>`;
+}
+document.getElementById("meBtn").addEventListener("click", () => {
+  draft = me ? { ...me } : { sex: null, ...DEF.남 }; stack = ["__voice"];
+  sheet.hidden = false; document.body.style.overflow = "hidden"; card.innerHTML = voiceHTML();
+});
+card.addEventListener("click", async e => {
+  const b = e.target.closest("[data-v]"); if (!b || stack[0] !== "__voice") return;
+  const v = b.dataset.v;
+  if (v === "close") { stopMic(); return closeSheet(); }
+  if (v === "sex") { draft = { sex: b.dataset.s, ...DEF[b.dataset.s] }; }
+  if (v === "hi") draft.hi = Math.max(draft.lo + 3, Math.min(88, draft.hi + +b.dataset.d));
+  if (v === "lo") draft.lo = Math.min(draft.hi - 3, Math.max(28, draft.lo + +b.dataset.d));
+  if (v === "mic") { if (mic) stopMic(); else await startMic(); }
+  if (v === "micreset") { heard = { lo: null, hi: null }; }
+  if (v === "save") { me = draft; store.set("me", me); fitCache.clear(); stopMic(); closeSheet(); paintMe(); renderRec(); renderFind(); renderLists(); return; }
+  card.innerHTML = voiceHTML(); showHeard();
+});
+
+// 음 높이 찾기: 자기상관(ACF)으로 주기를 찾고 앞뒤로 보간. 70~1400Hz, 작은 소리는 버림
+let heard = { lo: null, hi: null };
+function pitchOf(buf, sr) {
+  let rms = 0; for (const x of buf) rms += x * x; rms = Math.sqrt(rms / buf.length); if (rms < 0.012) return null;
+  const minL = Math.floor(sr / 1400), maxL = Math.floor(sr / 70), n = buf.length - maxL;
+  let best = -1, bl = -1, prev = 1, rising = false;
+  const corr = new Float32Array(maxL + 2);
+  let e0 = 0; for (let i = 0; i < n; i++) e0 += buf[i] * buf[i];
+  for (let l = minL; l <= maxL + 1; l++) {
+    let c = 0, e1 = 0; for (let i = 0; i < n; i++) { c += buf[i] * buf[i + l]; e1 += buf[i + l] * buf[i + l]; }
+    corr[l] = c / Math.sqrt(e0 * e1 + 1e-12);
+  }
+  for (let l = minL + 1; l <= maxL; l++) {   // 0.9배 넘는 첫 봉우리를 고르면 옥타브 아래로 잘못 잡는 일이 줄어든다
+    if (corr[l] > corr[l - 1] && corr[l] >= corr[l + 1] && corr[l] > 0.6) { if (best < 0 || corr[l] > best * 1.0) { best = corr[l]; bl = l; } if (corr[l] > 0.9) break; }
+  }
+  if (bl < 0) return null;
+  const a = corr[bl - 1], b = corr[bl], c = corr[bl + 1], sh = (a - c) / (2 * (a - 2 * b + c) || 1);
+  return sr / (bl + sh);
+}
+let raf = 0, run = [], holdStart = 0;
+async function startMic() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 4096; src.connect(an);
+    mic = { stream, ctx, an, buf: new Float32Array(an.fftSize) }; tick();
+  } catch { mic = null; const m = document.getElementById("micMsg"); if (m) m.textContent = "마이크를 못 켰어요. 브라우저 주소창 옆에서 마이크를 허용해 주세요."; }
+}
+function stopMic() { if (!mic) return; cancelAnimationFrame(raf); mic.stream.getTracks().forEach(t => t.stop()); mic.ctx.close(); mic = null; }
+function tick() {
+  if (!mic) return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const f = pitchOf(mic.buf, mic.ctx.sampleRate), now = performance.now();
+  const el = document.getElementById("micNow"), hold = document.getElementById("micHold");
+  if (f) {
+    const m = 69 + 12 * Math.log2(f / 440);
+    if (run.length && Math.abs(m - run[run.length - 1]) > 0.7) { run = []; holdStart = now; }
+    if (!run.length) holdStart = now;
+    run.push(m); const avg = run.reduce((a, b) => a + b) / run.length, held = now - holdStart;
+    if (el) el.textContent = both(avg);
+    if (hold) hold.style.width = Math.min(100, held / 5) + "%";
+    if (held > 500) {
+      const n = Math.round(avg);
+      if (heard.lo == null || n < heard.lo) heard.lo = n;
+      if (heard.hi == null || n > heard.hi) heard.hi = n;
+      showHeard();
+    }
+  } else { run = []; if (hold) hold.style.width = "0"; }
+  raf = requestAnimationFrame(tick);
+}
+function showHeard() {
+  const el = document.getElementById("micRec"); if (!el) return;
+  if (heard.lo == null) { el.textContent = ""; return; }
+  el.innerHTML = `기록한 음: ${both(heard.lo)} ~ ${both(heard.hi)} <button class="chip" id="useMic" style="margin-left:6px">이걸로 정하기</button>`;
+  document.getElementById("useMic").onclick = () => { if (heard.hi - heard.lo >= 3) { draft.hi = heard.hi; draft.lo = heard.lo; card.innerHTML = voiceHTML(); showHeard(); } };
+}
+
+// ---------- 시작
+fetch("data.json").then(r => r.json()).then(d => {
+  DATA = d; FAC = d.facets.map(f => f[0]); d.songs.forEach(s => BY[s.id] = s);
+  const measured = d.songs.filter(s => s.hi != null).length;
+  document.getElementById("sub").textContent = `인기 차트와 유명 가수 ${d.songs.length}곡, 그중 ${measured}곡은 후렴 높이까지 잰 곡`;
+  chips(document.getElementById("fGenre"), GENRES.map(g => [g, g]), ft.genre, "genre");
+  chips(document.getElementById("fSit"), SITS, ft.sit, "sit");
+  chips(document.getElementById("fFit"), FITS, ft.fit, "fit");
+  paintMe(); renderRec(); renderFind(); renderLists();
+  const id = new URLSearchParams(location.search).get("song"); if (id && BY[id]) openSong(id);
+});
+</script>
+<script src="../hub/back.js" data-cat="make" defer></script>
+</body>
+</html>
