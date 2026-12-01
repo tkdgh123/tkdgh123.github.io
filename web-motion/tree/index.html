@@ -15,7 +15,7 @@ canvas.bg:active { cursor: grabbing }
   padding: 0 clamp(16px, 3vw, 32px) calc(20px + env(safe-area-inset-bottom, 0px)); pointer-events: none }
 .bar > * { pointer-events: auto }
 .hint { opacity: .55 }
-.ctl { display: flex; gap: 18px; align-items: center }
+.ctl { display: flex; gap: 18px; align-items: center; white-space: nowrap; flex: none }
 .ctl button { font: inherit; color: inherit; background: none; border: 0; padding: 6px 0; cursor: pointer; opacity: .55 }
 .ctl button:hover { opacity: .9 }
 .ctl button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 5px }
@@ -26,7 +26,7 @@ canvas.bg:active { cursor: grabbing }
 <nav class="hud mono"><a href="../#tree">← 움직이는 웹사이트</a></nav>
 <canvas class="bg" id="cv"></canvas>
 <div class="bar mono">
-  <span class="hint">끌어서 돌려요</span>
+  <span class="hint">옆으로 끌면 돌고, 위로 끌면 내려다봐요</span>
   <span class="ctl">
     <button type="button" data-mode="1" aria-pressed="true">점</button>
     <button type="button" data-mode="0" aria-pressed="false">글자</button>
@@ -50,7 +50,8 @@ const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
 const tree = new THREE.Group();
 scene.add(tree);
 
-scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a120a, 0.45));
+const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x1a120a, 0.45);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 3.0);
 sun.position.set(-5, 6, 5);
 scene.add(sun);
@@ -307,7 +308,7 @@ scene.add(new THREE.Points(snowGeo, snowMat));
 {
   const N = 420, p = new Float32Array(N * 3), c = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
-    const v = new THREE.Vector3(rnd(-1, 1), rnd(-0.15, 1), rnd(-1, 0.2)).normalize().multiplyScalar(80);
+    const v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(80);
     p.set([v.x, v.y, v.z], i * 3);
     const b = Math.pow(Math.random(), 4) * 0.55 + 0.07;
     c.set([b, b, b * 1.05], i * 3);
@@ -317,6 +318,140 @@ scene.add(new THREE.Points(snowGeo, snowMat));
   g.setAttribute("color", new THREE.BufferAttribute(c, 3));
   scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1, sizeAttenuation: false, vertexColors: true })));
 }
+
+/* ---------- 숨은 글자: 바로 위에서 볼 때만 '창업실'로 맞춰지는 금색 점 ----------
+   글자를 위에서 내려다본 화면에 그린 뒤, 점마다 눈(EYE)에서 그 점을 지나는 시선을 쏴서
+   트리 겉면(없으면 바닥)에 처음 닿는 자리에 박는다. 옆에서는 트리를 감은 무늬로 흩어져 보임 */
+const EYE = 15;
+const hidden = (() => {
+  const W = 1000, H = 340, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = `900 260px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  g.fillText("창업실", W / 2, H / 2 + 8);
+  const px = g.getImageData(0, 0, W, H).data, on = (x, y) => px[(y * W + x) * 4 + 3] > 128;
+  let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const scale = 4.3 / (x1 - x0), stepPx = Math.max(1, Math.round(0.05 / scale));
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const env = y => { const r = radiusAt(y); return r > 0 ? r * 1.1 + 0.07 : -1; };
+  const pts = [];
+  for (let y = y0; y <= y1; y += stepPx) for (let x = x0; x <= x1; x += stepPx) {
+    if (!on(x, y)) continue;
+    const u = (x - cx) * scale, v = (y - cy) * scale, R = Math.hypot(u, v);
+    // 시선 위의 점 = 눈 + s × (u, -EYE, v). 위에서부터 내려가며 겉면에 처음 닿는 s를 찾음
+    const hit = s => s * R <= env(EYE * (1 - s));
+    let a = 1 - (TOP + 0.5) / EYE, b = -1;
+    for (let s = a; s <= 1; s += 0.0012) { if (hit(s)) { b = s; break; } a = s; }
+    if (b < 0) { pts.push(new THREE.Vector3(u, 0.03, v)); continue; }
+    for (let k = 0; k < 12; k++) { const m = (a + b) / 2; hit(m) ? b = m : a = m; }
+    pts.push(new THREE.Vector3(u * b, EYE * (1 - b), v * b));
+  }
+  for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pts[i], pts[j]] = [pts[j], pts[i]]; }
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd98a }), pts.length);
+  const m = new THREE.Matrix4();
+  pts.forEach((p, i) => mesh.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+  mesh.count = 0;
+  tree.add(mesh);
+  return mesh;
+})();
+const HIDDEN = hidden.instanceMatrix.count;
+
+/* ---------- 다 쌓으면 폭죽: 로켓이 올라가 터지고, 불꽃은 중력과 공기 저항을 받으며 꺼짐 ---------- */
+const FW = 7000;
+const fwPos = new Float32Array(FW * 3).fill(-999), fwCol = new Float32Array(FW * 3);
+const fwVel = new Float32Array(FW * 3), fwBase = new Float32Array(FW * 3);
+const fwLife = new Float32Array(FW), fwMax = new Float32Array(FW).fill(1), fwKind = new Uint8Array(FW); // 0 불꽃 1 로켓 2 꼬리 3 반짝이
+let fwNext = 0;
+const fwGeo = new THREE.BufferGeometry();
+fwGeo.setAttribute("position", new THREE.BufferAttribute(fwPos, 3));
+fwGeo.setAttribute("color", new THREE.BufferAttribute(fwCol, 3));
+const fwPoints = new THREE.Points(fwGeo, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+fwPoints.frustumCulled = false;
+scene.add(fwPoints);
+const FWCOL = [0xffd34a, 0xff4a5a, 0x4aff8a, 0x5ab4ff, 0xff7ad9, 0xffffff, 0x7af4ff, 0xffa040].map(c => new THREE.Color(c));
+function spark(x, y, z, vx, vy, vz, c, life, kind) {
+  const i = fwNext; fwNext = (fwNext + 1) % FW;
+  fwPos.set([x, y, z], i * 3); fwVel.set([vx, vy, vz], i * 3);
+  fwBase.set([c.r, c.g, c.b], i * 3);
+  fwLife[i] = fwMax[i] = life; fwKind[i] = kind;
+}
+function rocket(x, z) {
+  const c = FWCOL[Math.floor(Math.random() * FWCOL.length)];
+  spark(x, 0, z, rnd(-0.5, 0.5), rnd(6.4, 7.6), rnd(-0.3, 0.3), c, rnd(0.85, 1.05), 1);
+}
+const dir = new THREE.Vector3();
+function burst(x, y, z, c) {
+  const type = Math.random();
+  const c2 = Math.random() < 0.5 ? c : FWCOL[Math.floor(Math.random() * FWCOL.length)];
+  if (type < 0.45) { // 둥근 국화
+    for (let i = 0; i < 340; i++) {
+      dir.randomDirection().multiplyScalar(2.9 * rnd(0.88, 1));
+      spark(x, y, z, dir.x, dir.y, dir.z, i % 3 ? c : c2, rnd(1.3, 2), 0);
+    }
+  } else if (type < 0.65) { // 기운 고리 두 겹
+    const n = new THREE.Vector3().randomDirection(), a = new THREE.Vector3(1, 0, 0).cross(n).normalize(), b = n.clone().cross(a);
+    for (let i = 0; i < 220; i++) {
+      const t = i / 220 * Math.PI * 2, sp = i % 2 ? 3.1 : 2;
+      dir.copy(a).multiplyScalar(Math.cos(t) * sp).addScaledVector(b, Math.sin(t) * sp);
+      spark(x, y, z, dir.x, dir.y, dir.z, i % 2 ? c : c2, rnd(1.4, 1.8), 0);
+    }
+  } else if (type < 0.85) { // 늘어지는 금빛 버들
+    for (let i = 0; i < 280; i++) {
+      dir.randomDirection().multiplyScalar(2.4 * rnd(0.8, 1));
+      spark(x, y, z, dir.x, dir.y + 0.6, dir.z, FWCOL[0], rnd(2.4, 3.2), 0);
+    }
+  } else { // 하얗게 타닥이는 반짝이
+    for (let i = 0; i < 260; i++) {
+      dir.randomDirection().multiplyScalar(3 * rnd(0.5, 1));
+      spark(x, y, z, dir.x, dir.y, dir.z, FWCOL[5], rnd(1.2, 1.9), 3);
+    }
+  }
+  flash = Math.max(flash, 1);
+}
+let flash = 0;
+function fireworks(dt) {
+  for (let i = 0; i < FW; i++) {
+    if (fwLife[i] <= 0) continue;
+    const k = fwKind[i], j = i * 3;
+    fwLife[i] -= dt;
+    if (fwLife[i] <= 0) {
+      if (k === 1) burst(fwPos[j], fwPos[j + 1], fwPos[j + 2], new THREE.Color(fwBase[j], fwBase[j + 1], fwBase[j + 2]));
+      fwPos[j + 1] = -999; fwCol.fill(0, j, j + 3);
+      continue;
+    }
+    const drag = k === 1 ? 0 : fwMax[i] > 2.3 ? 0.9 : 1.6;
+    const f = Math.exp(-drag * dt), g = k === 1 ? 3 : fwMax[i] > 2.3 ? 1.3 : 2.2;
+    fwVel[j] *= f; fwVel[j + 1] = fwVel[j + 1] * f - g * dt; fwVel[j + 2] *= f;
+    fwPos[j] += fwVel[j] * dt; fwPos[j + 1] += fwVel[j + 1] * dt; fwPos[j + 2] += fwVel[j + 2] * dt;
+    if (k === 1 && Math.random() < 0.9) spark(fwPos[j], fwPos[j + 1] - 0.1, fwPos[j + 2], rnd(-0.2, 0.2), rnd(-1, -0.3), rnd(-0.2, 0.2), FWCOL[7], rnd(0.3, 0.55), 2);
+    let b = Math.pow(fwLife[i] / fwMax[i], 1.3);
+    if (k === 3) b *= Math.random() < 0.5 ? 1.4 : 0.15; // 타닥타닥
+    if (k === 1) b = 1;
+    fwCol[j] = fwBase[j] * b; fwCol[j + 1] = fwBase[j + 1] * b; fwCol[j + 2] = fwBase[j + 2] * b;
+  }
+  fwGeo.attributes.position.needsUpdate = true;
+  fwGeo.attributes.color.needsUpdate = true;
+  flash = Math.max(0, flash - dt * 3);
+}
+// 다 쌓인 뒤 4초 동안 연달아, 그 뒤로는 가끔 한 발
+const FINALE = [12.6, 12.85, 13.1, 13.3, 13.6, 13.8, 14.05, 14.3, 14.5, 14.75, 15.0, 15.15, 15.3, 15.6, 15.62, 15.64, 16.3, 16.32];
+let fwAt = 0, fwIdle = 0;
+function launchFireworks(t) {
+  while (fwAt < FINALE.length && t >= FINALE[fwAt]) {
+    const side = fwAt % 2 ? 1 : -1;
+    rocket(side * rnd(2.6, 6.2), rnd(-4.5, 0.5));
+    fwAt++;
+  }
+  if (fwAt >= FINALE.length && t >= fwIdle) {
+    if (fwIdle) rocket((Math.random() < 0.5 ? -1 : 1) * rnd(2.6, 6), rnd(-4.5, 0));
+    fwIdle = t + rnd(2.5, 5);
+  }
+}
+// 다 쌓인 순간 바닥에서 퍼지는 금빛 물결
+const wave = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+tree.add(wave);
 
 /* ---------- 칸 그리기: 장면을 칸 수만큼 작게 → 칸마다 글자/점 ---------- */
 const RAMP = " .,:;-=+*ox%#@";
@@ -378,11 +513,11 @@ function resize() {
   post.uniforms.cell.value = cell;
   camera.aspect = w / h;
   // 세로 화면에서도 트리 전체가 들어오게 거리 조정
-  const dist = 12.8 * Math.max(1, 0.8 / camera.aspect);
-  camera.position.set(0, 2.9 + dist * 0.1, dist);
-  camera.lookAt(0, 2.75, 0);
-  camera.updateProjectionMatrix();
+  sideDist = 12.8 * Math.max(1, 0.8 / camera.aspect);
+  // 위에서 볼 땐 눈 높이를 EYE로 고정하고(글자가 맞는 자리) 화각으로 바닥 고리까지 담음
+  topFov = 2 * Math.atan(3.45 / EYE / Math.min(1, camera.aspect)) * 180 / Math.PI;
 }
+let sideDist = 12.8, topFov = 26;
 addEventListener("resize", resize);
 resize();
 
@@ -401,7 +536,10 @@ const bounce = x => {
 };
 
 let start = performance.now();
-document.getElementById("again").onclick = () => { start = performance.now(); };
+document.getElementById("again").onclick = () => {
+  start = performance.now();
+  fwLife.fill(0); fwPos.fill(-999); fwCol.fill(0); fwAt = 0; fwIdle = 0;
+};
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
   post.uniforms.mode.value = +b.dataset.mode;
   document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -435,12 +573,12 @@ function build(t, time) {
   }
 
   const s = seg(t, 6.7, 7.5);
-  star.scale.setScalar(Math.max(0.001, backOut(s)));
+  star.scale.setScalar(Math.max(0.001, backOut(s) * (1 - top)));
   star.visible = s > 0;
   star.rotation.y = time * 0.8;
   glow.visible = s > 0;
   const pulse = 1 + 0.08 * Math.sin(time * 2.4);
-  glow.scale.setScalar((0.1 + 0.6 * easeOut(s)) * pulse);
+  glow.scale.setScalar(Math.max(0.001, (0.1 + 0.6 * easeOut(s) + 0.45 * Math.pow(seg(t, 12.4, 13.0) * (1 - seg(t, 13.0, 14.0)), 0.5) + 0.12 * flash) * pulse * (1 - top)));
   starLight.intensity = 3 * s;
 
   const l = seg(t, 7.4, 10.2);
@@ -450,7 +588,7 @@ function build(t, time) {
     const c = new THREE.Color();
     for (let i = 0; i < lightMesh.count; i++) {
       const k = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 3.2 + lightPhase[i]));
-      lightMesh.setColorAt(i, c.copy(LCOL[i % 5]).multiplyScalar(k));
+      lightMesh.setColorAt(i, c.copy(LCOL[i % 5]).multiplyScalar(k * (1 - 0.92 * top)));
     }
     lightMesh.instanceColor.needsUpdate = true;
   }
@@ -467,18 +605,28 @@ function build(t, time) {
     gf.position.set(gf.userData.x, 4.5 * (1 - bounce(p)), gf.userData.z);
   });
 
-  snowMat.opacity = 0.25 + 0.6 * seg(t, 11, 13);
+  snowMat.opacity = (0.25 + 0.6 * seg(t, 11, 13)) * (1 - 0.6 * top);
+
+  hidden.count = Math.floor(easeInOut(seg(t, 10.2, 12.4)) * HIDDEN);
+  hidden.material.color.setRGB(1, 0.85, 0.54).multiplyScalar(0.75 + 0.9 * top);
+  // 내려다볼수록 트리를 어둡게 낮춰 금색 글자가 떠오르게
+  const dim = 1 - 0.85 * top;
+  hemi.intensity = 0.45 * dim; sun.intensity = 3 * dim; rim.intensity = dim; starLight.intensity *= dim;
+  tinsel.material.emissiveIntensity = dim;
+  tinsel.visible = top < 0.8;
 }
 
-/* ---------- 끌어서 돌리기 ---------- */
-let yaw = 0.4, vel = 0.12, dragging = false, lastX = 0, lastT = 0;
-cv.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastT = performance.now(); cv.setPointerCapture(e.pointerId); });
+/* ---------- 끌기: 옆으로 = 돌리기, 위로 = 내려다보기 ---------- */
+const P0 = 0.12, P1 = Math.PI / 2; // 옆에서 본 높이 각, 바로 위
+let yaw = 0.4, vel = 0.12, pitch = P0, top = 0, dragging = false, lastX = 0, lastY = 0, lastT = 0;
+cv.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; lastT = performance.now(); cv.setPointerCapture(e.pointerId); });
 cv.addEventListener("pointermove", e => {
   if (!dragging) return;
-  const now = performance.now(), dx = e.clientX - lastX;
+  const now = performance.now(), dx = e.clientX - lastX, dy = e.clientY - lastY;
   yaw += dx * 0.008;
   vel = dx * 0.008 / Math.max(0.008, (now - lastT) / 1000);
-  lastX = e.clientX; lastT = now;
+  pitch = Math.min(P1, Math.max(P0, pitch - dy * 0.0065));
+  lastX = e.clientX; lastY = e.clientY; lastT = now;
 });
 const end = () => { dragging = false; };
 cv.addEventListener("pointerup", end);
@@ -488,11 +636,23 @@ let prev = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
   const t = (now - start) / 1000, time = now / 1000;
+  top = easeInOut(clamp01((pitch - P0) / (P1 - P0)));
   if (!dragging) {
-    vel += (0.18 - vel) * Math.min(1, dt * 1.2); // 손을 떼면 천천히 기본 속도로
+    if (pitch > 1.2) pitch += (P1 - pitch) * Math.min(1, dt * 4); // 거의 위면 딱 위로 맞춤
+    vel += (0.18 * (1 - top) - vel) * Math.min(1, dt * 1.2); // 손을 떼면 천천히 기본 속도로, 위에선 멈춤
     yaw += vel * dt;
+    if (top > 0.6) { // 위에서는 글자가 바로 서게 돌려 놓음
+      const upright = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2;
+      yaw += (upright - yaw) * Math.min(1, dt * 3);
+    }
   }
   tree.rotation.y = yaw;
+  const ty = 2.75 * (1 - top), d = sideDist + (EYE - sideDist) * top + 3.5 * Math.sin(Math.PI * top); // 중간 각도에선 물러나 꼭대기까지 담음
+  camera.position.set(0, ty + d * Math.sin(pitch), d * Math.cos(pitch));
+  camera.up.set(0, Math.cos(pitch), -Math.sin(pitch));
+  camera.lookAt(0, ty, 0);
+  camera.fov = 36 + (topFov - 36) * top;
+  camera.updateProjectionMatrix();
   for (let i = 0; i < SNOW; i++) {
     let y = snowPos[i * 3 + 1] - snowVel[i] * dt;
     if (y < 0) y += 9;
@@ -501,6 +661,13 @@ function frame(now) {
   }
   snowGeo.attributes.position.needsUpdate = true;
   build(t, time);
+  launchFireworks(t);
+  fireworks(dt);
+  const w = seg(t, 12.45, 14.2); // 금빛 물결
+  wave.visible = w > 0 && w < 1;
+  wave.position.y = 0.05;
+  wave.scale.set(0.5 + 5 * easeOut(w), 3, 0.5 + 5 * easeOut(w));
+  wave.material.opacity = 1 - w;
 
   renderer.setRenderTarget(rt);
   renderer.setClearColor(0x000000, 1);
