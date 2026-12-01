@@ -12,7 +12,7 @@ body { background: #040508; color: #e9e4d6; height: 100vh; overflow: hidden }
 canvas.bg { touch-action: none; cursor: grab }
 canvas.bg:active { cursor: grabbing }
 .bar { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 0 clamp(16px, 3vw, 32px) calc(20px + env(safe-area-inset-bottom, 0px)); pointer-events: none }
+  padding: 0 clamp(16px, 3vw, 32px) calc(20px + env(safe-area-inset-bottom, 0px)) 62px; pointer-events: none } /* 왼쪽 62px은 창업실 돌아가기 단추 자리 */
 .bar > * { pointer-events: auto }
 .hint { opacity: .55 }
 .ctl { display: flex; gap: 18px; align-items: center; white-space: nowrap; flex: none }
@@ -152,6 +152,7 @@ for (const t of TIERS) {
   tree.add(new THREE.Mesh(g, coreMat));
 }
 const LEAVES = 4400;
+const LEAF = new Float32Array(LEAVES * 4); // 잎마다 x, y, z, 감싸는 공 반지름
 const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), leafMat, LEAVES);
 {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
@@ -173,6 +174,7 @@ const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), l
     const sc = rnd(0.7, 1.5);
     s.set(sc * rnd(0.9, 1.6), sc * rnd(0.6, 1), sc);
     leaves.setMatrixAt(i, m.compose(p, q, s));
+    LEAF.set([p.x, p.y, p.z, 0.11 * Math.max(s.x, s.y, s.z)], i * 4);
     // 아래 테두리는 밝은 잎끝, 위층에 덮이는 윗부분은 그늘
     const tip = f > 0.82 ? 0.14 : 0, shade = ti < TIERS.length - 1 && f < 0.35 ? 0.55 : 1;
     col.setHSL(rnd(0.24, 0.37), rnd(0.45, 0.85), (rnd(0.12, 0.36) + tip) * shade);
@@ -319,21 +321,23 @@ scene.add(new THREE.Points(snowGeo, snowMat));
   scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1, sizeAttenuation: false, vertexColors: true })));
 }
 
-/* ---------- 숨은 글자: 바로 위에서 볼 때만 '창업실'로 맞춰지는 금색 점 ----------
+/* ---------- 숨은 글자: 바로 위에서 볼 때만 '창업실'로 맞춰지는 흰 눈 ----------
    글자를 위에서 내려다본 화면에 그린 뒤, 점마다 눈(EYE)에서 그 점을 지나는 시선을 쏴서
-   트리 겉면(없으면 바닥)에 처음 닿는 자리에 박는다. 옆에서는 트리를 감은 무늬로 흩어져 보임 */
+   트리 겉면(없으면 바닥)에 처음 닿는 자리에 박는다. 그 시선을 가리는 잎이 있으면 잎 위로 올려 앉힘.
+   옆에서는 가지에 쌓인 눈처럼 보이게, 같은 모양의 눈 무더기를 트리 전체에 더 얹어 두고 위로 갈수록 녹인다 */
 const EYE = 15;
+const SNOWCOL = new THREE.Color(0.86, 0.91, 1);
 const hidden = (() => {
   const W = 1000, H = 340, c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d");
   g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `900 260px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  g.font = `400 260px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
   g.fillText("창업실", W / 2, H / 2 + 8);
   const px = g.getImageData(0, 0, W, H).data, on = (x, y) => px[(y * W + x) * 4 + 3] > 128;
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const scale = 4.3 / (x1 - x0), stepPx = Math.max(1, Math.round(0.05 / scale));
+  const scale = 4.3 / (x1 - x0), stepPx = Math.max(1, Math.round(0.04 / scale));
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const env = y => { const r = radiusAt(y); return r > 0 ? r * 1.1 + 0.07 : -1; };
   const pts = [];
@@ -342,14 +346,23 @@ const hidden = (() => {
     const u = (x - cx) * scale, v = (y - cy) * scale, R = Math.hypot(u, v);
     // 시선 위의 점 = 눈 + s × (u, -EYE, v). 위에서부터 내려가며 겉면에 처음 닿는 s를 찾음
     const hit = s => s * R <= env(EYE * (1 - s));
-    let a = 1 - (TOP + 0.5) / EYE, b = -1;
+    let a = 1 - (TOP + 0.5) / EYE, b = 1;
     for (let s = a; s <= 1; s += 0.0012) { if (hit(s)) { b = s; break; } a = s; }
-    if (b < 0) { pts.push(new THREE.Vector3(u, 0.03, v)); continue; }
-    for (let k = 0; k < 12; k++) { const m = (a + b) / 2; hit(m) ? b = m : a = m; }
-    pts.push(new THREE.Vector3(u * b, EYE * (1 - b), v * b));
+    if (b < 1) for (let k = 0; k < 12; k++) { const m = (a + b) / 2; hit(m) ? b = m : a = m; }
+    // 같은 시선을 가리는 잎(공으로 봄)이 있으면 그 잎에 들어가기 전 자리로 당김
+    const len = Math.hypot(u, EYE, v), dx = u / len, dy = -EYE / len, dz = v / len;
+    let t = b * len;
+    for (let i = 0; i < LEAVES; i++) {
+      const lx = LEAF[i * 4], ly = LEAF[i * 4 + 1] - EYE, lz = LEAF[i * 4 + 2], r = LEAF[i * 4 + 3] + 0.03;
+      const tc = lx * dx + ly * dy + lz * dz;
+      if (tc - r > t) continue;
+      const d2 = lx * lx + ly * ly + lz * lz - tc * tc;
+      if (d2 < r * r) t = Math.min(t, tc - Math.sqrt(r * r - d2) - 0.03);
+    }
+    pts.push(new THREE.Vector3(dx * t, EYE + dy * t, dz * t));
   }
   for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pts[i], pts[j]] = [pts[j], pts[i]]; }
-  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd98a }), pts.length);
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: SNOWCOL }), pts.length);
   const m = new THREE.Matrix4();
   pts.forEach((p, i) => mesh.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
   mesh.count = 0;
@@ -357,6 +370,36 @@ const hidden = (() => {
   return mesh;
 })();
 const HIDDEN = hidden.instanceMatrix.count;
+// 가지 끝마다 얹은 눈 무더기(글자 점과 같은 모양). 위로 갈수록 작아져 사라짐
+const melt = { value: 1 };
+const decoy = (() => {
+  const pts = [];
+  const area = TIERS.map(t => (t.r + t.rt) * Math.hypot(t.r - t.rt, t.y1 - t.y0));
+  const sum = area.reduce((a, b) => a + b, 0);
+  for (let k = 0; k < 120; k++) {
+    let w = Math.random() * sum, ti = 0;
+    while (w > area[ti]) w -= area[ti++];
+    const t = TIERS[ti], f = rnd(0.5, 1), a0 = Math.random() * Math.PI * 2;
+    const y = t.y1 - f * (t.y1 - t.y0), rr = (t.rt + (t.r - t.rt) * f) * 1.1 + 0.07;
+    const n = Math.floor(rnd(6, 16)), spread = rnd(0.08, 0.16);
+    for (let i = 0; i < n; i++) {
+      const a = a0 + rnd(-spread, spread) / rr, yy = y + rnd(-0.07, 0.05);
+      pts.push(new THREE.Vector3(Math.cos(a) * (rr + rnd(0, 0.03)), yy, Math.sin(a) * (rr + rnd(0, 0.03))));
+    }
+  }
+  const mat = new THREE.MeshBasicMaterial({ color: SNOWCOL });
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uMelt = melt;
+    sh.vertexShader = "uniform float uMelt;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed *= uMelt;");
+  };
+  const mesh = new THREE.InstancedMesh(hidden.geometry, mat, pts.length);
+  const m = new THREE.Matrix4();
+  pts.forEach((p, i) => mesh.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+  mesh.count = 0;
+  tree.add(mesh);
+  return mesh;
+})();
+const DECOY = decoy.instanceMatrix.count;
 
 /* ---------- 다 쌓으면 폭죽: 로켓이 올라가 터지고, 불꽃은 중력과 공기 저항을 받으며 꺼짐 ---------- */
 const FW = 7000;
@@ -597,7 +640,7 @@ function build(t, time) {
   balls.forEach(b => {
     const p = seg(t, 8.2 + b.userData.at * 2, 8.7 + b.userData.at * 2);
     b.scale.setScalar(Math.max(0.0001, backOut(p) * b.userData.size));
-    b.visible = p > 0;
+    b.visible = p > 0 && top < 0.6;
   });
 
   gifts.forEach(gf => {
@@ -608,13 +651,19 @@ function build(t, time) {
 
   snowMat.opacity = (0.25 + 0.6 * seg(t, 11, 13)) * (1 - 0.6 * top);
 
-  hidden.count = Math.floor(easeInOut(seg(t, 10.2, 12.4)) * HIDDEN);
-  hidden.material.color.setRGB(1, 0.85, 0.54).multiplyScalar(0.75 + 0.9 * top);
+  const sn = easeInOut(seg(t, 10.2, 12.4));
+  hidden.count = Math.floor(sn * HIDDEN);
+  decoy.count = Math.floor(sn * DECOY);
+  melt.value = 1 - clamp01((top - 0.25) / 0.45);
+  decoy.visible = melt.value > 0;
+  // 옆에선 눈과 똑같은 빛, 내려다볼수록 글자 점만 밝게
+  hidden.material.color.copy(SNOWCOL).multiplyScalar(1 + 0.7 * top);
   // 내려다볼수록 트리를 어둡게 낮춰 금색 글자가 떠오르게
   const dim = 1 - 0.85 * top;
   hemi.intensity = 0.45 * dim; sun.intensity = 3 * dim; rim.intensity = dim; starLight.intensity *= dim;
   tinsel.material.emissiveIntensity = dim;
-  tinsel.visible = top < 0.8;
+  tinsel.visible = top < 0.6;
+  lightMesh.visible = top < 0.6;
 }
 
 /* ---------- 끌기: 옆으로 = 돌리기, 위로 = 내려다보기 ---------- */
@@ -679,5 +728,6 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 </script>
+<script src="../../hub/back.js" data-cat="etc" defer></script>
 </body>
 </html>
