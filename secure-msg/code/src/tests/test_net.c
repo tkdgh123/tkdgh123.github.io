@@ -1,7 +1,8 @@
 /* 패킷 송수신 확인 (설명서 '만든 순서와 확인'의 S3). 방장(deolmi H --host)이 켜져 있어야 한다 — tests\run.bat 이 알아서 켠다
    ① 1바이트씩 쪼개 보내기  ② 두 통을 한 번에  ③ 길이 0xFFFFFFFF */
-#define NET_ONLY   /* deolmi.c 에서 ① 통신 부분만 가져온다 */
-#include "../deolmi.c"
+#define NET_ONLY   /* net.c(김창식)와 main.c(김현서)에서 통신 부분만 가져온다 */
+#include "../net.c"
+#include "../main.c"
 #define usleep(us) Sleep((us) / 1000)
 
 static struct packet out, in;

@@ -6,7 +6,7 @@ cl /nologo /c /EHsc /W0 /Fo:webview\webview.obj webview\webview.cc || exit /b 1
 set CL=/nologo /W4 /utf-8 /Ilibsodium\include
 set LINK=/LIBPATH:libsodium\lib\Release
 set DEOLMI_HOME=%TEMP%\deolmi-test
-cl deolmi.c webview\webview.obj || exit /b 1
+cl /Fe:deolmi.exe net.c main.c crypto.c lock.c webview\webview.obj || exit /b 1
 cl /Fe:tests\test_net.exe /Fo:tests\ tests\test_net.c || exit /b 1
 cl /Fe:tests\test_server.exe /Fo:tests\ tests\test_server.c || exit /b 1
 set fail=0

@@ -1,7 +1,8 @@
 /* 방장 중계 확인 (설명서 '만든 순서와 확인'의 S4). 방장(deolmi H --host)이 켜져 있어야 한다 — tests\run.bat 이 알아서 켠다
    HELLO 등록·전달, to로 중계, 입장·퇴장 SYS, 처리 규칙, 인원 제한 없음 */
-#define NET_ONLY   /* deolmi.c 에서 ① 통신 부분만 가져온다 */
-#include "../deolmi.c"
+#define NET_ONLY   /* net.c(김창식)와 main.c(김현서)에서 통신 부분만 가져온다 */
+#include "../net.c"
+#include "../main.c"
 #define usleep(us) Sleep((us) / 1000)
 
 #define MAX_GOT 32
