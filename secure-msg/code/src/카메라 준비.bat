@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 rem 덜미 카메라 지킴이 준비 - 처음 한 번만 더블클릭 (인터넷 필요)
-rem python이 없으면 winget으로 깔고, 휴대폰 인식에 쓰는 mediapipe를 받는다
+rem python이 없으면 winget으로 깔고, 휴대폰·얼굴 인식에 쓰는 mediapipe(opencv 포함)를 받는다
 rem 찾은 python 위치는 eye\python.txt 에 적어 둔다 (덜미가 /eye 할 때 이걸 씀)
 cd /d "%~dp0"
 echo [카메라 준비] 덜미 카메라 지킴이에 필요한 것을 준비합니다
@@ -26,7 +26,7 @@ exit /b 1
 
 :have_python
 echo python 찾음: %PY%
-echo 휴대폰 인식에 쓰는 mediapipe를 받습니다. 처음엔 몇 분 걸립니다...
+echo 휴대폰·얼굴 인식에 쓰는 mediapipe를 받습니다. 처음엔 몇 분 걸립니다...
 "%PY%" -m pip install --disable-pip-version-check mediapipe==1.2.0
 if errorlevel 1 goto fail
 "%PY%" -c "import mediapipe, cv2" 2>nul
