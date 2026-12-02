@@ -15,7 +15,7 @@
 :root {
   --bg: #fff;
   --text: #222;
-  --muted: #666;        /* 보조 글 (보낸 사람, 시각, 대화 칸 제목) */
+  --muted: #bbb;        /* 보조 글 (보낸 사람, 시각, 대화 칸 제목) */
   --faint: #bbb;        /* 더 흐린 글 (안내, 입력 칸 예시 글) */
   --line: #eee;         /* 칸 나누는 줄, 고른 줄 바탕 */
   --dark: #222;         /* 진한 단추, 내 말풍선 */
@@ -24,7 +24,7 @@
   --demo-bg: #fffbeb; --demo-line: #ffe479; --demo-text: #92400e;
   --warn-bg: #ffedea; --warn-text: #831c1e;
   --radius: 12px;
-  --shadow: 0 0 4px rgb(0 0 0 / 0.1);
+  --shadow: 0 0 2px rgb(0 0 0 / 0.1);
   --font: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -137,8 +137,22 @@ header p { font-size: 12px; color: var(--faint); }
 .composer-off p { flex: 1; height: 40px; border-radius: var(--radius); box-shadow: var(--shadow); color: var(--muted); display: grid; place-items: center; }
 #chat.is-ended .room, #chat.is-ended .group, #chat.is-ended #people, #chat.is-ended .side-foot { display: none; }
 
-/* 카메라가 휴대폰 등을 보면 창 전체를 덮는 판. 아래 대화 화면은 숨긴다(흐리게만 하지 않음) */
-#cover { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgb(0 0 0 / 0.1); text-align: center; }
+/* 카메라가 휴대폰 등을 보면 창 전체를 덮는 반투명 판 (글래스모피즘)
+   뒤의 대화가 흐리게 비친다. 흐림이 약하면 글이 읽히니 --cover-blur는 16px 밑으로 내리지 않는다 */
+#cover {
+  --cover-blur: 20px;
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center; text-align: center;
+  background: rgb(255 255 255 / 0.35);
+  backdrop-filter: blur(var(--cover-blur)) saturate(140%);
+}
+#cover .glass {
+  max-width: 520px; padding: 28px 40px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.45);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.08);
+}
 #cover b { display: block; font-size: 22px; line-height: 30px; font-weight: 700; }
 #cover p { font-size: 15px; line-height: 22px; margin-top: 14px; }
 </style>
@@ -208,7 +222,7 @@ header p { font-size: 12px; color: var(--faint); }
   </main>
 </section>
 
-<div id="cover" hidden><div><b id="cover-title"></b><p id="cover-sub"></p></div></div>
+<div id="cover" hidden><div class="glass"><b id="cover-title"></b><p id="cover-sub"></p></div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -439,7 +453,7 @@ window.deolmi = {
     $("cover-title").textContent = (lines[0] || "").replace(/^\[덜미\] /, "");
     $("cover-sub").textContent = lines.slice(1).join(" ");
     $("cover").hidden = !text;
-    $("chat").style.visibility = text ? "hidden" : "";
+    $("chat").inert = !!text;                      // 가린 동안 뒤의 입력 칸에 글을 치거나 단추를 누르지 못하게
   },
   ended() {
     ended = true;
