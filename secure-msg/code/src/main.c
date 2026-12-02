@@ -42,11 +42,6 @@ int connect_to_host(const char *host, int port)
 
 
 
-#ifndef NET_ONLY   // 통신 부분만 따로 테스트할 때(tests)는 여기까지만 씀
-
-
-
-
 int  is_host;
 char my_name[NAME_LEN];
 static char dm_target[NAME_LEN];      // 1:1 대화 상대 (비어 있으면 전체)
@@ -334,11 +329,8 @@ static void handle_input(const char *line)
         approve_lock(line + 9);
     } else if (strcmp(line, "/face") == 0) {
         register_face();
-    } else if (strncmp(line, "/tamper ", 8) == 0) {
-        start_tamper(line + 8);
     } else if (line[0] == '/') {
         print_line("[알림] 명령어: /dm 이름, /all, /who, /lock 메시지, /open 이름 번호, /approve 이름 번호, /face, /quit");
-        print_line("       시연(방장): /tamper 이름");
     } else if (member_count == 0) {
         print_line("[알림] 아직 아무도 없습니다");
     } else {
@@ -697,8 +689,8 @@ static int run_ui(void)
     if (GetConsoleProcessList(console_users, 2) == 1)   // 더블클릭해서 덜미만 쓰는 까만 창이 생겼으면 닫는다
         FreeConsole();
     webview_set_title(ui, "덜미");
-    webview_set_size(ui, 1040, 720, WEBVIEW_HINT_NONE);
-    webview_set_size(ui, 760, 520, WEBVIEW_HINT_MIN);
+    webview_set_size(ui, 1280, 720, WEBVIEW_HINT_NONE);   // 왼쪽 목록, 대화, 오른쪽 알림 칸
+    webview_set_size(ui, 960, 520, WEBVIEW_HINT_MIN);
     webview_bind(ui, "deolmi_ready", ui_ready, NULL);
     webview_bind(ui, "deolmi_start", ui_start, NULL);
     webview_bind(ui, "deolmi_send", ui_send, NULL);
@@ -713,7 +705,7 @@ static int run_ui(void)
 
 
 // main
-// 이름 없이 켜면(더블클릭, VS에서 F5) 창 화면. 명령줄로 켜면 터미널 (테스트, 봇)
+// 이름 없이 켜면(더블클릭, VS에서 F5) 창 화면. 명령줄로 켜면 터미널
 // 명령줄: deolmi 이름 --host [포트] (방장), deolmi 이름 주소 [포트] (참가자). 맨 끝에 --ui를 붙이면 그대로 창 화면으로 시작
 
 int main(void)
@@ -782,4 +774,3 @@ int main(void)
     network_loop(NULL);
     return 0;
 }
-#endif

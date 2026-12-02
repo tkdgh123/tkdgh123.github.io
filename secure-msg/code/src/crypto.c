@@ -1,4 +1,4 @@
-﻿// 전도현: 키 교환, 메시지마다 바뀌는 키(래칫), 암호화와 복호화, 변조 감지, /tamper 시연
+﻿// 전도현: 키 교환, 메시지마다 바뀌는 키(래칫), 암호화와 복호화, 변조 감지
 #include "deolmi.h"
 
 
@@ -161,7 +161,7 @@ void send_to(struct member *m, int type, const void *text, size_t len)
     else {
         int i = find_client(m->name);
         if (i >= 0)
-            relay(i, &send_pkt);
+            send_client(i, &send_pkt);
     }
 }
 
@@ -212,23 +212,4 @@ void handle_incoming(const struct packet *p)
     else if (p->type == TYPE_SHARE)
         on_share(&members[i], text, n);
     sodium_memzero(text, n);
-}
-
-
-
-
-// 시연 (방장): 이 사람한테 가는 다음 암호문 1바이트를 바꾼다. 바꾸는 건 relay(net.c)가 한다
-char tamper_next[NAME_LEN];
-
-// /tamper 이름: 방장만 쓸 수 있다
-void start_tamper(const char *name)
-{
-    if (!is_host)
-        print_line("[시연] 방장만 할 수 있습니다");
-    else if (find_client(name) < 0)
-        print_line("[시연] %s%s 접속해 있지 않습니다", name, EUN(name));
-    else {
-        strcpy(tamper_next, name);
-        print_line("[시연] %s에게 가는 다음 암호문 1바이트를 바꿉니다", tamper_next);
-    }
 }

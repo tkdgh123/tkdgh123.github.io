@@ -74,11 +74,6 @@ int take_packet(struct connection *conn, struct packet *p)
 
 
 
-#ifndef NET_ONLY   // 통신 부분만 따로 테스트할 때(tests)는 여기까지만 씀
-
-
-
-
 // 중계 부분 (방장)
 // 방장이 서버 역할을 한다. 받는 사람이 정해져 있으면 그 사람한테만 보내고
 // 비어 있으면 보낸 사람 빼고 전부한테 보낸다. 암호문은 열지 못하고 그대로 넘긴다
@@ -113,7 +108,7 @@ void make_packet(struct packet *p, int type, const char *from, const char *to)
 
 // i번 참가자한테 보내기. 받기를 멈춘 사람이 있으면 send()가 끝없이 기다려 방 전체가 멈추므로
 // 2초 안에 못 보내면 막힘으로 표시하고 그 뒤로는 건너뛴다. 목록을 도는 중일 수 있어서 내보내기는 받기 루프가 한다
-static void send_client(int i, const struct packet *p)
+void send_client(int i, const struct packet *p)
 {
     DWORD wait_ms = 2000;
     if (clients[i].stuck)
@@ -121,23 +116,6 @@ static void send_client(int i, const struct packet *p)
     setsockopt(clients[i].conn.sock, SOL_SOCKET, SO_SNDTIMEO, (const char *)&wait_ms, sizeof(wait_ms));
     if (send_packet(clients[i].conn.sock, p) < 0)
         clients[i].stuck = 1;
-}
-
-
-
-
-// i번 참가자한테 넘기기. /tamper 해 두었으면 암호문 1바이트를 바꿔서 넘긴다
-void relay(int i, struct packet *p)
-{
-    if (p->type != TYPE_EYE && p->body_len > SEAL_HEAD && strcmp(tamper_next, clients[i].name) == 0) {
-        print_line("[시연] %s에게 가는 %s의 암호문 1바이트를 바꿨습니다", clients[i].name, p->from);
-        p->body[p->body_len - 1] ^= 1;
-        send_client(i, p);
-        p->body[p->body_len - 1] ^= 1;
-        tamper_next[0] = '\0';
-        return;
-    }
-    send_client(i, p);
 }
 
 
@@ -261,7 +239,7 @@ static int handle_packet(int i, struct packet *p)
         handle_incoming(p);
         for (int k = 0; k < client_count; k++)
             if (k != i && clients[k].joined)
-                relay(k, p);
+                send_client(k, p);
     } else if (strcmp(p->to, my_name) == 0) {
         handle_incoming(p);
     } else {
@@ -269,7 +247,7 @@ static int handle_packet(int i, struct packet *p)
         if (to < 0)
             send_notice(i, "%s%s 접속해 있지 않습니다", p->to, EUN(p->to));
         else
-            relay(to, p);
+            send_client(to, p);
     }
     return 0;
 }
@@ -349,14 +327,12 @@ static void eye_note(const char *text)
 
 
 
-// 내 폴더의 파일 경로: %USERPROFILE%\.deolmi\내이름\파일 (테스트할 때는 DEOLMI_HOME으로 바꿀 수 있음)
+// 내 폴더의 파일 경로: %USERPROFILE%\.deolmi\내이름\파일
 // 한글 이름 때문에 경로는 wchar_t로 다룬다
 static void my_file(const wchar_t *file, wchar_t path[MAX_PATH])
 {
     wchar_t name[NAME_LEN];
-    const wchar_t *home = _wgetenv(L"DEOLMI_HOME");
-    if (!home)
-        home = _wgetenv(L"USERPROFILE");
+    const wchar_t *home = _wgetenv(L"USERPROFILE");
     if (!home)
         home = L".";
     MultiByteToWideChar(CP_UTF8, 0, my_name, -1, name, NAME_LEN);
@@ -406,7 +382,7 @@ static void hide_screen(const wchar_t *why)
         ui_call("deolmi.cover", text, "");
         return;
     }
-    if (!GetConsoleMode(out, &mode))  // 화면이 아니면 (파이프로 테스트할 때) 가리지 않음
+    if (!GetConsoleMode(out, &mode))  // 화면이 아니면 (출력을 파이프로 받을 때) 가리지 않음
         return;
     if (hidden_screen) {
         SetConsoleActiveScreenBuffer(out);
@@ -497,42 +473,130 @@ int find_file(const wchar_t *file, wchar_t path[MAX_PATH])
 
 
 
-// "카메라 준비.bat"이 eye\python.txt에 적어 둔 python 위치. 없으면 그냥 python
-static void find_python(const wchar_t *script, wchar_t python[MAX_PATH])
+// 카메라 프로그램을 돌릴 python. 처음 켤 때 prepare_eye가 찾거나 깔아서 채운다
+static wchar_t eye_python[MAX_PATH];
+
+// 명령 하나를 창 없이 돌리고 끝날 때까지 기다린다. 끝난 코드, 돌리지도 못하면 -1
+static int run_wait(wchar_t *cmd)
 {
-    wchar_t path[MAX_PATH];
+    STARTUPINFOW si = { sizeof(si) };
+    PROCESS_INFORMATION pi;
+    DWORD code = (DWORD)-1;
+    if (!CreateProcessW(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi))
+        return -1;
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return (int)code;
+}
+
+// 이 python에 mediapipe(opencv 포함)가 있으면 0, python은 도는데 없으면 3, python이 아니면 그 밖의 값
+// (윈도우 스토어 바로 가기 python.exe는 진짜 python이 아니라서 돌려 보고 확인한다)
+static int check_python(const wchar_t *python)
+{
+    wchar_t cmd[2 * MAX_PATH];
+    swprintf(cmd, 2 * MAX_PATH, L"\"%ls\" -c \"import importlib.util as u, sys; sys.exit(0 if u.find_spec('mediapipe') and u.find_spec('cv2') else 3)\"", python);
+    return run_wait(cmd);
+}
+
+// python 찾기: 지난번에 찾아 eye\python.txt에 적어 둔 것, PATH의 python, winget으로 깐 자리 순서
+// 찾으면 python에 넣고 check_python 결과(0이나 3), 못 찾으면 -1
+static int pick_python(const wchar_t *saved, wchar_t python[MAX_PATH])
+{
+    wchar_t tries[3][MAX_PATH] = { L"", L"python", L"" };
     char line[3 * MAX_PATH] = "";
-    FILE *f;
-    wcscpy(python, L"python");
-    wcscpy(path, script);
-    wcscpy(wcsrchr(path, L'\\') + 1, L"python.txt");
-    if (!(f = _wfopen(path, L"r")))
-        return;
-    if (fgets(line, sizeof(line), f)) {
-        line[strcspn(line, "\r\n")] = '\0';
-        if (line[0])
-            MultiByteToWideChar(CP_UTF8, 0, line, -1, python, MAX_PATH);
+    const wchar_t *local = _wgetenv(L"LOCALAPPDATA");
+    FILE *f = _wfopen(saved, L"r");
+    if (f) {
+        if (fgets(line, sizeof(line), f)) {
+            line[strcspn(line, "\r\n")] = '\0';
+            MultiByteToWideChar(CP_UTF8, 0, line, -1, tries[0], MAX_PATH);
+        }
+        fclose(f);
     }
-    fclose(f);
+    if (local)
+        swprintf(tries[2], MAX_PATH, L"%ls\\Programs\\Python\\Python312\\python.exe", local);
+    for (int i = 0; i < 3; i++) {
+        int r;
+        if (tries[i][0] && ((r = check_python(tries[i])) == 0 || r == 3)) {
+            wcscpy(python, tries[i]);
+            return r;
+        }
+    }
+    return -1;
+}
+
+static void say(const char *text)
+{
+    EnterCriticalSection(&lock);
+    print_line("%s", text);
+    LeaveCriticalSection(&lock);
+}
+
+// 카메라 지킴이 준비 (따로 도는 스레드. 설치는 몇 분 걸려서 채팅을 막지 않게)
+// python이 없으면 winget으로 python 3.12를 내 계정에만 깔고, mediapipe가 없으면 pip로 받는다
+// 다 있으면 설치 없이 바로 넘어가고, 끝나면 카메라 지킴이를 켠다. 못 깔면 안내만 하고 다시 해 보지 않는다
+static DWORD WINAPI prepare_eye(LPVOID unused)
+{
+    wchar_t saved[MAX_PATH], python[MAX_PATH] = L"", cmd[2 * MAX_PATH];
+    char utf8[3 * MAX_PATH];
+    int r;
+    FILE *f;
+    (void)unused;
+    if (!find_file(L"eye\\deolmi_eye.py", saved))
+        return 0;
+    wcscpy(wcsrchr(saved, L'\\') + 1, L"python.txt");
+    r = pick_python(saved, python);
+    if (r < 0) {
+        say("[카메라] 카메라 지킴이에 쓰는 Python이 없어서 설치합니다. 몇 분 걸립니다 (인터넷 필요)");
+        wcscpy(cmd, L"winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements");
+        run_wait(cmd);
+        r = pick_python(saved, python);
+    }
+    if (r == 3) {
+        say("[카메라] 휴대폰과 얼굴 인식에 쓰는 MediaPipe를 설치합니다. 처음 한 번만 몇 분 걸립니다 (인터넷 필요)");
+        swprintf(cmd, 2 * MAX_PATH, L"\"%ls\" -m pip install --disable-pip-version-check mediapipe==1.2.0", python);
+        run_wait(cmd);
+        r = check_python(python);
+    }
+    EnterCriticalSection(&lock);
+    if (r == 0) {
+        WideCharToMultiByte(CP_UTF8, 0, python, -1, utf8, sizeof(utf8), NULL, NULL);
+        if ((f = _wfopen(saved, L"w"))) {   // 다음에 켤 때 먼저 볼 자리
+            fprintf(f, "%s\n", utf8);
+            fclose(f);
+        }
+        wcscpy(eye_python, python);
+        start_eye();
+    } else if (r == 3)
+        print_line("[!] MediaPipe를 설치하지 못해 카메라 지킴이를 켤 수 없습니다. 인터넷 연결을 확인하고 덜미를 다시 켜세요");
+    else
+        print_line("[!] Python을 설치하지 못해 카메라 지킴이를 켤 수 없습니다. 인터넷 연결을 확인하고 덜미를 다시 켜세요 (python.org에서 직접 깔아도 됩니다)");
+    LeaveCriticalSection(&lock);
+    return 0;
 }
 
 
 
 
 // 카메라 프로그램 켜기. 받을 UDP 포트를 127.0.0.1에 열고 그 번호와 얼굴 파일 위치를 넘긴다
-// 얼굴 파일이 없으면 카메라 프로그램이 켜자마자 얼굴을 등록한다. 테스트할 때는 DEOLMI_EYE로 가짜 카메라 프로그램을 쓸 수 있다
+// 얼굴 파일이 없으면 카메라 프로그램이 켜자마자 얼굴을 등록한다. python을 아직 못 찾았으면 준비부터 한다
 void start_eye(void)
 {
     struct sockaddr_in addr = {0};
     int len = sizeof(addr);
-    wchar_t cmd[4 * MAX_PATH], script[MAX_PATH], python[MAX_PATH], face[MAX_PATH];
-    const wchar_t *helper = _wgetenv(L"DEOLMI_EYE");
+    wchar_t cmd[4 * MAX_PATH], script[MAX_PATH], face[MAX_PATH];
     STARTUPINFOW si = { sizeof(si) };
     PROCESS_INFORMATION pi;
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit = {0};
     eye_retry_at = 0;
-    if (!helper && !find_file(L"eye\\deolmi_eye.py", script)) {
+    if (!find_file(L"eye\\deolmi_eye.py", script)) {
         print_line("[카메라] eye\\deolmi_eye.py를 찾지 못해 카메라 지킴이를 켤 수 없습니다 (deolmi 폴더째 받았는지 확인)");
+        return;
+    }
+    if (!eye_python[0]) {
+        CloseHandle(CreateThread(NULL, 0, prepare_eye, NULL, 0, NULL));
         return;
     }
     eye_sock = (int)socket(AF_INET, SOCK_DGRAM, 0);
@@ -545,17 +609,12 @@ void start_eye(void)
         return;
     }
     my_file(L"face.bin", face);
-    if (helper)
-        swprintf(cmd, 4 * MAX_PATH, L"%ls %u \"%ls\"", helper, ntohs(addr.sin_port), face);
-    else {
-        find_python(script, python);
-        swprintf(cmd, 4 * MAX_PATH, L"\"%ls\" \"%ls\" %u \"%ls\"", python, script, ntohs(addr.sin_port), face);
-    }
+    swprintf(cmd, 4 * MAX_PATH, L"\"%ls\" \"%ls\" %u \"%ls\"", eye_python, script, ntohs(addr.sin_port), face);
     eye_job = CreateJobObjectW(NULL, NULL);   // 덜미가 꺼지면 카메라 프로그램도 같이 꺼지게
     limit.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
     SetInformationJobObject(eye_job, JobObjectExtendedLimitInformation, &limit, sizeof(limit));
     if (!CreateProcessW(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW | CREATE_SUSPENDED, NULL, NULL, &si, &pi)) {
-        eye_note("카메라 프로그램을 켜지 못했습니다 (deolmi 폴더의 '카메라 준비.bat'을 한 번 실행하세요)");
+        eye_note("카메라 프로그램을 켜지 못했습니다 (10초마다 다시 해 봅니다)");
         stop_eye();
         return;
     }
@@ -633,7 +692,7 @@ static void check_eye(void)
 {
     if (eye_sock >= 0 && (WaitForSingleObject(eye_proc, 0) == WAIT_OBJECT_0
                           || GetTickCount64() - eye_heard > (eye_state == EYE_OFF ? 20000u : 3000u))) {
-        eye_note("카메라 프로그램이 멈췄습니다 (10초마다 다시 켜 봅니다, 계속 안 되면 deolmi 폴더의 '카메라 준비.bat'을 한 번 실행하세요)");
+        eye_note("카메라 프로그램이 멈췄습니다 (10초마다 다시 켜 봅니다, 계속 안 되면 덜미를 다시 켜세요)");
         stop_eye();
     } else if (eye_sock < 0 && eye_retry_at && GetTickCount64() >= eye_retry_at)
         start_eye();
@@ -713,4 +772,3 @@ DWORD WINAPI network_loop(LPVOID unused)
         LeaveCriticalSection(&lock);
     }
 }
-#endif

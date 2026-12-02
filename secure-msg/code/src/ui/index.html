@@ -21,8 +21,6 @@
   --dark: #222;         /* 진한 단추, 내 말풍선 */
   --ok: #247b50;        /* 카메라 지키는 중 */
   --bad: #c4242a;       /* 화면 가려짐, 오류 */
-  --demo-bg: #fffbeb; --demo-line: #ffe479; --demo-text: #92400e;
-  --warn-bg: #ffedea; --warn-text: #831c1e;
   --radius: 12px;
   --shadow: 0 0 2px rgb(0 0 0 / 0.1);
   --font: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
@@ -60,8 +58,8 @@ button { cursor: pointer; }
 #go { width: 100%; }
 #start-error { color: var(--bad); font-size: 13px; margin-top: 12px; min-height: 20px; }
 
-/* ───── 대화 화면: 왼쪽 칸 248px + 오른쪽 대화 ───── */
-#chat { height: 100%; display: grid; grid-template-columns: 248px 1fr; }
+/* ───── 대화 화면: 왼쪽 칸 248px + 가운데 대화 + 오른쪽 알림 칸 240px ───── */
+#chat { height: 100%; display: grid; grid-template-columns: 248px 1fr 240px; }
 
 aside { display: flex; flex-direction: column; min-height: 0; padding: 24px 12px 16px; border-right: 1px solid var(--line); }
 .brand { padding: 0 8px; }
@@ -83,9 +81,7 @@ aside { display: flex; flex-direction: column; min-height: 0; padding: 24px 12px
 .person .state.bad { color: var(--bad); }
 .person .count { font-size: 12px; color: var(--muted); }
 .person.all { grid-template-columns: 1fr auto; padding-left: 24px; }   /* '모두' 줄은 점이 없다 */
-.row-wrap { position: relative; margin-bottom: 4px; }
-.row-wrap .tamper { position: absolute; right: 12px; top: 10px; display: none; }
-.row-wrap:hover .tamper, .row-wrap .tamper:focus { display: block; }
+.row-wrap { margin-bottom: 4px; }
 .empty-people { color: var(--faint); font-size: 12px; padding: 4px 12px; }
 
 .side-foot .actions { display: flex; gap: 28px; padding: 0 8px 18px; }
@@ -101,12 +97,6 @@ header h2 { font-size: 16px; line-height: 22px; font-weight: 700; }
 header p { font-size: 12px; color: var(--faint); }
 #log { flex: 1; overflow-y: auto; padding: 20px 24px; }
 #feed { max-width: 824px; }
-
-/* 대화 칸에 들어가는 것들 */
-.note { color: var(--muted); font-size: 12px; text-align: center; margin: 12px 0; }
-.demo, .alert { max-width: 510px; margin: 12px 0; padding: 12px 16px; border-radius: var(--radius); font-size: 13px; }
-.demo { background: var(--demo-bg); color: var(--demo-text); border: 1px solid var(--demo-line); }
-.alert { background: var(--warn-bg); color: var(--warn-text); }
 
 .msg { display: flex; flex-direction: column; align-items: flex-start; margin-top: 4px; }
 .msg.first { margin-top: 28px; }
@@ -132,6 +122,14 @@ header p { font-size: 12px; color: var(--faint); }
 .composer #send { width: 132px; }
 #lockmode[aria-pressed="true"] { background: var(--dark); color: #fff; }
 
+/* 오른쪽 알림 칸: 카메라, 얼굴, 접속, 잠금 진행 같은 안내 줄. 제목 높이는 가운데 header와 같다 */
+.notices { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); }
+.notices header { padding-left: 20px; padding-right: 20px; }
+#notes { flex: 1; overflow-y: auto; list-style: none; padding: 8px 20px 20px; }
+#notes li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--muted); }
+#notes time { display: block; font-size: 11px; color: var(--faint); }
+#notes .alert { color: var(--bad); }
+
 /* 연결 끊김 */
 .ended-note { color: var(--faint); text-align: center; margin: 48px 0; white-space: pre-line; }
 .composer-off p { flex: 1; height: 40px; border-radius: var(--radius); box-shadow: var(--shadow); color: var(--muted); display: grid; place-items: center; }
@@ -146,13 +144,13 @@ header p { font-size: 12px; color: var(--faint); }
   background: rgb(255 255 255 / 0.35);
   backdrop-filter: blur(var(--cover-blur)) saturate(140%);
 }
-#cover .glass {
+/*#cover .glass {
   max-width: 520px; padding: 28px 40px;
   border: 1px solid rgb(255 255 255 / 0.7);
   border-radius: 20px;
   background: rgb(255 255 255 / 0.45);
   box-shadow: 0 8px 32px rgb(0 0 0 / 0.08);
-}
+}*/
 #cover b { display: block; font-size: 22px; line-height: 30px; font-weight: 700; }
 #cover p { font-size: 15px; line-height: 22px; margin-top: 14px; }
 </style>
@@ -220,6 +218,10 @@ header p { font-size: 12px; color: var(--faint); }
     </form>
     <div class="composer composer-off" id="ended" hidden><p>방장과 연결이 끊겨 메시지를 보낼 수 없습니다</p></div>
   </main>
+  <section class="notices" aria-labelledby="notes-title">
+    <header><h2 id="notes-title">알림</h2></header>
+    <ul id="notes" aria-live="polite"></ul>
+  </section>
 </section>
 
 <div id="cover" hidden><div class="glass"><b id="cover-title"></b><p id="cover-sub"></p></div></div>
@@ -271,11 +273,11 @@ async function start() {
 $("start-form").onsubmit = e => { e.preventDefault(); start(); };
 
 // 대화 화면 그리기
-function at(el) {
-  const log = $("log");
-  const bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-  $("feed").appendChild(el);
-  if (bottom) log.scrollTop = log.scrollHeight;
+// 맨 아래를 보고 있었으면 새 줄이 보이게 따라 내려간다
+function at(el, list = $("feed"), scroller = $("log")) {
+  const bottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+  list.appendChild(el);
+  if (bottom) scroller.scrollTop = scroller.scrollHeight;
 }
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -296,9 +298,11 @@ function bubble(from, text, mine, tag) {
   at(box);
 }
 
+// 안내 줄은 오른쪽 알림 칸에 시각과 같이
 function system(cls, text) {
-  lastFrom = null;
-  at(el("div", cls, text));
+  const li = el("li", cls);
+  li.append(el("time", "", now()), text);
+  at(li, $("notes"), $("notes"));
 }
 
 // 잠금 메시지 줄에 들어 있는 /open, /approve 명령을 단추로 바꾼다
@@ -331,8 +335,6 @@ function line(text) {
     lockCard(k[1], "승인하면 내 조각을 이 사람에게 보냅니다.", k[2], "승인");
   } else if (tag === "!" || tag === "덜미") {
     system("alert", rest);
-  } else if (tag === "시연") {
-    system("demo", "시연: " + rest);
   } else if (tag === "잠금" && (k = rest.match(/^(\d+)번 잠금 메시지를 보냈습니다/)) && pendingLock) {
     bubble("", pendingLock, true, "잠금 메시지 " + k[1] + "번");   // 내가 무엇을 잠갔는지 내 화면에는 남긴다
     pendingLock = "";
@@ -384,13 +386,6 @@ function drawState() {
     b.append(el("span", "dot " + eyeClass(m.eye)), el("span", "name", m.name), el("span", "state " + eyeClass(m.eye), EYE_TEXT[m.eye]));
     b.onclick = () => send("/dm " + m.name);
     li.appendChild(b);
-    if (s.host) {                                 // 방장만: 이 사람한테 가는 다음 암호문 1바이트 바꾸기
-      const t = el("button", "link tamper", "변조 시연");
-      t.type = "button";
-      t.title = m.name + "에게 가는 다음 메시지를 방장이 몰래 바꿔 봅니다";
-      t.onclick = () => send("/tamper " + m.name);
-      li.appendChild(t);
-    }
     list.appendChild(li);
   });
   if (!s.members.length) list.appendChild(el("li", "empty-people", s.host ? "주소를 알려 주면 들어올 수 있습니다" : "아직 아무도 없습니다"));

@@ -2,7 +2,7 @@
 // 파일마다 맡은 사람
 //   net.c     김창식  통신 바탕(패킷), 방장 중계, 받기 루프, 카메라 지킴이
 //   main.c    김현서  방 열기와 접속, 화면 출력, 입력과 명령어, 채팅, 창 화면, main
-//   crypto.c  전도현  키 교환, 래칫 암호화, 받은 것 열기, /tamper 시연
+//   crypto.c  전도현  키 교환, 래칫 암호화, 받은 것 열기
 //   lock.c    김민서  N인 합의 잠금 (/lock, /open, /approve)
 #ifndef DEOLMI_H
 #define DEOLMI_H
@@ -79,7 +79,6 @@ int    take_packet(struct connection *conn, struct packet *p);
 
 
 
-#ifndef NET_ONLY   // 통신 부분만 따로 테스트할 때(tests)는 여기까지만 씀
 
 #define WEBVIEW_STATIC
 #include "webview/webview.h"          // 창 화면 (webview 라이브러리. 본체 webview\webview.cc를 같이 빌드)
@@ -153,7 +152,6 @@ extern int  listen_sock;
 extern uint8_t my_pk[KEY_LEN], my_sk[KEY_LEN];   // crypto.c
 extern struct member members[MAX_PEOPLE];
 extern int  member_count;
-extern char tamper_next[NAME_LEN];
 extern struct client clients[MAX_PEOPLE];       // net.c
 extern int  client_count;
 extern int  eye_state;
@@ -164,7 +162,7 @@ extern int  eye_state;
 // net.c (김창식)
 int  find_client(const char *name);
 void make_packet(struct packet *p, int type, const char *from, const char *to);
-void relay(int i, struct packet *p);
+void send_client(int i, const struct packet *p);
 DWORD WINAPI network_loop(LPVOID unused);
 void send_eye(const char *to);
 void start_eye(void);
@@ -190,7 +188,6 @@ void accept_client(void);
 void add_member(const char *name, const uint8_t pk[KEY_LEN]);
 void send_to(struct member *m, int type, const void *text, size_t len);
 void handle_incoming(const struct packet *p);
-void start_tamper(const char *name);
 
 // lock.c (김민서)
 void send_lock(const char *msg);
@@ -200,5 +197,4 @@ void on_open_request(const struct member *m, const unsigned char *body, long len
 void approve_lock(const char *args);
 void on_share(const struct member *m, const unsigned char *body, long len);
 
-#endif   // NET_ONLY
 #endif   // DEOLMI_H

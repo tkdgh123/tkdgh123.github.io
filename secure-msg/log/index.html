@@ -326,9 +326,22 @@
 </ul>
 <p><b>확인:</b> 가짜 연결로 네 화면을 1280x800으로 찍어 시안과 나란히 봤고, 실제 deolmi.exe 창(방장)에서도 로고와 새 화면이 뜨는 것을 봤다. 코드 설명서(PDF 75쪽), 코드 설명, 전체 코드와 VS 묶음도 새 화면 파일로 다시 만들었다.</p>
 </div>
+<div class="ev"><span class="d">12-03</span>
+<h3>제출 폴더 정리, 카메라 준비를 덜미 안으로, 알림 칸</h3>
+<p class="who">요청 <span class="u">김창식</span>, 구현과 시험 <span class="c">Claude</span></p>
+<ul>
+<li><b>요청</b> 테스트 파일과 쓸데없는 파일 지우기, 카메라 준비.bat이 하던 설치를 앱을 열 때 저절로(있으면 건너뛰고 실패하면 안내), 카메라 알림 같은 안내를 오른쪽 여백으로, 변조 시연 빼기.</li>
+<li><b>지운 것</b> <code>tests</code> 폴더, <code>혼자 테스트.bat</code>, <code>카메라 준비.bat</code>, 옛 코드 <code>saved</code> 폴더, 기록 메모 둘, 빌드 찌꺼기. 코드 안의 시험용 장치(<code>NET_ONLY</code>, <code>DEOLMI_HOME</code>, <code>DEOLMI_EYE</code>)도 뺐다. 지운 파일은 git 기록에 남아 있다.</li>
+<li><b>카메라 준비</b> <code>net.c</code>의 <code>prepare_eye</code>가 따로 도는 스레드에서 python과 mediapipe를 찾는다(<code>eye\python.txt</code>, PATH, winget 자리). 없으면 winget으로 python 3.12, pip로 mediapipe 1.2.0을 깔고 카메라 지킴이를 켠다. 다 있으면 바로 켜고, 못 깔면 붉은 안내를 띄운 뒤 다시 해 보지 않는다.</li>
+<li><b>알림 칸</b> 창 화면을 왼쪽 목록, 가운데 대화, 오른쪽 알림 칸(240px) 세 칸으로 바꾸고, 안내 줄은 시각과 같이 알림 칸에 쌓는다. 창은 1280x720으로 뜬다.</li>
+<li><b>변조 시연</b> <code>/tamper</code>, 방장의 '변조 시연' 단추, <code>start_tamper</code>와 <code>relay</code>를 지웠다. 중계는 <code>send_client</code>가 바로 한다. 바뀐 암호문을 알아채고 버리는 코드는 그대로다.</li>
+</ul>
+<p><b>확인:</b> 경고 없이 빌드. 둘 다 있는 상태에선 설치 없이 바로 켜짐, mediapipe 없는 빈 python 환경에선 저절로 깔고 켜짐, python과 winget을 못 찾게 하면 실패 안내가 뜸(실제 winget 설치는 이 노트북에 python이 있어 해 보지 못함). 실제 창(1280x720)에서 알림 칸을 보고, 가장 작은 창 960에서도 겹치지 않는 것을 봤다. 코드 설명서(PDF 76쪽), 코드 설명, 전체 코드, VS 묶음, PPT(14쪽, 8쪽 변조 감지 그림으로, 테스트 결과 쪽 뺌, 11쪽과 9쪽 새 사진), 시작하기 페이지도 맞췄다.</p>
+</div>
 </section>
 <section class="t sec rise" id="check">
 <h2 id="check"><span class="n">02</span>어떻게 확인했나</h2>
+<p class="sub">아래 자동 테스트 파일(<code>tests</code> 폴더)은 12-03 제출 폴더를 정리하면서 지웠다. 기록으로 남겨 둔다.</p>
 <h3>자동 테스트 — <code>tests\run.bat</code>, 105개 모두 통과 (11-06 저녁)</h3>
 <p>Visual Studio 개발자 명령 프롬프트에서 <code>tests\run.bat</code> 하나로 빌드부터 끝까지 돈다.</p>
 <ul>
@@ -367,9 +380,9 @@
 <p>12-02부터 C 코드는 맡은 사람별 파일 넷과 같이 쓰는 헤더 하나다. 고치고 싶은 게 있으면 그 사람 파일부터 보면 된다. 줄 단위 설명은 <a href="../explain/">코드 설명</a>에 있다.</p>
 <div class="tbl"><table class="map">
 <tr><th>파일</th><th>맡은 사람, 하는 일</th><th>주요 함수</th></tr>
-<tr><td><code>net.c</code></td><td>김창식. 길이 붙인 패킷 보내고 받기, 방장 중계와 입장 처리, 막힌 사람 내보내기, 카메라 지킴이와 얼굴 인식, 받기 루프</td><td><code>send_packet</code> <code>take_packet</code> <code>relay</code> <code>handle_join</code> <code>handle_packet</code> <code>remove_stuck</code> <code>start_eye</code> <code>read_eye</code> <code>set_eye</code> <code>network_loop</code></td></tr>
+<tr><td><code>net.c</code></td><td>김창식. 길이 붙인 패킷 보내고 받기, 방장 중계와 입장 처리, 막힌 사람 내보내기, 카메라 준비(python, mediapipe 설치)와 카메라 지킴이, 얼굴 인식, 받기 루프</td><td><code>send_packet</code> <code>take_packet</code> <code>send_client</code> <code>prepare_eye</code> <code>handle_join</code> <code>handle_packet</code> <code>remove_stuck</code> <code>start_eye</code> <code>read_eye</code> <code>set_eye</code> <code>network_loop</code></td></tr>
 <tr><td><code>main.c</code></td><td>김현서. 방 열기와 접속, 화면 출력, 이름 검사, 채팅 보내고 받기, 참가자 받기, 명령어와 입력, 창 화면(webview), main</td><td><code>open_room</code> <code>connect_to_host</code> <code>print_line</code> <code>send_message</code> <code>read_from_host</code> <code>handle_input</code> <code>accept_client</code> <code>begin</code> <code>run_ui</code> <code>main</code></td></tr>
-<tr><td><code>crypto.c</code></td><td>전도현. 래칫 키, 암호화와 복호화, 사람 목록과 X25519 키 교환, 한 사람에게 암호화해 보내기, 받은 것 열고 나누기, <code>/tamper</code> 시연</td><td><code>encrypt_message</code> <code>decrypt_message</code> <code>add_member</code> <code>send_to</code> <code>open_from</code> <code>handle_incoming</code> <code>start_tamper</code></td></tr>
+<tr><td><code>crypto.c</code></td><td>전도현. 래칫 키, 암호화와 복호화, 사람 목록과 X25519 키 교환, 한 사람에게 암호화해 보내기, 받은 것 열고 나누기</td><td><code>encrypt_message</code> <code>decrypt_message</code> <code>add_member</code> <code>send_to</code> <code>open_from</code> <code>handle_incoming</code></td></tr>
 <tr><td><code>lock.c</code></td><td>김민서. N인 합의 잠금, XOR 조각 나누기와 합치기</td><td><code>lock2_seal</code> <code>lock2_open</code> <code>send_lock</code> <code>open_lock</code> <code>approve_lock</code> <code>on_share</code></td></tr>
 <tr><td><code>deolmi.h</code></td><td>같이 씀. 패킷 모양, 상수, 구조체, 다른 파일의 전역 변수(<code>extern</code>)와 함수 선언</td><td><code>struct packet</code> <code>struct member</code> <code>struct client</code></td></tr>
 </table></div>
@@ -378,7 +391,7 @@
 <h2 id="s04"><span class="n">04</span>다음에 할 일</h2>
 <ul>
 <li><b>12-01 점검에서 나온 것 고치기</b> (<a href="#check">02 점검 시험 표</a>): 가린 동안 남는 터미널 기록, 1:1 상대가 나가면 전체로 새는 것, 방장의 키 바꿔치기, 카메라 경고 위조. 휴대폰 점수 기준은 진짜 휴대폰으로 다시 재고 정한다</li>
-<li>창 화면을 손으로 해 보기. 한글 입력, 잠금 단추, 변조 시연, 그리고 <b>진짜 휴대폰을 카메라 앞에 들어 보기</b> (<a href="../run/#screen">시작하기 06</a>)</li>
+<li>창 화면을 손으로 해 보기. 한글 입력, 잠금 단추, 그리고 <b>진짜 휴대폰을 카메라 앞에 들어 보기</b> (<a href="../run/#screen">시작하기 06</a>)</li>
 <li>노트북 두세 대로 실제 접속 (같은 핫스팟)</li>
 <li><a href="../guide/">설명서</a>를 새 프로그램 기준으로 다시 쓰기 — 지금 설명서의 패킷·HELLO 그림은 평문 버전 기준이다</li>
 <li>시간이 남으면 2인 잠금 금고 (<a href="../plan/#vault">계획 15~18</a>)</li>
