@@ -509,6 +509,7 @@ struct client {                       // 방장한테 접속한 참가자
     struct connection conn;
     char    name[NAME_LEN];
     int     joined;                   // HELLO 받았는지
+    int     stuck;                    // 보내다 막힘. 받기 루프가 내보낸다
     uint8_t pk[KEY_LEN];              // 나중에 들어온 사람한테 넘겨줄 공개키
 };
 static struct client clients[MAX_PEOPLE];
@@ -540,18 +541,33 @@ static void make_packet(struct packet *p, int type, const char *from, const char
 
 
 
+// i번 참가자한테 보내기. 받기를 멈춘 사람이 있으면 send()가 끝없이 기다려 방 전체가 멈추므로
+// 2초 안에 못 보내면 막힘으로 표시하고 그 뒤로는 건너뛴다. 목록을 도는 중일 수 있어서 내보내기는 받기 루프가 한다
+static void send_client(int i, const struct packet *p)
+{
+    DWORD wait_ms = 2000;
+    if (clients[i].stuck)
+        return;
+    setsockopt(clients[i].conn.sock, SOL_SOCKET, SO_SNDTIMEO, (const char *)&wait_ms, sizeof(wait_ms));
+    if (send_packet(clients[i].conn.sock, p) < 0)
+        clients[i].stuck = 1;
+}
+
+
+
+
 // i번 참가자한테 넘기기. /tamper 해 두었으면 암호문 1바이트를 바꿔서 넘긴다
 static void relay(int i, struct packet *p)
 {
     if (p->type != TYPE_EYE && p->body_len > SEAL_HEAD && strcmp(tamper_next, clients[i].name) == 0) {
         print_line("[시연] %s에게 가는 %s의 암호문 1바이트를 바꿨습니다", clients[i].name, p->from);
         p->body[p->body_len - 1] ^= 1;
-        send_packet(clients[i].conn.sock, p);
+        send_client(i, p);
         p->body[p->body_len - 1] ^= 1;
         tamper_next[0] = '\0';
         return;
     }
-    send_packet(clients[i].conn.sock, p);
+    send_client(i, p);
 }
 
 
@@ -565,7 +581,7 @@ static void send_notice(int i, const char *fmt, ...)
     va_start(ap, fmt);
     send_pkt.body_len = vsnprintf((char *)send_pkt.body, MAX_BODY, fmt, ap);
     va_end(ap);
-    send_packet(clients[i].conn.sock, &send_pkt);
+    send_client(i, &send_pkt);
 }
 
 
@@ -600,6 +616,20 @@ static void remove_client(int i)
 
 
 
+// 보내다 막힌 사람 내보내기 (받기 루프가 한 바퀴 돌 때마다)
+static void remove_stuck(void)
+{
+    for (int i = client_count - 1; i >= 0; i--)
+        if (clients[i].stuck) {
+            print_line("[알림] %s%s 받지 않아서 내보냈습니다", clients[i].name, EUN(clients[i].name));
+            remove_client(i);
+            i = client_count;         // 퇴장을 알리다가 또 누가 막혔을 수 있어서 처음부터 다시
+        }
+}
+
+
+
+
 static void send_eye(const char *to);
 static void handle_incoming(const struct packet *p);
 
@@ -629,16 +659,16 @@ static int handle_join(int i, const struct packet *p)
             make_packet(&send_pkt, TYPE_HELLO, clients[k].name, p->from);
             memcpy(send_pkt.body, clients[k].pk, KEY_LEN);
             send_pkt.body_len = KEY_LEN;
-            send_packet(clients[i].conn.sock, &send_pkt);
+            send_client(i, &send_pkt);
             make_packet(&send_pkt, TYPE_HELLO, p->from, clients[k].name);
             memcpy(send_pkt.body, p->body, KEY_LEN);
             send_pkt.body_len = KEY_LEN;
-            send_packet(clients[k].conn.sock, &send_pkt);
+            send_client(k, &send_pkt);
         }
     make_packet(&send_pkt, TYPE_HELLO, my_name, p->from);
     memcpy(send_pkt.body, my_pk, KEY_LEN);
     send_pkt.body_len = KEY_LEN;
-    send_packet(clients[i].conn.sock, &send_pkt);
+    send_client(i, &send_pkt);
     add_member(p->from, p->body);
     notice_all(p->from, "입장");
     send_eye(p->from);                // 방장의 카메라 상태도 새로 온 사람한테 알려 준다
@@ -736,7 +766,7 @@ static void send_out(int type, const char *to, const void *body, size_t len)
     else
         for (int k = 0; k < client_count; k++)
             if (clients[k].joined && (!to[0] || strcmp(clients[k].name, to) == 0))
-                send_packet(clients[k].conn.sock, &send_pkt);
+                send_client(k, &send_pkt);
 }
 
 
@@ -1867,6 +1897,7 @@ static DWORD WINAPI network_loop(LPVOID unused)
             if (eye >= 0 && eye == eye_sock && FD_ISSET(eye, &fds))
                 read_eye();
         }
+        remove_stuck();
         check_eye();
         LeaveCriticalSection(&lock);
     }

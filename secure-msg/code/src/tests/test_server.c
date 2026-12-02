@@ -213,6 +213,26 @@ int main(void)
     check(has_sys(&A, "C 입장") && has_hello(&C, "A") && has_hello(&C, "B"),
           "나갔던 이름 C로 다시 들어올 수 있음");
 
+    /* 받기를 멈춘 사람: S가 들어와서 아무것도 안 받으면 S에게 가는 글이 쌓여 방장의 send()가 막힌다.
+       방장은 2초 안에 못 보내면 S를 내보내고, 나머지 사람의 대화는 계속된다 */
+    static struct user S;
+    static char big[60000];
+    join(&S, "S");
+    collect_all();
+    memset(big, 'x', sizeof(big) - 1);
+    for (int i = 0; i < 100; i++) {
+        make(TYPE_MESSAGE, "A", "S", big);
+        send_packet(A.c.sock, &pkt);
+    }
+    usleep(3000000);
+    collect_all();
+    check(has_sys(&A, "S 퇴장") && has_sys(&B, "S 퇴장"), "받기를 멈춘 S는 방장이 내보내고 전원에게 퇴장 알림");
+    make(TYPE_MESSAGE, "A", "B", "막힌 뒤에도");
+    send_packet(A.c.sock, &pkt);
+    collect_all();
+    check(count(&B, TYPE_MESSAGE, "A") == 1, "그 뒤에도 A의 글이 B에게 감 (방이 멈추지 않음)");
+    closesocket(S.c.sock);
+
     /* 인원 제한 없음: A, B, C에 17명이 더 들어와 20명이어도 다 받는다 */
     static struct user many[17];
     char name[NAME_LEN];
