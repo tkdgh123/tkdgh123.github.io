@@ -280,7 +280,11 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
 .walk .tw{margin:8px 0 12px}
 .toc a.mini{display:block;padding:0;margin-top:20px;background:#fff;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
 .toc a.mini img{width:100%;height:auto}.toc a.mini[hidden]{display:none}
-#deck table{min-width:0}
+#deck table,#note table{min-width:0}
+#note table.wide{min-width:560px}
+#note .fig img{height:auto}
+#note table.pair{table-layout:fixed}#note table.pair th:first-child{width:26%}
+@media (max-width:860px){#note th,#note td{padding:10px 8px}}
 #deck th,#deck td{padding:10px 8px}
 </style>
 </head>
@@ -294,6 +298,7 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
   </nav>
   <div class="tabs" role="group" aria-label="보기">
     <button type="button" data-t="easy" aria-pressed="true">처음부터</button>
+    <button type="button" data-t="note" aria-pressed="false">개념 정리</button>
     <button type="button" data-t="deck" aria-pressed="false">PPT 장마다</button>
     <button type="button" data-t="graph" aria-pressed="false">그래프 읽기</button>
     <button type="button" data-t="read" aria-pressed="false">내용 정리</button>
@@ -632,6 +637,449 @@ tr.sum td{color:var(--mute);font-size:13.5px;background:var(--soft)}
           <dt>AdaGrad<small>Duchi 외, 2011</small></dt><dd><p>지금까지 나온 gradient 제곱을 모두 더한 값의 제곱근으로 나눠요. sparse gradient에 강하지만 오래 학습하면 step이 계속 작아져요.</p></dd>
           <dt>RMSProp<small>Tieleman, Hinton, 2012</small></dt><dd><p>gradient 제곱의 EMA(Adam의 v)로 나눠요. m과 bias correction은 없어요.</p></dd>
           <dt>dropout</dt><dd><p>학습할 때 뉴런 일부를 무작위로 꺼서 외워 버리는 걸 막는 방법이에요. gradient를 흔드는 원인이기도 해요.</p></dd>
+        </dl>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ───────────── 개념 정리 ───────────── -->
+<div class="wrap" id="note" hidden>
+  <div class="talk-h easy-h">
+    <h1>개념 <b>정리</b></h1>
+    <p>집값 모델 하나로 w부터 Algorithm 1, 실험 그림, 한계까지 차례로 정리했어요. 그림은 누르면 크게 열려요. 손으로 움직여 보는 그림은 <a href="./" data-tab="easy">처음부터</a> 탭에 있어요.</p>
+  </div>
+
+  <section class="goal" id="n0" aria-labelledby="nh0">
+    <div class="no">한 문단으로</div>
+    <h2 id="nh0">Adam은 <b>w마다 걸음 크기를 맞춰 주는</b> optimizer예요</h2>
+    <p class="lead">Adam은 loss가 줄어들도록 모델의 parameter를 고치는 optimizer예요. parameter마다 최근 gradient의 평균 m과 평소 크기 √v를 기억해 두고 m을 √v로 나눈 값에 learning rate α를 곱한 만큼 움직여요. 그래서 gradient가 크든 작든 걸음 크기가 α 정도로 맞춰지고 방향이 오락가락하는 parameter는 스스로 작게 움직여요. m과 v가 0에서 출발해 처음에 작게 나오는 치우침은 bias correction으로 바로잡아요.</p>
+  </section>
+
+  <div class="body e">
+    <nav class="toc" aria-label="목차">
+      <a href="#n1"><i>1</i>모델과 w</a>
+      <a href="#n2"><i>2</i>loss와 loss 곡선</a>
+      <a href="#n3"><i>3</i>gradient</a>
+      <a href="#n4"><i>4</i>한 걸음</a>
+      <a href="#n5"><i>5</i>mini-batch와 epoch</a>
+      <a href="#n6"><i>6</i>SGD와 그 문제</a>
+      <a href="#n7"><i>7</i>m</a>
+      <a href="#n8"><i>8</i>v와 √v</a>
+      <a href="#n9"><i>9</i>m̂ ÷ √v̂</a>
+      <a href="#n10"><i>10</i>α</a>
+      <a href="#n11"><i>11</i>bias correction</a>
+      <a href="#n12"><i>12</i>Algorithm 1</a>
+      <a href="#n13"><i>13</i>실험 그림 읽기</a>
+      <a href="#n14"><i>14</i>한계와 쓰는 곳</a>
+      <a href="#n15"><i>15</i>이전 방법과의 관계</a>
+      <a href="#n16"><i>16</i>헷갈리기 쉬운 짝</a>
+      <a href="#n17"><i>17</i>낱말 한 줄 사전</a>
+    </nav>
+
+    <main>
+      <section id="n1">
+        <div class="no">1</div>
+        <h2>w는 <b>학습이 고치는 숫자</b>예요</h2>
+        <p>집값을 맞히는 모델을 하나 정할게요. 예측 집값 = w × 평수예요. 30평 집의 실제 값이 3억이면 w가 0.1일 때 예측이 3억으로 딱 맞아요.</p>
+        <p>w는 모델이 예측에 쓰는 숫자예요. 아래 이름이 모두 같은 것을 가리켜요.</p>
+        <div class="chips"><span>w</span><span>가중치</span><span>weight</span><span>parameter</span><span>논문의 θ</span></div>
+        <p>학습하는 동안 평수와 실제 집값 같은 데이터는 그대로예요. 바뀌는 건 w뿐이에요.</p>
+        <p>입력이 둘이면 w도 둘이에요. 예측 = w₁ × 평수 + w₂ × 방 개수처럼 입력마다 w가 하나씩 붙어요. 논문 실험의 입력은 훨씬 많아요.</p>
+        <div class="tw"><table>
+          <tr><th>데이터</th><th>입력 하나하나</th><th class="c">입력 개수</th></tr>
+          <tr><td>MNIST 손글씨 숫자</td><td>28 × 28 픽셀의 밝기</td><td class="c">784</td></tr>
+          <tr><td>IMDB 영화 리뷰</td><td>자주 쓰는 낱말 1만 개를 그 리뷰에서 센 숫자</td><td class="c">10,000</td></tr>
+          <tr><td>CIFAR-10 사진</td><td>32 × 32 픽셀의 빨강, 초록, 파랑 밝기</td><td class="c">3,072</td></tr>
+        </table></div>
+        <p>Figure 2의 신경망은 입력 784개에서 중간 숫자 1000개, 다시 1000개를 거쳐 출력 10개로 가요(6.2절). 그 사이를 잇는 w가 784 × 1000 + 1000 × 1000 + 1000 × 10, 약 179만 개예요.</p>
+      </section>
+
+      <section id="n2">
+        <div class="no">2</div>
+        <h2>loss는 <b>지금 w가 얼마나 틀렸는지</b>예요</h2>
+        <p>loss = (예측 − 실제)²로 셀게요. w가 0.08이면 예측이 2.4억이라서 loss = (2.4 − 3)² = 0.36이에요.</p>
+        <div class="tw"><table>
+          <tr><th class="c">w</th><th class="c">예측</th><th class="c">loss</th></tr>
+          <tr><td class="c">0.08</td><td class="c">2.4억</td><td class="c">0.36</td></tr>
+          <tr><td class="c">0.09</td><td class="c">2.7억</td><td class="c">0.09</td></tr>
+          <tr class="hl"><td class="c">0.10</td><td class="c">3.0억</td><td class="c">0</td></tr>
+          <tr><td class="c">0.11</td><td class="c">3.3억</td><td class="c">0.09</td></tr>
+          <tr><td class="c">0.12</td><td class="c">3.6억</td><td class="c">0.36</td></tr>
+        </table></div>
+        <p>w를 하나 정하고 데이터를 넣어 계산하면 loss 하나가 나와요. 이 계산을 w마다 해서 이은 선이 loss 곡선이에요. 가로축이 w, 세로축이 loss이고 바닥은 w = 0.1이에요.</p>
+        <div class="fig w"><div class="img"><a href="img/note_step.webp" target="_blank" rel="noopener"><img src="img/note_step.webp" alt="집값 모델의 loss 곡선. 가로축 w, 세로축 loss. w 0.08에서 gradient −36, 한 걸음 뒤 0.09, 바닥은 0.1" width="1600" height="1047" loading="lazy"></a></div></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>가로축은 w예요. 가로축이 평수인 데이터 그림과 다른 그림이에요.</li>
+          <li>파란 점이 지금 w(0.08)이고 초록 점이 바닥(0.1)이에요. 학습은 점을 바닥 쪽으로 옮기는 일이에요.</li>
+          <li>주황 화살표가 한 걸음이에요. 그림은 걸음이 보이게 α를 0.01로 잡아서 0.09로 가요. 논문 기본값 0.001이면 0.081로 가요.</li>
+        </ol></div>
+        <p>실제 학습은 지금 w 한 자리의 loss와 기울기만 계산해요. w가 수백만 개면 모든 값을 넣어 볼 수 없어요. 곡선은 설명하려고 그린 그림이에요.</p>
+      </section>
+
+      <section id="n3">
+        <div class="no">3</div>
+        <h2>gradient는 <b>그 자리에서 곡선의 기울기</b>예요</h2>
+        <p>w를 아주 조금 키울 때 loss가 얼마나 변하는지가 gradient예요. 이 모델에서는 아래 식으로 계산해요. w = 0.08이면 2 × (2.4 − 3) × 30 = −36이에요.</p>
+        <div class="eq">gradient = 2 × (예측 − 실제) × 평수</div>
+        <div class="tw"><table>
+          <tr><th class="c">w</th><th class="c">gradient</th><th>뜻</th></tr>
+          <tr><td class="c">0.08</td><td class="c">−36</td><td>음수예요. w를 키우면 loss가 줄어요</td></tr>
+          <tr><td class="c">0.09</td><td class="c">−18</td><td>같은 쪽이고 바닥에 가까워져서 덜 가팔라요</td></tr>
+          <tr class="hl"><td class="c">0.10</td><td class="c">0</td><td>바닥이에요</td></tr>
+          <tr><td class="c">0.11</td><td class="c">+18</td><td>양수예요. w를 줄이면 loss가 줄어요</td></tr>
+          <tr><td class="c">0.12</td><td class="c">+36</td><td>같은 쪽이고 바닥에서 멀어서 더 가팔라요</td></tr>
+        </table></div>
+        <p>부호가 방향을 알려 주고 크기가 가파른 정도를 알려 줘요. w는 gradient의 반대쪽으로 옮겨요. 고치는 식에 빼기가 붙는 이유예요.</p>
+        <p>w = 0.08과 0.12는 loss가 0.36으로 같아요. gradient는 −36과 +36이라 가야 할 쪽이 반대예요.</p>
+        <h3>w가 여럿이면 gradient도 w마다 하나씩이에요</h3>
+        <p>예측 = w₁ × 평수 + w₂ × 방 개수에서 30평에 방 3개인 집의 예측이 2.4억으로 나왔다고 할게요. w₁의 gradient는 2 × (2.4 − 3) × 30 = −36이고 w₂의 gradient는 2 × (2.4 − 3) × 3 = −3.6이에요. 곱하는 입력이 10배 작아서 gradient도 10배 작아요. 입력의 단위가 달라서 생긴 차이예요. gradient가 크다고 바닥에서 더 멀다는 뜻은 없어요.</p>
+      </section>
+
+      <section id="n4">
+        <div class="no">4</div>
+        <h2>w를 한 번 고치는 일이 <b>한 걸음</b>이에요</h2>
+        <p>한 걸음은 지금 w에서 gradient를 구해 w를 한 번 고치는 일이에요. iteration, step, update 한 번이 모두 이 한 걸음이에요. 논문 식의 t가 몇 번째 걸음인지를 세요.</p>
+        <p>걸음 크기는 그 한 걸음에 w가 옮겨 간 거리예요. Adam에서는 α × m̂ ÷ √v̂예요.</p>
+        <ol class="alg">
+          <li><b>모델이 지금 w로 예측해요</b><span>예측 = w × 평수</span></li>
+          <li><b>예측과 실제를 비교해 loss를 내요</b><span>(예측 − 실제)²</span></li>
+          <li><b>backpropagation이 w마다 gradient를 구해요</b><span>지금 자리의 기울기</span></li>
+          <li><b>Adam이 w마다 m과 v를 고치고 w를 고쳐요</b><span>여기까지가 한 걸음</span></li>
+        </ol>
+        <p>예측은 모델이 하고 Adam은 gradient를 받아 w를 고쳐요. w는 모델의 숫자이고 Adam은 그 숫자를 고치는 쪽이에요.</p>
+        <p>고친 w는 다음 걸음에서 쓰여요. 새 w로 예측하니까 loss와 gradient도 새 자리 값으로 바뀌어요. 집 두 채로 다섯 걸음을 가 본 그림이에요.</p>
+        <div class="fig w"><div class="img"><a href="img/note_houses.webp" target="_blank" rel="noopener"><img src="img/note_houses.webp" alt="집 두 채의 loss 곡선과 전체 loss 곡선. 초록 점이 다섯 걸음 동안 w 0.080에서 0.104로 옮겨 감" width="1600" height="1000" loading="lazy"></a></div></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>초록 점이 걸음마다 오른쪽으로 옮겨 가요. w가 0.080, 0.085, 0.090, 0.095, 0.099, 0.104로 바뀌어요(Adam, α = 0.005).</li>
+          <li>자리가 바뀌니까 그 자리에서 잰 gradient도 −34, −27.5, −21.1, −14.8, −8.8로 줄어요.</li>
+          <li>주황 점선은 집 1(30평, 3억)만으로 잰 loss이고 파란 점선은 집 2(20평, 2.4억)만으로 잰 loss예요. 바닥이 0.1과 0.12로 달라요. 검은 선은 둘의 평균이고 바닥이 약 0.106이에요.</li>
+        </ol></div>
+      </section>
+
+      <section id="n5">
+        <div class="no">5</div>
+        <h2>mini-batch마다 <b>곡선과 gradient가 조금씩 달라요</b></h2>
+        <p>데이터가 많으면 걸음마다 무작위로 뽑은 한 묶음만 봐요. 이 묶음이 mini-batch예요. 논문의 MNIST 실험은 사진을 128장씩 봐요.</p>
+        <p>묶음에 든 데이터가 다르면 loss 곡선도 달라요. 집 1(30평, 3억), 집 2(20평, 2.4억), 집 3(25평, 2.2억), 집 4(35평, 3.8억)를 두 묶음으로 나눠 볼게요. 묶음 A는 집 1과 2이고 묶음 B는 집 3과 4예요. 표의 칸 하나는 그 w로 묶음의 집들을 예측해서 (예측 − 실제)²를 평균 낸 값이에요. w = 0.08에서 묶음 A는 (0.36 + 0.64) ÷ 2 = 0.50이에요.</p>
+        <div class="tw"><table>
+          <tr><th></th><th class="c">묶음 A</th><th class="c">묶음 B</th><th class="c">전체</th></tr>
+          <tr><td>w = 0.08일 때 loss</td><td class="c">0.50</td><td class="c">0.52</td><td class="c">0.51</td></tr>
+          <tr><td>w = 0.10일 때 loss</td><td class="c">0.08</td><td class="c">0.09</td><td class="c">0.085</td></tr>
+          <tr><td>w = 0.12일 때 loss</td><td class="c">0.18</td><td class="c">0.40</td><td class="c">0.29</td></tr>
+          <tr><td>바닥이 되는 w</td><td class="c">0.106</td><td class="c">0.102</td><td class="c">0.104</td></tr>
+          <tr class="hl"><td>w = 0.08에서 gradient</td><td class="c">−34</td><td class="c">−40</td><td class="c">−37</td></tr>
+        </table></div>
+        <div class="fig w"><div class="img"><a href="img/note_batch_curve.webp" target="_blank" rel="noopener"><img src="img/note_batch_curve.webp" alt="묶음 A, 묶음 B, 데이터 전체의 loss 곡선. w 0.08에서 기울기가 −34, −40, −37로 다름" width="1600" height="1000" loading="lazy"></a></div></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>같은 w = 0.08에서도 어느 묶음으로 재느냐에 따라 gradient가 −34, −40으로 달라요.</li>
+          <li>묶음마다 바닥도 달라요. 학습이 가려는 곳은 검은 선(데이터 전체)의 바닥이에요.</li>
+        </ol></div>
+        <p>mini-batch로 잰 gradient는 전체 gradient의 추정값이라서 걸음마다 흔들려요. 논문 제목의 stochastic이 이 흔들림을 가리켜요.</p>
+        <div class="fig w"><div class="img"><a href="img/note_batch_grad.webp" target="_blank" rel="noopener"><img src="img/note_batch_grad.webp" alt="묶음 A와 B를 번갈아 쓸 때 걸음마다 잰 gradient와 w의 변화. gradient가 3, −1에서 2, −2로 바뀌고 w는 2에서 1.5로 감" width="1600" height="1733" loading="lazy"></a></div></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>위 그림에서 w = 2일 때 묶음 A로 재면 기울기가 3이고 묶음 B로 재면 −1이에요. 전체로 재면 1이에요.</li>
+          <li>가운데 그림은 묶음을 번갈아 쓴 결과예요. gradient가 3, −1.1, 2.9, −1.2로 나와요. w가 움직여서 값이 조금씩 바뀌고 40걸음쯤부터 2, −2가 돼요.</li>
+          <li>아래 그림에서 w는 2에서 바닥 1.5로 가요(Adam, α = 0.05). 처음에는 gradient 평균이 + 쪽이라 꾸준히 움직이고 바닥에서는 평균이 0이라 멈춰요.</li>
+        </ol></div>
+        <h3>데이터 전체를 한 바퀴 다 보면 1 epoch이에요</h3>
+        <p>MNIST 학습 사진 6만 장을 128장씩 보면 60,000 ÷ 128 = 468.75라서 469걸음이 1 epoch이에요. Figure 2 (a)의 가로축 200 epoch은 약 93,800걸음이에요.</p>
+        <div class="tw"><table>
+          <tr><th>낱말</th><th>뜻</th><th class="c">MNIST를 128장씩 볼 때</th></tr>
+          <tr><td>iteration</td><td>mini-batch 하나로 w를 한 번 고침</td><td class="c">1걸음</td></tr>
+          <tr><td>epoch</td><td>데이터 전체를 한 바퀴 봄</td><td class="c">469걸음</td></tr>
+        </table></div>
+        <p>Figure 2의 가로축 이름 "iterations over entire dataset"은 데이터 전체를 돈 횟수라서 epoch이에요.</p>
+      </section>
+
+      <section id="n6">
+        <div class="no">6</div>
+        <h2>SGD는 <b>α 하나에 gradient를 그대로</b> 곱해요</h2>
+        <div class="eq">$$\theta_t=\theta_{t-1}-\alpha\,g_t$$</div>
+        <p>걸음 크기가 α × gradient라서 gradient 크기를 그대로 따라가요. <a href="#n3">3번</a>의 w₁과 w₂를 α = 0.001로 한 걸음 옮겨 볼게요.</p>
+        <div class="tw"><table>
+          <tr><th></th><th class="c">gradient</th><th class="c">SGD 걸음 크기</th></tr>
+          <tr><td>w₁ (평수에 곱하는 w)</td><td class="c">−36</td><td class="c">0.036</td></tr>
+          <tr><td>w₂ (방 개수에 곱하는 w)</td><td class="c">−3.6</td><td class="c">0.0036</td></tr>
+        </table></div>
+        <p>여기서 문제가 둘 생겨요. 첫째로 w마다 gradient 크기가 달라요. α가 하나라서 w₁에 맞추면 w₂가 거의 안 움직이고 w₂에 맞추면 w₁이 바닥을 지나쳐요.</p>
+        <p>둘째로 mini-batch마다 gradient가 흔들려요. SGD는 흔들린 값을 그대로 따라가요. gradient가 3, −1로 번갈아 나오면 w가 3α만큼 내려갔다가 α만큼 올라오기를 되풀이해요.</p>
+        <p>Adam은 첫째를 √v로 나눠서 풀고 둘째를 m으로 평균 내서 풀어요.</p>
+      </section>
+
+      <section id="n7">
+        <div class="no">7</div>
+        <h2>m은 <b>부호를 둔 gradient 평균</b>이에요</h2>
+        <div class="eq">$$m_t=\beta_1 m_{t-1}+(1-\beta_1)\,g_t$$</div>
+        <p>β₁ = 0.9면 지난 m을 0.9만큼 남기고 새 gradient를 0.1만큼 섞어요. 이런 평균이 exponential moving average예요.</p>
+        <p>gradient 하나씩 보면 지금 것의 무게가 0.1로 가장 커요. 그 앞 것이 0.09, 그 앞 것이 0.081로 한 걸음 지날 때마다 0.9배가 돼요. 식의 0.9는 지난 gradient 전부를 합친 몫이에요. β₁ = 0.9면 대략 최근 10걸음을 평균 내는 셈이에요.</p>
+        <p>부호를 둔 채 평균 내니까 +와 −가 서로 지워져요. 흔들림은 지워지고 여러 번 같은 쪽을 가리킨 방향이 남아요. momentum과 같은 생각이에요.</p>
+        <div class="tw"><table>
+          <tr><th>걸음마다 나온 gradient</th><th class="c">m</th><th>뜻</th></tr>
+          <tr><td>3, −1, 3, −1 …</td><td class="c">1 근처</td><td>출렁여도 평균은 + 쪽이에요</td></tr>
+          <tr><td>5, −5, 5, −5 …</td><td class="c">0 근처</td><td>방향이 서로 지워졌어요</td></tr>
+        </table></div>
+      </section>
+
+      <section id="n8">
+        <div class="no">8</div>
+        <h2>√v는 <b>부호를 뺀 gradient의 평소 크기</b>예요</h2>
+        <div class="eq">$$v_t=\beta_2 v_{t-1}+(1-\beta_2)\,g_t^2$$</div>
+        <p>v는 gradient를 제곱해서 평균 낸 값이에요. 제곱하면 부호가 사라져서 크기만 남아요. β₂ = 0.999라서 대략 최근 1000걸음을 봐요.</p>
+        <p>√v는 이 w의 gradient가 요즘 보통 얼마만 하게 나오는지를 말해 줘요. gradient가 늘 30이면 √v가 30이고 늘 0.3이면 0.3이에요. w마다 자기 잣대를 하나씩 갖는 셈이에요.</p>
+        <p>논문 2절은 m을 gradient의 1st moment(the mean), v를 2nd raw moment(the uncentered variance)의 추정값이라고 불러요.</p>
+        <h3>루트를 씌워야 gradient와 크기가 맞아요</h3>
+        <div class="tw"><table>
+          <tr><th>gradient</th><th class="c">m</th><th class="c">v</th><th class="c">√v</th><th class="c">m ÷ √v</th><th class="c">m ÷ v</th></tr>
+          <tr><td>늘 10</td><td class="c">10</td><td class="c">100</td><td class="c">10</td><td class="c">1</td><td class="c">0.1</td></tr>
+          <tr><td>늘 0.1</td><td class="c">0.1</td><td class="c">0.01</td><td class="c">0.1</td><td class="c">1</td><td class="c">10</td></tr>
+        </table></div>
+        <p>v는 gradient를 제곱한 크기라서 루트를 씌워야 gradient와 같은 크기로 돌아와요. √v로 나누면 두 경우 모두 1이에요. v로 나누면 gradient가 클수록 걸음 크기가 작아지고 작을수록 커져서 gradient 크기에 다시 끌려가요.</p>
+        <p>gradient가 모두 c배가 되면 m은 c배, v는 c²배, √v는 c배예요. 나눈 값은 그대로예요(2.1절).</p>
+        <div class="eq">$$\frac{c\cdot\hat m_t}{\sqrt{c^2\cdot\hat v_t}}=\frac{\hat m_t}{\sqrt{\hat v_t}}$$</div>
+        <div class="q">“is invariant to diagonal rescaling of the gradients”<br><span class="src">초록</span></div>
+      </section>
+
+      <section id="n9">
+        <div class="no">9</div>
+        <h2>\(\hat m\div\sqrt{\hat v}\)는 <b>평소에 비해 얼마나 한쪽으로 쏠렸는지</b>예요</h2>
+        <p>이 값의 부호가 방향이고 크기가 α의 몇 배를 갈지예요. 대개 −1과 1 사이에 있어요.</p>
+        <div class="tw"><table class="wide">
+          <tr><th>gradient 네 번</th><th class="c">m</th><th class="c">√v</th><th class="c">m ÷ √v</th><th>뜻</th></tr>
+          <tr><td>5, 5, 5, 5</td><td class="c">5</td><td class="c">5</td><td class="c">1</td><td>늘 같은 쪽이에요. α를 꽉 채워 가요</td></tr>
+          <tr><td>3, −1, 3, −1</td><td class="c">1</td><td class="c">2.24</td><td class="c">0.45</td><td>출렁여도 한쪽으로 쏠렸어요. 0.45α씩 꾸준히 가요</td></tr>
+          <tr><td>10, 0, 0, 0</td><td class="c">2.5</td><td class="c">5</td><td class="c">0.5</td><td>가끔만 큰 값이 나와요</td></tr>
+          <tr><td>5, −5, 5, −5</td><td class="c">0</td><td class="c">5</td><td class="c">0</td><td>쏠림이 없어요. 거의 안 움직여요</td></tr>
+        </table></div>
+        <div class="look"><b>표에서 볼 것</b><ol>
+          <li>네 번을 같은 무게로 평균 낸 값이에요. Adam의 m과 v는 최근 것에 무게를 더 주지만 읽는 법은 같아요.</li>
+          <li>m과 √v가 같은 때는 gradient가 늘 같은 값일 때뿐이에요. 부호가 섞이면 m만 줄어요.</li>
+          <li>3, −1은 경사면 위에서 나오고 2, −2 같은 값은 바닥에서 나와요. <a href="#n5">5번</a>의 막대 그림에서 한 학습의 처음과 나중이에요.</li>
+        </ol></div>
+        <p>논문은 이 비율을 signal-to-noise ratio(SNR)라고 불러요. 비율이 작으면 m의 방향이 진짜 gradient 방향인지 불확실하다는 뜻이라서 작게 가는 쪽이 맞아요. 바닥 근처에서는 gradient가 +와 −를 오가서 비율이 0에 가까워지고 걸음 크기가 저절로 줄어요. 논문은 이것을 automatic annealing이라고 써요(2.1절).</p>
+        <h3>√v는 나누는 수라서 작을수록 걸음 크기가 커져요</h3>
+        <p><a href="#n6">6번</a>의 두 w를 다시 볼게요. 오른쪽 두 칸이 α = 0.001일 때 SGD와 Adam의 걸음 크기예요.</p>
+        <div class="tw"><table>
+          <tr><th></th><th class="c">gradient</th><th class="c">√v̂</th><th class="c">SGD</th><th class="c">Adam</th></tr>
+          <tr><td>w₁</td><td class="c">−36</td><td class="c">36</td><td class="c">0.036</td><td class="c">약 0.001</td></tr>
+          <tr><td>w₂</td><td class="c">−3.6</td><td class="c">3.6</td><td class="c">0.0036</td><td class="c">약 0.001</td></tr>
+        </table></div>
+        <p>gradient가 늘 작은 w는 √v도 작아요. 작은 수로 나누니까 걸음 크기가 α 정도로 커져요. SGD에서는 거의 안 움직이던 w예요. "v가 작으면 걸음도 작다"로 읽기 쉬운데 v는 분모에 있어서 반대예요.</p>
+      </section>
+
+      <section id="n10">
+        <div class="no">10</div>
+        <h2>α는 <b>한 걸음의 크기</b>를 정해요</h2>
+        <div class="eq">$$\theta_t=\theta_{t-1}-\alpha\,\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}$$</div>
+        <p>m̂ ÷ √v̂가 대개 −1과 1 사이라서 걸음 크기는 α 언저리이거나 그보다 작아요. α 하나가 모든 w에서 "한 번에 이만큼 움직인다"는 뜻이 돼요. 논문은 지금 w 둘레에 trust region을 정하는 일로 볼 수 있다고 써요(2.1절).</p>
+        <div class="tw"><table>
+          <tr><th></th><th>걸음 크기</th><th>α 고르기</th></tr>
+          <tr><td>SGD</td><td class="m">α × g</td><td>알맞은 α가 gradient 크기에 달려 있어요. w마다 다르고 때마다 달라요</td></tr>
+          <tr><td>Adam</td><td class="m">α × m̂ ÷ √v̂</td><td>gradient 크기가 나눠져 빠져요. α만 보면 걸음 크기를 알아요</td></tr>
+        </table></div>
+        <p>"learning rate를 덜 맞춰도 된다"는 w마다 따로 맞추지 않아도 된다는 뜻이에요. α는 여전히 골라요. 논문 기본값은 0.001이고 논문 실험도 α를 여러 값으로 돌려 본 뒤 가장 좋은 값을 썼어요(6절).</p>
+      </section>
+
+      <section id="n11">
+        <div class="no">11</div>
+        <h2>bias correction은 <b>0에서 출발한 몫</b>을 채워 줘요</h2>
+        <p>m과 v는 0에서 시작해요. gradient가 늘 10이어도 m₁ = 0.9 × 0 + 0.1 × 10 = 1이에요. 진짜 평균은 10인데 0 쪽으로 치우쳤어요. 출발값 0은 진짜 gradient가 아닌데 평균에 섞였기 때문이에요. 이 치우침이 bias예요.</p>
+        <div class="eq">$$\hat m_t=\frac{m_t}{1-\beta_1^t}\qquad\hat v_t=\frac{v_t}{1-\beta_2^t}$$</div>
+        <div class="tw"><table>
+          <tr><th class="c">t</th><th class="c">m</th><th class="c">1 − 0.9ᵗ</th><th class="c">m̂ = m ÷ (1 − 0.9ᵗ)</th></tr>
+          <tr><td class="c">1</td><td class="c">1</td><td class="c">0.1</td><td class="c">10</td></tr>
+          <tr><td class="c">2</td><td class="c">1.9</td><td class="c">0.19</td><td class="c">10</td></tr>
+          <tr><td class="c">3</td><td class="c">2.71</td><td class="c">0.271</td><td class="c">10</td></tr>
+        </table></div>
+        <p>1보다 작은 수로 나누니까 값이 커져요. 보정은 m과 v를 키우는 일이에요. v도 같아요. v₁ = 0.001 × 100 = 0.1을 0.001로 나누면 100이에요.</p>
+        <h3>보정이 없으면 첫 걸음 크기가 커져요</h3>
+        <p>첫 걸음에서 m에는 gradient의 10%가 들어가고 v에는 0.1%만 들어가요. 루트를 씌운 √v₁은 gradient 크기의 3.16%예요. 분자는 10분의 1이 됐는데 분모는 약 32분의 1이 돼서 나눈 값이 3.16으로 커져요.</p>
+        <div class="tw"><table>
+          <tr><th class="c">β₂</th><th class="c">보정 없을 때</th><th class="c">보정했을 때</th></tr>
+          <tr><td class="c">0.99</td><td class="c">1α</td><td class="c">1α</td></tr>
+          <tr><td class="c">0.999</td><td class="c">3.16α</td><td class="c">1α</td></tr>
+          <tr><td class="c">0.9999</td><td class="c">10α</td><td class="c">1α</td></tr>
+        </table></div>
+        <p>gradient가 늘 같은 값일 때 첫 걸음 크기를 계산한 표예요. β₂ = 0.999면 12번째 걸음에 6.57α까지 올라가요. β₂가 1에 가까울수록 치우침이 크고 오래가요.</p>
+        <h3>보정은 학습 초반에만 일해요</h3>
+        <p>βᵗ는 1보다 작은 수를 t번 곱한 값이라서 걸음이 쌓일수록 0에 가까워져요. 나누는 수 1 − βᵗ는 1에 가까워지고 1로 나누면 값이 그대로예요. 처음 넣은 0이 진짜 gradient에 밀려 평균에서 잊혀요.</p>
+        <div class="tw"><table>
+          <tr><th>남은 βᵗ</th><th class="c">값</th><th>뜻</th></tr>
+          <tr><td>0.9⁵⁰</td><td class="c">약 0.005</td><td>m은 50걸음쯤이면 보정이 끝나요</td></tr>
+          <tr><td>0.999¹⁰⁰⁰</td><td class="c">약 0.37</td><td>v는 1000걸음에도 아직 남아요</td></tr>
+          <tr><td>0.999³⁰⁰⁰</td><td class="c">약 0.05</td><td>수천 걸음이 지나야 끝나요</td></tr>
+        </table></div>
+      </section>
+
+      <section id="n12">
+        <div class="no">12</div>
+        <h2>Algorithm 1은 <b>걸음마다 다섯 줄</b>이에요</h2>
+        <div class="tw"><table class="wide">
+          <tr><th>#</th><th>식</th><th>뜻</th></tr>
+          <tr><td>1</td><td class="m">\(g_t=\nabla_\theta f_t(\theta_{t-1})\)</td><td>지금 w 자리에서 gradient를 구해요</td></tr>
+          <tr><td>2</td><td class="m">\(m_t=\beta_1 m_{t-1}+(1-\beta_1)\,g_t\)</td><td>방향을 평균 내요</td></tr>
+          <tr><td>3</td><td class="m">\(v_t=\beta_2 v_{t-1}+(1-\beta_2)\,g_t^2\)</td><td>크기를 평균 내요</td></tr>
+          <tr><td>4</td><td class="m">\(\hat m_t=\dfrac{m_t}{1-\beta_1^t},\ \hat v_t=\dfrac{v_t}{1-\beta_2^t}\)</td><td>0에서 출발한 치우침을 바로잡아요</td></tr>
+          <tr class="hl"><td>5</td><td class="m">\(\theta_t=\theta_{t-1}-\alpha\,\dfrac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}\)</td><td>w를 고쳐요</td></tr>
+        </table></div>
+        <div class="chips"><span>α = 0.001</span><span>β₁ = 0.9</span><span>β₂ = 0.999</span><span>ε = 10⁻⁸</span></div>
+        <p>논문이 권한 기본값이에요. ε은 0으로 나누지 않으려고 분모에 더하는 아주 작은 수예요. 식의 θ가 w예요.</p>
+        <h3>집값 모델의 첫 걸음을 숫자로</h3>
+        <p>w = 0.08, gradient −36, α = 0.001에서 시작해요. m과 v는 0이에요.</p>
+        <ol class="alg">
+          <li><b>g = −36</b><span>w = 0.08 자리의 기울기</span></li>
+          <li><b>m = 0.9 × 0 + 0.1 × (−36) = −3.6</b><span>gradient의 10%가 들어가요</span></li>
+          <li><b>v = 0.999 × 0 + 0.001 × 1296 = 1.296</b><span>gradient 제곱의 0.1%가 들어가요</span></li>
+          <li><b>m̂ = −3.6 ÷ 0.1 = −36, v̂ = 1.296 ÷ 0.001 = 1296</b><span>√v̂ = 36</span></li>
+          <li><b>w = 0.08 − 0.001 × (−36 ÷ 36) = 0.081</b><span>m̂ ÷ √v̂ = −1</span></li>
+        </ol>
+        <p>m̂ ÷ √v̂가 −1이에요. 음수라서 w를 키우는 쪽이고 크기가 1이라서 α만큼 가요.</p>
+        <p>w가 여럿이면 m과 v도 w마다 하나씩 따로 있어요. MNIST 사진을 바로 맞히는 가장 단순한 모델도 w가 784 × 10 = 7,840개라서 m이 7,840개, v가 7,840개예요. "parameter마다"가 이 뜻이에요.</p>
+      </section>
+
+      <section id="n13">
+        <div class="no">13</div>
+        <h2>실험 그림은 <b>축부터</b> 읽어요</h2>
+        <h3>Figure 2 (a)는 선이 낮을수록, 빨리 내려갈수록 좋아요</h3>
+        <div class="fig w"><div class="img"><a href="img/fig2.webp" target="_blank" rel="noopener"><img src="img/fig2.webp" alt="논문 Figure 2, MNIST multi-layer neural network. (a) dropout을 쓴 신경망에서 다섯 방법의 training cost" width="1083" height="550" loading="lazy"></a></div></div>
+        <dl class="gl">
+          <dt>가로축</dt><dd><p>epoch이에요. 0에서 200까지예요.</p></dd>
+          <dt>세로축</dt><dd><p>training cost, 학습 데이터에서 잰 loss예요. 로그 눈금이라서 위쪽 선이 0.1이고 아래쪽 선이 0.01이에요.</p></dd>
+          <dt>선 다섯</dt><dd><p>AdaGrad 파랑, RMSProp 초록, SGDNesterov 빨강, AdaDelta 하늘, Adam 자홍이에요.</p></dd>
+        </dl>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>20 epoch쯤부터 200 epoch까지 Adam 선이 가장 아래에 있어요. 같은 횟수를 학습했을 때 loss가 더 낮으니까 더 빨리 줄었다고 읽어요.</li>
+          <li>200 epoch 끝에서 Adam은 약 0.007이고 나머지 넷은 0.01~0.02 사이예요. 눈으로 읽은 값이에요.</li>
+          <li>다섯 방법 모두 learning rate 같은 hyperparameter를 촘촘하게 바꿔 가며 돌려 보고 각자 가장 좋은 값으로 비교했어요(6절).</li>
+        </ol></div>
+        <p>이 그림은 MNIST 신경망 하나의 training cost예요. 처음 보는 데이터에서 잰 정확도는 그림에 없어요. "이 실험에서 Adam이 training cost를 가장 빨리 줄였다"까지 말할 수 있어요.</p>
+        <h3>Figure 4는 점 하나가 학습 하나예요</h3>
+        <div class="fig w"><div class="img"><a href="img/fig4.webp" target="_blank" rel="noopener"><img src="img/fig4.webp" alt="논문 Figure 4, VAE에서 bias correction 있음(빨강)과 없음(초록) 비교. β₁, β₂ 조합마다 한 칸" width="1083" height="423" loading="lazy"></a></div></div>
+        <dl class="gl">
+          <dt>작은 칸 하나</dt><dd><p>β₁, β₂ 조합 하나예요. 왼쪽 여섯 칸은 10 epoch 뒤, 오른쪽 여섯 칸은 100 epoch 뒤예요.</p></dd>
+          <dt>칸 안 가로축</dt><dd><p>log₁₀(α)예요. −4는 α = 0.0001, −3은 0.001(기본값), −2는 0.01이에요.</p></dd>
+          <dt>칸 안 세로축</dt><dd><p>학습을 마친 뒤의 loss예요. 낮을수록 좋아요.</p></dd>
+          <dt>빨강, 초록</dt><dd><p>빨강이 bias correction 있음, 초록이 없음이에요.</p></dd>
+        </dl>
+        <p>오른쪽 아래 칸, 100 epoch에 β₁ = 0.9, β₂ = 0.9999인 칸을 크게 보면 이래요.</p>
+        <div class="fig"><div class="img"><a href="img/fig4_panel.webp" target="_blank" rel="noopener"><img src="img/fig4_panel.webp" alt="Figure 4 (b)의 β₁ 0.9, β₂ 0.9999 칸. 빨강은 넓은 U자, 초록은 α 0.001부터 위로 솟음" width="808" height="770" loading="lazy"></a></div>
+          <div class="tw"><table>
+            <tr><th class="c">α</th><th class="c">빨강</th><th class="c">초록</th></tr>
+            <tr><td class="c">0.00003</td><td class="c">119</td><td class="c">114</td></tr>
+            <tr><td class="c">0.0001</td><td class="c">104</td><td class="c">103</td></tr>
+            <tr><td class="c">0.0003</td><td class="c">101</td><td class="c">100</td></tr>
+            <tr class="hl"><td class="c">0.001</td><td class="c">99</td><td class="c">111</td></tr>
+            <tr><td class="c">0.003</td><td class="c">101</td><td class="c">140 위</td></tr>
+            <tr><td class="c">0.01</td><td class="c">112</td><td class="c">140 위</td></tr>
+          </table></div></div>
+        <div class="look"><b>여기를 보세요</b><ol>
+          <li>점 하나는 그 α로 처음부터 100 epoch 학습한 결과 하나예요. 점을 이어서 선이 됐고 왼쪽에서 오른쪽은 α가 커지는 순서예요. 표의 숫자는 눈으로 읽은 값이에요.</li>
+          <li>초록은 0.0003에서 가장 낮고 기본값 0.001에서 벌써 111로 올라가요. 0.003부터는 그림 위로 나가요.</li>
+          <li>빨강은 0.0001부터 0.003까지 99~104로 낮아요. 쓸 수 있는 α의 폭이 넓어요.</li>
+          <li>140은 그림의 위쪽 끝이에요. 그 위의 값은 그려지지 않았어요.</li>
+        </ol></div>
+        <p>보정이 없으면 β₂ = 0.9999에서 첫 걸음 크기가 10α예요(<a href="#n11">11번</a>). 논문은 β₂가 1에 가까울 때 보정이 없으면 학습에 instabilities가 생긴다고 써요(6.4절). 같은 줄 맨 왼쪽의 β₂ = 0.99 칸에서는 두 선이 거의 겹쳐요. 그 칸은 보정이 없어도 첫 걸음 크기가 1α예요.</p>
+      </section>
+
+      <section id="n14">
+        <div class="no">14</div>
+        <h2>한계 셋과 <b>그래도 쓰는 곳</b></h2>
+        <div class="tw"><table class="wide">
+          <tr><th>해</th><th>누가</th><th>무엇을 보였나</th><th>그 뒤</th></tr>
+          <tr><td>2017</td><td>Wilson 외</td><td>이미지 분류 같은 일부 문제에서 처음 보는 데이터의 정확도가 잘 맞춘 SGD보다 조금 낮았어요</td><td>training loss와 검증 데이터 성능을 같이 봐요</td></tr>
+          <tr><td>2018</td><td>Reddi 외</td><td>논문 4절 수렴 증명에 실수가 있고 일부러 만든 문제에서 Adam이 답으로 못 가요</td><td>AMSGrad. 지금까지 가장 큰 v를 써서 걸음 크기가 다시 커지지 않게 해요</td></tr>
+          <tr><td>2019</td><td>Loshchilov, Hutter</td><td>weight decay까지 √v로 나눠져서 w마다 세기가 달라져요</td><td>AdamW. weight decay를 따로 떼어 적용해요</td></tr>
+        </table></div>
+        <p>Reddi의 예에서는 맞는 쪽의 큰 gradient가 가끔만 나와요. 그 사이에 v가 잊혀서 작아지고 틀린 쪽의 작은 gradient들이 큰 걸음 크기를 얻어요. <a href="#n9">9번</a>에서 본 "√v가 작으면 걸음 크기가 커진다"가 여기서 문제가 돼요.</p>
+        <p>AMSGrad가 Adam보다 늘 낫지는 않아요. 가장 큰 v는 줄지 않아서 큰 gradient가 한 번 나온 w는 그 뒤로 걸음 크기가 계속 작게 묶여요. PyTorch의 Adam에서도 amsgrad는 고르는 옵션이고 기본값은 꺼져 있어요.</p>
+        <h3>쓰는 곳</h3>
+        <p>"정확도가 낮다"는 learning rate를 공들여 맞춘 SGD와 비교했을 때 일부 문제에서 조금 낮았다는 뜻이에요. Adam은 기본값으로도 대개 바로 학습이 돼서 여러 번 돌려 보는 시간을 아껴요.</p>
+        <div class="tw"><table>
+          <tr><th>모델</th><th>학습에 쓴 optimizer</th></tr>
+          <tr><td>Transformer 원논문 (Vaswani 외, 2017)</td><td>Adam</td></tr>
+          <tr><td>GPT-3</td><td>Adam</td></tr>
+          <tr><td>Llama</td><td>AdamW</td></tr>
+          <tr><td>ResNet (He 외, 2016)</td><td>momentum SGD</td></tr>
+        </table></div>
+        <p>새 문제나 큰 언어 모델에는 Adam이나 AdamW를 먼저 써요. 이미지 분류처럼 마지막 정확도까지 짜내야 하면 SGD와 비교해 보고 골라요.</p>
+      </section>
+
+      <section id="n15">
+        <div class="no">15</div>
+        <h2>Adam은 <b>momentum과 RMSProp을 합친 모양</b>이에요</h2>
+        <div class="tw"><table class="wide">
+          <tr><th>방법</th><th>분자</th><th>나누는 수</th><th>bias correction</th></tr>
+          <tr><td>SGD</td><td>지금 gradient</td><td class="n">없음</td><td class="n">없음</td></tr>
+          <tr><td>momentum</td><td>지난 gradient를 이어 모은 값</td><td class="n">없음</td><td class="n">없음</td></tr>
+          <tr><td>AdaGrad</td><td>지금 gradient</td><td>처음부터 더한 gradient 제곱의 루트</td><td class="n">없음</td></tr>
+          <tr><td>RMSProp</td><td>지금 gradient</td><td>최근 gradient 제곱 평균의 루트 (√v)</td><td class="n">없음</td></tr>
+          <tr class="hl"><td>Adam</td><td>gradient 평균 (m̂)</td><td>√v̂</td><td class="y">있음</td></tr>
+        </table></div>
+        <p>AdaGrad는 gradient 제곱을 처음부터 계속 더해요. 나누는 수가 줄지 않아서 오래 학습하면 걸음 크기가 계속 작아져요. RMSProp은 최근 것만 평균 내서 이 문제를 피해요.</p>
+        <p>momentum을 붙인 RMSProp도 있어요. 논문 5절에 따르면 그쪽은 √v로 나눈 gradient에 momentum을 걸고 Adam은 gradient의 평균 m과 제곱의 평균 v를 따로 낸 뒤 나눠요. RMSProp에는 bias correction이 없어서 β₂가 1에 가까우면 초반 걸음 크기가 아주 커져요.</p>
+        <div class="q">“removal of the bias correction terms results in a version of RMSProp (Tieleman &amp; Hinton, 2012) with momentum.”<br><span class="src">6.4절</span></div>
+        <p>논문 서론은 sparse gradient에 강한 AdaGrad와 목적이 바뀌는 문제에 강한 RMSProp의 장점을 합치려고 Adam을 만들었다고 써요.</p>
+      </section>
+
+      <section id="n16">
+        <div class="no">16</div>
+        <h2>헷갈리기 쉬운 <b>짝</b></h2>
+        <div class="tw"><table class="pair">
+          <tr><th>짝</th><th>하나</th><th>다른 하나</th></tr>
+          <tr><td>w와 gradient</td><td>고칠 숫자예요. loss 그림에서 가로축의 자리예요</td><td>그 자리에서 곡선의 기울기예요</td></tr>
+          <tr><td>w와 m̂ ÷ √v̂</td><td>고치는 대상이에요</td><td>이번 걸음에 고칠 방향과 양이에요. α를 곱하기 전 값이에요</td></tr>
+          <tr><td>m과 √v</td><td>부호를 둔 평균이에요. 방향이 있어요</td><td>부호를 뺀 평소 크기예요. 방향이 없어요</td></tr>
+          <tr><td>가중치라는 말의 두 뜻</td><td>모델의 w예요</td><td>평균 낼 때 섞는 비율이에요. β₁ = 0.9면 0.9와 0.1이고 이쪽은 무게나 β로 불러요</td></tr>
+          <tr><td>iteration과 epoch</td><td>w를 한 번 고침, 한 걸음이에요</td><td>데이터 전체를 한 바퀴 봄, MNIST에서는 469걸음이에요</td></tr>
+          <tr><td>데이터 그림과 loss 그림</td><td>가로축이 평수예요</td><td>가로축이 w예요</td></tr>
+          <tr><td>loss 곡선과 Figure 4의 선</td><td>가로축이 w이고 학습 하나가 그 위를 걸어가요</td><td>가로축이 α이고 점 하나가 학습 하나예요</td></tr>
+          <tr><td>모델과 Adam</td><td>w로 예측해요</td><td>w를 고치는 optimizer예요</td></tr>
+          <tr><td>parameter마다와 데이터마다</td><td>m과 v는 w마다 하나씩 있어요</td><td>집이나 사진마다 따로 두는 값은 없어요</td></tr>
+        </table></div>
+        <div class="look"><b>거꾸로 읽기 쉬운 곳</b><ol>
+          <li>√v는 나누는 수라서 작을수록 걸음 크기가 커져요.</li>
+          <li>bias correction은 1보다 작은 수로 나눠서 m과 v를 키워요. 보정이 없을 때 첫 걸음 크기가 큰 건 v가 m보다 훨씬 작게 나와서예요.</li>
+          <li>gradient가 크다고 바닥에서 멀다는 뜻은 없어요. 입력의 단위만 달라도 gradient 크기가 달라져요.</li>
+          <li>Figure 2는 training cost만 보여 줘요. 모든 문제에서 Adam이 가장 좋다는 말은 이 그림으로 할 수 없어요.</li>
+        </ol></div>
+      </section>
+
+      <section id="n17">
+        <div class="no">17</div>
+        <h2>낱말 <b>한 줄 사전</b></h2>
+        <dl class="gl">
+          <dt>모델</dt><dd><p>입력과 w로 예측을 내는 식이에요.</p></dd>
+          <dt>w<small>가중치, weight, parameter, θ</small></dt><dd><p>모델이 예측에 쓰고 학습이 고치는 숫자예요.</p></dd>
+          <dt>loss<small>objective function, training cost</small></dt><dd><p>예측이 얼마나 틀렸는지를 숫자 하나로 낸 값이에요.</p></dd>
+          <dt>loss 곡선</dt><dd><p>w마다 loss를 계산해서 이은 선이에요. 가로축이 w예요.</p></dd>
+          <dt>gradient<small>g</small></dt><dd><p>지금 w 자리에서 loss 곡선의 기울기예요. w마다 하나씩 있어요.</p></dd>
+          <dt>backpropagation</dt><dd><p>w마다 gradient를 구하는 계산이에요.</p></dd>
+          <dt>optimizer</dt><dd><p>gradient를 받아 w를 고치는 방법이에요. SGD와 Adam이 optimizer예요.</p></dd>
+          <dt>iteration<small>step, update, t</small></dt><dd><p>gradient를 구해 w를 한 번 고치는 한 걸음이에요.</p></dd>
+          <dt>mini-batch</dt><dd><p>한 걸음에 쓰는 데이터 묶음이에요. 논문의 MNIST 실험은 128장이에요.</p></dd>
+          <dt>stochastic</dt><dd><p>무작위로 뽑은 묶음으로 재서 값이 걸음마다 흔들린다는 뜻이에요.</p></dd>
+          <dt>epoch</dt><dd><p>학습 데이터 전체를 한 바퀴 다 보는 단위예요.</p></dd>
+          <dt>learning rate<small>stepsize, α</small></dt><dd><p>걸음 크기를 정하는 수예요. 기본값은 0.001이에요.</p></dd>
+          <dt>SGD</dt><dd><p>α × gradient만큼 w를 옮기는 방법이에요.</p></dd>
+          <dt>momentum</dt><dd><p>지난 gradient를 이어 모아서 방향을 고르게 하는 방법이에요.</p></dd>
+          <dt>m<small>1st moment estimate</small></dt><dd><p>gradient의 exponential moving average예요. 방향이 있어요.</p></dd>
+          <dt>v<small>2nd raw moment estimate</small></dt><dd><p>gradient 제곱의 exponential moving average예요.</p></dd>
+          <dt>√v</dt><dd><p>gradient의 평소 크기예요. 방향이 없어요.</p></dd>
+          <dt>exponential moving average</dt><dd><p>지난 평균을 β만큼 남기고 새 값을 1 − β만큼 섞는 평균이에요.</p></dd>
+          <dt>β₁, β₂</dt><dd><p>m과 v가 지난 값을 얼마나 남길지 정해요. 기본값은 0.9와 0.999예요.</p></dd>
+          <dt>bias correction</dt><dd><p>0에서 출발해 작게 나온 m과 v를 1 − βᵗ로 나눠 바로잡는 일이에요.</p></dd>
+          <dt>m̂, v̂</dt><dd><p>bias correction을 마친 m과 v예요.</p></dd>
+          <dt>ε</dt><dd><p>0으로 나누지 않으려고 분모에 더하는 수예요. 기본값은 10⁻⁸이에요.</p></dd>
+          <dt>signal-to-noise ratio<small>SNR</small></dt><dd><p>m̂ ÷ √v̂예요. 방향이 한결같으면 1에, 오락가락하면 0에 가까워요.</p></dd>
+          <dt>trust region</dt><dd><p>지금 gradient를 믿고 움직여도 되는 범위예요. Adam에서는 대략 α예요.</p></dd>
+          <dt>hyperparameter</dt><dd><p>학습 전에 사람이 정하는 값이에요. Adam에서는 α, β₁, β₂, ε이에요.</p></dd>
+          <dt>hidden layer</dt><dd><p>입력과 출력 사이에서 중간 숫자를 만드는 단계예요.</p></dd>
+          <dt>검증 데이터<small>validation data</small></dt><dd><p>학습에 쓰지 않고 따로 둔 데이터예요. 처음 보는 데이터에서의 성능을 재요.</p></dd>
+          <dt>weight decay</dt><dd><p>걸음마다 w를 0 쪽으로 조금씩 당기는 방법이에요.</p></dd>
+          <dt>AdaGrad</dt><dd><p>처음부터 더한 gradient 제곱의 루트로 나누는 방법이에요.</p></dd>
+          <dt>RMSProp</dt><dd><p>최근 gradient 제곱 평균의 루트로 나누는 방법이에요.</p></dd>
+          <dt>AMSGrad</dt><dd><p>지금까지 가장 큰 v로 나누도록 Adam을 고친 방법이에요.</p></dd>
+          <dt>AdamW</dt><dd><p>weight decay를 Adam의 계산에서 따로 떼어 낸 방법이에요.</p></dd>
         </dl>
       </section>
     </main>
@@ -1580,7 +2028,7 @@ $("steps").innerHTML = S.map(([a, b, n, h, show, say, sec]) => `<li>
 // 탭
 function tab(t, keep) {
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-pressed", b.dataset.t === t);
-  for (const id of ["easy", "deck", "graph", "read", "talk", "quiz"]) $(id).hidden = t !== id;
+  for (const id of ["easy", "note", "deck", "graph", "read", "talk", "quiz"]) $(id).hidden = t !== id;
   if (t === "read" && typeof draw === "function" && $("plot").clientWidth !== W) draw(P);
   if (t === "graph" && window.gRedraw) gRedraw();
   if (!keep) { history.replaceState(null, "", t === "easy" ? location.pathname : "?t=" + t); scrollTo(0, 0); }
@@ -1949,7 +2397,7 @@ let rw = 0; addEventListener("resize", () => { cancelAnimationFrame(rw); rw = re
   drawStrip(); drawLog(0); drawBias(.999); gRedraw();
   addEventListener("resize", () => requestAnimationFrame(gRedraw));
 }
-{ const t = new URLSearchParams(location.search).get("t"); if (t === "deck" || t === "graph" || t === "read" || t === "talk" || t === "quiz") tab(t, 1); }
+{ const t = new URLSearchParams(location.search).get("t"); if (t === "note" || t === "deck" || t === "graph" || t === "read" || t === "talk" || t === "quiz") tab(t, 1); }
 </script>
 <script src="../hub/back.js" data-cat="study" defer></script>
 </body>
