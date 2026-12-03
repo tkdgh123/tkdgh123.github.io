@@ -102,7 +102,7 @@ a.copy{text-decoration:none;line-height:1}
 <button class="tab" data-f="n2" role="tab"><span class="nm">crypto.c</span><span class="meta">215줄, 전도현. 키 교환, 래칫 암호화, 받은 것 열기, 변조 감지</span></button>
 <button class="tab" data-f="n3" role="tab"><span class="nm">lock.c</span><span class="meta">398줄, 김민서. N인 합의 잠금 (/lock, /open, /approve)</span></button>
 <button class="tab" data-f="n4" role="tab"><span class="nm">deolmi.h</span><span class="meta">200줄, 네 파일이 같이 쓰는 상수, 구조체, 전역 변수, 함수 선언</span></button>
-<button class="tab" data-f="n5" role="tab"><span class="nm">ui/index.html</span><span class="meta">530줄, 창 화면 (HTML과 JS, deolmi.exe가 창 안에 그림)</span></button>
+<button class="tab" data-f="n5" role="tab"><span class="nm">ui/index.html</span><span class="meta">521줄, 창 화면 (HTML과 JS, deolmi.exe가 창 안에 그림)</span></button>
 <button class="tab" data-f="n6" role="tab"><span class="nm">ui/logo.svg</span><span class="meta">10줄, 덜미 로고 (창 화면 시작 화면과 왼쪽 위에 씀)</span></button>
 <button class="tab" data-f="n7" role="tab"><span class="nm">eye/deolmi_eye.py</span><span class="meta">149줄, 카메라 지킴이 (휴대폰, 카메라 가림, 얼굴 확인)</span></button>
 <button class="tab" data-f="n8" role="tab"><span class="nm">deolmi.sln</span><span class="meta">19줄, Visual Studio 솔루션, 더블클릭해서 연다</span></button>
@@ -2530,7 +2530,7 @@ void on_share(const struct member *m, const unsigned char *body, long len);
 </section>
 <section class="panel" id="n5" hidden>
   <div class="bar"><span class="path">ui/index.html</span><span class="role">창 화면 (HTML과 JS, deolmi.exe가 창 안에 그림)</span>
-    <span class="ll">530줄</span>
+    <span class="ll">521줄</span>
     <button class="copy" data-f="n5">복사</button></div>
   <pre class="codebox"><code class="language-xml">&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;ko&quot;&gt;
@@ -2659,7 +2659,6 @@ header p { font-size: 12px; color: var(--faint); }
 #notes li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--muted); }
 #notes time { display: block; font-size: 11px; color: var(--faint); }
 #notes .alert { color: var(--bad); }
-#notes .link { display: block; margin-top: 4px; }
 
 /* 잠금 팝업: 열기 요청, 승인. 하나씩 차례로 띄운다. 카메라 가림 판(#cover)보다 아래 */
 #popup { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(0 0 0 / 0.2); }
@@ -2768,7 +2767,7 @@ header p { font-size: 12px; color: var(--faint); }
     &lt;p id=&quot;popup-title&quot;&gt;&lt;/p&gt;
     &lt;p id=&quot;popup-sub&quot;&gt;&lt;/p&gt;
     &lt;div class=&quot;buttons&quot;&gt;
-      &lt;button class=&quot;btn&quot; type=&quot;button&quot; id=&quot;popup-later&quot;&gt;나중에&lt;/button&gt;
+      &lt;button class=&quot;btn&quot; type=&quot;button&quot; id=&quot;popup-no&quot;&gt;거부&lt;/button&gt;
       &lt;button class=&quot;btn dark&quot; type=&quot;button&quot; id=&quot;popup-ok&quot;&gt;&lt;/button&gt;
     &lt;/div&gt;
   &lt;/div&gt;
@@ -2856,7 +2855,7 @@ function system(cls, text) {
 }
 
 // 잠금 메시지 줄에 들어 있는 /open, /approve 명령은 팝업으로 묻는다. 여럿 오면 차례로 하나씩
-// 누르면 팝업이 닫히고 대화에는 아무것도 남지 않는다. &#x27;나중에&#x27;를 누르면 오른쪽 알림 칸에 다시 열 단추를 남긴다
+// 누르면 팝업이 닫히고 대화에는 아무것도 남지 않는다. &#x27;거부&#x27;를 누르면 아무것도 보내지 않고 오른쪽 알림 칸에 한 줄만 남긴다
 const popups = [];
 function lockCard(text, sub, cmd, label) {
   popups.push({ text, sub, cmd, label });
@@ -2875,20 +2874,12 @@ function showPopup() {
 function closePopup(ok) {
   const p = popups.shift();
   if (ok) send(p.cmd);
-  else {
-    const li = el(&quot;li&quot;, &quot;&quot;, p.text);
-    const again = el(&quot;button&quot;, &quot;link&quot;, p.label);
-    again.type = &quot;button&quot;;
-    again.onclick = () =&gt; { li.remove(); lockCard(p.text, p.sub, p.cmd, p.label); };
-    li.prepend(el(&quot;time&quot;, &quot;&quot;, now()));
-    li.appendChild(again);
-    at(li, $(&quot;notes&quot;), $(&quot;notes&quot;));
-  }
+  else system(&quot;note&quot;, p.text + &quot; (거부함)&quot;);
   showPopup();
   if (!popups.length &amp;&amp; !ended) $(&quot;text&quot;).focus();
 }
 $(&quot;popup-ok&quot;).onclick = () =&gt; closePopup(true);
-$(&quot;popup-later&quot;).onclick = () =&gt; closePopup(false);
+$(&quot;popup-no&quot;).onclick = () =&gt; closePopup(false);
 // 팝업이나 가림 판이 떠 있는 동안 뒤의 대화 화면은 못 누르게
 function syncInert() {
   const covered = !$(&quot;cover&quot;).hidden;

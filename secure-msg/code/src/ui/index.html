@@ -125,7 +125,6 @@ header p { font-size: 12px; color: var(--faint); }
 #notes li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--muted); }
 #notes time { display: block; font-size: 11px; color: var(--faint); }
 #notes .alert { color: var(--bad); }
-#notes .link { display: block; margin-top: 4px; }
 
 /* 잠금 팝업: 열기 요청, 승인. 하나씩 차례로 띄운다. 카메라 가림 판(#cover)보다 아래 */
 #popup { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(0 0 0 / 0.2); }
@@ -234,7 +233,7 @@ header p { font-size: 12px; color: var(--faint); }
     <p id="popup-title"></p>
     <p id="popup-sub"></p>
     <div class="buttons">
-      <button class="btn" type="button" id="popup-later">나중에</button>
+      <button class="btn" type="button" id="popup-no">거부</button>
       <button class="btn dark" type="button" id="popup-ok"></button>
     </div>
   </div>
@@ -322,7 +321,7 @@ function system(cls, text) {
 }
 
 // 잠금 메시지 줄에 들어 있는 /open, /approve 명령은 팝업으로 묻는다. 여럿 오면 차례로 하나씩
-// 누르면 팝업이 닫히고 대화에는 아무것도 남지 않는다. '나중에'를 누르면 오른쪽 알림 칸에 다시 열 단추를 남긴다
+// 누르면 팝업이 닫히고 대화에는 아무것도 남지 않는다. '거부'를 누르면 아무것도 보내지 않고 오른쪽 알림 칸에 한 줄만 남긴다
 const popups = [];
 function lockCard(text, sub, cmd, label) {
   popups.push({ text, sub, cmd, label });
@@ -341,20 +340,12 @@ function showPopup() {
 function closePopup(ok) {
   const p = popups.shift();
   if (ok) send(p.cmd);
-  else {
-    const li = el("li", "", p.text);
-    const again = el("button", "link", p.label);
-    again.type = "button";
-    again.onclick = () => { li.remove(); lockCard(p.text, p.sub, p.cmd, p.label); };
-    li.prepend(el("time", "", now()));
-    li.appendChild(again);
-    at(li, $("notes"), $("notes"));
-  }
+  else system("note", p.text + " (거부함)");
   showPopup();
   if (!popups.length && !ended) $("text").focus();
 }
 $("popup-ok").onclick = () => closePopup(true);
-$("popup-later").onclick = () => closePopup(false);
+$("popup-no").onclick = () => closePopup(false);
 // 팝업이나 가림 판이 떠 있는 동안 뒤의 대화 화면은 못 누르게
 function syncInert() {
   const covered = !$("cover").hidden;
