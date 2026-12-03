@@ -31,7 +31,9 @@ struct lock {                         // 받은 잠금 메시지
     unsigned char shares[MAX_SHARES][KEY_LEN];     // 열 때 모은 조각
     unsigned int  ids[MAX_SHARES];
     int           present[MAX_SHARES];
-    char          asker[NAME_LEN];    // 열어 달라고 한 사람
+    int           opening;            // 내가 열려고 조각을 모으는 중
+    char          askers[MAX_SHARES][NAME_LEN];   // 열어 달라고 한 사람들 (여럿이 동시에 요청할 수 있음)
+    int           asker_count;
 };
 static struct lock locks[MAX_LOCKS];
 static int lock_count;
@@ -282,7 +284,7 @@ void open_lock(const char *args)
     memcpy(k->shares[k->my_index], k->my_share, KEY_LEN);
     k->ids[k->my_index] = k->id;
     k->present[k->my_index] = 1;
-    strcpy(k->asker, my_name);
+    k->opening = 1;
     strcpy((char *)body, k->owner);
     id_to_bytes(k->id, body + NAME_LEN);
     for (int i = 0; i < k->n; i++) {
@@ -312,28 +314,38 @@ void on_open_request(const struct member *m, const unsigned char *body, long len
     owner[NAME_LEN - 1] = '\0';
     if (!(k = find_lock(owner, bytes_to_id(body + NAME_LEN))))
         return;
-    strcpy(k->asker, m->name);
-    print_line("[잠금] %s%s %s의 잠금 메시지 %u번을 열려고 합니다. 허락하려면 /approve %s %u",
-               m->name, I_GA(m->name), k->owner, k->id, k->owner, k->id);
+    for (int i = 0; i < k->asker_count; i++)
+        if (strcmp(k->askers[i], m->name) == 0)
+            return;                   // 이미 요청한 사람
+    if (k->asker_count == MAX_SHARES)
+        return;
+    strcpy(k->askers[k->asker_count++], m->name);
+    print_line("[잠금] %s%s %s의 잠금 메시지 %u번을 열려고 합니다. 허락하려면 /approve %s %u %s",
+               m->name, I_GA(m->name), k->owner, k->id, k->owner, k->id, m->name);
 }
 
 
 
 
-// /approve 보낸사람 번호: 열어 달라고 한 사람한테 내 조각을 보낸다
+// /approve 보낸사람 번호 [요청한사람]: 열어 달라고 한 사람한테 내 조각을 보낸다
+// 요청한 사람이 한 명뿐이면 이름을 빼도 된다
 void approve_lock(const char *args)
 {
-    char owner[NAME_LEN + 1];
+    char owner[NAME_LEN + 1], asker[NAME_LEN + 1] = "";
     unsigned int id;
     unsigned char body[NAME_LEN + 4 + 1 + KEY_LEN] = {0};
     struct lock *k;
-    int m = -1;
-    if (sscanf(args, "%16s %u", owner, &id) != 2 || !(k = find_lock(owner, id))) {
-        print_line("[잠금] 그런 잠금 메시지가 없습니다 (쓰는 법: /approve 보낸사람 번호)");
+    int m = -1, a;
+    if (sscanf(args, "%16s %u %16s", owner, &id, asker) < 2 || !(k = find_lock(owner, id))) {
+        print_line("[잠금] 그런 잠금 메시지가 없습니다 (쓰는 법: /approve 보낸사람 번호 요청한사람)");
         return;
     }
-    if (!k->asker[0] || strcmp(k->asker, my_name) == 0 || (m = find_member(k->asker)) < 0) {
-        print_line("[잠금] 이 잠금 메시지를 열어 달라는 사람이 없습니다");
+    for (a = 0; a < k->asker_count; a++)
+        if (asker[0] ? strcmp(k->askers[a], asker) == 0 : k->asker_count == 1)
+            break;
+    if (a == k->asker_count || (m = find_member(k->askers[a])) < 0) {
+        print_line(k->asker_count > 1 && !asker[0] ? "[잠금] 요청한 사람이 여럿입니다. 누구에게 줄지 이름도 쓰세요 (/approve 보낸사람 번호 요청한사람)"
+                                                    : "[잠금] 이 잠금 메시지를 열어 달라는 사람이 없습니다");
         return;
     }
     strcpy((char *)body, k->owner);
@@ -342,8 +354,8 @@ void approve_lock(const char *args)
     memcpy(body + NAME_LEN + 5, k->my_share, KEY_LEN);
     send_to(&members[m], TYPE_SHARE, body, sizeof(body));
     sodium_memzero(body, sizeof(body));
-    print_line("[잠금] %s에게 내 조각을 보냈습니다", k->asker);
-    k->asker[0] = '\0';
+    print_line("[잠금] %s에게 내 조각을 보냈습니다", k->askers[a]);
+    memmove(k->askers[a], k->askers[a + 1], (size_t)(--k->asker_count - a) * NAME_LEN);   // 준 사람은 목록에서 뺀다
 }
 
 
@@ -362,7 +374,7 @@ void on_share(const struct member *m, const unsigned char *body, long len)
     owner[NAME_LEN - 1] = '\0';
     k = find_lock(owner, bytes_to_id(body + NAME_LEN));
     index = body[NAME_LEN + 4];
-    if (!k || strcmp(k->asker, my_name) != 0 || index >= k->n || strcmp(k->holders[index], m->name) != 0)
+    if (!k || !k->opening || index >= k->n || strcmp(k->holders[index], m->name) != 0)
         return;
     memcpy(k->shares[index], body + NAME_LEN + 5, KEY_LEN);
     k->ids[index] = k->id;
@@ -374,7 +386,7 @@ void on_share(const struct member *m, const unsigned char *body, long len)
         return;
     }
     rc = lock2_open(k->id, k->n, k->nonce, k->ct, k->ct_len, k->shares, k->ids, k->present, out, &out_len);
-    k->asker[0] = '\0';
+    k->opening = 0;
     if (rc != LOCK2_OK) {
         print_line("[잠금] %s", lock_error(rc));
         return;

@@ -107,12 +107,8 @@ header p { font-size: 12px; color: var(--faint); }
 .msg.mine { align-items: flex-end; }
 .msg.mine .bubble { background: var(--dark); color: #fff; box-shadow: none; }
 
-/* 잠금 메시지 카드 */
-.lock { display: flex; gap: 20px; align-items: center; max-width: 560px; margin: 28px 0 12px; padding: 14px 14px 14px 20px; border-radius: var(--radius); box-shadow: var(--shadow); }
-.lock .text { flex: 1; font-size: 13px; }
-.lock .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-.lock .btn { flex: none; width: 124px; height: 34px; font-size: 13px; }
-.lock.opened { display: block; }
+/* 열린 잠금 메시지 (열기 요청, 승인은 대화에 남기지 않고 팝업으로) */
+.lock { max-width: 560px; margin: 28px 0 12px; padding: 14px 20px; border-radius: var(--radius); box-shadow: var(--shadow); }
 .lock.opened .title { font-size: 12px; color: var(--muted); }
 .lock.opened .body { margin-top: 4px; font-size: 16px; line-height: 24px; white-space: pre-wrap; }
 
@@ -129,6 +125,15 @@ header p { font-size: 12px; color: var(--faint); }
 #notes li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--muted); }
 #notes time { display: block; font-size: 11px; color: var(--faint); }
 #notes .alert { color: var(--bad); }
+#notes .link { display: block; margin-top: 4px; }
+
+/* 잠금 팝업: 열기 요청, 승인. 하나씩 차례로 띄운다. 카메라 가림 판(#cover)보다 아래 */
+#popup { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(0 0 0 / 0.2); }
+#popup .box { width: 400px; padding: 24px; border-radius: var(--radius); background: var(--bg); box-shadow: 0 4px 24px rgb(0 0 0 / 0.12); }
+#popup-title { font-size: 15px; line-height: 22px; font-weight: 600; }
+#popup-sub { margin-top: 6px; font-size: 13px; color: #666; }
+#popup .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+#popup .btn { width: 100px; height: 36px; font-size: 13px; }
 
 /* 연결 끊김 */
 .ended-note { color: var(--faint); text-align: center; margin: 48px 0; white-space: pre-line; }
@@ -224,6 +229,17 @@ header p { font-size: 12px; color: var(--faint); }
   </section>
 </section>
 
+<div id="popup" hidden role="dialog" aria-modal="true" aria-labelledby="popup-title" aria-describedby="popup-sub">
+  <div class="box">
+    <p id="popup-title"></p>
+    <p id="popup-sub"></p>
+    <div class="buttons">
+      <button class="btn" type="button" id="popup-later">나중에</button>
+      <button class="btn dark" type="button" id="popup-ok"></button>
+    </div>
+  </div>
+</div>
+
 <div id="cover" hidden><div class="glass"><b id="cover-title"></b><p id="cover-sub"></p></div></div>
 
 <script>
@@ -305,17 +321,45 @@ function system(cls, text) {
   at(li, $("notes"), $("notes"));
 }
 
-// 잠금 메시지 줄에 들어 있는 /open, /approve 명령을 단추로 바꾼다
+// 잠금 메시지 줄에 들어 있는 /open, /approve 명령은 팝업으로 묻는다. 여럿 오면 차례로 하나씩
+// 누르면 팝업이 닫히고 대화에는 아무것도 남지 않는다. '나중에'를 누르면 오른쪽 알림 칸에 다시 열 단추를 남긴다
+const popups = [];
 function lockCard(text, sub, cmd, label) {
-  lastFrom = null;
-  const box = el("div", "lock");
-  const words = el("div", "text", text);
-  words.appendChild(el("p", "sub", sub));
-  const btn = el("button", "btn dark", label);
-  btn.type = "button";
-  btn.onclick = () => { btn.disabled = true; btn.textContent = label === "승인" ? "승인함" : "요청함"; send(cmd); };
-  box.append(words, btn);
-  at(box);
+  popups.push({ text, sub, cmd, label });
+  if (popups.length === 1) showPopup();
+}
+function showPopup() {
+  const p = popups[0];
+  $("popup").hidden = !p;
+  syncInert();
+  if (!p) return;
+  $("popup-title").textContent = p.text;
+  $("popup-sub").textContent = p.sub;
+  $("popup-ok").textContent = p.label;
+  $("popup-ok").focus();
+}
+function closePopup(ok) {
+  const p = popups.shift();
+  if (ok) send(p.cmd);
+  else {
+    const li = el("li", "", p.text);
+    const again = el("button", "link", p.label);
+    again.type = "button";
+    again.onclick = () => { li.remove(); lockCard(p.text, p.sub, p.cmd, p.label); };
+    li.prepend(el("time", "", now()));
+    li.appendChild(again);
+    at(li, $("notes"), $("notes"));
+  }
+  showPopup();
+  if (!popups.length && !ended) $("text").focus();
+}
+$("popup-ok").onclick = () => closePopup(true);
+$("popup-later").onclick = () => closePopup(false);
+// 팝업이나 가림 판이 떠 있는 동안 뒤의 대화 화면은 못 누르게
+function syncInert() {
+  const covered = !$("cover").hidden;
+  $("chat").inert = covered || !$("popup").hidden;
+  $("popup").inert = covered;
 }
 
 function line(text) {
@@ -331,7 +375,7 @@ function line(text) {
     at(box);
   } else if (tag === "잠금" && (k = rest.match(/^(.*) \(열려면 (\/open \S+ \d+)\)$/))) {
     lockCard(k[1], "잠금 메시지 내용은 승인 전까지 표시되지 않습니다.", k[2], "열기 요청");
-  } else if (tag === "잠금" && (k = rest.match(/^(.*)\. 허락하려면 (\/approve \S+ \d+)$/))) {
+  } else if (tag === "잠금" && (k = rest.match(/^(.*)\. 허락하려면 (\/approve \S+ \d+(?: \S+)?)$/))) {
     lockCard(k[1], "승인하면 내 조각을 이 사람에게 보냅니다.", k[2], "승인");
   } else if (tag === "!" || tag === "덜미") {
     system("alert", rest);
@@ -448,10 +492,12 @@ window.deolmi = {
     $("cover-title").textContent = (lines[0] || "").replace(/^\[덜미\] /, "");
     $("cover-sub").textContent = lines.slice(1).join(" ");
     $("cover").hidden = !text;
-    $("chat").inert = !!text;                      // 가린 동안 뒤의 입력 칸에 글을 치거나 단추를 누르지 못하게
+    syncInert();                                   // 가린 동안 뒤의 입력 칸에 글을 치거나 단추를 누르지 못하게
   },
   ended() {
     ended = true;
+    popups.length = 0;                             // 끊기면 조각을 주고받을 수 없으니 팝업도 닫는다
+    showPopup();
     $("chat").classList.add("is-ended");
     $("composer").hidden = true;
     $("ended").hidden = false;
@@ -476,6 +522,7 @@ deolmi_ready().then(p => {
 // 새로 고침(F5, Ctrl+R)과 빈 곳 오른쪽 클릭 메뉴(새로 고침, 인쇄 등)는 막는다. 입력 칸에서는 복사, 붙여넣기 메뉴를 쓸 수 있게 둔다
 addEventListener("keydown", e => {
   if (e.key === "F5" || (e.ctrlKey && (e.key === "r" || e.key === "R"))) e.preventDefault();
+  if (e.key === "Escape" && !$("popup").hidden && $("cover").hidden) closePopup(false);
 });
 addEventListener("contextmenu", e => { if (!e.target.closest("input")) e.preventDefault(); });
 </script>

@@ -330,7 +330,7 @@ static void handle_input(const char *line)
     } else if (strcmp(line, "/face") == 0) {
         register_face();
     } else if (line[0] == '/') {
-        print_line("[알림] 명령어: /dm 이름, /all, /who, /lock 메시지, /open 이름 번호, /approve 이름 번호, /face, /quit");
+        print_line("[알림] 명령어: /dm 이름, /all, /who, /lock 메시지, /open 이름 번호, /approve 이름 번호 요청한사람, /face, /quit");
     } else if (member_count == 0) {
         print_line("[알림] 아직 아무도 없습니다");
     } else {
@@ -481,7 +481,7 @@ static void begin(const char *name, const char *host, int port)
     print_line("모든 대화는 사람마다 따로 암호화됩니다. 방장도 내용을 볼 수 없습니다");
     if (!ui) {                        // 창 화면에는 단추가 있어서 명령어 안내는 터미널에만
         print_line("명령어: /dm 이름(1:1 대화), /all(전체 대화), /who(접속자 보기), /quit(나가기)");
-        print_line("        /lock 메시지(합의 잠금), /open 이름 번호(잠금 열기 요청), /approve 이름 번호(내 조각 주기), /face(얼굴 다시 등록)");
+        print_line("        /lock 메시지(합의 잠금), /open 이름 번호(잠금 열기 요청), /approve 이름 번호 요청한사람(내 조각 주기), /face(얼굴 다시 등록)");
     }
     start_eye();
 }
