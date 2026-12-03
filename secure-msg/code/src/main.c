@@ -688,6 +688,8 @@ static int run_ui(void)
         return 0;
     if (GetConsoleProcessList(console_users, 2) == 1)   // 더블클릭해서 덜미만 쓰는 까만 창이 생겼으면 닫는다
         FreeConsole();
+    // 캡처 막기: 화면 캡처, 캡처 도구, 화면 공유에서 덜미 창이 까맣게 나온다 (휴대폰으로 찍는 건 카메라 지킴이가 막음)
+    SetWindowDisplayAffinity((HWND)webview_get_window(ui), WDA_MONITOR);
     webview_set_title(ui, "덜미");
     webview_set_size(ui, 1280, 720, WEBVIEW_HINT_NONE);   // 왼쪽 목록, 대화, 오른쪽 알림 칸
     webview_set_size(ui, 960, 520, WEBVIEW_HINT_MIN);
