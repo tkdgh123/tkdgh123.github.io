@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한 일 지도</title>
+<meta name="description" content="창업실에 모은 작품과 활동을 갈래별로 묶은 마인드맵.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@250;600&display=swap">
+<style>
+:root { --paper: #fcfcfb; --ink: #1a1a19; --muted: #6b6a66; --sans: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--sans) }
+h1 { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 0; font: 250 clamp(34px, 6vw, 54px)/1.1 Hahmlet, serif; letter-spacing: -.02em }
+h1 b { font-weight: 600 }
+#map { display: block; margin: 8px auto 72px; max-width: 100%; height: auto; overflow: visible }
+#map text { font-family: var(--sans); fill: var(--ink) }
+#map .t1 { font-weight: 700; font-size: 19px }
+#map .t1 tspan { font-weight: 500; font-size: 13px; fill: var(--muted) }
+#map .t2 { font-weight: 600; font-size: 14.5px }
+#map .t3 { font-size: 14px }
+#map .t0 { font: 600 30px Hahmlet, serif }
+#map .t0s { font-size: 13px; fill: var(--muted) }
+#map .n { transition: opacity .18s }
+#map.hl .n:not(.on) { opacity: .16 }
+#map a .t3 { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color .15s }
+#map a:hover .t3, #map a:focus-visible .t3 { text-decoration-color: currentColor }
+#map a:focus-visible { outline: none }
+#map .p .t3 { fill: var(--muted) }
+#note { display: none; margin: -56px auto 72px; padding: 0 16px; text-align: center; color: var(--muted); font-size: 13px }
+body.owner #note { display: block }
+</style>
+</head>
+<body>
+<h1>한 일 <b>지도</b></h1>
+<svg id="map" role="img" aria-label="갈래별로 묶은 작품과 활동"></svg>
+<p id="note">회색 이름은 열쇠 있는 기기에서만 보여요.</p>
+<script>
+// 갈래 > 묶음 > [이름, 주소(창업실 안 경로, 없으면 사이트 밖 활동)]
+const TREE = [
+  ["게임 만들기", "#2b44a6", [
+    ["엔진 게임", [["넋굿", "neokgut/"], ["일필휘지", "lossy-brush/"], ["브라운 로그", "brown-rogue/"]]],
+    ["브라우저 퍼즐", [["데칼코마니", "decal/"], ["뒤집기 도장", "stamp/"], ["교수님 머리 뽑기", "prof-hair/"]]],
+    ["물리와 움직임", [["당구 4구", "billiards/"], ["마디", "mardi/"]]],
+    ["여럿이 하기", [["주사위섬 보드게임방", "boardgames/"]]]]],
+  ["전공 수업", "#b02a4a", [
+    ["복습 노트", [["인공지능 입문", "ai.html"], ["프로그래밍기초", "study.html#notes"], ["AI와 데이터 기초", "ai-data/"], ["움직이는 그림 강의", "motion/index.html"]]],
+    ["발표와 과제", [["Adam 논문 발표", "adam/"]]],
+    ["팀 과제", [["덜미", "secure-msg/guide/"], ["창공설 레이싱 휠", "ffb-wheel/"]]]]],
+  ["교양과 학교 행사", "#2e7d4e", [
+    ["교양 수업", [["통일스쿨 준비", "tongil-school/"], ["봉사 18시간", "volunteer/"]]],
+    ["특강", [["홈커밍 멘토 특강", "homecoming/"], ["AI 학습 시스템 특강", "ai-study/"]]]]],
+  ["AI 배우기", "#6a3d9a", [
+    ["매일 공부", [["매일 AI 공부", "daily/"], ["나머지 공부", "namuji/"]]],
+    ["맡기는 말", [["프롬프트 연습", "prompt/"]]],
+    ["노트북의 AI", [["노트북에서 도는 AI", "local-ai/"], ["무료 모델 Claude Code", "free-claude-code/"]]],
+    ["뜯어보기", [["릴스 속 Claude Code 도구", "claude-tools/"]]]]],
+  ["학교생활 도구", "#12737a", [
+    ["제출 전에", [["검수대", "check/"], ["교정지", "proof/"]]],
+    ["밥", [["숭실대 카페와 밥집", "ssu-food/"], ["학식 메뉴 카톡", ""]]]]],
+  ["진로", "#6f7a12", [
+    ["길 찾기", [["학과 진로 지도", "jobmap/"]]],
+    ["기회", [["현장실습학기제", "internship/"]]]]],
+  ["생활과 취향", "#b37a0c", [
+    ["둘이서", [["우리달", "uridal/"], ["우리길", "urigil/"]]],
+    ["먹고 놀기", [["성수동, 광명역 밥집", "seongsu/"], ["뭐 부르지", "sing/"]]],
+    ["옷", [["옷 공부", "fashion/"]]],
+    ["영어", [["술술", "sulsul/"]]],
+    ["재미로", [["내 사주", "saju/"]]]]],
+  ["내 노트북", "#4a5568", [
+    ["치우기", [["바탕화면 칸 정리", ""]]],
+    ["새로운 조작", [["손날 가림막", ""], ["아이폰 조종 계획", "iphone-agent/"]]],
+    ["옛 프로그램", [["구 한컴타자, 맥에서", "taja-mac/"]]]]],
+  ["창업실", "#a3361f", [
+    ["사이트", [["첫 화면", "./"], ["첫 화면 시안", "drafts/"], ["자유게시판", "board/"]]],
+    ["움직이는 웹", [["움직이는 웹사이트", "web-motion/"], ["점으로 쌓는 트리", "web-motion/tree/"]]]]]
+];
+
+const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("map");
+const F = { 0: "600 30px Hahmlet", 1: "700 19px 'Pretendard Variable'", 2: "600 14.5px 'Pretendard Variable'", 3: "400 14px 'Pretendard Variable'" };
+const ctx = document.createElement("canvas").getContext("2d");
+const tw = (s, l) => (ctx.font = F[l], ctx.measureText(s).width);
+const ROW = 27, GAP2 = 9, GAP1 = 24;
+let owner = false, CENTER = null;
+
+// 굵기가 점점 줄어드는 가지: 곡선(부모 끝 → 이름 시작) + 이름 밑줄을 한 도형으로
+function branch(p0, p1, p2, w0, w1, color) {
+  const pts = [], c = Math.abs(p1[0] - p0[0]) * .55, s = Math.sign(p1[0] - p0[0]) || 1;
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24, u = 1 - t, cx1 = p0[0] + s * c, cx2 = p1[0] - s * c;
+    pts.push([u * u * u * p0[0] + 3 * u * u * t * cx1 + 3 * u * t * t * cx2 + t * t * t * p1[0], u * u * u * p0[1] + 3 * u * u * t * p0[1] + 3 * u * t * t * p1[1] + t * t * t * p1[1]]);
+  }
+  pts.push(p2);
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = len[len.length - 1] || 1, a = [], b = [];
+  pts.forEach((q, i) => {
+    const r = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)];
+    let dx = r[0] - o[0], dy = r[1] - o[1]; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const w = (w0 + (w1 - w0) * len[i] / L) / 2;
+    a.push([q[0] - dy * w, q[1] + dx * w]); b.push([q[0] + dy * w, q[1] - dx * w]);
+  });
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("d", "M" + a.concat(b.reverse()).map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") + "Z");
+  path.setAttribute("fill", color);
+  return path;
+}
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent && parent.appendChild(e);
+  return e;
+}
+
+// 한쪽(오른쪽 dir=1, 왼쪽 dir=-1)으로 뻗는 갈래들의 세로 자리를 정한다
+function placeColumn(mains) {
+  let y = -ROW;
+  mains.forEach((m, mi) => {
+    if (mi) y += GAP1;
+    m.subs.forEach((s, si) => {
+      if (si) y += GAP2;
+      s.leaves.forEach(f => { y += ROW; f.y = y; });
+      s.y = (s.leaves[0].y + s.leaves[s.leaves.length - 1].y) / 2;
+    });
+    m.y = (m.subs[0].y + m.subs[m.subs.length - 1].y) / 2;
+  });
+  return y + ROW;
+}
+
+function draw() {
+  const total = TREE.reduce((n, m) => n + m.subs.reduce((k, s) => k + s.leaves.length, 0), 0);
+  const avail = Math.min(document.documentElement.clientWidth, 1500) - 16;
+  const two = avail >= 900;
+  const w1 = Math.max(...TREE.map(m => tw(m.name + " 00", 1))) + 14;
+  const w2 = Math.max(...TREE.flatMap(m => m.subs.map(s => tw(s.name, 2)))) + 12;
+  const w3 = Math.max(...TREE.flatMap(m => m.subs.flatMap(s => s.leaves.map(f => tw(f.name, 3))))) + 12;
+  const title = "창업실", sub = `작품과 활동 ${total}개`, w0 = Math.max(tw(title, 0), 90);
+  const G1 = two ? 64 : 0, G2 = two ? 42 : 30, G3 = 34;
+  svg.replaceChildren();
+  let W, H, mainsR, mainsL = [], cx, cy;
+
+  if (two) {
+    // 잎 수가 반쯤 되는 곳에서 오른쪽(위에서 아래)과 왼쪽(아래에서 위)으로 나눠 시계 방향으로 읽히게
+    const half = total / 2; let acc = 0, cut = TREE.length;
+    for (let i = 0; i < TREE.length; i++) { const n = TREE[i].subs.reduce((k, s) => k + s.leaves.length, 0); if (acc + n / 2 > half) { cut = i; break; } acc += n; }
+    mainsR = TREE.slice(0, cut); mainsL = TREE.slice(cut).reverse();
+    const hR = placeColumn(mainsR), hL = placeColumn(mainsL);
+    H = Math.max(hR, hL) + 60;
+    const side = G1 + w1 + G2 + w2 + G3 + w3;
+    W = w0 + 40 + side * 2 + 32; cx = W / 2; cy = H / 2;
+    const offR = (H - hR) / 2, offL = (H - hL) / 2;
+    [[mainsR, offR, 1], [mainsL, offL, -1]].forEach(([ms, off, d]) => ms.forEach(m => {
+      m.dir = d; m.y += off; m.subs.forEach(s => { s.y += off; s.leaves.forEach(f => f.y += off); });
+    }));
+  } else {
+    // 좁은 화면: 갈래 이름을 한 줄 위에 두고, 그 아래로 묶음과 잎이 오른쪽으로 뻗는다
+    mainsR = TREE;
+    let y = 108;
+    TREE.forEach(m => {
+      m.dir = 1; m.y = y; y += 30 - ROW;
+      m.subs.forEach((s, si) => {
+        if (si) y += GAP2;
+        s.leaves.forEach(f => { y += ROW; f.y = y; });
+        s.y = (s.leaves[0].y + s.leaves[s.leaves.length - 1].y) / 2;
+      });
+      y += GAP1 + 18;
+    });
+    H = y; W = Math.max(avail, 24 + w2 + G3 + w3); cx = 16; cy = 24;
+  }
+  svg.setAttribute("viewBox", `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`);
+  svg.setAttribute("width", W.toFixed(0)); svg.setAttribute("height", H.toFixed(0));
+  svg.style.width = two ? `min(100%, ${W.toFixed(0)}px)` : W + "px";
+
+  const gB = el("g", {}, svg), gT = el("g", {}, svg);
+  const center = CENTER = el("g", { class: "n" }, gT);
+  const ct = el("text", { class: "t0", x: cx, y: cy + (two ? 4 : 10), "text-anchor": two ? "middle" : "start" }, center); ct.textContent = title;
+  const cs = el("text", { class: "t0s", x: cx, y: cy + (two ? 26 : 32), "text-anchor": two ? "middle" : "start" }, center); cs.textContent = sub;
+
+  TREE.forEach((m, mi) => {
+    const d = m.dir, nodes = [center];
+    const mark = (g) => { g.dataset.m = mi; nodes.push(g); return g; };
+    let x1, x2, x3, start;
+    if (two) {
+      x1 = cx + d * (w0 / 2 + 20 + G1); x2 = x1 + d * (w1 + G2); x3 = x2 + d * (w2 + G3);
+      start = [cx + d * (w0 / 2 + 10), cy + 6];
+    } else { x1 = 16; x2 = 34; x3 = x2 + w2 + G3; start = null; }
+    const anchor = d > 0 ? "start" : "end";
+    const mw = tw(m.name + " " + m.count, 1) + 14;
+    const gm = mark(el("g", { class: "n" }, gT)), bm = mark(el("g", { class: "n" }, gB));
+    if (start) bm.appendChild(branch(start, [x1, m.y], [x1 + d * mw, m.y], 12, 4.5, m.color));
+    else bm.appendChild(branch([x1, m.y], [x1 + 1, m.y], [x1 + mw, m.y], 4.5, 4.5, m.color));
+    const t = el("text", { class: "t1", x: x1 + d * 6, y: m.y - 8, "text-anchor": anchor, fill: m.color }, gm);
+    t.style.fill = m.color; t.textContent = m.name + " ";
+    el("tspan", {}, t).textContent = m.count;
+    m.subs.forEach(s => {
+      const sw = tw(s.name, 2) + 12;
+      const p0 = two ? [x1 + d * mw, m.y] : [x1 + 8, m.y + 2];
+      const gs = el("g", { class: "n" }, gT), bs = el("g", { class: "n" }, gB);
+      [gs, bs].forEach(g => g.dataset.m = mi);
+      bs.appendChild(branch(p0, [x2, s.y], [x2 + d * sw, s.y], 3.6, 2.2, m.color));
+      const st = el("text", { class: "t2", x: x2 + d * 5, y: s.y - 6, "text-anchor": anchor }, gs); st.textContent = s.name;
+      s.leaves.forEach(f => {
+        const fw = tw(f.name, 3) + 10;
+        const bl = el("g", { class: "n" }, gB); bl.dataset.m = mi;
+        const leaf = branch([x2 + d * sw, s.y], [x3, f.y], [x3 + d * fw, f.y], 2, 1.2, m.color);
+        if (f.p) leaf.setAttribute("opacity", ".45");
+        bl.appendChild(leaf);
+        const holder = f.href ? el("a", { href: "../" + f.href.replace(/^\.\/$/, "") }, gT) : gT;
+        const gl = el("g", { class: "n" + (f.p ? " p" : "") }, holder); gl.dataset.m = mi;
+        const lt = el("text", { class: "t3", x: x3 + d * 5, y: f.y - 5, "text-anchor": anchor }, gl); lt.textContent = f.name;
+        const chain = [center, gm, bm, gs, bs, bl, gl];
+        [holder === gT ? gl : holder].forEach(h => {
+          h.addEventListener("pointerenter", () => light(chain));
+          h.addEventListener("pointerleave", unlight);
+          h.addEventListener("focus", () => light(chain), true);
+          h.addEventListener("blur", unlight, true);
+        });
+      });
+      gs.addEventListener("pointerenter", () => light(null, mi));
+      gs.addEventListener("pointerleave", unlight);
+    });
+    gm.addEventListener("pointerenter", () => light(null, mi));
+    gm.addEventListener("pointerleave", unlight);
+  });
+}
+
+function light(chain, mi) {
+  svg.classList.add("hl");
+  svg.querySelectorAll(".n.on").forEach(e => e.classList.remove("on"));
+  if (chain) chain.forEach(e => e.classList.add("on"));
+  else svg.querySelectorAll(`.n[data-m="${mi}"]`).forEach(e => e.classList.add("on"));
+  CENTER?.classList.add("on");
+}
+function unlight() { svg.classList.remove("hl"); svg.querySelectorAll(".n.on").forEach(e => e.classList.remove("on")); }
+
+function prep() {
+  TREE.forEach((m, i) => {
+    if (!Array.isArray(m)) return;
+    TREE[i] = { name: m[0], color: m[1], subs: m[2].map(s => ({ name: s[0], leaves: s[1].map(f => ({ name: f[0], href: f[1], p: !!f[2] })) })) };
+  });
+  TREE.forEach(m => m.count = m.subs.reduce((k, s) => k + s.leaves.length, 0));
+}
+
+// 열쇠 있는 기기면 잠긴 작품과 사이트 밖 활동을 풀어서 같은 갈래에 더한다
+async function addPrivate() {
+  try {
+    const names = indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : ["lock"];
+    if (!names.includes("lock")) return false;
+    const key = await new Promise(res => { const o = indexedDB.open("lock", 1); o.onupgradeneeded = () => o.result.createObjectStore("k"); o.onsuccess = () => { const r = o.result.transaction("k").objectStore("k").get("key"); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }; o.onerror = () => res(null); });
+    if (!key) return false;
+    const e = new Uint8Array(await (await fetch("private.enc", { cache: "no-cache" })).arrayBuffer());
+    const rows = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: e.slice(0, 12) }, key, e.slice(12))));
+    rows.forEach(([main, sub, name, href]) => {
+      const m = TREE.find(t => t.name === main); if (!m) return;
+      let s = m.subs.find(t => t.name === sub);
+      if (!s) m.subs.push(s = { name: sub, leaves: [] });
+      s.leaves.push({ name, href, p: true });
+    });
+    TREE.forEach(m => m.count = m.subs.reduce((k, s) => k + s.leaves.length, 0));
+    return true;
+  } catch (e) { return false; }
+}
+
+(async () => {
+  prep();
+  const all = TREE.map(m => m.name + m.subs.map(s => s.name + s.leaves.map(f => f.name).join("")).join("")).join("") + "창업실작품과활동개0123456789";
+  await Promise.all([1, 2, 3].map(l => document.fonts.load(F[l], all)).concat(document.fonts.load(F[0], "창업실"))).catch(() => {});
+  draw();
+  owner = await addPrivate();
+  if (owner) {
+    document.body.classList.add("owner");
+    const names = TREE.flatMap(m => m.subs.flatMap(s => s.leaves.map(f => f.name))).join("") + TREE.flatMap(m => m.subs.map(s => s.name)).join("");
+    await Promise.all([2, 3].map(l => document.fonts.load(F[l], names))).catch(() => {});
+    draw();
+  }
+  let last = document.documentElement.clientWidth;
+  addEventListener("resize", () => { const w = document.documentElement.clientWidth; if (Math.abs(w - last) > 40) { last = w; draw(); } });
+})();
+</script>
+<script src="../hub/back.js" data-cat="etc" defer></script>
+</body>
+</html>
