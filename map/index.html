@@ -30,13 +30,24 @@ svg a:hover text, svg a:focus-visible text { fill: var(--red) }
 svg a:focus-visible { outline: none }
 svg .n { transition: opacity .18s }
 svg.hl .n:not(.on) { opacity: .14 }
+svg .i text { fill: var(--red) }
+svg .i .ink { stroke: var(--red) }
+svg .i .ring { stroke-dasharray: 9 7 }
+svg .i .cnt { fill: #d98a85 }
+#toggle { position: absolute; top: 14px; right: 16px; z-index: 2; padding: 4px 10px; border: 0; background: none; font: 700 19px Gaegu, sans-serif; color: var(--red); cursor: pointer; text-decoration: underline wavy #f0a39e 1.5px; text-underline-offset: 5px }
+#idea { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; width: min(560px, calc(100% - 24px)); margin: 0; padding: 12px 18px; background: #fff; border: 2.3px solid var(--red); border-radius: 14px 18px 13px 17px; color: var(--ink); font-size: 19px; line-height: 1.45; word-break: keep-all }
+@media (max-width: 700px) { #idea { top: 12px; bottom: auto } }
+#idea b { color: var(--red) }
+#idea small { display: block; margin-top: 4px; color: #888; font-size: 16px }
 #note { display: none; margin: -48px 0 64px; text-align: center; color: #888; font-size: 17px }
 body.owner #note { display: block }
 </style>
 </head>
 <body>
 <h1>한 일 지도</h1>
+<button id="toggle" type="button" aria-pressed="true">새로 뻗을 가지 숨기기</button>
 <div id="maps"></div>
+<p id="idea" hidden></p>
 <p id="note">회색 이름은 열쇠 있는 기기에서만 보여요.</p>
 <script>
 // 갈래 > 묶음 > [이름, 주소(창업실 안 경로, 비면 사이트 밖 활동)]
@@ -77,6 +88,39 @@ const TREE = [
   ["창업실", [
     ["사이트", [["첫 화면", "./"], ["첫 화면 시안", "drafts/"], ["자유게시판", "board/"]]],
     ["움직이는 웹", [["움직이는 웹사이트", "web-motion/"], ["점으로 쌓는 트리", "web-motion/tree/"]]]]]
+];
+
+// 새로 뻗어 볼 가지: [갈래, 묶음(없으면 새로 그림), 이름, 뻗어 나온 작품, 한 줄 설명]
+const IDEAS = [
+  ["게임 만들기", "브라우저 퍼즐", "오려 펴기", ["데칼코마니", "뒤집기 도장"], "접은 한지를 가위로 오리고, 펼치기 전에 어떤 무늬가 나올지 맞혀요. 접기, 찍기 다음 종이 동작이에요."],
+  ["게임 만들기", "물리와 움직임", "제기차기", ["마디", "당구 4구"], "마디의 다리 동작에 당구의 부딪힘 계산을 붙여서 발로 제기를 띄워요."],
+  ["게임 만들기", "여럿이 하기", "규칙 한 줄 바꾸기", ["주사위섬 보드게임방"], "아는 보드게임의 규칙을 한 줄만 바꾸고 컴퓨터 상대와 바로 한 판 해 봐요. 바꾼 규칙이 판을 어떻게 흔드는지 보여요."],
+  ["전공 수업", "복습 노트", "지하철 A*", ["인공지능 입문", "Romania 탐색"], "루마니아 지도 대신 서울 지하철에서 BFS, UCS, A*가 어느 역부터 펼치는지 나란히 봐요."],
+  ["전공 수업", "팀 과제", "덜미 속 암호 한 단계씩", ["덜미"], "덜미가 메시지 한 줄을 암호문으로 바꾸는 과정을 바이트 단위로 한 단계씩 펼쳐요."],
+  ["교양과 학교 행사", "특강", "특강 한 장 지도", ["홈커밍 멘토 특강", "AI 학습 시스템 특강"], "특강 때 받아 적은 글을 넣으면 이 지도처럼 손그림 마인드맵으로 펼쳐요."],
+  ["교양과 학교 행사", "교양 수업", "토론 흐름표 연습", ["토론 받아 적기 2편", "토론 연습 프로그램"], "토론 영상을 틀어 두고 쟁점 칸을 채운 다음, 모범 흐름표와 어디가 달랐는지 맞춰 봐요."],
+  ["AI 배우기", "노트북의 AI", "작은 모델 자라는 일지", ["노트북에서 도는 AI"], "직접 가르치는 작은 모델이 같은 첫 문장을 날마다 어떻게 이어 쓰는지 줄 세워 봐요."],
+  ["AI 배우기", "맡기는 말", "AI 골라 쓰기 장부", ["프롬프트 연습"], "그림, 소리, 채점을 어느 AI에 맡겼고 무엇이 좋고 아쉬웠는지 모은 표예요. 다음에 맡길 곳을 고를 때 봐요."],
+  ["AI 배우기", "뜯어보기", "내가 단 훅 뜯어보기", ["릴스 속 Claude Code 도구"], "Claude Code에 단 훅과 스킬이 대화 어느 순간에 끼어드는지 그림으로 풀어요."],
+  ["학교생활 도구", "밥", "공강 맞춤 밥집", ["숭실대 카페와 밥집", "학식 메뉴 카톡"], "공강이 몇 분인지 넣으면 다녀와도 늦지 않는 밥집만 걸음 수로 추려요."],
+  ["진로", "길 찾기", "선배 길 잇기", ["학과 진로 지도"], "학과 진로 지도 위에 졸업한 선배들이 공개한 실제 경로를 점으로 이어요."],
+  ["진로", "기회", "공고 문장 해독기", ["현장실습학기제"], "현장실습 공고 문장을 실제로 하는 일과 필요한 기술로 나눠 읽어 줘요."],
+  ["생활과 취향", "옷", "오행 색 코디", ["내 사주", "옷 공부"], "사주의 오행 색으로 오늘 입을 옷 색 조합을 골라 봐요. 재미로 보는 코디예요."],
+  ["생활과 취향", "영어", "팝송으로 술술", ["술술", "뭐 부르지"], "노래방에서 부를 팝송 가사로 술술처럼 따라 말하기 연습을 해요."],
+  ["내 노트북", "새로운 조작", "고갯짓으로 쪽 넘기기", ["손날 가림막"], "웹캠이 고개 끄덕임을 읽어서 손을 안 대고 강의 PDF를 넘겨요."],
+  ["내 노트북", "옛 프로그램", "발표 대본 타자 연습", ["구 한컴타자, 맥에서", "Adam 논문 발표"], "옛 한컴타자처럼 치는데 문장은 내 발표 대본에서 나와요. 치다 보면 대본이 외워져요."],
+  ["창업실", "지도 다음", "글을 넣으면 손그림 지도", ["첫 화면"], "이 한 일 지도를 그린 방식 그대로, 아무 목록이나 넣으면 손그림 마인드맵이 나와요."],
+  ["창업실", "지도 다음", "기술로 다시 묶은 지도", ["첫 화면"], "같은 작품들을 갈래 대신 쓴 기술(Godot, Firebase, 캔버스)로 다시 묶어 그려요."]
+];
+// 두 갈래를 섞어 생기는 새 갈래: [이름, 앞 갈래, 뒤 갈래(지도에서 바로 다음), [[이름, 뻗어 나온 작품, 설명], ...]]
+const CROSS = [
+  ["손으로 만지는 수업", "게임 만들기", "전공 수업", [
+    ["손잡이 골프", ["Adam 논문 발표", "당구 4구"], "learning rate와 momentum 손잡이를 직접 돌려서 공을 손실 지형 바닥 구멍에 넣는 골프예요."],
+    ["포인터 미로", ["프로그래밍기초", "데칼코마니"], "C 포인터가 가리키는 칸을 따라가야 출구가 열리는 미로 퍼즐이에요."]]],
+  ["수업 맞춤 AI", "AI 배우기", "학교생활 도구", [
+    ["강의안만 읽는 조교", ["노트북에서 도는 AI", "인공지능 입문"], "노트북 속 작은 AI에 그 과목 강의안만 넣어 두고, 답할 때마다 몇 쪽에서 왔는지 같이 짚게 해요."]]],
+  ["취향이 일이 되는 길", "진로", "생활과 취향", [
+    ["취향별 IT 직무 지도", ["뭐 부르지", "옷 공부", "학과 진로 지도"], "노래 추천, 옷 고르기, 밥집 찾기 같은 내 취향이 어떤 IT 일과 이어지는지 이어 그려요."]]]
 ];
 
 const NS = "http://www.w3.org/2000/svg", box = document.getElementById("maps");
@@ -133,6 +177,7 @@ function arrowPath(x1, y1, x2, y2, seed, k = .16) {
 }
 
 const leafCount = n => n.kids ? n.kids.reduce((k, c) => k + leafCount(c), 0) : 1;
+const doneCount = n => n.kids ? n.kids.reduce((k, c) => k + doneCount(c), 0) : n.idea ? 0 : 1;
 
 // 동그라미 크기와 줄바꿈을 정하고, 묶음 아래 잎들은 한 덩어리(세로로 쌓은 이름들)로 만든다
 function prep(root) {
@@ -163,6 +208,12 @@ const bounds = (all, boxes) => {
 // 좁은 화면: 갈래 동그라미 왼쪽, 묶음은 가운데 한 줄, 이름 덩어리는 오른쪽
 function colLayout(root) {
   const { all } = prep(root), subs = root.kids;
+  if (root.blk) {
+    const b = root.blk, x = root.rad * 2 + 44;
+    root.x = root.rad + 4; root.y = Math.max(root.rad, b.h / 2);
+    b.anchor = "start"; b.box = [x, root.y - b.h / 2, x + b.w, root.y + b.h / 2];
+    return bounds(all, [[root.x - root.rad, root.y - root.rad, root.x + root.rad, root.y + root.rad], b.box]);
+  }
   const sr = Math.max(...subs.map(c => c.rad)), x2 = root.rad * 2 + 40 + sr, x3 = x2 + sr + 24;
   let y = 0;
   subs.forEach(c => {
@@ -221,8 +272,8 @@ function layout(root, opt) {
   const crosses = (q, ax, ay, bx, by) => q.items ? segBox(ax, ay, bx, by, q.box, 5) : segDist(q.x, q.y, ax, ay, bx, by) < q.rad + 8;
   const targets = (n, b) => n.items ? [[n.anchor === "start" ? b[0] : b[2], b[1] + 11], [n.anchor === "start" ? b[0] : b[2], b[3] - 11]] : [[n.x, n.y]];
   for (let d = 1; d < byDepth.length; d++) {
-    byDepth[d].filter(n => n.items || n.kids).slice().sort((p, q) => p.ang - q.ang).forEach(n => {
-      const par = n.parent, gap = n.items ? opt.leafGap : opt.gap, a = n.ang;
+    byDepth[d].filter(n => n.items || n.kids).slice().sort((p, q) => !!p.two - !!q.two || p.ang - q.ang).forEach(n => {
+      const par = n.parent, src = n.two || [par], gap = n.items ? opt.leafGap : opt.gap, a = n.ang;
       let r = Math.max(opt.R[d - 1] || 0, par.rr + par.rad + gap + (n.items ? 0 : n.rad));
       // 같은 반지름에서 각도를 조금씩 비틀어 보고, 안 되면 바깥으로 민다. 겹치지 않는 자리 가운데
       // 화살표가 남의 동그라미나 글씨를 지나거나 남의 화살표와 엇갈리거나 내 글씨가 남의 화살표 위에 앉는 일이 없는 자리를 고르고,
@@ -233,9 +284,9 @@ function layout(root, opt) {
           n.ang = a + off; n.rr = r; n.x = Math.cos(n.ang) * r * opt.sx; n.y = Math.sin(n.ang) * r;
           const b = rect(n);
           if (placed.some(p => hit(b, p, n.items ? 28 : 18))) continue;
-          const mine = targets(n, b).map(([tx, ty]) => [par.x, par.y, tx, ty]);
+          const mine = src.flatMap(f => targets(n, b).map(([tx, ty]) => [f.x, f.y, tx, ty]));
           // 글씨나 동그라미를 뚫는 화살표가 화살표끼리 엇갈리는 것보다 훨씬 거슬려서 무겁게 센다
-          const v = mine.reduce((k, m) => k + 5 * nodes.filter(q => q !== par && crosses(q, ...m)).length + segs.filter(sg => cut(m, sg)).length, 0)
+          const v = mine.reduce((k, m) => k + 5 * nodes.filter(q => !src.includes(q) && crosses(q, ...m)).length + segs.filter(sg => cut(m, sg)).length, 0)
             + 5 * segs.filter(sg => segBox(sg[0], sg[1], sg[2], sg[3], b, 4)).length;
           if (!v) { n.box = b; break; }
           if (!best || v < best.v) best = { v, ang: n.ang, r };
@@ -243,10 +294,13 @@ function layout(root, opt) {
       if (!n.box && best) { n.ang = best.ang; n.rr = best.r; n.x = Math.cos(n.ang) * best.r * opt.sx; n.y = Math.sin(n.ang) * best.r; n.box = rect(n); }
       n.box = n.box || rect(n);
       placed.push(n.box); nodes.push(n);
-      targets(n, n.box).forEach(([tx, ty]) => segs.push([par.x, par.y, tx, ty]));
+      src.forEach(f => targets(n, n.box).forEach(([tx, ty]) => segs.push([f.x, f.y, tx, ty])));
     });
   }
-  return bounds(all, placed);
+  // 화살표가 남의 동그라미나 글씨를 지나는 곳(무겁게)과 화살표끼리 엇갈리는 곳을 센다
+  const bad = 5 * nodes.reduce((k, n) => k + segs.filter(sg => !(sg[2] === n.x && sg[3] === n.y) && !(sg[0] === n.x && sg[1] === n.y) && !(n.items && sg[0] === n.parent.x && sg[1] === n.parent.y) && crosses(n, ...sg)).length, 0)
+    + segs.reduce((k, a, i) => k + segs.slice(i + 1).filter(b => cut(a, b)).length, 0);
+  return { ...bounds(all, placed), bad };
 }
 
 function render(root, opt) {
@@ -260,7 +314,7 @@ function render(root, opt) {
   };
   // 마우스를 올리면 가운데까지 이어진 줄기와 그 아래 가지만 진하게
   const hover = (target, n) => {
-    const chain = []; for (let q = n; q; q = q.parent) chain.push(q);
+    const chain = []; for (let q = n; q; q = q.parent) chain.push(q, ...(q.two || []), ...(q.from || []));
     const under = []; (function down(q) { under.push(q); (q.kids || []).forEach(down); })(n);
     target.addEventListener("pointerenter", () => { svg.classList.add("hl"); chain.concat(under).forEach(q => groups.get(q)?.classList.add("on")); });
     target.addEventListener("pointerleave", () => { svg.classList.remove("hl"); svg.querySelectorAll(".on").forEach(e => e.classList.remove("on")); });
@@ -277,18 +331,19 @@ function render(root, opt) {
       n.items.forEach((c, i) => {
         const y = b[1] + i * 25 + 11;
         const holder = c.href ? el("a", { href: "../" + c.href.replace(/^\.\/$/, "") }, svg) : svg;
-        const g = el("g", { class: "n" + (c.p ? " p" : "") }, holder);
+        const g = el("g", { class: "n" + (c.p ? " p" : "") + (c.idea ? " i" : "") }, holder);
         groups.set(c, g);
         if (!one) arrow(p, x, y, 10, g, c.name + "a", .06);
         el("text", { class: "k3", x: x.toFixed(1), y: (y + 6).toFixed(1), "text-anchor": n.anchor }, g).textContent = c.name;
         hover(holder === svg ? g : holder, c);
+        if (c.idea) explain(g, c);
       });
       return;
     }
-    const g = el("g", { class: "n" }, svg);
+    const g = el("g", { class: "n" + (n.idea ? " i" : "") }, svg);
     groups.set(n, g);
-    if (n.parent) arrow(n.parent, n.x, n.y, n.rad + 6, g, n.name + "a");
-    el("path", { class: "ink", d: circlePath(n.x, n.y, n.rad, n.name) }, g);
+    (n.two && !opt.col ? n.two : n.parent ? [n.parent] : []).forEach((f, i) => arrow(f, n.x, n.y, n.rad + 6, g, n.name + "a" + i));
+    el("path", { class: "ink" + (n.idea ? " ring" : ""), d: circlePath(n.x, n.y, n.rad, n.name) }, g);
     const lh = LH[n.k], top = n.y - ((n.lines.length - 1) * lh + (n.cnt ? 14 : 0)) / 2;
     n.lines.forEach((l, i) => el("text", { class: "k" + n.k, x: n.x.toFixed(1), y: (top + i * lh + lh * .34).toFixed(1), "text-anchor": "middle" }, g).textContent = l);
     if (n.cnt) el("text", { class: "cnt", x: n.x.toFixed(1), y: (top + (n.lines.length - 1) * lh + lh * .34 + 19).toFixed(1), "text-anchor": "middle" }, g).textContent = n.cnt;
@@ -296,20 +351,67 @@ function render(root, opt) {
   });
 }
 
+// 새 가지에 마우스를 올리거나 누르면 한 줄 설명과 어디서 뻗었는지를 아래 쪽지에 띄운다
+const note = document.getElementById("idea");
+function explain(target, c) {
+  const show = () => {
+    note.replaceChildren(Object.assign(document.createElement("b"), { textContent: c.name }), " " + c.desc);
+    if (c.from.length) note.append(Object.assign(document.createElement("small"), { textContent: c.from.map(q => q.name).join(", ") + "에서 뻗었어요." }));
+    note.hidden = false;
+  };
+  target.addEventListener("pointerenter", show);
+  target.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") note.hidden = true; });
+}
+addEventListener("pointerdown", e => { if (!e.target.closest?.(".i")) note.hidden = true; });
+
+let showIdeas = true;
 function build() {
   const kids = TREE.map(([name, subs]) => ({ name, k: 1, kids: subs.map(([sn, leaves]) => ({ name: sn, k: 2, kids: leaves.map(([ln, href, p]) => ({ name: ln, href, p })) })) }));
-  kids.forEach(m => m.cnt = String(leafCount(m)));
+  if (showIdeas) {
+    const byName = new Map(kids.flatMap(m => m.kids.flatMap(s => s.kids.map(c => [c.name, c]))));
+    const idea = (name, from, desc) => ({ name, idea: true, desc, from: from.map(f => byName.get(f)).filter(Boolean) });
+    IDEAS.forEach(([main, sub, name, from, desc]) => {
+      const m = kids.find(t => t.name === main); if (!m) return;
+      let s = m.kids.find(t => t.name === sub);
+      if (!s) m.kids.push(s = { name: sub, k: 2, idea: true, kids: [] });
+      s.kids.push(idea(name, from, desc));
+    });
+    kids.forEach(m => m.cnt = String(doneCount(m)));
+    CROSS.forEach(([name, a, b, leaves]) => {
+      const A = kids.find(t => t.name === a), B = kids.find(t => t.name === b); if (!A || !B) return;
+      kids.splice(kids.indexOf(A) + 1, 0, { name, k: 1, idea: true, two: [A, B], kids: leaves.map(l => idea(...l)) });
+    });
+  } else kids.forEach(m => m.cnt = String(doneCount(m)));
   return { name: "한 일 지도", k: 0, kids };
 }
+
+// 넓은 화면 배치 후보: 바퀴 반지름(갈래, 묶음), 첫 갈래의 각도, 갈래 사이 여백. 앞의 것일수록 지도가 좁다
+const WIDE = [
+  { R: [240, 420], start: -1.82, pad: 1.4 },
+  { R: [240, 420], start: -2.1, pad: 1.4 },
+  { R: [260, 460], start: -2.1, pad: 2 },
+  { R: [280, 500], start: -1.3, pad: 1 },
+  { R: [280, 500], start: -2.1, pad: 1 },
+  { R: [280, 500], start: -1.57, pad: 1 }
+];
 
 let tree;
 function draw() {
   box.replaceChildren();
-  if (document.documentElement.clientWidth >= 1100) render(tree, { R: [240, 420], sx: 1.4, pad: 1.4, gap: 34, leafGap: 40, start: -Math.PI / 2 - .25, scale: 1 });
+  if (document.documentElement.clientWidth >= 1100) {
+    // 배치 후보를 차례로 그려 보고, 엉킨 곳이 없는 첫 배치(없으면 가장 적은 배치)로 그린다
+    let best = null;
+    for (const c of WIDE) {
+      const opt = { ...c, sx: 1.4, gap: 34, leafGap: 40, scale: 1 }, bad = layout(tree, opt).bad;
+      if (!best || bad < best.bad) best = { bad, opt };
+      if (!bad) break;
+    }
+    render(tree, best.opt);
+  }
   else {
     // 좁은 화면: 가운데 동그라미 하나와, 갈래마다 따로 그린 작은 지도
     render({ name: "한 일 지도", k: 0, kids: [] }, { R: [], sx: 1, pad: 0, gap: 0, leafGap: 0, start: 0, scale: .8 });
-    tree.kids.forEach(m => render({ ...m }, { col: true, scale: 1 }));
+    tree.kids.forEach(m => render({ ...m, cnt: m.two ? m.two.map(t => t.name).join(" × ") : m.cnt }, { col: true, scale: 1 }));
   }
 }
 
@@ -333,7 +435,7 @@ async function addPrivate() {
 }
 
 (async () => {
-  const text = JSON.stringify(TREE).replace(/[\x00-\x2f]/g, "") + "한일지도0123456789";
+  const text = JSON.stringify([TREE, IDEAS, CROSS]).replace(/[\x00-\x2f]/g, "") + "한일지도0123456789×";
   await Promise.all([document.fonts.load(FONT[0], "한 일 지도"), document.fonts.load(FONT[1], text), document.fonts.load(FONT[3], text)]).catch(() => {});
   tree = build(); draw();
   if (await addPrivate()) {
@@ -342,6 +444,13 @@ async function addPrivate() {
     await Promise.all([document.fonts.load(FONT[2], more), document.fonts.load(FONT[3], more)]).catch(() => {});
     tree = build(); draw();
   }
+  const toggle = document.getElementById("toggle");
+  toggle.addEventListener("click", () => {
+    showIdeas = !showIdeas; note.hidden = true;
+    toggle.textContent = showIdeas ? "새로 뻗을 가지 숨기기" : "새로 뻗을 가지 보기";
+    toggle.setAttribute("aria-pressed", showIdeas);
+    tree = build(); draw();
+  });
   let last = document.documentElement.clientWidth;
   addEventListener("resize", () => { const w = document.documentElement.clientWidth; if (Math.abs(w - last) > 40) { last = w; draw(); } });
 })();
