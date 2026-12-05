@@ -544,6 +544,11 @@ body{background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);backgro
 }
 </style>
 <link rel="stylesheet" href="road/road.css">
+<style>
+/* 시험길 탭: 머리띠 아래를 틀 하나로 꽉 채워요 (--pth-top은 openPath가 머리띠 높이로 채움) */
+body.pth-on main.wrap{max-width:none;padding:0}
+#path-frame{display:block;width:100%;height:calc(100dvh - var(--pth-top,120px));border:0}
+</style>
 
 <header class="top">
   <div class="wrap">
@@ -565,6 +570,7 @@ body{background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);backgro
       <button class="tab" role="tab" id="tab-wrong" data-page="wrong"><span class="ic" data-icon="rotate-ccw" data-size="16"></span>오답노트<span class="badge" id="wbadge" hidden>0</span></button>
       <button class="tab" role="tab" id="tab-mid" data-page="mid"><span class="ic" data-icon="graduation-cap" data-size="16"></span>시험<span class="lg"> 정리</span></button>
       <button class="tab" role="tab" id="tab-road" data-page="road"><span class="ic" data-icon="route" data-size="16"></span>원정</button>
+      <button class="tab" role="tab" id="tab-path" data-page="path"><span class="ic" data-icon="list-checks" data-size="16"></span>시험길</button>
     </nav>
   </div>
 </header>
@@ -610,6 +616,10 @@ body{background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);backgro
   <div id="road-root"></div>
   <div class="rd-overlay" id="rd-overlay" hidden><div class="rd-sheet" id="rd-sheet" role="dialog" aria-modal="true"></div></div>
   <div class="rd-ink" id="rd-ink" hidden aria-hidden="true"><div class="rd-ink-edge"></div><div class="rd-ink-core"></div><div class="rd-ink-edge r"></div></div>
+</section>
+<!-- ================= 시험길 (4~7장 단계 길 게임, exam-path/ 따로 열린 페이지를 틀에 담음) ================= -->
+<section id="page-path" data-pg="path" hidden>
+  <iframe id="path-frame" title="시험길, 4장부터 7장까지 단계 길" data-src="exam-path/index.html"></iframe>
 </section>
 </main>
 <div class="lbx" id="lbx" hidden><img id="lbximg" alt=""></div>
@@ -955,6 +965,9 @@ function stick(){document.querySelectorAll(".slide:not(.nofloat):not(.multi) .sh
   addEventListener("resize",()=>{rz=1;stick();requestAnimationFrame(()=>{if(anc&&anc.isConnected)window.scrollBy(0,anc.getBoundingClientRect().top-off);});clearTimeout(t);t=setTimeout(()=>{rz=0;pick();},400);});
   setTimeout(pick,500);
 })();
+// 시험길 탭을 처음 열 때만 틀에 페이지를 싣고, 틀 높이를 머리띠 아래 남은 화면에 맞춰요
+function openPath(){const f=document.getElementById("path-frame");if(!f.src)f.src=f.dataset.src;
+  document.body.style.setProperty("--pth-top",document.querySelector("header").offsetHeight+"px");}
 function showPage(p,push=true){
   curPage=p;
   document.querySelectorAll("[data-pg]").forEach(s=>s.hidden=s.dataset.pg!==p);
@@ -965,6 +978,7 @@ function showPage(p,push=true){
   if(p==="mid")renderMid();
   if(p==="orig")renderOrig();
   document.body.classList.toggle("rd-on",p==="road");if(p==="road"&&window.Road)Road.open();
+  document.body.classList.toggle("pth-on",p==="path");if(p==="path")openPath();
   window.scrollTo(0,0);
   fx(document.querySelector("[data-pg=\""+p+"\"]"));if(p==="notes")stick();
 }
@@ -1831,7 +1845,7 @@ function renderWrong(){
 
 /* ---------------- boot ---------------- */
 Store.loadLocal();refreshBadge();showNotesCh(1);
-{const h=(location.hash||"").replace("#","");const nm=/^notes-(\d)$/.exec(h),om=/^orig-([2-7])$/.exec(h);if(om)origCh=+om[1];showPage(nm?"notes":om?"orig":["notes","quiz","wrong","mid","road"].includes(h)?h:"notes",false);if(nm){notesSec="";showNotesCh(+nm[1]);}}
+{const h=(location.hash||"").replace("#","");const nm=/^notes-(\d)$/.exec(h),om=/^orig-([2-7])$/.exec(h);if(om)origCh=+om[1];showPage(nm?"notes":om?"orig":["notes","quiz","wrong","mid","road","path"].includes(h)?h:"notes",false);if(nm){notesSec="";showNotesCh(+nm[1]);}}
 Store.connect();
 
 </script>
