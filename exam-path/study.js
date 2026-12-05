@@ -165,7 +165,7 @@ function renderSummary(body) {
         <p class="sum-skip">건너뛴 문제 ${st.skipped}개</p>
       </div>
     </div>
-    <h3>다시 볼 노드</h3>
+    <h3>다시 볼 단계</h3>
     <div class="redo">${wrongNodes.length ? wrongNodes.map(id => {
       const k = st.wrong.filter(w => w.node === id).length;
       return `<button type="button" class="btn btn-ghost" data-redo="${id}">${NODE[id].title}, 틀린 문제 ${k}개</button>`;

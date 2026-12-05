@@ -137,7 +137,7 @@ function renderResult(body) {
     <h3>${z.graded ? z.right + " / " + z.graded : "건너뜀"}</h3>
     <p>${msg}</p>
     <div class="result-btns">
-      ${lastInCh ? `<button type="button" class="btn btn-main" id="r-sum">${n.ch}장 약점 요약 보기</button>` : `<button type="button" class="btn btn-main" id="r-next">다음 노드, ${next.title}</button>`}
+      ${lastInCh ? `<button type="button" class="btn btn-main" id="r-sum">${n.ch}장 약점 요약 보기</button>` : `<button type="button" class="btn btn-main" id="r-next">다음 단계, ${next.title}</button>`}
       ${wrong.length ? `<button type="button" class="btn btn-ghost" id="r-again">틀린 문제 다시</button>` : ""}
       <button type="button" class="btn btn-ghost" id="r-path">길로</button>
     </div>

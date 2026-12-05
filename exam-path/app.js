@@ -4,22 +4,25 @@ const DX_PATTERN = [0, 1, 2, 1, 0, -1, -2, -1];   // 노드가 좌우로 흔들�
 // ----- 설정
 function renderSetup() {
   $("#stairs").innerHTML = GRADES.map((g, i) =>
-    `<button type="button" role="radio" class="stair" data-g="${i}" aria-checked="${i === S.grade}" style="--h:${70 + i * 34}px"><b>${g}</b><small>문제 ${Q_PER_NODE[i] > 50 ? "전부" : Q_PER_NODE[i] + "개"}</small></button>`).join("");
+    `<button type="button" role="radio" class="stair" data-g="${i}" aria-checked="${i === S.grade}" style="--h:${96 + i * 30}px"><b>${g}</b><small>${stepsFor(i)}단계<br>${Q_PER_NODE[i] > 50 ? "문제 전부" : "최대 " + Q_PER_NODE[i] + "문제"}</small></button>`).join("");
   $("#exam-date").value = S.exam;
   $$(".stair").forEach(b => b.onclick = () => { S.grade = +b.dataset.g; refreshSetup(); });
   $("#exam-date").onchange = e => { if (e.target.value) S.exam = e.target.value; refreshSetup(); };
   refreshSetup();
 }
+// 그 등급에서 해야 하는 단계 수, 단계마다 푸는 문제 수
+const stepsFor = g => D.nodes.filter(n => n.level <= g).length;
+const qText = g => Q_PER_NODE[g] > 50 ? "문제는 있는 대로 전부" : "문제 최대 " + Q_PER_NODE[g] + "개";
 function refreshSetup() {
   $$(".stair").forEach(b => b.setAttribute("aria-checked", +b.dataset.g === S.grade));
-  $("#stairs-note").textContent = GRADES[S.grade] + ": " + GRADE_NOTE[S.grade];
+  $("#stairs-note").textContent = `${GRADES[S.grade]}: 전체 ${D.nodes.length}단계 중 ${stepsFor(S.grade)}단계, 단계마다 ${qText(S.grade)}. ${GRADE_NOTE[S.grade]}`;
   const left = daysUntil(S.exam);
   $("#date-left").textContent = left > 0 ? "D-" + left : left === 0 ? "시험 당일" : "지난 날짜예요";
   const P = plan();
   $("#plan-preview").innerHTML = `
-    <div><b>${P.reqTotal}</b><span>필수 노드, 전체 ${D.nodes.length}개 중</span></div>
-    <div><b>${P.perDay}</b><span>하루 노드</span></div>
-    <div><b>${P.perDay * MIN_PER_NODE}</b><span>하루 분</span></div>`;
+    <div><b>${P.reqTotal}</b><span>해야 할 단계</span></div>
+    <div><b>${P.perDay}</b><span>하루에 할 단계</span></div>
+    <div><b>${P.perDay * MIN_PER_NODE}</b><span>하루 공부 시간(분)</span></div>`;
   save();
 }
 $("#setup-go").onclick = () => { S.started = true; save(); renderPath(); show("view-path"); };
@@ -46,21 +49,22 @@ function renderPath() {
   const totalStars = Object.values(S.done).reduce((a, d) => a + d.stars, 0);
   $("#side-plan").innerHTML = `
     <h2>오늘 할 일</h2>
-    ${P.todo.length ? `<p class="big">노드 ${P.today.length}개</p><p class="dim">약 ${P.today.length * MIN_PER_NODE}분</p>
+    ${P.todo.length ? `<p class="big">${P.today.length}단계, 약 ${P.today.length * MIN_PER_NODE}분</p>
       <ol class="today-list">${P.today.map(n => `<li><button type="button" class="link" data-open="${n.id}">${n.sec} ${n.title}</button></li>`).join("")}</ol>
       <button type="button" class="btn btn-main" data-open="${firstToday.id}">오늘 시작</button>`
-      : `<p class="big">다 했어요</p><p class="dim">필수 노드를 모두 통과했어요. 목표를 올려 선택 노드를 열 수 있어요.</p>`}
-    <div class="meter"><span>필수 ${P.reqDone} / ${P.reqTotal}</span><div class="bar"><i style="width:${Math.round(P.reqDone / P.reqTotal * 100)}%"></i></div></div>
-    <p class="dim">별 ${totalStars}개 모았어요. 남은 날 ${Math.max(P.left, 0)}일, 하루 ${P.perDay}개 속도예요.</p>`;
+      : `<p class="big">다 했어요</p><p class="dim">해야 할 단계를 모두 통과했어요. 목표를 올리면 남은 단계가 열려요.</p>`}
+    <div class="meter"><span>목표까지 ${P.reqDone} / ${P.reqTotal}단계</span><div class="bar"><i style="width:${Math.round(P.reqDone / P.reqTotal * 100)}%"></i></div></div>
+    <p class="dim">시험까지 ${Math.max(P.left, 0)}일, 하루 ${P.perDay}단계씩 하면 끝나요.${totalStars ? ` 모은 별 ${totalStars}개.` : ""}</p>`;
 
-  $("#side-chapters").innerHTML = `<h2>장</h2>` + D.chapters.map(c => {
-    const ns = chapterNodes(c.no), done = ns.filter(isCleared).length, acc = chapterAcc(c.no);
-    const next = ns.find(n => !isCleared(n)) || ns[0];
+  // 장 목록은 길에 없는 것만: 다음에 할 단계, 정답률, 약점 요약(푼 문제가 있을 때만)
+  $("#side-chapters").innerHTML = `<h2>장별로 이어 하기</h2>` + D.chapters.map(c => {
+    const ns = chapterNodes(c.no), acc = chapterAcc(c.no);
+    const next = ns.find(n => !isCleared(n));
     return `<div class="ch-card" style="--ch:${c.color}">
       <h3>${c.no}장 ${c.name}</h3>
-      <p class="dim">${done} / ${ns.length} 통과${acc === null ? "" : ", 정답률 " + acc + "%"}</p>
-      <div class="ch-btns"><button type="button" class="btn btn-ghost" data-open="${next.id}">바로 가기</button>
-      <button type="button" class="btn btn-text" data-sum="${c.no}">약점 요약</button></div></div>`;
+      <p class="dim">${next ? "다음: " + next.title : "다 통과했어요"}${acc === null ? "" : ", 정답률 " + acc + "%"}</p>
+      <div class="ch-btns"><button type="button" class="btn btn-ghost" data-open="${(next || ns[0]).id}">${next ? "이어서 하기" : "처음부터 보기"}</button>
+      ${acc === null ? "" : `<button type="button" class="btn btn-text" data-sum="${c.no}">약점 요약</button>`}</div></div>`;
   }).join("");
 
   let html = "";
@@ -77,11 +81,11 @@ function renderPath() {
       const state = cl ? "done" : weak ? "weak" : req ? "todo" : "optional";
       const day = P.day[n.id];
       const qn = Math.min(Q_PER_NODE[S.grade], n.q.length);
-      const meta = weak ? "다시 풀기" : !req ? "선택, " + GRADES[n.level] + "부터 필수" : cl ? "" : day ? day + "일차" : "";
+      const meta = weak ? "다시 풀기" : !req ? GRADES[n.level] + " 목표부터" : cl ? "" : day ? day + "일차" : "";
       html += `<div class="row" style="--dx:${dx}">
-        ${firstToday && n.id === firstToday.id ? `<span class="flag">오늘 시작</span>` : ""}
+        ${firstToday && n.id === firstToday.id ? `<span class="flag">오늘 여기부터</span>` : ""}
         <button type="button" class="node ${state}" data-open="${n.id}" aria-label="${n.title}"><span>${j}</span></button>
-        <div class="label"><b>${n.title}</b><small>카드 ${n.cards.length}장, 문제 ${qn}개${meta ? ", " + meta : ""}</small>${starsHtml(n)}</div>
+        <div class="label"><b>${n.title}</b><small>${meta ? meta + ", " : ""}카드 ${n.cards.length}장, 문제 ${qn}개</small>${starsHtml(n)}</div>
       </div>`;
       if (lastToday && n.id === lastToday.id) html += `<div class="today-line"><span>오늘 목표는 여기까지</span></div>`;
     });
