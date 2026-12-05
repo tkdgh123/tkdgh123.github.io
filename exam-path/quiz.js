@@ -43,7 +43,7 @@ function renderQuiz(body) {
       <div class="qnums">${nums}</div>
       <label class="ko-toggle"><input type="checkbox" id="ko-t" ${ko ? "checked" : ""}> 한글 해석</label>
     </div>
-    <div class="qbody" id="qbody">
+    <div class="qbody${q.img ? " has-img" : ""}" id="qbody">
       <div class="qleft">
         <p class="qkind">${kind}</p>
         <p class="qtext">${q.q}</p>
