@@ -48,7 +48,7 @@ function renderQuiz(body) {
         <p class="qkind">${kind}</p>
         <p class="qtext">${q.q}</p>
         ${ko ? `<p class="qko">${q.k}</p>` : ""}
-        ${q.img ? `<div class="qshots">${q.img.map((id, i) => `<button type="button" class="qshot" data-i="${i}" aria-label="슬라이드 ${id} 크게 보기"><img src="${imgSrc(id)}" alt="슬라이드 ${id}"></button>`).join("")}</div>` : ""}
+        ${q.img ? `<div class="qshots" style="--n: ${q.img.length}">${q.img.map((id, i) => `<button type="button" class="qshot" data-i="${i}" aria-label="슬라이드 ${id} 크게 보기"><img src="${imgSrc(id)}" alt="슬라이드 ${id}"></button>`).join("")}<small class="qshot-hint">그림을 누르면 크게 봐요</small></div>` : ""}
         ${q.im ? `<button type="button" class="btn btn-ghost qslide" id="q-slide">관련 슬라이드 보기</button>` : ""}
       </div>
       ${q.fig ? `<div class="fig">${q.fig}</div>` : ""}
