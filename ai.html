@@ -543,11 +543,10 @@ body{background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);backgro
   .slide.key .sl-h{margin:-16px -16px 14px;padding:12px 16px 10px}
 }
 </style>
-<link rel="stylesheet" href="road/road.css">
 <style>
-/* 시험길 탭: 머리띠 아래를 틀 하나로 꽉 채워요 (--pth-top은 openPath가 머리띠 높이로 채움) */
-body.pth-on main.wrap{max-width:none;padding:0}
-#path-frame{display:block;width:100%;height:calc(100dvh - var(--pth-top,120px));border:0}
+/* 원정, 시험길 탭: 머리띠 아래를 틀 하나로 꽉 채워요 (--frame-top은 openFrame이 머리띠 높이로 채움) */
+body.frame-on main.wrap{max-width:none;padding:0}
+.tab-frame{display:block;width:100%;height:calc(100dvh - var(--frame-top,120px));border:0}
 </style>
 
 <header class="top">
@@ -611,15 +610,13 @@ body.pth-on main.wrap{max-width:none;padding:0}
 <section id="page-wrong" data-pg="wrong" hidden>
   <div class="qwrap" id="wrong-root"></div>
 </section>
-<!-- ================= 원정 (4~7장 게임, road/road.js) ================= -->
+<!-- ================= 원정 (4~7장 마당 게임 2차판, road2/ 따로 열린 페이지를 틀에 담음. 1차판 파일은 road/에 그대로) ================= -->
 <section id="page-road" data-pg="road" hidden>
-  <div id="road-root"></div>
-  <div class="rd-overlay" id="rd-overlay" hidden><div class="rd-sheet" id="rd-sheet" role="dialog" aria-modal="true"></div></div>
-  <div class="rd-ink" id="rd-ink" hidden aria-hidden="true"><div class="rd-ink-edge"></div><div class="rd-ink-core"></div><div class="rd-ink-edge r"></div></div>
+  <iframe class="tab-frame" id="road-frame" title="원정, 4장부터 7장까지 마당 게임" data-src="road2/index.html"></iframe>
 </section>
 <!-- ================= 시험길 (4~7장 단계 길 게임, exam-path/ 따로 열린 페이지를 틀에 담음) ================= -->
 <section id="page-path" data-pg="path" hidden>
-  <iframe id="path-frame" title="시험길, 4장부터 7장까지 단계 길" data-src="exam-path/index.html"></iframe>
+  <iframe class="tab-frame" id="path-frame" title="시험길, 4장부터 7장까지 단계 길" data-src="exam-path/index.html"></iframe>
 </section>
 </main>
 <div class="lbx" id="lbx" hidden><img id="lbximg" alt=""></div>
@@ -965,9 +962,9 @@ function stick(){document.querySelectorAll(".slide:not(.nofloat):not(.multi) .sh
   addEventListener("resize",()=>{rz=1;stick();requestAnimationFrame(()=>{if(anc&&anc.isConnected)window.scrollBy(0,anc.getBoundingClientRect().top-off);});clearTimeout(t);t=setTimeout(()=>{rz=0;pick();},400);});
   setTimeout(pick,500);
 })();
-// 시험길 탭을 처음 열 때만 틀에 페이지를 싣고, 틀 높이를 머리띠 아래 남은 화면에 맞춰요
-function openPath(){const f=document.getElementById("path-frame");if(!f.src)f.src=f.dataset.src;
-  document.body.style.setProperty("--pth-top",document.querySelector("header").offsetHeight+"px");}
+// 원정, 시험길 탭은 처음 열 때만 틀에 페이지를 싣고, 틀 높이를 머리띠 아래 남은 화면에 맞춰요
+function openFrame(id){const f=document.getElementById(id);if(!f.src){f.src=f.dataset.src;f.onload=()=>f.contentWindow.focus();}else f.contentWindow.focus();
+  document.body.style.setProperty("--frame-top",document.querySelector("header").offsetHeight+"px");}
 function showPage(p,push=true){
   curPage=p;
   document.querySelectorAll("[data-pg]").forEach(s=>s.hidden=s.dataset.pg!==p);
@@ -977,8 +974,8 @@ function showPage(p,push=true){
   if(p==="wrong")renderWrong();
   if(p==="mid")renderMid();
   if(p==="orig")renderOrig();
-  document.body.classList.toggle("rd-on",p==="road");if(p==="road"&&window.Road)Road.open();
-  document.body.classList.toggle("pth-on",p==="path");if(p==="path")openPath();
+  document.body.classList.toggle("frame-on",p==="road"||p==="path");
+  if(p==="road")openFrame("road-frame");if(p==="path")openFrame("path-frame");
   window.scrollTo(0,0);
   fx(document.querySelector("[data-pg=\""+p+"\"]"));if(p==="notes")stick();
 }
@@ -1849,7 +1846,6 @@ Store.loadLocal();refreshBadge();showNotesCh(1);
 Store.connect();
 
 </script>
-<script src="road/road.js"></script>
 
 <script src="hub/back.js" data-cat="study" defer></script>
 </body></html>
