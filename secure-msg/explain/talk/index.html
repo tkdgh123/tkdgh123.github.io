@@ -51,6 +51,17 @@
   .lines tr{border-bottom:1px solid var(--rule)}
   .say{font-size:17px}
 }
+.js .say{border-radius:6px;padding:2px 6px;margin-left:-6px;margin-right:-6px;cursor:text;transition:background-color .15s}
+.js .say:hover{background:var(--sheet)}
+.js .say:focus{outline:2px solid var(--steel);outline-offset:1px;background:var(--paper)}
+.edit-bar{display:none;flex-wrap:wrap;gap:10px;align-items:center;background:var(--sheet);border-radius:var(--r);padding:12px 16px;margin:14px 0 4px;font-size:15px}
+.js .edit-bar{display:flex}
+.edit-bar button,.sc .undo{font:600 14px/1 var(--f-body);padding:9px 12px;border-radius:6px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.edit-bar button:hover,.sc .undo:hover{border-color:var(--ink)}
+.edit-bar .msg{color:var(--ink-2)}
+.sc .undo{display:none;margin-top:10px;padding:6px 10px;font-size:13px}
+.sc.edited .undo{display:inline-block}
+.sc.edited .when::after{content:"  (고친 대본)";color:var(--steel);font-weight:600}
 </style>
 </head>
 <body>
@@ -120,12 +131,13 @@
 <tr class="mine"><td>24</td><td>역할 분담 및 느낀점</td><td>각자 자기 칸</td></tr>
 <tr><td>25</td><td>감사합니다</td><td>공통</td></tr>
 </tbody></table></div>
-<p class="hand">발표 시간은 지난 메모에 "12월 9일, 개인 3분"으로 적혀 있지만 공지 원문은 이번에 다시 찾지 못했어요. 내 대본 여섯 쪽은 다 합쳐 약 2분 58초라 3분에 거의 꽉 차요. 줄여야 하면 21쪽을 빼고 18쪽에서 바로 보여 줘도 돼요. 시간은 공백을 뺀 글자 수를 1초에 5글자로 나눠 어림한 값이에요.</p>
+<p class="hand">발표 시간은 지난 메모에 "12월 9일, 개인 3분"으로 적혀 있지만 공지 원문은 이번에 다시 찾지 못했어요. 내 대본 여섯 쪽은 다 합쳐 약 <b id="mine-total">2분 58초</b>라 3분에 거의 꽉 차요. 줄여야 하면 21쪽을 빼고 18쪽에서 바로 보여 줘도 돼요. 시간은 공백을 뺀 글자 수를 1초에 5글자로 나눠 어림한 값이에요.</p>
 </section>
 
 <section class="t sec rise" id="mine">
 <h2><span class="n">02</span>내 대본</h2>
 <p>발표하는 사람이 말하는 그대로 습니다체로 적었어요. 슬라이드에 적힌 글을 읽기보다 이 대본을 말하고, 화면은 손으로 가리키면 돼요.</p>
+<div class="edit-bar" role="group" aria-label="대본 고치기"><span>대본 글을 눌러 바로 고칠 수 있어요. 고친 글은 이 기기의 브라우저에 저장되고, 시간도 바로 다시 계산돼요.</span><button type="button" data-copy>고친 대본 전체 복사</button><button type="button" data-reset>모두 원래대로</button><span class="msg" aria-live="polite"></span></div>
 
 <div class="sc">
 <figure><a href="../net/slides/s6.webp"><img src="../net/slides/s6.webp" width="1600" height="900" loading="lazy" alt="발표자료 6쪽 핵심 원리1 통신. 방장(김창식) 서버 칸에 김현서, 전도현, 김민서 참여자가 점선으로 이어져 있다"></a></figure>
@@ -478,6 +490,73 @@ LeaveCriticalSection(&amp;lock);</td><td>내가 글을 입력해 보내는 쪽�
   <p class="e-word" aria-hidden="true">덜미<i>.</i></p>
 </footer>
 </div>
+<script>
+/* 대본 고치기: 글은 위 HTML에 그대로 있고, 고친 것만 이 브라우저(localStorage)에 따로 저장한다 */
+(function () {
+  var KEY = "deolmi-talk:";
+  var CHARS_PER_SEC = 5;
+  var blocks = document.querySelectorAll(".sc");
+  function seconds(sc) {
+    var n = 0;
+    sc.querySelectorAll(".say").forEach(function (p) { n += p.textContent.replace(/\s/g, "").length; });
+    return n / CHARS_PER_SEC;
+  }
+  function update(sc) {
+    var when = sc.querySelector(".when");
+    if (when) when.textContent = "약 " + (Math.round(seconds(sc) / 5) * 5 || 5) + "초";
+    var edited = false;
+    sc.querySelectorAll(".say").forEach(function (p) { if (p.innerText.trim() !== p.dataset.orig) edited = true; });
+    sc.classList.toggle("edited", edited);
+    var total = 0;
+    document.querySelectorAll("#mine .sc").forEach(function (b) { total += seconds(b); });
+    total = Math.round(total);
+    document.getElementById("mine-total").textContent = Math.floor(total / 60) + "분 " + (total % 60) + "초";
+  }
+  blocks.forEach(function (sc) {
+    var title = sc.querySelector("h3").textContent;
+    var says = sc.querySelectorAll(".say");
+    if (!says.length) return;
+    says.forEach(function (p, i) {
+      var k = KEY + title + ":" + i;
+      p.dataset.orig = p.innerText.trim();
+      var saved = localStorage.getItem(k);
+      if (saved !== null) p.textContent = saved;
+      p.contentEditable = "true";
+      p.spellcheck = false;
+      p.addEventListener("input", function () {
+        var t = p.innerText.trim();
+        if (t === p.dataset.orig) localStorage.removeItem(k); else localStorage.setItem(k, t);
+        update(sc);
+      });
+    });
+    var undo = document.createElement("button");
+    undo.type = "button"; undo.className = "undo"; undo.textContent = "이 쪽 원래대로";
+    undo.addEventListener("click", function () {
+      says.forEach(function (p, i) { p.textContent = p.dataset.orig; localStorage.removeItem(KEY + title + ":" + i); });
+      update(sc);
+    });
+    says[says.length - 1].after(undo);
+    update(sc);
+  });
+  var msg = document.querySelector(".edit-bar .msg");
+  document.querySelector("[data-copy]").addEventListener("click", function () {
+    var out = [];
+    blocks.forEach(function (sc) {
+      var says = sc.querySelectorAll(".say");
+      if (!says.length) return;
+      out.push("[" + sc.querySelector("h3").textContent + "]");
+      says.forEach(function (p) { out.push(p.innerText.trim()); });
+      out.push("");
+    });
+    navigator.clipboard.writeText(out.join(String.fromCharCode(10))).then(function () { msg.textContent = "복사했어요."; }, function () { msg.textContent = "복사하지 못했어요."; });
+  });
+  document.querySelector("[data-reset]").addEventListener("click", function () {
+    if (!document.querySelector(".sc.edited")) { msg.textContent = "고친 대본이 없어요."; return; }
+    blocks.forEach(function (sc) { var u = sc.querySelector(".undo"); if (u) u.click(); });
+    msg.textContent = "모두 원래 대본으로 돌렸어요.";
+  });
+})();
+</script>
 <script src="../../site.js" defer></script>
 <script src="../../../hub/back.js" data-cat="make" defer></script>
 </body>
