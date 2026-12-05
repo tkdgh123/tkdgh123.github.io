@@ -263,6 +263,7 @@ button.pc:hover span{text-decoration:underline;text-underline-offset:3px}
 .lk-say{display:block;margin-top:4px;font-size:14px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lk-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .lk-tags span{font-size:12px;font-weight:600;color:var(--sub);background:var(--tile);padding:2px 6px}
+.lk-filter{display:flex;flex-wrap:wrap;gap:8px}.lk-by{margin:6px 0 0;font-size:12px;color:var(--faint)}
 .lk-point{margin:0 0 18px;font-size:16px}
 .lk-pcs{list-style:none;margin:0;padding:0;display:grid;gap:0;border-top:1px solid var(--line)}
 .lk-pcs li{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -530,7 +531,7 @@ main{padding-bottom:120px}
   .useg{padding-top:16px}
   .lead{padding-top:20px}
 }
-@media (max-width:560px){.top-x a:last-child{display:none}}
+@media (max-width:560px){.top-x a:last-child{display:none}.seg .seg-gap{flex-basis:100%;height:0;margin:0}}
 @media (prefers-reduced-motion:reduce){.btn,.op,.quick a{transition:none}}
 
 /* 퀴즈 3판 (11-24): 그림 틀 3:4 하나로, 문제와 주어진 말 구분 */
@@ -624,7 +625,7 @@ main{padding-bottom:120px}
 
 <script>
 const KEY = "ot-gongbu-v1";
-let LK = [], KR = [], TR = [], PR = [], MT = { materials: [], blends: [], label_rules: [], mixing: [] }, KS = { season: "", sex: "", item: "", st: "" };
+let LK = [], KR = [], TR = [], PR = [], MT = { materials: [], blends: [], label_rules: [], mixing: [] }, KS = { season: "", sex: "", item: "", st: "", ch: "", kit: "" };
 let U = [], G = [], C = [], N = [], F = [], R = {}, byId = {}, K = { f: [], r: [] }, RP = [];
 let st = { seen: {}, stat: {} };
 try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
@@ -681,7 +682,7 @@ const keysIn = (root, k) => [...new Set([...root.querySelectorAll('[data-card],a
 const depth = () => history.state?.d || 0;
 function baseOf(h) {
   const k = kindOf(h), id = h.slice(k.length);
-  return { "card/": "book/" + (byId[id]?.u || 1), "mat/m-": "mat", "codi/l-": LK.find(l => l.id === id)?.kr && KR.length ? "codi/kr" : "codi", "codi/f-": "codi/f", "codi/p-": "codi/pair", "codi/t-": "codi/trend" }[k];
+  return { "card/": "book/" + (byId[id]?.u || 1), "mat/m-": "mat", "codi/l-": LK.find(l => l.id === id)?.kr ? "codi" : "codi/photo", "codi/f-": "codi/f", "codi/p-": "codi/pair", "codi/t-": "codi/trend" }[k];
 }
 function names(c) {
   const rows = [["쇼핑몰", sq(c.shop) !== sq(c.ko) ? c.shop : ""], ["정확한 이름", c.pro && sq(c.pro) !== sq(c.ko) && sq(c.pro) !== sq(c.shop) ? c.pro : ""], ["편한 말", (c.casual || []).join(", ")]].filter(r => r[1]);
@@ -708,6 +709,7 @@ const DET = {
         [`이름끼리 뜻이 ${c.same === "다름" ? "달라요" : "조금 달라요"}`, P(c.diff), "nd"],
         ["자주 보이는 곳", P(c.where)],
         ["이렇게 입어요", c.tip ? P(c.tip) + links(c.codi, x => x.pin ? "핀터레스트" : "무신사") : ""],
+        ["한국 사람이 입은 코디", krWith(c.id)],
         ["이 색 실제 옷", links(c.real, () => "무신사")],
         ["출처", c.src ? `<p><a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.src.name)}</a> <span style="color:var(--faint)">${esc(c.src.date)}</span></p>` : ""],
         ["헷갈리는 짝", mates.length ? `<div class="pair">${mates.map(m => `<button data-card="${m.id}"><div class="ph"><img src="img/${m.id}.webp" alt="" width="600" height="800" loading="lazy"></div>${esc(m.ko)}</button>`).join("")}</div>` : ""]]) +
@@ -725,7 +727,7 @@ const DET = {
   },
   "codi/l-": id => {
     const lk = LK.find(x => x.id === id); if (!lk) return null;
-    return { label: lk.kr ? "한국 사람 코디" : "실제 코디", title: `${lk.season} 코디`, sub: [lk.style, forTxt(lk.for), (lk.scene || []).join(", ")].filter(Boolean).join("  |  "), med: fig(`lk/${lk.id}.webp`, lk, credit2(lk)),
+    return { label: lk.kr ? "한국 사람 코디" : "외국 모델 코디", title: `${lk.season} 코디`, sub: [lk.style, forTxt(lk.for), (lk.scene || []).join(", ")].filter(Boolean).join("  |  "), med: fig(`lk/${lk.id}.webp`, lk, credit2(lk)),
       body: (lk.point ? `<p class="say">${esc(lk.point)}</p>` : "") + rowsOf([["입은 옷", `<ul class="lk-pcs">${lk.pieces.map(pc => pieceRow(pc)).join("")}</ul>`]]) };
   },
   "codi/f-": id => {
@@ -1194,12 +1196,12 @@ const kdMeta = f => [f.style, f.season.join(", "), f.for === "모두" ? "" : f.f
 function codi(arg) {
   arg = decodeURIComponent(arg || "");
   const scenes = [...new Set(K.f.flatMap(f => f.scene))];
-  const tabs = [["", "실제 코디"], ["kr", "한국 사람 코디"], ["f", "코디 공식"], ["pair", "짝 맞추기"], ["trend", "요즘 유행"], ["rules", "기본 규칙"]];
-  const cur = arg.startsWith("l-") || (!arg && LK.length) ? "" : arg === "kr" ? "kr" : arg.startsWith("p-") || arg === "pair" ? "pair" : arg.startsWith("t-") || arg === "trend" ? "trend" : arg === "rules" ? "rules" : "f";
-  const top = `<nav class="useg" aria-label="코디">${tabs.filter(([k]) => k === "kr" ? KR.length : k || LK.length).map(([k, l]) => `<a href="#codi${k ? "/" + k : ""}" aria-current="${k === cur}">${l}</a>`).join("")}</nav>`;
+  const tabs = [["", "한국 사람 코디"], ["photo", "외국 모델 코디"], ["f", "코디 공식"], ["pair", "짝 맞추기"], ["trend", "요즘 유행"], ["rules", "기본 규칙"]];
+  const cur = !arg || arg === "kr" ? "" : arg === "photo" || arg.startsWith("l-") ? "photo" : arg.startsWith("p-") || arg === "pair" ? "pair" : arg.startsWith("t-") || arg === "trend" ? "trend" : arg === "rules" ? "rules" : "f";
+  const top = `<nav class="useg" aria-label="코디">${tabs.filter(([k]) => k === "" ? LK.some(l => l.kr) : k !== "photo" || LK.some(l => !l.kr)).map(([k, l]) => `<a href="#codi${k ? "/" + k : ""}" aria-current="${k === cur}">${l}</a>`).join("")}</nav>`;
   const el = $("#v-codi");
-  if (cur === "" && LK.length) return lookView(arg, top, el);
-  if (cur === "kr") return krView(top, el);
+  if (cur === "") return krView(top, el);
+  if (cur === "photo") return lookView(arg, top, el);
   if (cur === "pair") return pairView(arg, top, el);
   if (cur === "trend") return trendView(arg, top, el);
   if (arg === "rules") {
@@ -1224,40 +1226,52 @@ const SEASONS = ["봄", "여름", "가을", "겨울"];
 const seasonSeg = (sex) => `<nav class="seg" aria-label="계절">${["", ...SEASONS].map(s => `<button data-ks="season" data-kv="${s}" aria-current="${KS.season === s}">${s || "사계절"}</button>`).join("")}${sex ? `<span class="seg-gap"></span>${[["", "모두"], ["남", "남자"], ["여", "여자"]].map(([k, l]) => `<button data-ks="sex" data-kv="${k}" aria-current="${KS.sex === k}">${l}</button>`).join("")}` : ""}</nav>`;
 const cimg = (id, alt = "") => id && byId[id] ? `<img src="img/${id}.webp" alt="${esc(alt)}" width="600" height="800" loading="lazy">` : "";
 const swatch = (color, name) => `<div class="ph blank" style="--c:${colorHex(color) || "#e4e4e0"}"><i></i><em>${esc(name)}</em></div>`;
-const credit2 = s => `<a class="cr" href="${esc(s.page)}" target="_blank" rel="noopener">사진 ${esc(s.by)}, ${esc(s.site || "Unsplash")}</a>`;
+const credit2 = s => `<a class="cr" href="${esc(s.page)}" target="_blank" rel="noopener">${s.site === "YouTube" ? `${esc(s.by)} 유튜브, 이 장면부터 영상 보기` : `사진 ${esc(s.by)}, ${esc(s.site || "Unsplash")}`}</a>`;
 const srcLinks = us => (us || []).filter(Boolean).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">출처 ${i + 1}</a>`).join(" ");
 const ruleShots = id => K.f.filter(f => f.shot && f.shot.yes && f.shot.yes.includes(id));
 
-/* 한국 사람 코디: 인스타그램, 유튜브 공식 퍼가기 + 옷 이름표 */
-const krFrame = k => k.kind === "youtube"
-  ? `<div class="kr-yt"><iframe src="https://www.youtube-nocookie.com/embed/${esc(k.code)}${k.start ? "?start=" + k.start : ""}" loading="lazy" title="${esc(k.account)} 영상" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
-  : `<div class="kr-ig"><iframe src="https://www.instagram.com/p/${esc(k.code)}/embed/" loading="lazy" title="${esc(k.account)} 인스타그램 게시물" scrolling="no"></iframe></div>`;
-const krCard = k => `<article class="kr-c">${krFrame(k)}<div class="kr-tx"><p class="kr-who"><b>${esc(k.who)}</b> <a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.account)}</a></p><p class="kd-meta">${esc([k.season, k.style, k.for === "여" ? "여자" : "남자", (k.scene || []).join(", ")].filter(Boolean).join("  |  "))}</p><p class="lk-point">${esc(k.point || "")}</p>${k.kind === "youtube" ? `<p class="kr-note">이름표는 영상 첫 장면 차림이에요.</p>` : ""}<ul class="lk-pcs">${k.pieces.map(pc => pieceRow(pc)).join("")}</ul></div></article>`;
-const KR_STEP = 12;
+/* 아이템 창 아래: 이 옷이 들어간 한국 사람 코디 사진, 다 보기는 코디 칸을 이 옷으로 걸러서 연다 */
+function krWith(id) {
+  const all = LK.filter(l => l.kr && l.pieces.some(p => p.id === id));
+  return all.length ? `<div class="lk-grid sm">${all.slice(0, 6).map(l => `<a class="lkc" href="#codi/l-${l.id}"><div class="lkph"><img src="lk/${l.id}.webp" alt="" loading="lazy"></div></a>`).join("")}</div>${all.length > 6 ? `<p><a href="#codi" data-kit="${id}">${all.length}장 다 보기</a></p>` : ""}` : "";
+}
+document.addEventListener("click", e => { const a = e.target.closest("[data-kit]"); if (a) { KS.kit = a.dataset.kit; KS.st = ""; KS.ch = ""; } }, true);
+/* 한국 사람 코디: 한국 패션 유튜버 룩북 영상에서 옷마다 뽑은 전신 장면 + 옷 이름표 */
+const lkCard = l => `<a class="lkc" href="#codi/l-${l.id}"><div class="lkph"><img src="lk/${l.id}.webp" alt="" loading="lazy" width="${l.w}" height="${l.h}"></div><div class="lk-tags">${l.pieces.filter(p => ["아우터", "상의", "하의", "신발", "원피스"].includes(p.role)).map(p => `<span>${esc(cn(p.color, p.name))}</span>`).join("")}</div>${l.kr ? `<p class="lk-by">${esc(l.by)}</p>` : ""}</a>`;
+const KR_STEP = 24;
 let krList = [], krShown = 0;
-function krMoreBtn() { const n = krList.length - krShown; return n > 0 ? `<button class="btn kr-more" data-krmore>${Math.min(n, KR_STEP)}개 더 보기 <span>남은 ${n}개</span></button>` : ""; }
+function krMoreBtn() { const n = krList.length - krShown; return n > 0 ? `<button class="btn kr-more" data-krmore>${Math.min(n, KR_STEP)}장 더 보기 <span>남은 ${n}장</span></button>` : ""; }
 function krView(top, el) {
-  const ok = k => (!KS.season || k.season === KS.season) && (!KS.sex || k.for === KS.sex);
-  const pool = KR.filter(ok), ph = LK.filter(l => l.kr && ok(l) && !KS.st);
-  const cnt = {}; pool.forEach(k => { cnt[k.style] = (cnt[k.style] || 0) + 1; });
-  const styles = Object.keys(cnt).filter(x => cnt[x] >= 2).sort((x, y) => cnt[y] - cnt[x]);
-  if (KS.st && !styles.includes(KS.st)) KS.st = "";
-  krList = pool.filter(k => !KS.st || k.style === KS.st); krShown = Math.min(KR_STEP, krList.length);
-  el.innerHTML = top + `<div class="lead"><h1>한국 사람 코디 <span>${krList.length + ph.length}가지</span></h1></div><p class="cmp-say">한국에서 찍은 공개 사진(얼굴은 흐리게)과 인스타그램, 유튜브 원래 게시물이에요. 옷 이름과 설명은 따로 달았어요.</p>${seasonSeg(true)}
-    ${styles.length > 1 ? `<nav class="seg kr-st" aria-label="스타일">${["", ...styles].map(x => `<button data-ks="st" data-kv="${esc(x)}" aria-current="${(KS.st || "") === x}">${x ? `${esc(x)} <small>${cnt[x]}</small>` : "모든 스타일"}</button>`).join("")}</nav>` : ""}
-    ${ph.length ? `<h2 class="sec-h">한국 거리에서 찍은 사진 ${ph.length}장</h2><div class="lk-grid">${ph.map(l => `<a class="lkc" href="#codi/l-${l.id}"><div class="lkph"><img src="lk/${l.id}.webp" alt="" loading="lazy"></div><div class="lk-tags">${l.pieces.filter(p => ["아우터", "상의", "하의", "신발", "원피스"].includes(p.role)).map(p => `<span>${esc(cn(p.color, p.name))}</span>`).join("")}</div></a>`).join("")}</div><h2 class="sec-h">인스타그램, 유튜브 ${krList.length}개</h2>` : ""}
-    <div class="kr-grid" id="kr-grid">${krList.slice(0, krShown).map(krCard).join("") || `<p class="cmp-say">이 조건에 맞는 코디가 아직 없어요.</p>`}</div><div class="kr-foot" id="kr-foot">${krMoreBtn()}</div>`;
+  const all = LK.filter(l => l.kr);
+  const ok = l => (!KS.season || l.season === KS.season) && (!KS.sex || l.for === KS.sex);
+  const pool = all.filter(ok);
+  const count = key => { const c = {}; pool.forEach(l => [].concat(key(l)).forEach(v => { if (v) c[v] = (c[v] || 0) + 1; })); return c; };
+  const stc = count(l => l.style), chc = count(l => l.by), itc = count(l => [...new Set(l.pieces.map(p => p.id))]);
+  const styles = Object.keys(stc).filter(x => stc[x] >= 3).sort((x, y) => stc[y] - stc[x]);
+  if (KS.st && !stc[KS.st]) KS.st = "";
+  if (KS.ch && !chc[KS.ch]) KS.ch = "";
+  if (KS.kit && !itc[KS.kit]) KS.kit = "";
+  krList = pool.filter(l => (!KS.st || l.style === KS.st) && (!KS.ch || l.by === KS.ch) && (!KS.kit || l.pieces.some(p => p.id === KS.kit)));
+  krShown = Math.min(KR_STEP, krList.length);
+  const roles = ["아우터", "상의", "하의", "원피스", "신발", "가방", "모자", "소품"];
+  const roleOf = id => { const p = all.flatMap(l => l.pieces).find(p => p.id === id); return p ? p.role : ""; };
+  const items = Object.keys(itc).filter(id => byId[id]);
+  el.innerHTML = top + `<div class="lead"><h1>한국 사람 코디 <span>${krList.length}가지</span></h1></div><p class="cmp-say">한국 패션 유튜버 ${Object.keys(count(l => l.by)).length}명의 룩북 영상에서 옷마다 한 장씩 뽑았어요. 사진을 누르면 입은 옷 이름과 그 장면부터 보는 영상 링크가 나와요.</p>${seasonSeg(true)}
+    ${styles.length > 1 ? `<nav class="seg kr-st" aria-label="스타일">${["", ...styles].map(x => `<button data-ks="st" data-kv="${esc(x)}" aria-current="${(KS.st || "") === x}">${x ? `${esc(x)} <small>${stc[x]}</small>` : "모든 스타일"}</button>`).join("")}</nav>` : ""}
+    <div class="lk-filter"><select id="kr-item" aria-label="옷으로 거르기"><option value="">옷으로 거르기</option>${roles.map(r => { const ids = items.filter(id => roleOf(id) === r).sort((x, y) => itc[y] - itc[x]); return ids.length ? `<optgroup label="${r}">${ids.map(id => `<option value="${id}"${KS.kit === id ? " selected" : ""}>${esc(byId[id].ko)} (${itc[id]})</option>`).join("")}</optgroup>` : ""; }).join("")}</select><select id="kr-ch" aria-label="유튜버로 거르기"><option value="">유튜버로 거르기</option>${Object.keys(chc).sort((x, y) => chc[y] - chc[x]).map(c => `<option value="${esc(c)}"${KS.ch === c ? " selected" : ""}>${esc(c)} (${chc[c]})</option>`).join("")}</select></div>
+    <div class="lk-grid" id="kr-grid">${krList.slice(0, krShown).map(lkCard).join("") || `<p class="cmp-say">이 조건에 맞는 코디가 아직 없어요.</p>`}</div><div class="kr-foot" id="kr-foot">${krMoreBtn()}</div>`;
 }
 document.addEventListener("click", e => {
   if (!e.target.closest("[data-krmore]")) return;
   const next = krList.slice(krShown, krShown + KR_STEP); krShown += next.length;
-  $("#kr-grid").insertAdjacentHTML("beforeend", next.map(krCard).join("")); $("#kr-foot").innerHTML = krMoreBtn();
+  $("#kr-grid").insertAdjacentHTML("beforeend", next.map(lkCard).join("")); $("#kr-foot").innerHTML = krMoreBtn();
 });
-/* 실제 코디: 계절별 실제 사진, 옷마다 이름표 */
+/* 외국 모델 코디: 무료 사진(Unsplash, Pexels), 옷마다 이름표 */
 function lookView(arg, top, el) {
-  const items = [...new Set(LK.flatMap(l => l.pieces.filter(p => ["아우터", "하의", "상의", "신발"].includes(p.role)).map(p => p.role + ":" + p.name)))].sort();
-  const list = LK.filter(l => (!KS.season || l.season === KS.season) && (!KS.sex || l.for === KS.sex) && (!KS.item || l.pieces.some(p => p.role + ":" + p.name === KS.item)));
-  el.innerHTML = top + `<div class="lead"><h1>실제 코디 <span>${list.length}가지</span></h1></div>${seasonSeg(true)}
+  const LF = LK.filter(l => !l.kr);
+  const items = [...new Set(LF.flatMap(l => l.pieces.filter(p => ["아우터", "하의", "상의", "신발"].includes(p.role)).map(p => p.role + ":" + p.name)))].sort();
+  const list = LF.filter(l => (!KS.season || l.season === KS.season) && (!KS.sex || l.for === KS.sex) && (!KS.item || l.pieces.some(p => p.role + ":" + p.name === KS.item)));
+  el.innerHTML = top + `<div class="lead"><h1>외국 모델 코디 <span>${list.length}가지</span></h1></div>${seasonSeg(true)}
     <div class="lk-filter"><select id="lk-item" aria-label="옷으로 거르기"><option value="">옷으로 거르기</option>${["아우터", "상의", "하의", "신발"].map(r => `<optgroup label="${r}">${items.filter(x => x.startsWith(r + ":")).map(x => `<option value="${esc(x)}"${KS.item === x ? " selected" : ""}>${esc(x.split(":")[1])}</option>`).join("")}</optgroup>`).join("")}</select></div>
     <div class="lk-grid">${list.map(l => `<a class="lkc" href="#codi/l-${l.id}"><div class="lkph"><img src="lk/${l.id}.webp" alt="" loading="lazy"></div><div class="lk-tags">${l.pieces.filter(p => ["아우터", "상의", "하의", "신발"].includes(p.role)).map(p => `<span>${esc(cn(p.color, p.name))}</span>`).join("")}</div></a>`).join("") || `<p class="cmp-say">이 조건에 맞는 코디가 아직 없어요.</p>`}</div>`;
 }
@@ -1323,7 +1337,7 @@ function start() {
     { n: "아이템", d: "집에 흔한 옷부터 이름을 익혀요.", ids: ["tee", "sweatshirt", "hoodie", "zipup", "oxford", "flannel", "sweater", "cardigan", "jeans", "slacks", "chino", "cargo", "jogger", "shorts", "trucker", "blouson", "windbreaker", "fleece", "puffer", "longpuffer", "lowtop", "loafer", "derby", "runner", "workboots", "ballcap", "beanie", "bucket", "polo", "longsleeve"], go: [["#book/1", "카드 보기"], ["#quiz/1", "퀴즈"]] },
     { n: `재질 ${MT.materials.length}가지`, d: "면, 폴리, 나일론, 울, 스웨이드, 기모처럼 라벨에 자주 나오는 재질과 혼용률 읽기.", mat: 1, go: [["#mat", "재질 보기"], ["#mat/label", "혼용률 읽기"]] },
     { n: "핏과 색", d: "오버핏과 레귤러, 와이드와 스트레이트, 차콜과 그레이처럼 헷갈리는 짝을 나란히 봐요.", ids: ["oversized", "regular", "slim", "wide", "straight", "tapered", "charcoal", "black", "navy", "beige", "khaki", "olive"], go: [["#cmp", "나란히 비교"], ["#quiz/4", "퀴즈"]] },
-    { n: "코디", d: "계절별 실제 코디를 보고, 가진 옷 하나로 짝을 맞춰 봐요.", look: 1, go: [["#codi", "실제 코디"], ["#codi/pair", "짝 맞추기"], ["#codi/rules", "기본 규칙"], ["#quiz/rule", "퀴즈"]] },
+    { n: "코디", d: "한국 유튜버들이 계절마다 실제로 입은 코디를 보고, 가진 옷 하나로 짝을 맞춰 봐요.", look: 1, go: [["#codi", "한국 사람 코디"], ["#codi/pair", "짝 맞추기"], ["#codi/rules", "기본 규칙"], ["#quiz/rule", "퀴즈"]] },
     { n: "요즘 유행", d: "스웨이드, 발레코어처럼 지금 뜨는 것과 집에 있는 옷으로 따라 하는 법.", trend: 1, go: [["#codi/trend", "요즘 유행"], ["#quiz/photo", "사진에서 찾기"]] },
   ];
   const strip = s => s.ids ? s.ids.filter(id => byId[id]).slice(0, 6).map(id => `<div class="ph">${cimg(id)}</div>`).join("")
@@ -1336,7 +1350,7 @@ function start() {
     due ? ["#quiz/review", `복습 ${due}장`, "날짜가 된 카드를 다시 풀어요"] : ["#quiz/mix", "오늘 퀴즈", "이름, 상품명, 사진을 섞어 10문제"],
     ["#care/wash", "세탁 기호", "라벨 기호 26개와 퀴즈"],
     ["#read", "상품명 읽기", "상품명을 붙여 넣으면 낱말마다 카드로"],
-    ["#codi", "실제 코디", `계절별 사진 ${LK.length}장`],
+    ["#codi", "한국 사람 코디", `유튜버 전신 사진 ${LK.filter(l => l.kr).length}장`],
   ];
   $("#v-start").innerHTML = `<div class="lead"><h1>오늘 할 공부</h1>${todayTxt() ? `<p class="goal">${todayTxt()}</p>` : ""}</div>
     <div class="quick">${quick.map(([h, t, d]) => `<a href="${h}"><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join("")}</div>
@@ -1486,7 +1500,11 @@ function route() {
   if (prev !== view) window.scrollTo(0, 0);
 }
 
-document.addEventListener("change", e => { if (e.target.id === "lk-item") { KS.item = e.target.value; refresh(); } });
+document.addEventListener("change", e => {
+  if (e.target.id === "lk-item") { KS.item = e.target.value; refresh(); }
+  if (e.target.id === "kr-item") { KS.kit = e.target.value; refresh(); }
+  if (e.target.id === "kr-ch") { KS.ch = e.target.value; refresh(); }
+});
 document.addEventListener("click", e => {
   const tp = e.target.closest("#tap"); if (tp) return tapAnswer(e);
   const ks = e.target.closest("[data-ks]"); if (ks) { KS[ks.dataset.ks] = ks.dataset.kv; return refresh(); }
