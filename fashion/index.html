@@ -598,7 +598,7 @@ main{padding-bottom:120px}
     <a href="#care" data-v="care"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>입고 관리</span></a>
     <a href="#quiz/mix" data-v="quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>퀴즈</span></a>
   </nav>
-  <nav class="top-x" aria-label="더 보기"><a href="terms.html">용어 사전</a><a href="plan.html">계획</a></nav>
+  <nav class="top-x" aria-label="더 보기"><a href="terms.html">용어 사전</a><a href="major.html">전공 공부</a><a href="plan.html">계획</a></nav>
 </div></header>
 
 <main>
@@ -727,7 +727,7 @@ const DET = {
   },
   "codi/l-": id => {
     const lk = LK.find(x => x.id === id); if (!lk) return null;
-    return { label: lk.kr ? "한국 사람 코디" : "외국 모델 코디", title: `${lk.season} 코디`, sub: [lk.style, forTxt(lk.for), (lk.scene || []).join(", ")].filter(Boolean).join("  |  "), med: fig(`lk/${lk.id}.webp`, lk, credit2(lk)),
+    return { label: lk.kr ? "한국 사람 코디" : "외국 모델 코디", title: `${SEASONS.filter(s => s === lk.season || s === lk.season2).join(", ") || lk.season} 코디`, sub: [lk.style, forTxt(lk.for), (lk.scene || []).join(", ")].filter(Boolean).join("  |  "), med: fig(`lk/${lk.id}.webp`, lk, credit2(lk)),
       body: (lk.point ? `<p class="say">${esc(lk.point)}</p>` : "") + rowsOf([["입은 옷", `<ul class="lk-pcs">${lk.pieces.map(pc => pieceRow(pc)).join("")}</ul>`]]) };
   },
   "codi/f-": id => {
@@ -1249,7 +1249,7 @@ let krList = [], krShown = 0;
 function krMoreBtn() { const n = krList.length - krShown; return n > 0 ? `<button class="btn kr-more" data-krmore>${Math.min(n, KR_STEP)}장 더 보기 <span>남은 ${n}장</span></button>` : ""; }
 function krView(top, el) {
   const all = LK.filter(l => l.kr);
-  const ok = l => (!KS.season || l.season === KS.season) && (!KS.sex || l.for === KS.sex);
+  const ok = l => (!KS.season || l.season === KS.season || l.season2 === KS.season) && (!KS.sex || l.for === KS.sex);   // season2: 단서 없는 간절기 차림은 봄, 가을 둘 다
   const pool = all.filter(ok);
   const count = key => { const c = {}; pool.forEach(l => [].concat(key(l)).forEach(v => { if (v) c[v] = (c[v] || 0) + 1; })); return c; };
   const stc = count(l => l.style), chc = count(l => l.by), itc = count(l => [...new Set(l.pieces.map(p => p.id))]);
@@ -1362,13 +1362,13 @@ function start() {
     <div class="quick">${quick.map(([h, t, d]) => `<a href="${h}"><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join("")}</div>
     <h2 class="sec-h">처음이면 이 순서로</h2><p class="sec-p">다섯 단계를 마치면 상품명과 라벨을 읽고, 집에 있는 옷으로 코디를 짤 수 있어요.</p>
     <ol class="steps">${steps.map((s, i) => `<li><div class="st-h"><b>${i + 1}</b><div><h2>${esc(s.n)}${s.ids ? ` ${s.ids.filter(id => byId[id]).length}장` : ""}</h2><p>${esc(s.d)}</p></div>${done(s) ? `<em>본 카드 ${done(s)}</em>` : ""}</div><div class="st-strip">${strip(s)}</div><div class="st-go">${s.go.map(([h, l], k) => `<a class="btn${k ? "" : " solid"}" href="${h}">${l}</a>`).join("")}</div></li>`).join("")}</ol>
-    <p class="st-more"><a href="plan.html">기획</a><a href="refs.html">참고한 곳</a><a href="terms.html">용어 사전</a></p>`;
+    <p class="st-more"><a href="plan.html">기획</a><a href="refs.html">참고한 곳</a><a href="review.html">평가</a><a href="terms.html">용어 사전</a></p>`;
 }
 
 /* 화면 전환 */
 let view = "book";
 const GRP = { start: "start", read: "start", book: "book", cmp: "book", mat: "book", codi: "codi", care: "care", quiz: "quiz" };
-const SUBNAV = { start: [["#start", "시작"], ["#read", "상품명 읽기"], ["plan.html", "계획"], ["refs.html", "참고한 곳"]], book: [["#book", "카드 도감"], ["#cmp", "나란히 비교"], ["#mat", "재질"], ["terms.html", "용어 사전"]] };
+const SUBNAV = { start: [["#start", "시작"], ["#read", "상품명 읽기"], ["plan.html", "계획"], ["refs.html", "참고한 곳"], ["review.html", "평가"]], book: [["#book", "카드 도감"], ["#cmp", "나란히 비교"], ["#mat", "재질"], ["terms.html", "용어 사전"], ["major.html", "전공 공부"]] };
 const VIEWS = ["start", "book", "mat", "cmp", "codi", "care", "quiz", "read"];
 /* 입고 관리: 사이즈, 세탁 기호, 관리, 쇼핑몰 말, 체형, 드레스 코드 (care.json) */
 let CARE = null;
