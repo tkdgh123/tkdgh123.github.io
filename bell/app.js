@@ -740,7 +740,7 @@ function toast(text) {
 
 // ---- 시작 ----
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}); // 서비스 워커 파일은 캐시 없이 새로 확인
   navigator.serviceWorker.addEventListener("message", async e => {
     if (e.data?.type === "new") {
       if (e.data.k === "system" && !saved.get("paired")) markPaired();

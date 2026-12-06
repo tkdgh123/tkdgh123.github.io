@@ -1,5 +1,6 @@
 // 노트북과 이 휴대폰 사이의 잠근 상자. 긴 답, 파일, 내가 시킨 일, 노트북 상태가 이 길로 오간다.
 // 열쇠는 연결할 때 노트북이 웹 푸시로 이 휴대폰에만 보낸 32바이트. 받자마자 꺼낼 수 없는 열쇠(CryptoKey) 둘과 통로 이름으로
+// (아이폰처럼 그걸 저장 못 하는 곳은 두 열쇠 바이트로)
 // 바꿔 IndexedDB keys.box에 두고 원래 바이트는 버린다(같은 주소의 다른 페이지가 읽어 가도 쓸 수 없게). 서버에는 암호문만 남는다.
 // 노트북 쪽 짝은 ~/bell/box.py. 두 파일의 이름표("bell box v1", down, up, channel)와 자리는 늘 같아야 한다.
 (() => {
@@ -23,11 +24,19 @@
       { name: "HKDF", hash: "SHA-256", salt: text.encode("bell box v1"), info: text.encode(label) }, base, length * 8);
     return new Uint8Array(bits);
   }
-  const aes = async (secret, label) => crypto.subtle.importKey("raw", await derive(secret, label), "AES-GCM", false, ["encrypt", "decrypt"]);
+  const aes = bytes => crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
 
   // 노트북이 보낸 열쇠 바이트를 받아 두기. down = 노트북이 잠근 것 열기, up = 내가 노트북에 보낼 것 잠그기
   async function install(secret) {
-    await BellStore.setKey("box", { down: await aes(secret, "down"), up: await aes(secret, "up"), channel: b64u(await derive(secret, "channel", 16)) });
+    const down = await derive(secret, "down"), up = await derive(secret, "up");
+    const channel = b64u(await derive(secret, "channel", 16));
+    try {
+      await BellStore.setKey("box", { down: await aes(down), up: await aes(up), channel });
+    } catch {
+      // 아이폰 사파리는 서비스 워커에서 꺼낼 수 없는 열쇠(CryptoKey)를 저장하지 못한다(DataCloneError).
+      // 그때는 두 열쇠 바이트로 둔다(노트북 원래 열쇠 32바이트는 어느 쪽이든 남기지 않는다)
+      await BellStore.setKey("box", { down, up, channel, raw: true });
+    }
   }
 
   async function seal(keys, label, name, bytes) {
@@ -48,7 +57,7 @@
   async function mustKeys() {
     const keys = await BellStore.getKey("box");
     if (!keys) throw new Error("no-secret");
-    return keys;
+    return keys.raw ? { down: await aes(keys.down), up: await aes(keys.up), channel: keys.channel } : keys;
   }
 
   async function fs(method, path, body) {
@@ -92,7 +101,7 @@
     try {
       bytes = await openBox(m.r);
     } catch (e) {
-      if (e.message === "no-secret" || e.message.startsWith("fs-") || e instanceof TypeError) return m; // 열쇠 없음, 인터넷 문제: 다음에 다시
+      if (e.name !== "OperationError") return m; // 열쇠 없음, 인터넷 문제, 저장소 문제: 다음에 다시
       bytes = null; // 열쇠가 바뀌어 못 푸는 상자
     }
     if (!bytes) {
