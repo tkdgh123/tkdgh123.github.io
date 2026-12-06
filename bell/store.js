@@ -1,6 +1,7 @@
 // 받은 알림을 이 휴대폰 안(IndexedDB)에만 쌓는다. 화면(app.js), 서비스 워커(sw.js), 상자(box.js)가 같이 쓴다.
 // 알림 한 개 = { id, at(밀리초), k(종류), t(제목), b(한 줄), f(긴 글), u(주소), read,
-//               r(아직 안 연 상자), a(파일 목록), ask(허락 요청), dir(작업 폴더), s(대화 번호), o(내가 시킨 일 번호), st(내가 시킨 일 상태) }
+//               r(아직 안 연 상자), a(파일 목록), ask(허락 요청), dir(작업 폴더), s(대화 번호), o(내가 시킨 일 번호), st(내가 시킨 일 상태),
+//               dl(마감 [[밀리초, 이름, 과목]]), quiet(조용히 받아 노트북 상태에서 가져온 것) }
 // 받은 파일은 files에 "알림id:번호"로, 잠금 열쇠는 keys에 둔다.
 (() => {
   const DB_NAME = "bell";
@@ -18,6 +19,7 @@
     lesson: { name: "AI 공부", group: "school" },
     backup: { name: "백업", group: "etc" },
     system: { name: "알림함", group: "etc" },
+    digest: { name: "조용히 온 알림", group: "etc" },
   };
   const kindOf = k => KINDS[k] || { name: "알림", group: "etc" };
 

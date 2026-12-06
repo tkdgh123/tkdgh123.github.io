@@ -2,7 +2,7 @@
 // 화면 파일은 먼저 새로 받아 보고, 인터넷이 없으면 저장해 둔 것을 보여 준다.
 // 사이트(GitHub Pages)가 파일을 10분 캐시하라고 알려 주므로, 판이 바뀔 때 옛 사본을 섞어 쓰지 않게
 // 불러오는 파일 주소에 판 번호를 붙이고(VERSION) 화면 파일은 늘 서버에 새것인지 물어본다(no-cache).
-const VERSION = 5; // 판을 바꿀 때마다 올린다
+const VERSION = 6; // 판을 바꿀 때마다 올린다
 importScripts(`store.js?v=${VERSION}`, `box.js?v=${VERSION}`);
 
 const CACHE = `bell-v${VERSION}`;
@@ -46,21 +46,27 @@ self.addEventListener("push", e => {
         }
       }
       delete m.x;
-      if (m.o) {
+      if (m.k === "digest") {
+        // 조용히 모아 둔 알림을 알리는 한 번. 알림 자체는 쌓지 않고, 화면이 열리면 노트북 상태에서 모아 둔 알림을 가져간다
+        await tellPages({ type: "new", id: m.id, k: m.k });
+        m.id = "";
+      } else if (m.o) {
         // 내가 시킨 일의 답은 시킨 대화에 붙인다. 노트북이 새 갈래로 이었으면(rs) 다음 이어서는 그 갈래로
         const mine = await BellStore.get("me-" + m.o);
         if (mine && mine.s && m.s && mine.s !== m.s) m.rs = m.s;
         m.s = (mine && mine.s) || m.s || "o-" + m.o;
       }
-      await BellStore.add(m);
-      if (m.o) await BellStore.patch("me-" + m.o, { s: m.s, st: m.k === "ask" ? "asking" : "done" });
-      await BellStore.updateBadge();
-      await tellPages({ type: "new", id: m.id, k: m.k });
+      if (m.id) {
+        await BellStore.add(m);
+        if (m.o) await BellStore.patch("me-" + m.o, { s: m.s, st: m.k === "ask" ? "asking" : "done" });
+        await BellStore.updateBadge();
+        await tellPages({ type: "new", id: m.id, k: m.k });
+      }
     } catch { /* 휴대폰 저장 공간 문제. 목록에는 못 남겨도 알림은 띄운다 */ }
     delete m.x;
     await self.registration.showNotification(m.t || "알림함", {
       body: m.b || "",
-      tag: m.id,
+      tag: m.id || "digest",
       icon: "icon-192.png",
       badge: "badge.png",
       lang: "ko",
