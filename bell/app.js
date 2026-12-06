@@ -12,7 +12,7 @@ const DAY_MS = 86400000;
 
 const $ = id => document.getElementById(id);
 const app = $("app");
-const state = { list: [], group: "all", openId: null };
+const state = { list: [], group: "all", openId: null, removeArmed: false };
 
 // ---- 시각을 말로 ----
 const pad = n => String(n).padStart(2, "0");
@@ -126,6 +126,8 @@ function renderItem() {
 }
 
 async function openItem(id, push = true) {
+  state.removeArmed = false;
+  $("remove").textContent = "지우기";
   state.openId = id;
   app.dataset.view = "item";
   if (push && history.state?.open !== id) history.pushState({ open: id }, "", "?m=" + encodeURIComponent(id));
@@ -153,6 +155,14 @@ $("rows").addEventListener("click", e => {
 $("back").addEventListener("click", () => (history.state?.open ? history.back() : closeItem()));
 addEventListener("popstate", () => (history.state?.open ? openItem(history.state.open, false) : closeItem()));
 $("remove").addEventListener("click", async () => {
+  if (!state.removeArmed) {
+    state.removeArmed = true;
+    $("remove").textContent = "한 번 더 누르면 지워요";
+    setTimeout(() => { state.removeArmed = false; $("remove").textContent = "지우기"; }, 4000);
+    return;
+  }
+  state.removeArmed = false;
+  $("remove").textContent = "지우기";
   await BellStore.remove(state.openId);
   toast("지웠어요");
   history.state?.open ? history.back() : closeItem();
