@@ -1,9 +1,9 @@
 // 알림함 서비스 워커: 노트북이 보낸 푸시를 받아 휴대폰 안에 쌓고 알림을 띄운다.
 // 화면 파일은 먼저 새로 받아 보고, 인터넷이 없으면 저장해 둔 것을 보여 준다.
-importScripts("store.js");
+importScripts("store.js", "box.js");
 
-const CACHE = "bell-v1";
-const SHELL = ["./", "index.html", "style.css", "app.js", "store.js", "manifest.webmanifest", "icon-192.png"];
+const CACHE = "bell-v3";
+const SHELL = ["./", "index.html", "style.css", "app.js", "store.js", "box.js", "manifest.webmanifest", "icon-192.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
@@ -32,9 +32,22 @@ self.addEventListener("push", e => {
   m.id = m.id || String(Date.now());
   m.at = m.at || Date.now();
   e.waitUntil((async () => {
-    await BellStore.add(m);
-    await BellStore.updateBadge();
-    await tellPages({ type: "new", id: m.id, k: m.k });
+    // 저장이 실패해도 알림은 꼭 띄운다(알림 없는 푸시가 거듭되면 iOS가 구독을 끊는다)
+    try {
+      if (m.x) await BellBox.install(BellBox.unb64u(m.x)); // 노트북이 보낸 새 잠금 열쇠. 알림에는 남기지 않는다
+      delete m.x;
+      if (m.o) {
+        // 내가 시킨 일의 답은 시킨 대화에 붙인다. 노트북이 새 갈래로 이었으면(rs) 다음 이어서는 그 갈래로
+        const mine = await BellStore.get("me-" + m.o);
+        if (mine && mine.s && m.s && mine.s !== m.s) m.rs = m.s;
+        m.s = (mine && mine.s) || m.s || "o-" + m.o;
+      }
+      await BellStore.add(m);
+      if (m.o) await BellStore.patch("me-" + m.o, { s: m.s, st: m.k === "ask" ? "asking" : "done" });
+      await BellStore.updateBadge();
+      await tellPages({ type: "new", id: m.id, k: m.k });
+    } catch { /* 휴대폰 저장 공간 문제. 목록에는 못 남겨도 알림은 띄운다 */ }
+    delete m.x;
     await self.registration.showNotification(m.t || "알림함", {
       body: m.b || "",
       tag: m.id,
@@ -43,6 +56,8 @@ self.addEventListener("push", e => {
       lang: "ko",
       data: { id: m.id },
     });
+    // 긴 글과 파일 목록이 든 상자를 바로 열어 둔다(휴대폰에 채운 뒤 서버 사본을 지운다). 못 열면 화면을 열 때 다시
+    if (m.r) await BellBox.fill(m.id).then(() => tellPages({ type: "new", id: m.id, k: m.k })).catch(e => console.warn("상자 못 엶", e && e.message));
   })());
 });
 

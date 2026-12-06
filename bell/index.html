@@ -42,7 +42,10 @@
     <div class="title-row">
       <h1>받은 알림</h1>
       <p class="sub" id="summary"></p>
-      <button type="button" class="text-btn" id="readAll" hidden>모두 읽음</button>
+      <div class="title-actions">
+        <button type="button" class="text-btn" id="readAll" hidden>모두 읽음</button>
+        <button type="button" class="primary small" id="newTask" hidden>새 일</button>
+      </div>
     </div>
 
     <!-- 처음 켜는 순서: 홈 화면에 추가, 알림 켜기, 연결 코드를 노트북에 알려 주기 -->
@@ -97,17 +100,76 @@
       </button>
       <button type="button" class="text-btn danger" id="remove" hidden>지우기</button>
     </div>
-    <div class="item-body" id="itemBody" hidden>
-      <p class="item-kind" id="itemKind"></p>
+    <!-- 노트북 Claude 대화면 대화 이름과 폴더. 색 띠는 목록 줄과 같은 대화 색 -->
+    <header class="thread-head" id="threadHead" hidden>
       <h2 id="itemTitle"></h2>
-      <p class="item-time num" id="itemTime"></p>
-      <div class="item-text" id="itemText"></div>
-      <a class="primary link" id="itemLink" hidden target="_blank" rel="noopener">열기</a>
-    </div>
+      <p class="thread-place" id="threadPlace"></p>
+    </header>
+    <div class="thread" id="thread" hidden></div>
+    <!-- 같은 대화에 이어서 시키기 -->
+    <form class="reply" id="reply" hidden>
+      <p class="laptop" id="replyState"></p>
+      <label class="visually-hidden" for="replyText">이어서 시킬 말</label>
+      <textarea id="replyText" rows="3" placeholder="이어서 시킬 말"></textarea>
+      <ul class="chips" id="replyChips"></ul>
+      <div class="reply-actions">
+        <label class="ghost attach">파일 붙이기<input type="file" id="replyFiles" multiple hidden></label>
+        <button type="submit" class="primary">보내기</button>
+      </div>
+    </form>
     <p class="item-none" id="itemNone">왼쪽에서 알림을 고르면 여기에 전문이 보여요.</p>
   </section>
 </div>
 
+<!-- 대화 속 알림 하나(app.js가 복사해 채운다) -->
+<template id="entryTpl">
+  <article class="entry">
+    <p class="entry-kind"><span class="kind"></span> <span class="time num"></span></p>
+    <h2 class="entry-title"></h2>
+    <div class="entry-text"></div>
+    <p class="entry-state" hidden></p>
+    <ul class="files" hidden></ul>
+    <div class="ask" hidden>
+      <pre class="ask-detail"></pre>
+      <div class="ask-questions"></div>
+      <div class="ask-actions">
+        <button type="button" class="ghost danger" data-answer="deny">거절</button>
+        <button type="button" class="primary" data-answer="allow">허락</button>
+      </div>
+    </div>
+    <a class="primary link" hidden target="_blank" rel="noopener">열기</a>
+  </article>
+</template>
+
+<!-- 새 일 시키기 -->
+<dialog class="sheet" id="compose" aria-labelledby="composeTitle">
+  <form method="dialog" class="sheet-head">
+    <h2 id="composeTitle">새 일 시키기</h2>
+    <button class="text-btn">닫기</button>
+  </form>
+  <p class="laptop" id="composeState">노트북 상태를 보는 중</p>
+  <label class="field">
+    <span>폴더</span>
+    <select id="composeDir"><option value="">홈</option></select>
+  </label>
+  <label class="visually-hidden" for="composeText">시킬 일</label>
+  <textarea id="composeText" rows="6" placeholder="노트북 Claude에게 시킬 일"></textarea>
+  <ul class="chips" id="composeChips"></ul>
+  <div class="reply-actions">
+    <label class="ghost attach">파일 붙이기<input type="file" id="composeFiles" multiple hidden></label>
+    <button type="button" class="primary" id="composeSend">보내기</button>
+  </div>
+</dialog>
+
+<!-- 받은 파일 보기 -->
+<dialog class="viewer" id="viewer" aria-labelledby="viewerTitle">
+  <div class="sheet-head">
+    <h2 id="viewerTitle"></h2>
+    <a class="text-btn" id="viewerSave">내려받기</a>
+    <button type="button" class="text-btn" id="viewerClose">닫기</button>
+  </div>
+  <div class="viewer-body" id="viewerBody"></div>
+</dialog>
 <!-- 설정 -->
 <dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
   <div class="sheet-head">
@@ -130,6 +192,12 @@
   </div>
   <div class="setting">
     <div>
+      <p class="setting-name">잠금 열쇠</p>
+      <p class="setting-note" id="keyNote"></p>
+    </div>
+  </div>
+  <div class="setting">
+    <div>
       <p class="setting-name">받은 알림 지우기</p>
       <p class="setting-note" id="clearNote">이 휴대폰에만 있어요. 지우면 되살릴 수 없어요.</p>
     </div>
@@ -140,6 +208,7 @@
 <p class="toast" id="toast" role="status" hidden></p>
 
 <script src="store.js"></script>
+<script src="box.js"></script>
 <script src="app.js"></script>
 <script>
   // 홈 화면 앱으로 열었을 때는 창업실 돌아가기 단추를 띄우지 않는다(목록을 가림)
