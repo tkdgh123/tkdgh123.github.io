@@ -1,5 +1,5 @@
 // 알림함 화면. 알림은 sw.js가 받아 store.js(휴대폰 안)에 쌓고, 이 화면은 그걸 읽어 보여 준다.
-// 처음 한 번: 알림 켜기 → 구독 정보를 Firestore bell/{연결 코드}에 올림 → 노트북(bell.py pair)이 읽고 지움.
+// 처음 한 번: 알림 켜기, 구독 정보를 Firestore bell/{연결 코드}에 올림, 노트북(bell.py pair)이 읽고 지움.
 
 // 노트북 bell.py의 서명 공개키(python bell.py key). 바꾸면 휴대폰마다 다시 연결해야 한다
 const VAPID = "BAda1PYtxjeJQH9okuUWKIfee65UUGmAZzvRSKAVrip8Wm4zKgjz34OwqDw_CiMG_Ht5ZC-ALCQ04LPYLgIjw0Y";
@@ -233,7 +233,7 @@ async function uploadSub(sub) {
       saved.set("paired", null);
       return code;
     }
-    if (r && r.status !== 409) break; // 409 = 같은 코드가 이미 있음 → 새 코드로 다시
+    if (r && r.status !== 409) break; // 409 = 같은 코드가 이미 있음. 새 코드로 다시
   }
   $("pairState").textContent = "코드를 못 만들었어요. 인터넷을 확인하고 앱을 다시 열어 주세요.";
   return null;
