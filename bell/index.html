@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>알림함</title>
+<meta name="description" content="노트북이 보내는 알림을 휴대폰에서 받는 곳">
+<meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="알림함">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app" data-view="list">
+
+  <!-- 왼쪽(넓은 화면) 또는 맨 위(휴대폰): 이름과 묶음 고르기 -->
+  <header class="side">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6v3.6L4.6 16h14.8l-1.8-3.6V8.8A5.6 5.6 0 0 0 12 3.2Z"/><path d="M9.6 18.6a2.4 2.4 0 0 0 4.8 0"/></svg>
+      <span class="brand-name">알림함</span>
+    </div>
+    <nav class="groups" aria-label="묶음">
+      <button type="button" class="group" data-group="all" aria-pressed="true">전체 <span class="n" data-count="all"></span></button>
+      <button type="button" class="group" data-group="claude" aria-pressed="false">Claude <span class="n" data-count="claude"></span></button>
+      <button type="button" class="group" data-group="school" aria-pressed="false">학교 <span class="n" data-count="school"></span></button>
+      <button type="button" class="group" data-group="etc" aria-pressed="false">기타 <span class="n" data-count="etc"></span></button>
+    </nav>
+    <button type="button" class="icon-btn settings-open" id="settingsOpen" aria-label="설정">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.7 7.7 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>
+      <span class="label">설정</span>
+    </button>
+  </header>
+
+  <!-- 알림 목록 -->
+  <main class="list" id="list">
+    <div class="title-row">
+      <h1>받은 알림</h1>
+      <p class="sub" id="summary"></p>
+      <button type="button" class="text-btn" id="readAll" hidden>모두 읽음</button>
+    </div>
+
+    <!-- 처음 켜는 순서: 홈 화면에 추가 → 알림 켜기 → 연결 코드를 노트북에 알려 주기 -->
+    <section class="setup" id="setup" hidden aria-live="polite">
+      <div class="step" data-step="install" hidden>
+        <h2>홈 화면에 추가해야 알림이 와요</h2>
+        <ol class="howto">
+          <li>Safari 아래쪽 <b>공유</b> 단추를 눌러요</li>
+          <li><b>홈 화면에 추가</b>를 골라요</li>
+          <li>홈 화면에 생긴 알림함 아이콘으로 열어요</li>
+        </ol>
+      </div>
+      <div class="step" data-step="unsupported" hidden>
+        <h2>이 브라우저는 알림을 못 받아요</h2>
+        <p>아이폰은 Safari에서, 안드로이드는 Chrome에서 열어 주세요.</p>
+      </div>
+      <div class="step" data-step="denied" hidden>
+        <h2>알림이 막혀 있어요</h2>
+        <p>설정 앱 &gt; 알림 &gt; 알림함에서 알림 허용을 켜 주세요.</p>
+      </div>
+      <div class="step" data-step="enable" hidden>
+        <h2>노트북 알림을 여기서 받아요</h2>
+        <p>Claude가 일을 끝냈을 때, 학식, LMS 마감이 이 휴대폰으로 와요.</p>
+        <button type="button" class="primary" id="enable">알림 켜기</button>
+      </div>
+      <div class="step" data-step="pair" hidden>
+        <h2>노트북에 이 코드를 알려 주세요</h2>
+        <p class="code" id="code" aria-label="연결 코드"></p>
+        <p>Claude에게 "알림함 연결 코드 <span id="codeInline"></span>"라고 말하면 돼요. 연결되면 시험 알림이 와요.</p>
+        <p class="wait" id="pairState">노트북을 기다리는 중</p>
+      </div>
+    </section>
+
+    <section class="today" id="today" aria-labelledby="todayTitle">
+      <div class="today-head">
+        <h2 id="todayTitle">오늘</h2>
+        <p class="today-count num" id="todayCount"></p>
+      </div>
+      <svg class="strip" id="strip" viewBox="0 0 360 40" preserveAspectRatio="none" role="img" aria-label="오늘 알림이 온 시각"></svg>
+      <div class="strip-axis num" aria-hidden="true"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
+    </section>
+
+    <ul class="rows" id="rows" aria-label="알림 목록"></ul>
+    <p class="empty" id="empty" hidden>아직 받은 알림이 없어요.</p>
+  </main>
+
+  <!-- 고른 알림 하나 -->
+  <section class="item" id="item" aria-labelledby="itemTitle">
+    <div class="item-bar">
+      <button type="button" class="text-btn back" id="back">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>목록
+      </button>
+      <button type="button" class="text-btn danger" id="remove" hidden>지우기</button>
+    </div>
+    <div class="item-body" id="itemBody" hidden>
+      <p class="item-kind" id="itemKind"></p>
+      <h2 id="itemTitle"></h2>
+      <p class="item-time num" id="itemTime"></p>
+      <div class="item-text" id="itemText"></div>
+      <a class="primary link" id="itemLink" hidden target="_blank" rel="noopener">열기</a>
+    </div>
+    <p class="item-none" id="itemNone">왼쪽에서 알림을 고르면 여기에 전문이 보여요.</p>
+  </section>
+</div>
+
+<!-- 설정 -->
+<dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
+  <div class="sheet-head">
+    <h2 id="settingsTitle">설정</h2>
+    <button type="button" class="text-btn" id="settingsClose">닫기</button>
+  </div>
+  <div class="setting">
+    <div>
+      <p class="setting-name">이 휴대폰으로 알림 받기</p>
+      <p class="setting-note" id="pushNote"></p>
+    </div>
+    <button type="button" class="switch" id="pushSwitch" role="switch" aria-checked="false" aria-label="알림 받기"><span></span></button>
+  </div>
+  <div class="setting">
+    <div>
+      <p class="setting-name">노트북 연결</p>
+      <p class="setting-note" id="pairNote"></p>
+    </div>
+    <button type="button" class="ghost" id="repair">다시 연결</button>
+  </div>
+  <div class="setting">
+    <div>
+      <p class="setting-name">받은 알림 지우기</p>
+      <p class="setting-note" id="clearNote">이 휴대폰에만 있어요. 지우면 되살릴 수 없어요.</p>
+    </div>
+    <button type="button" class="ghost danger" id="clearAll">모두 지우기</button>
+  </div>
+</dialog>
+
+<p class="toast" id="toast" role="status" hidden></p>
+
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script>
+  // 홈 화면 앱으로 열었을 때는 창업실 돌아가기 단추를 띄우지 않는다(목록을 가림)
+  if (!matchMedia("(display-mode: standalone)").matches && !navigator.standalone) {
+    const back = document.createElement("script");
+    back.src = "../hub/back.js";
+    back.dataset.cat = "make";
+    document.body.append(back);
+  }
+</script>
+</body>
+</html>
