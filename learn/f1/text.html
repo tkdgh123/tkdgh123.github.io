@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Adam 논문 원문 옆에 풀이</title>
+<meta name="description" content="Adam 논문을 문단마다 잘라 왼쪽에 두고, 그 문단이 하는 말을 한국어로 풀어 오른쪽에 적었어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/pair.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>Adam</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html" aria-current="page">원문</a>
+</nav>
+</header>
+
+<!-- 이 화면을 고치는 법
+     div.row 하나가 논문의 한 덩어리(문단, Algorithm, 그림)예요. 왼쪽 div.src가 논문 조각, 오른쪽 details.ko가 풀이예요.
+     조각은 canvas.crop이에요. data-page에 쪽 번호, style의 --y와 --h에 그 쪽에서의 자리(위에서 잰 퍼센트)를 적어요.
+     자리 값은 노트북의 study-map-tools/blocks.py가 재 줘요. 쪽을 넘어가는 문단은 canvas를 둘 넣어요.
+     논문 글은 여기에 옮겨 적지 않아요. 조각은 main의 data-pdf 주소에서 그때그때 불러와 그려요 (frame/pair.js).
+     풀이의 식은 \( \) 사이에 LaTeX로 쓰면 KaTeX가 그려요.
+     절을 더하면 nav.toc에도 한 줄 더해요. -->
+<main class="pair" id="f1" data-pdf="https://arxiv.org/pdf/1412.6980v9" data-pages="15" style="--pw: 595; --ph: 842; --x: 16.6; --w: 66.8">
+
+<div class="rail">
+<fieldset class="view">
+<legend>보기</legend>
+<label><input type="radio" name="view" value="both" checked>나란히</label>
+<label><input type="radio" name="view" value="first">원문 먼저</label>
+<label><input type="radio" name="view" value="ko">풀이만</label>
+</fieldset>
+<nav class="toc" aria-label="차례">
+<ol>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#s1">1 Introduction</a></li>
+<li><a href="#s2">2 Algorithm</a></li>
+<li class="sub"><a href="#s2-1">2.1 Update rule</a></li>
+<li><a href="#s3">3 Bias correction</a></li>
+<li><a href="#s4">4 Convergence</a></li>
+<li><a href="#s5">5 Related work</a></li>
+<li><a href="#s6">6 Experiments</a></li>
+<li class="sub"><a href="#s6-1">6.1 Logistic regression</a></li>
+<li class="sub"><a href="#s6-2">6.2 Neural networks</a></li>
+<li class="sub"><a href="#s6-3">6.3 CNN</a></li>
+<li class="sub"><a href="#s6-4">6.4 Bias-correction term</a></li>
+<li><a href="#s7">7 Extensions</a></li>
+<li><a href="#s8">8 Conclusion</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+</nav>
+</div>
+
+<div class="text">
+<header class="top">
+<p class="venue" lang="en">ICLR 2015</p>
+<h2 lang="en">Adam: A Method for Stochastic Optimization</h2>
+<p class="by" lang="en">Diederik P. Kingma, Jimmy Lei Ba</p>
+<p class="from">왼쪽은 <a href="https://arxiv.org/abs/1412.6980">arXiv:1412.6980v9</a>의 PDF를 이 자리에서 불러와 문단마다 자른 그림이에요. 오른쪽은 그 문단이 하는 말을 한국어로 푼 글이에요.</p>
+</header>
+
+<div class="load" role="status">
+<p class="wait">arXiv에서 논문 PDF를 불러오고 있어요.</p>
+<p class="wrong">쪽수가 다른 파일이에요. 이 논문은 15쪽이에요.</p>
+<p class="fail">논문 PDF를 불러오지 못했어요. <a href="https://arxiv.org/pdf/1412.6980v9">arXiv에서 받은 PDF 파일</a>을 고르면 이 브라우저에 넣어 두고 다음부터 바로 열어요.<br>
+<label class="file"><input type="file" accept="application/pdf">PDF 파일 고르기</label></p>
+</div>
+
+<section id="abstract">
+<h3><span lang="en">Abstract</span><small>초록</small></h3>
+<div class="row" id="abs">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 27.3; --h: 18.7" role="img" aria-label="논문 1쪽, Abstract"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫 문장이 Adam을 한 줄로 소개해요. first-order gradient만 쓰는 stochastic optimization 알고리즘이고, gradient의 낮은 차수 moment를 걸음마다 어림해서(adaptive estimate) 움직여요.</p>
+<p>이어서 좋은 점을 늘어놓아요. 구현이 쉽고, 계산과 메모리가 적게 들고, gradient를 원소마다 다른 배수로 키우거나 줄여도(diagonal rescaling) 결과가 같고, 데이터나 parameter가 많은 문제에 맞아요. objective가 학습 도중에 바뀌는 non-stationary 문제, gradient가 noisy하거나 sparse한 문제에도 쓸 수 있다고 해요. hyper-parameter는 뜻이 쉽게 읽히고 손볼 일이 적어요.</p>
+<p>나머지 문장은 논문의 차례예요. 관련 알고리즘(5절), regret bound로 본 수렴 분석(4절), 실험(6절), infinity norm을 쓰는 변형 AdaMax(7절)가 뒤에 나와요.</p>
+<p class="more"><a href="pass1.html#abstract">1회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="s1">
+<h3><span lang="en">1 Introduction</span><small>서론</small></h3>
+<div class="row" id="s1-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 50; --h: 22.3" role="img" aria-label="논문 1쪽, 1절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>stochastic gradient로 하는 최적화가 왜 널리 쓰이는지부터 말해요. 과학과 공학의 많은 문제는 scalar objective function 하나를 parameter로 최대화하거나 최소화하는 문제로 바꿀 수 있어요. 함수가 미분 가능하면 gradient descent가 효율이 좋아요. 모든 parameter의 gradient를 구하는 비용이 함수 값을 한 번 계산하는 비용과 같은 수준이기 때문이에요.</p>
+<p>objective는 흔히 stochastic해요. 데이터의 subsample마다 계산한 subfunction들의 합이라서 그렇고, 이때 subfunction 하나의 gradient로 한 걸음씩 가는 방법이 SGD예요. SGD는 deep learning의 여러 성과에서 중심에 있었어요. noise는 데이터를 뽑는 데서만 생기지 않고 dropout에서도 생겨요.</p>
+<p>이 논문은 parameter가 아주 많은 stochastic objective를 다뤄요. 그런 문제에는 higher-order 방법이 맞지 않아서 first-order 방법만 이야기해요.</p>
+</details>
+</div>
+<div class="row" id="s1-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 72.3; --h: 14.6" role="img" aria-label="논문 1쪽, 1절 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>여기서 Adam을 내놓아요. first-order gradient만 있으면 되고 메모리를 적게 써요. gradient의 first moment와 second moment를 어림해서 parameter마다 learning rate를 따로 정해요. 이름은 adaptive moment estimation에서 왔어요.</p>
+<p>sparse gradient에 강한 AdaGrad와, on-line이고 non-stationary한 상황에 강한 RMSProp의 좋은 점을 합치려고 만들었어요. 두 방법과의 관계는 5절에서 밝혀요.</p>
+<p>장점 다섯 가지도 적어요. update 크기가 gradient의 rescaling에 영향을 받지 않아요. 한 걸음이 대략 stepsize hyperparameter를 넘지 않아요. objective가 stationary하지 않아도 돼요. sparse gradient에서도 작동해요. step size annealing이 저절로 일어나요.</p>
+<p class="more"><a href="pass1.html#intro">1회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s1-p3">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 45; --h: 7.1" role="img" aria-label="논문 2쪽, 1절 셋째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>논문의 차례예요. 2절은 알고리즘과 update rule의 성질, 3절은 initialization bias correction, 4절은 online convex programming에서의 수렴 분석, 6절은 실험이에요. 여러 모델과 데이터셋에서 다른 방법보다 꾸준히 좋았고 규모가 크고 차원이 높은 문제까지 감당한다고 주장해요.</p>
+<p>이 문단은 PDF에서 2쪽 Algorithm 1 상자 아래에 있어요. 상자가 쪽 맨 위에 놓이면서 밀려났어요.</p>
+</details>
+</div>
+</section>
+
+<section id="s2">
+<h3><span lang="en">2 Algorithm</span><small>방법</small></h3>
+<div class="row" id="s2-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 56.2; --h: 9.7" role="img" aria-label="논문 2쪽, 2절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>기호를 정하는 문단이에요. \(f(\theta)\)는 noisy objective function이에요. parameter \(\theta\)로 미분할 수 있는 stochastic scalar function이고, 그 기댓값 \(\mathbb{E}[f(\theta)]\)를 가장 작게 만드는 \(\theta\)를 찾는 게 목표예요.</p>
+<p>\(f_1(\theta), \dots, f_T(\theta)\)는 timestep 1부터 \(T\)까지에서 이 함수가 실제로 나온 모습(realisation)이에요. 걸음마다 함수가 달라지는 까닭은 데이터를 무작위로 뽑은 minibatch에서 계산해서일 수도 있고 함수 자체에 noise가 있어서일 수도 있어요.</p>
+<p>\(g_t = \nabla_\theta f_t(\theta)\)는 timestep \(t\)의 gradient예요. \(f_t\)를 \(\theta\)의 원소마다 미분한 값을 모은 벡터예요.</p>
+</details>
+</div>
+<div class="row" id="algo1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 13.4; --h: 29.6" role="img" aria-label="논문 2쪽, Algorithm 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Algorithm 1이 Adam 전체예요. 상자 위 설명글은 네 가지를 알려 줘요. \(g_t^2\)는 gradient를 원소마다 제곱한 값이에요. 시험한 문제들에서 잘 된 기본값은 \(\alpha = 0.001\), \(\beta_1 = 0.9\), \(\beta_2 = 0.999\), \(\epsilon = 10^{-8}\)이에요. 벡터 계산은 전부 element-wise예요. \(\beta_1^t\)의 \(t\)는 \(t\)제곱이에요.</p>
+<ol>
+<li>Require 네 줄은 미리 정할 것이에요. stepsize \(\alpha\), moment estimate의 exponential decay rate \(\beta_1, \beta_2\)(0 이상 1 미만), 풀려는 stochastic objective function \(f(\theta)\), 처음 parameter \(\theta_0\).</li>
+<li>\(m_0\), \(v_0\), \(t\)를 0에서 시작해요. 1st moment vector, 2nd moment vector, timestep이에요.</li>
+<li>while 줄은 \(\theta_t\)가 수렴할 때까지 아래를 되풀이하라는 뜻이에요.</li>
+<li><span class="math">\(g_t \leftarrow \nabla_\theta f_t(\theta_{t-1})\)</span>지금 parameter에서 gradient를 구해요.</li>
+<li><span class="math">\(m_t \leftarrow \beta_1 \cdot m_{t-1} + (1-\beta_1) \cdot g_t\)</span>biased first moment estimate를 고쳐요. gradient의 이동 평균이에요.</li>
+<li><span class="math">\(v_t \leftarrow \beta_2 \cdot v_{t-1} + (1-\beta_2) \cdot g_t^2\)</span>biased second raw moment estimate를 고쳐요. gradient 제곱의 이동 평균이에요.</li>
+<li><span class="math">\(\hat m_t \leftarrow m_t / (1-\beta_1^t)\)</span>0에서 시작한 쏠림을 바로잡은 first moment estimate예요.</li>
+<li><span class="math">\(\hat v_t \leftarrow v_t / (1-\beta_2^t)\)</span>같은 식으로 바로잡은 second raw moment estimate예요.</li>
+<li><span class="math">\(\theta_t \leftarrow \theta_{t-1} - \alpha \cdot \hat m_t / (\sqrt{\hat v_t} + \epsilon)\)</span>parameter를 고쳐요.</li>
+<li>되풀이가 끝나면 \(\theta_t\)를 돌려줘요.</li>
+</ol>
+<p class="more"><a href="pass2.html#algo">2회독 풀이</a>, <a href="pass3.html#hand">3회독에서 손으로 계산</a></p>
+</details>
+</div>
+<div class="row" id="s2-p2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 65.9; --h: 10.8" role="img" aria-label="논문 2쪽, 2절 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>알고리즘이 하는 일을 말로 풀어요. gradient의 exponential moving average \(m_t\)와 gradient 제곱의 exponential moving average \(v_t\)를 걸음마다 고쳐요. \(\beta_1, \beta_2\)가 옛 값을 얼마나 빨리 잊을지(exponential decay rate)를 정해요.</p>
+<p>\(m_t\)는 gradient의 1st moment(평균), \(v_t\)는 2nd raw moment(uncentered variance, 평균을 빼지 않고 구한 분산)의 estimate예요.</p>
+<p>둘 다 0에서 시작해서 0 쪽으로 쏠려 있어요(biased). 처음 몇 걸음에서, 그리고 \(\beta\)가 1에 가까울수록 심해요. 이 쏠림은 쉽게 되돌릴 수 있고 그렇게 바로잡은 값이 \(\hat m_t\)와 \(\hat v_t\)예요. 유도는 3절에 있어요.</p>
+<p class="more"><a href="pass2.html#bias">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s2-p3">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 76.7; --h: 5.5" role="img" aria-label="논문 2쪽, 2절 셋째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>계산 순서를 바꾸면 조금 더 빨라진다는 덧붙임이에요. 반복문의 마지막 세 줄 대신 \(\alpha_t = \alpha \cdot \sqrt{1-\beta_2^t} / (1-\beta_1^t)\)를 구하고 \(\theta_t \leftarrow \theta_{t-1} - \alpha_t \cdot m_t / (\sqrt{v_t} + \hat\epsilon)\)로 고쳐요. 보정 둘을 learning rate 하나에 몰아넣어서 \(\hat m_t\), \(\hat v_t\) 벡터를 따로 만들지 않아요. 읽기에는 Algorithm 1 쪽이 더 쉬워요.</p>
+</details>
+</div>
+
+<section id="s2-1">
+<h3 class="sub"><span lang="en">2.1 Adam's update rule</span><small>한 걸음의 크기</small></h3>
+<div class="row" id="s21-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 84.6; --h: 4.6" role="img" aria-label="논문 2쪽, 2.1절 앞부분"></canvas>
+<canvas class="crop" data-page="3" style="--y: 13.4; --h: 28" role="img" aria-label="논문 3쪽, 2.1절 뒷부분"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=2">2쪽에서 3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>한 걸음이 얼마나 큰지 따져요. \(\epsilon\)을 0으로 두면 timestep \(t\)에 실제로 움직이는 양은 \(\Delta_t = \alpha \cdot \hat m_t / \sqrt{\hat v_t}\)예요. 이 값에는 위쪽 한계가 둘 있어요. \((1-\beta_1) > \sqrt{1-\beta_2}\)이면 \(|\Delta_t| \le \alpha \cdot (1-\beta_1)/\sqrt{1-\beta_2}\)이고, 그렇지 않으면 \(|\Delta_t| \le \alpha\)예요.</p>
+<p>앞의 경우는 gradient가 지금 걸음만 빼고 내내 0이었던, 가장 심하게 sparse한 때에만 생겨요. 덜 sparse하면 걸음은 더 작아요. 흔한 경우에는 \(|\mathbb{E}[g]/\sqrt{\mathbb{E}[g^2]}| \le 1\)이라서 \(\hat m_t/\sqrt{\hat v_t} \approx \pm 1\)이고 걸음이 대략 \(\alpha\)를 넘지 않아요.</p>
+<p>논문은 이것을 지금 parameter 둘레에 trust region을 치는 일로 읽어요. 그 밖에서는 지금의 gradient estimate를 믿기 어렵다는 뜻이에요. 덕분에 \(\alpha\)의 알맞은 크기를 미리 짐작하기 쉬워요. 좋은 답이 parameter space의 어느 범위 안에 있을지 미리 아는 경우가 많고, \(\alpha\)가 한 걸음의 한계라서 \(\theta_0\)에서 몇 걸음이면 닿을지 거꾸로 셈할 수 있어요.</p>
+<p>\(\hat m_t/\sqrt{\hat v_t}\)에는 signal-to-noise ratio(SNR)라는 이름을 붙여요. SNR이 작으면 걸음이 0에 가까워져요. \(\hat m_t\)의 방향이 진짜 gradient 방향인지 덜 확실할 때 덜 움직이니 바람직한 성질이에요. 최적점 가까이에서는 SNR이 0에 가까워져서 걸음이 저절로 줄어요. 이것이 automatic annealing이에요.</p>
+<p>끝으로 걸음은 gradient의 scale과 상관없어요. gradient에 \(c\)를 곱하면 \(\hat m_t\)는 \(c\)배, \(\hat v_t\)는 \(c^2\)배가 돼서 서로 지워져요.</p>
+<p class="more"><a href="pass2.html#step">2회독 풀이</a></p>
+</details>
+</div>
+</section>
+</section>
+
+<section id="s3">
+<h3><span lang="en">3 Initialization bias correction</span><small>0에서 시작한 쏠림 바로잡기</small></h3>
+<div class="row" id="s3-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 44.5; --h: 17.5" role="img" aria-label="논문 3쪽, 3절 첫 문단과 식 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>second moment estimate의 보정 항을 유도해요. first moment도 똑같이 하면 돼요.</p>
+<p>\(g\)는 stochastic objective \(f\)의 gradient이고, gradient 제곱의 exponential moving average로 second raw moment를 어림하려고 해요. \(g_1, \dots, g_T\)는 걸음마다 분포 \(p(g_t)\)에서 뽑힌 gradient예요.</p>
+<p>\(v_0 = 0\)에서 시작해서 \(v_t = \beta_2 \cdot v_{t-1} + (1-\beta_2) \cdot g_t^2\)를 되풀이하면 \(v_t\)를 지나온 모든 gradient로 쓸 수 있어요. 그것이 식 (1)이에요. 오래된 gradient일수록 \(\beta_2\)가 여러 번 곱해져서 작게 들어가요.</p>
+</details>
+</div>
+<div class="row" id="s3-p2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 62; --h: 15.5" role="img" aria-label="논문 3쪽, 식 2에서 4"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>알고 싶은 것은 \(v_t\)의 기댓값 \(\mathbb{E}[v_t]\)가 진짜 second moment \(\mathbb{E}[g_t^2]\)와 얼마나 다른지예요. 그 차이를 알아야 바로잡을 수 있어요.</p>
+<p>식 (1)의 양쪽에 기댓값을 씌우면 식 (2)예요. \(\mathbb{E}[g_i^2]\)를 \(\mathbb{E}[g_t^2]\)로 바꿔 합 밖으로 꺼내고 그 차이를 \(\zeta\)에 모으면 식 (3)이에요. 남은 합은 등비수열의 합이라 \((1-\beta_2^t)\)가 되고 그것이 식 (4)예요.</p>
+</details>
+</div>
+<div class="row" id="s3-p3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 77.6; --h: 7.1" role="img" aria-label="논문 3쪽, 식 4 아래 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>\(\zeta\)는 진짜 second moment가 stationary하면, 곧 걸음이 지나도 그대로면 0이에요. 그렇지 않아도 decay rate를 골라 오래된 gradient에 작은 weight만 가게 하면 작게 둘 수 있어요.</p>
+<p>그러면 남는 것은 \((1-\beta_2^t)\)뿐이에요. running average를 0에서 시작한 탓에 생긴 항이에요. 그래서 Algorithm 1에서 이 값으로 나눠요.</p>
+<p class="more"><a href="pass2.html#bias">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s3-p4">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 84.7; --h: 4.5" role="img" aria-label="논문 3쪽, 3절 마지막 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>sparse gradient에서는 second moment를 믿을 만하게 어림하려면 많은 gradient를 평균해야 해요. 바로 그 설정에서 보정이 없으면 첫 걸음들이 훨씬 커진다고 말해요.</p>
+<p>논문 글자는 small value of \(\beta_2\)예요. 많은 gradient를 평균하는 쪽은 \(\beta_2\)가 1에 가까운 쪽이고 6.4절도 그렇게 써요. 그래서 \(1-\beta_2\)가 작다는 뜻으로 읽었어요.</p>
+</details>
+</div>
+</section>
+
+<section id="s4">
+<h3><span lang="en">4 Convergence analysis</span><small>수렴 분석</small></h3>
+<div class="row" id="s4-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 16.1; --h: 13.9" role="img" aria-label="논문 4쪽, 4절 첫 문단과 식 5"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Zinkevich(2003)의 online learning 틀로 수렴을 분석해요. convex cost function \(f_1(\theta), f_2(\theta), \dots, f_T(\theta)\)가 미리 알 수 없는 순서로 하나씩 와요. 걸음 \(t\)마다 parameter \(\theta_t\)를 먼저 내놓고, 그다음에야 알게 되는 \(f_t\)로 평가받아요.</p>
+<p>이 틀에서는 regret으로 알고리즘을 재요. 걸음마다 낸 \(f_t(\theta_t)\)와, 가장 좋은 고정 parameter \(\theta^*\)를 썼을 때의 \(f_t(\theta^*)\)의 차이를 지나온 걸음 전부에서 더한 값이에요. 그것이 식 (5)예요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 가정 따지기</a></p>
+</details>
+</div>
+<div class="row" id="s4-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 30; --h: 11" role="img" aria-label="논문 4쪽, 식 5 아래 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>\(\theta^*\)는 feasible set \(\mathcal{X}\) 안에서 \(\sum_{t=1}^T f_t(\theta)\)를 가장 작게 하는 점이에요. Adam의 regret bound가 \(O(\sqrt{T})\)임을 보이고 증명은 부록에 둬요. 이 문제에서 알려진 가장 좋은 bound와 같은 수준이에요.</p>
+<p>기호도 정해요. \(g_t \triangleq \nabla f_t(\theta_t)\), \(g_{t,i}\)는 그 \(i\)번째 원소, \(g_{1:t,i}\)는 걸음 1부터 \(t\)까지 \(i\)번째 원소만 모은 벡터, \(\gamma \triangleq \beta_1^2/\sqrt{\beta_2}\)예요.</p>
+<p>정리는 learning rate \(\alpha_t\)가 \(t^{-1/2}\)로 줄고 \(\beta_{1,t}\)가 \(\lambda\)로 exponentially 줄 때 성립해요. \(\lambda\)는 1에 아주 가까운 값이고 예로 \(1-10^{-8}\)을 들어요.</p>
+</details>
+</div>
+<div class="row" id="thm41">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 41; --h: 12; --w: 69.6" role="img" aria-label="논문 4쪽, Theorem 4.1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Theorem 4.1이에요. 가정은 셋이에요. gradient의 크기에 한계가 있어요(\(\|\nabla f_t(\theta)\|_2 \le G\), \(\|\nabla f_t(\theta)\|_\infty \le G_\infty\)). Adam이 내놓는 \(\theta_t\)끼리의 거리에도 한계가 있어요(\(D\), \(D_\infty\)). \(\beta_1, \beta_2 \in [0,1)\)이 \(\beta_1^2/\sqrt{\beta_2} < 1\)을 만족해요.</p>
+<p>\(\alpha_t = \alpha/\sqrt{t}\), \(\beta_{1,t} = \beta_1\lambda^{t-1}\)로 두면 \(R(T)\)가 아래 식의 오른쪽을 넘지 않아요. 오른쪽은 세 덩어리의 합이에요. 앞의 두 덩어리는 gradient의 합이 들어 있어서 \(T\)와 같이 자라고, 마지막 덩어리에는 \(T\)가 없어요.</p>
+</details>
+</div>
+<div class="row" id="s4-p3">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 52.8; --h: 12.2" role="img" aria-label="논문 4쪽, Theorem 4.1 아래 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>정리가 뜻하는 바를 풀어요. 데이터 feature가 sparse하고 gradient에 한계가 있으면 합 항들이 위쪽 한계 \(dG_\infty\sqrt{T}\)보다 훨씬 작을 수 있어요. Duchi 외(2011)의 1.2절에 나오는 꼴의 함수와 데이터에서 특히 그래요.</p>
+<p>그 논문의 결과가 Adam에도 적용돼요. Adam이나 AdaGrad 같은 adaptive method는 \(O(\log d\sqrt{T})\)를 얻을 수 있고, adaptive하지 않은 방법의 \(O(\sqrt{dT})\)보다 나아요.</p>
+<p>\(\beta_{1,t}\)를 0 쪽으로 줄이는 일은 이 분석에 꼭 있어야 해요. 학습 끝에 momentum coefficient를 줄이면 수렴이 좋아진다는 Sutskever 외(2013)의 실험 결과와도 맞아요.</p>
+</details>
+</div>
+<div class="row" id="cor42">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 65; --h: 10.3" role="img" aria-label="논문 4쪽, Corollary 4.2"></canvas>
+<canvas class="crop" data-page="4" style="--y: 75.3; --h: 4.6" role="img" aria-label="논문 4쪽, Corollary 4.2 아래 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Corollary 4.2예요. 같은 가정에서 걸음당 평균 regret \(R(T)/T\)가 \(O(1/\sqrt{T})\)예요.</p>
+<p>Theorem 4.1에 \(\sum_{i=1}^d \|g_{1:T,i}\|_2 \le dG_\infty\sqrt{T}\)를 넣으면 나와요. 그래서 \(T\)가 끝없이 커지면 평균 regret이 0으로 가요. 오래 걸으면 가장 좋은 고정 parameter만큼 잘하게 된다는 뜻이에요.</p>
+</details>
+</div>
+</section>
+
+<section id="s5">
+<h3><span lang="en">5 Related work</span><small>앞선 방법들</small></h3>
+<div class="row" id="s5-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 83.3; --h: 5.9" role="img" aria-label="논문 4쪽, 5절 첫 문단 앞부분"></canvas>
+<canvas class="crop" data-page="5" style="--y: 13.4; --h: 10.9" role="img" aria-label="논문 5쪽, 5절 첫 문단 뒷부분"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=4">4쪽에서 5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Adam과 바로 이어지는 방법은 RMSProp과 AdaGrad이고 아래 두 문단에서 따로 다뤄요.</p>
+<p>그 밖의 stochastic optimization 방법으로 vSGD, AdaDelta, natural Newton method를 들어요. 셋 다 first-order 정보로 curvature를 어림해서 stepsize를 정해요. Sum-of-Functions Optimizer(SFO)는 minibatch를 쓰는 quasi-Newton 방법인데 Adam과 달리 메모리가 minibatch 조각 수에 비례해서 들어요. GPU처럼 메모리가 빠듯한 곳에서는 쓰기 어려워요.</p>
+<p>natural gradient descent(NGD)처럼 Adam도 데이터의 geometry에 맞추는 preconditioner를 써요. \(\hat v_t\)가 Fisher information matrix의 diagonal을 어림한 값이기 때문이에요. 다만 Adam은 AdaGrad처럼 그 어림값의 역수에 제곱근을 씌워 쓰기 때문에 vanilla NGD보다 조심스럽게 맞춰요.</p>
+</details>
+</div>
+<div class="row" id="s5-rmsprop">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 25; --h: 11.1" role="img" aria-label="논문 5쪽, RMSProp 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RMSProp은 Adam과 아주 가까워요. momentum을 붙인 RMSProp도 쓰여 왔어요. 다른 점은 둘이에요.</p>
+<p>momentum을 붙인 RMSProp은 rescale한 gradient에 momentum을 걸어 update를 만들어요. Adam은 gradient의 first moment와 second moment의 running average에서 update를 바로 구해요.</p>
+<p>그리고 RMSProp에는 bias-correction 항이 없어요. \(\beta_2\)가 1에 가까울 때, 곧 sparse gradient에 필요한 설정에서 이 차이가 가장 커요. 보정이 없으면 stepsize가 아주 커지고 흔히 발산해요. 6.4절 실험이 이것을 보여 줘요.</p>
+<p class="more"><a href="pass3.html#nocorr">3회독에서 보정을 빼고 계산</a></p>
+</details>
+</div>
+<div class="row" id="s5-adagrad">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 36.6; --h: 14" role="img" aria-label="논문 5쪽, AdaGrad 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>AdaGrad는 sparse gradient에 강해요. 기본 꼴은 \(\theta_{t+1} = \theta_t - \alpha \cdot g_t / \sqrt{\sum_{i=1}^t g_i^2}\)예요. 지금까지의 gradient 제곱을 전부 더한 값의 제곱근으로 나눠요.</p>
+<p>Adam에서 \(\beta_2\)를 1에 끝없이 가깝게 보내면 \(\hat v_t\)가 gradient 제곱의 단순 평균 \(t^{-1}\sum_{i=1}^t g_i^2\)가 돼요. 여기에 \(\beta_1 = 0\)을 두고 \(\alpha\)를 \(\alpha_t = \alpha \cdot t^{-1/2}\)로 줄이면 식이 AdaGrad와 똑같아져요. AdaGrad는 Adam의 한 가지 경우예요.</p>
+<p>이 대응은 bias-correction 항이 있어야 성립해요. RMSProp처럼 보정 없이 \(\beta_2\)를 1에 끝없이 가깝게 하면 bias도 parameter update도 끝없이 커져요.</p>
+</details>
+</div>
+</section>
+
+<section id="s6">
+<h3><span lang="en">6 Experiments</span><small>실험</small></h3>
+<div class="row" id="s6-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 54.6; --h: 10.4" role="img" aria-label="논문 5쪽, 6절 첫머리 두 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>실험에 쓴 모델은 셋이에요. logistic regression, multilayer fully connected neural network, deep convolutional neural network예요. 큰 모델과 큰 데이터셋에서 Adam이 실제 deep learning 문제를 효율 좋게 푼다는 것을 보이려 해요.</p>
+<p>견줄 때는 모든 optimizer에 같은 parameter initialization을 써요. learning rate와 momentum 같은 hyper-parameter는 촘촘한 grid로 찾아서 가장 좋았던 설정의 결과를 실어요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 가정 따지기</a></p>
+</details>
+</div>
+
+<section id="s6-1">
+<h3 class="sub"><span lang="en">6.1 Experiment: Logistic regression</span></h3>
+<div class="row" id="s61-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 68.2; --h: 11.3" role="img" aria-label="논문 5쪽, 6.1절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫 실험은 MNIST에서 L2-regularized multi-class logistic regression이에요. objective가 convex라서 local minimum 걱정 없이 optimizer끼리 견주기 좋아요.</p>
+<p>stepsize는 4절의 이론에 맞춰 \(\alpha_t = \alpha/\sqrt{t}\)로 줄여요. 784차원 이미지 벡터에서 바로 class label을 맞혀요. minibatch size 128로 Adam을 Nesterov momentum을 쓴 SGD, AdaGrad와 견줬어요.</p>
+<p>Figure 1에서 Adam은 momentum SGD와 비슷하게 수렴하고 둘 다 AdaGrad보다 빨라요.</p>
+</details>
+</div>
+<div class="row" id="s61-p2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 79.5; --h: 9.7" role="img" aria-label="논문 5쪽, 6.1절 둘째 문단 앞부분"></canvas>
+<canvas class="crop" data-page="6" style="--y: 38.8; --h: 7.1" role="img" aria-label="논문 6쪽, 6.1절 둘째 문단 뒷부분"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=5">5쪽에서 6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>둘째는 sparse feature 문제예요. Duchi 외(2011)가 말했듯 AdaGrad는 sparse한 feature와 gradient를 잘 다루고 SGD는 드물게 나오는 feature를 느리게 배워요. stepsize를 \(1/\sqrt{t}\)로 줄이는 Adam은 이론으로는 AdaGrad만큼 해야 해요.</p>
+<p>IMDB 영화 리뷰를 가장 자주 나오는 낱말 10,000개의 bag-of-words(BoW) feature vector로 바꿔서 시험했어요. 리뷰 하나의 벡터는 대부분 0이에요. over-fitting을 막으려고 학습할 때 BoW feature에 50% dropout noise를 걸기도 해요.</p>
+<p>Figure 1에서 AdaGrad는 dropout이 있든 없든 Nesterov momentum SGD를 크게 앞서고, Adam은 AdaGrad만큼 빨리 수렴해요. 2절과 4절의 이론과 맞는 결과라고 써요. Adam도 AdaGrad처럼 sparse feature의 덕을 봐서 보통 momentum SGD보다 빨리 수렴해요.</p>
+</details>
+</div>
+<div class="row" id="fig1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 11.5; --h: 25.3" role="img" aria-label="논문 6쪽, Figure 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1이에요. logistic regression을 학습할 때의 training negative log likelihood를 그렸어요.</p>
+<dl>
+<dt>왼쪽</dt><dd>MNIST 이미지. AdaGrad, SGDNesterov, Adam 세 선이에요.</dd>
+<dt>오른쪽</dt><dd>IMDB 영화 리뷰(10,000차원 BoW). dropout을 쓴 네 방법이에요.</dd>
+<dt>가로축</dt><dd>데이터 전체를 돈 횟수예요.</dd>
+<dt>세로축</dt><dd>training cost. 낮을수록 좋아요.</dd>
+</dl>
+<p class="more"><a href="pass2.html#fig1">2회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="s6-2">
+<h3 class="sub"><span lang="en">6.2 Experiment: Multi-layer neural networks</span></h3>
+<div class="row" id="s62-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 49.6; --h: 8.4" role="img" aria-label="논문 6쪽, 6.2절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>multi-layer neural network는 objective가 non-convex예요. 4절의 수렴 분석은 non-convex 문제에 적용되지 않지만 실험에서는 Adam이 다른 방법보다 좋은 경우가 많았다고 해요.</p>
+<p>모델은 이 분야의 앞선 논문들과 맞췄어요. hidden unit 1000개짜리 fully connected hidden layer 둘에 ReLU activation을 썼고 minibatch size는 128이에요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 가정 따지기</a></p>
+</details>
+</div>
+<div class="row" id="s62-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 58; --h: 10.8" role="img" aria-label="논문 6쪽, 6.2절 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>먼저 noise가 없는(deterministic) cross-entropy objective에 \(L_2\) weight decay를 붙여 견줘요. 상대는 SFO예요. minibatch로 작동하는 quasi-Newton 방법이고 multi-layer neural network에서 좋은 성능을 보였어요. SFO 저자들의 구현을 그대로 썼어요.</p>
+<p>Figure 2에서 Adam은 iteration 수로 재도 wall-clock time으로 재도 더 빨리 나아가요. SFO는 curvature 정보를 고치느라 iteration 하나가 5배에서 10배 느리고 메모리도 minibatch 수에 비례해서 들어요.</p>
+</details>
+</div>
+<div class="row" id="s62-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 68.8; --h: 7" role="img" aria-label="논문 6쪽, 6.2절 셋째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>dropout 같은 stochastic regularization은 over-fitting을 잘 막고 간단해서 자주 써요. SFO는 subfunction이 deterministic하다고 가정해서 stochastic regularization이 붙은 cost function에서는 수렴하지 못했어요.</p>
+<p>그래서 dropout noise를 넣은 실험은 다른 stochastic first-order 방법들과 견줘요. Figure 2에서 Adam이 가장 잘 수렴해요.</p>
+</details>
+</div>
+<div class="row" id="fig2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 11.5; --h: 27.4" role="img" aria-label="논문 7쪽, Figure 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 2예요. MNIST에서 multilayer neural network를 학습할 때의 training cost예요.</p>
+<dl>
+<dt>(a)</dt><dd>dropout을 쓴 network에서 다섯 방법을 견줘요.</dd>
+<dt>(b)</dt><dd>deterministic cost function에서 SFO와 Adam을 견줘요. 위는 iteration, 아래는 걸린 시간이 가로축이에요.</dd>
+<dt>세로축</dt><dd>로그 눈금이에요. 한 칸 내려가면 10분의 1이에요.</dd>
+</dl>
+<p class="more"><a href="pass2.html#fig2">2회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="s6-3">
+<h3 class="sub"><span lang="en">6.3 Experiment: Convolutional neural networks</span></h3>
+<div class="row" id="s63-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 79.5; --h: 9.6" role="img" aria-label="논문 6쪽, 6.3절 첫 문단 앞부분"></canvas>
+<canvas class="crop" data-page="7" style="--y: 72.5; --h: 3.3" role="img" aria-label="논문 7쪽, 6.3절 첫 문단 뒷부분"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=6">6쪽에서 7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>CNN은 fully connected net과 달리 weight sharing 때문에 layer마다 gradient의 크기가 크게 달라요. 그래서 SGD를 쓸 때는 convolution layer에 더 작은 learning rate를 주곤 해요.</p>
+<p>실험한 CNN은 5×5 convolution filter와 stride 2의 3×3 max pooling을 번갈아 세 번 쌓고 그 뒤에 rectified linear hidden unit 1000개짜리 fully connected layer를 붙였어요. 입력 이미지는 whitening으로 전처리하고 input layer와 fully connected layer에 dropout noise를 걸어요. minibatch size는 앞 실험처럼 128이에요.</p>
+</details>
+</div>
+<div class="row" id="fig3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 43; --h: 25.2" role="img" aria-label="논문 7쪽, Figure 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3이에요. CIFAR-10에서 CNN을 학습할 때의 training cost예요. 구조는 c64-c64-c128-1000이에요.</p>
+<dl>
+<dt>왼쪽</dt><dd>처음 3 epoch예요.</dd>
+<dt>오른쪽</dt><dd>45 epoch 전체이고 세로축이 로그 눈금이에요.</dd>
+</dl>
+<p class="more"><a href="pass2.html#fig3">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s63-p2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 75.8; --h: 13.3" role="img" aria-label="논문 7쪽, 6.3절 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3 왼쪽처럼 처음에는 Adam과 AdaGrad가 둘 다 cost를 빨리 내려요. 오른쪽처럼 끝까지 가면 Adam과 SGD가 AdaGrad보다 훨씬 빨리 수렴해요.</p>
+<p>저자들이 본 까닭은 이래요. CNN에서는 second moment estimate \(\hat v_t\)가 몇 epoch 뒤에 0에 가깝게 줄어서 Algorithm 1의 \(\epsilon\)이 분모를 차지해요. 그래서 6.2절의 fully connected network와 달리 second moment estimate가 cost function의 geometry를 잘 어림하지 못해요. CNN에서는 first moment로 minibatch variance를 줄이는 쪽이 더 큰 몫을 하고 속도도 거기서 나와요.</p>
+<p>AdaGrad는 이 실험에서 훨씬 느려요. Adam은 momentum SGD보다 조금 나은 정도지만 layer마다 learning rate를 손으로 고르지 않아도 돼요.</p>
+</details>
+</div>
+</section>
+
+<section id="s6-4">
+<h3 class="sub"><span lang="en">6.4 Experiment: bias-correction term</span></h3>
+<div class="row" id="fig4">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 12.8; --h: 24.4" role="img" aria-label="논문 8쪽, Figure 4"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4예요. Variational Auto-Encoder(VAE)를 학습한 뒤의 loss를 bias-correction 항이 있을 때와 없을 때로 나눠 그렸어요.</p>
+<dl>
+<dt>선</dt><dd>빨간 선은 보정 있음, 초록 선은 보정 없음이에요.</dd>
+<dt>칸</dt><dd>왼쪽 여섯 칸은 10 epoch 뒤, 오른쪽 여섯 칸은 100 epoch 뒤예요. 윗줄과 아랫줄은 \(\beta_1\)이, 옆 칸끼리는 \(\beta_2\)가 달라요.</dd>
+<dt>가로축</dt><dd>stepsize \(\alpha\)를 \(\log_{10}\) 눈금으로 뒀어요.</dd>
+</dl>
+<p class="more"><a href="pass2.html#fig4">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s64-p1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 43.3; --h: 12.2" role="img" aria-label="논문 8쪽, 6.4절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>2절과 3절의 bias correction 항이 실제로 얼마나 듣는지 실험해요. 5절에서 말했듯 이 항을 빼면 momentum을 붙인 RMSProp이 돼요.</p>
+<p>Kingma와 Welling(2013)의 구조 그대로 VAE를 학습했어요. softplus nonlinearity를 쓴 hidden unit 500개짜리 hidden layer 하나와 50차원 spherical Gaussian latent variable이에요. \(\beta_1 \in [0, 0.9]\), \(\beta_2 \in [0.99, 0.999, 0.9999]\), \(\log_{10}(\alpha) \in [-5, \dots, -1]\)을 돌려 봤어요.</p>
+<p>sparse gradient에 강하려면 \(\beta_2\)가 1에 가까워야 하는데 그럴수록 initialization bias가 커져요. 그래서 이렇게 천천히 잊는 설정에서 보정 항이 제 몫을 하리라고 내다봐요.</p>
+</details>
+</div>
+<div class="row" id="s64-p2">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 55.5; --h: 7" role="img" aria-label="논문 8쪽, 6.4절 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4에서 \(\beta_2\)가 1에 가까우면 보정 항이 없을 때 정말로 학습이 불안정했어요. 처음 몇 epoch에서 특히 그랬어요.</p>
+<p>가장 좋은 결과는 \((1-\beta_2)\)가 작고 bias correction이 있을 때 나왔어요. 학습 끝으로 갈수록 hidden unit이 특정 pattern에 맞춰지면서 gradient가 더 sparse해져서 이 차이가 더 뚜렷했어요. 어떤 hyper-parameter 설정에서도 Adam은 RMSProp과 같거나 더 좋았어요.</p>
+<p class="more"><a href="pass3.html#nocorr">3회독에서 보정을 빼고 계산</a></p>
+</details>
+</div>
+</section>
+</section>
+
+<section id="s7">
+<h3><span lang="en">7 Extensions</span><small>변형</small></h3>
+<h3 class="sub"><span lang="en">7.1 AdaMax</span></h3>
+<div class="row" id="s71-p1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 72.5; --h: 17.2" role="img" aria-label="논문 8쪽, 7.1절 첫 문단과 식 6, 7"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Adam은 weight마다 gradient를, 지금과 지난 gradient들의 \(L^2\) norm에 반비례하게 줄여요. 이 \(L^2\) norm을 \(L^p\) norm으로 넓힐 수 있어요. \(p\)가 크면 수치가 불안정해지지만 \(p\)를 끝없이 키운 경우에는 뜻밖에 간단하고 안정된 알고리즘이 나와요. 그것이 Algorithm 2예요.</p>
+<p>유도는 이렇게 시작해요. \(L^p\) norm에서는 stepsize가 \(v_t^{1/p}\)에 반비례한다고 두고 \(v_t\)를 식 (6)처럼 정해요. 지나온 gradient 전부로 풀어 쓰면 식 (7)이에요.</p>
+</details>
+</div>
+<div class="row" id="algo2">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 13.4; --h: 25.8" role="img" aria-label="논문 9쪽, Algorithm 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Algorithm 2가 AdaMax예요. 기본값은 \(\alpha = 0.002\), \(\beta_1 = 0.9\), \(\beta_2 = 0.999\)예요. Algorithm 1과 다른 줄은 둘이에요.</p>
+<ol>
+<li><span class="math">\(u_t \leftarrow \max(\beta_2 \cdot u_{t-1}, |g_t|)\)</span>\(v_t\) 대신 exponentially weighted infinity norm \(u_t\)를 써요. 옛 값을 \(\beta_2\)배로 줄인 것과 지금 gradient의 절댓값 가운데 큰 쪽을 남겨요.</li>
+<li><span class="math">\(\theta_t \leftarrow \theta_{t-1} - (\alpha/(1-\beta_1^t)) \cdot m_t/u_t\)</span>first moment의 보정은 learning rate 쪽에 붙였어요. \(u_t\)는 보정하지 않고 \(\epsilon\)도 없어요.</li>
+</ol>
+</details>
+</div>
+<div class="row" id="s71-p2">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 41; --h: 18.7" role="img" aria-label="논문 9쪽, 식 8에서 11"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>decay 항을 \(\beta_2\) 대신 \(\beta_2^p\)로 적은 것은 같은 말을 다르게 쓴 것이에요. \(p\)를 끝없이 키우고 \(u_t = \lim_{p\to\infty}(v_t)^{1/p}\)로 정해요.</p>
+<p>식 (8)에서 (11)까지가 그 극한 계산이에요. 앞의 \((1-\beta_2^p)^{1/p}\)는 1로 가요. 합에 \(1/p\)제곱을 씌운 것은 가장 큰 항만 남아서 max가 돼요.</p>
+</details>
+</div>
+<div class="row" id="s71-p3">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 59.8; --h: 9.4" role="img" aria-label="논문 9쪽, 식 12와 그 아래 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>그래서 식 (12)의 간단한 되풀이 식이 나와요. 처음 값은 \(u_0 = 0\)이에요.</p>
+<p>이 경우에는 initialization bias를 바로잡을 필요가 없어요. parameter update의 한계도 Adam보다 간단해서 \(|\Delta_t| \le \alpha\)예요.</p>
+</details>
+</div>
+<h3 class="sub"><span lang="en">7.2 Temporal averaging</span></h3>
+<div class="row" id="s72-p1">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 71.9; --h: 10" role="img" aria-label="논문 9쪽, 7.2절"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>stochastic approximation 때문에 마지막 걸음의 parameter는 흔들려요. 그래서 여러 걸음의 parameter를 평균하면 generalization이 더 좋은 경우가 많아요. Polyak-Ruppert averaging이 표준 SGD의 수렴을 좋게 한다는 앞선 결과를 들어요.</p>
+<p>단순 평균 대신 최근 값에 더 큰 weight를 주는 exponential moving average를 쓸 수도 있어요. Algorithm 1과 2의 반복문에 \(\bar\theta_t \leftarrow \beta_2 \cdot \bar\theta_{t-1} + (1-\beta_2)\theta_t\) 한 줄만 더하면 돼요. \(\bar\theta_0 = 0\)에서 시작하니 여기서도 initialization bias를 \(\hat\theta_t = \bar\theta_t/(1-\beta_2^t)\)로 바로잡아요.</p>
+</details>
+</div>
+</section>
+
+<section id="s8">
+<h3><span lang="en">8 Conclusion</span><small>결론</small></h3>
+<div class="row" id="s8-p1">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 85.9; --h: 3.4" role="img" aria-label="논문 9쪽, 8절 앞부분"></canvas>
+<canvas class="crop" data-page="10" style="--y: 13.4; --h: 8.5" role="img" aria-label="논문 10쪽, 8절 뒷부분"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=9">9쪽에서 10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>논문을 한 문단으로 다시 줄여요. stochastic objective function을 gradient로 최적화하는, 간단하고 계산이 가벼운 알고리즘을 내놓았어요. 데이터가 크거나 parameter space의 차원이 높은 machine learning 문제를 겨냥해요.</p>
+<p>sparse gradient를 다루는 AdaGrad의 힘과 non-stationary objective를 다루는 RMSProp의 힘을 합쳤어요. 구현이 쉽고 메모리를 적게 써요. 실험은 convex 문제에서 수렴 속도 분석과 맞았어요.</p>
+<p>마지막 문장은 Adam이 robust하고 machine learning의 여러 non-convex optimization 문제에 잘 맞았다고 맺어요.</p>
+<p class="more"><a href="pass1.html#conclusion">1회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s9-p1">
+<div class="src">
+<canvas class="crop" data-page="10" style="--y: 23.6; --h: 10.8" role="img" aria-label="논문 10쪽, 9 Acknowledgments"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>감사의 글이에요. Google Deepmind의 지원이 없었으면 이 논문이 없었을 것이라고 써요. Adam이라는 이름을 지은 사람으로 Tom Schaul을 들고 Ivo Danihelka에게도 고마움을 전해요. AdaMax 유도의 오류는 Duke University의 Kai Fan이 찾았어요.</p>
+</details>
+</div>
+</section>
+
+<section id="refs">
+<h3><span lang="en">References</span><small>참고문헌</small></h3>
+<div class="row" id="refs-list">
+<div class="src">
+<canvas class="crop" data-page="10" style="--y: 37.3; --h: 52.1" role="img" aria-label="논문 10쪽, 참고문헌 앞부분"></canvas>
+<canvas class="crop" data-page="11" style="--y: 13.4; --h: 29.2" role="img" aria-label="논문 11쪽, 참고문헌 뒷부분"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1412.6980v9#page=10">10쪽에서 11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>스물세 편이에요. 본문에서 여러 번 부른 이름은 AdaGrad(Duchi 외, 2011)와 RMSProp(Tieleman, Hinton, 2012)이에요.</p>
+<p class="more"><a href="pass1.html#refs">1회독에서 눈에 걸린 다섯 편</a></p>
+</details>
+</div>
+<p class="omit">12쪽부터 15쪽은 부록이에요. 4절 Theorem 4.1의 증명(10.1 Convergence proof)이 실려 있고 여기서는 풀지 않았어요. <a href="https://arxiv.org/pdf/1412.6980v9#page=12">PDF 12쪽</a>에서 볼 수 있어요.</p>
+</section>
+
+</div>
+</main>
+
+<script src="../frame/pair.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

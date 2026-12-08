@@ -1,0 +1,133 @@
+/* 원문 옆에 풀이: 논문을 문단마다 잘라 왼쪽에 두고 오른쪽에 그 문단이 하는 말을 한국어로 적은 화면의 모양.
+   왼쪽 조각은 논문 PDF에서 그 자리를 그때그때 그린 그림이에요(pair.js). 논문 글은 이 사이트에 없어요.
+   오른쪽 풀이는 HTML에 있어서 PDF가 안 열려도, 스크립트가 꺼져도 읽혀요.
+
+   넓이 셈(가장 넓을 때): 180(기둥) + 28(틈) + 1092(종이) = 1300.
+   종이 안은 32 + 593(조각) + 24 | 24 + 387(풀이) + 32. 조각 593px이면 논문의 10pt 글자가 15px쯤으로 보여요. */
+.pair { --serif: "Noto Serif KR", "Nanum Myeongjo", Batang, serif; display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 28px; width: min(1300px, 100% - 48px); margin: 20px auto 0; padding-bottom: 96px; font-size: 15px; line-height: 26px }
+.pair a { color: inherit; text-underline-offset: 3px }
+
+/* 왼쪽 기둥: 보기 고르기와 차례 */
+.rail { position: sticky; top: 16px; align-self: start; max-height: calc(100dvh - 32px); overflow-y: auto }
+/* 보기: 나란히, 원문 먼저(풀이를 접어 두고 하나씩 열기), 풀이만 */
+.view { display: flex; margin: 0 0 16px; padding: 3px; border: 0; border-radius: 8px; background: var(--raised) }
+.view legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.view label { flex: 1; height: 30px; border-radius: 6px; color: var(--muted); font-size: 13px; line-height: 30px; text-align: center; white-space: nowrap; cursor: pointer }
+.view input { position: absolute; opacity: 0; pointer-events: none }
+.view label:hover { color: var(--text) }
+.view label:has(:checked) { background: var(--surface); color: var(--text); font-weight: 600 }
+.view label:has(:focus-visible) { outline: 2px solid var(--hue); outline-offset: 1px }
+/* 차례: li 하나가 절 하나. 작은 절에는 class="sub" */
+.toc ol { margin: 0; padding: 0; list-style: none }
+.toc a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--muted); font-size: 14px; line-height: 20px; text-decoration: none }
+.toc .sub a { padding-left: 20px; font-size: 13px }
+.toc a:hover { background: var(--raised); color: var(--text) }
+.toc a.on { color: var(--text); font-weight: 600 }
+
+/* 종이 */
+.text { min-width: 0; padding: 36px 0 48px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow-x: clip }   /* KaTeX가 화면 밖에 숨겨 두는 글자가 페이지를 옆으로 늘리지 않게 */
+.text section { scroll-margin-top: 16px }
+
+/* 맨 위: 논문 제목, 지은이, 원문을 어디서 불러오는지 */
+.top { padding: 0 32px 24px }
+.top p { margin: 0 }
+.top .venue { color: var(--muted); font: 400 14px/22px var(--serif) }
+.top h2 { margin: 4px 0 8px; font: 600 27px/37px var(--serif); letter-spacing: -.01em }
+.top .by { font: 400 16px/26px var(--serif) }
+.top .from { max-width: 640px; margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 21px }
+
+/* PDF를 불러오는 동안, 못 불러왔을 때 나오는 알림. main의 data-state에 따라 한 줄만 보여요 (pair.js가 바꿔요)
+   wait 불러오는 중, ready 다 됨, fail 못 불러옴, wrong 다른 파일을 고름 */
+.load { margin: 0 32px 20px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--ground); font-size: 14px; line-height: 22px }
+.load p { margin: 0 }
+.load, .load p { display: none }
+.pair[data-state="wait"] .load, .pair[data-state="fail"] .load, .pair[data-state="wrong"] .load { display: block }
+.pair[data-state="wait"] .load .wait, .pair[data-state="fail"] .load .fail, .pair[data-state="wrong"] .load .fail, .pair[data-state="wrong"] .load .wrong { display: block }
+.load .wrong { margin-bottom: 4px; font-weight: 600 }
+.load .file { display: inline-flex; align-items: center; height: 32px; margin: 8px 0 0; padding: 0 12px; border-radius: 6px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 500; cursor: pointer }
+.load .file:hover { background: #2c3036 }
+.load .file input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.load .file:has(:focus-visible) { outline: 2px solid var(--hue); outline-offset: 2px }
+
+/* 절 제목: 논문의 제목과 그 뜻 */
+.text h3 { display: flex; align-items: baseline; gap: 12px; margin: 36px 0 0; padding: 0 32px 8px; font: 600 20px/30px var(--serif) }
+.text h3 small { color: var(--muted); font: 400 14px/22px var(--sans) }
+.text h3.sub { margin-top: 20px; font-size: 17px; line-height: 28px }
+.text section:first-of-type > h3:first-child { margin-top: 0 }
+
+/* 한 줄: 왼쪽 .src가 논문 조각, 오른쪽 .ko가 풀이 */
+.row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); margin: 0; padding: 0 32px; border-top: 1px solid var(--rule); scroll-margin-top: 20px }
+.row > * { min-width: 0; padding: 14px 0 }
+.row:target { background: var(--hue-row) }
+
+/* 논문 조각. canvas 하나가 PDF 한 쪽에서 잘라 낸 띠예요.
+   자리는 그 쪽의 왼쪽 위에서 잰 퍼센트: --y 위, --h 높이. 왼쪽 --x와 너비 --w는 본문 단이라 main에 한 번만 적어요.
+   쪽의 크기(pt)도 main에 --pw, --ph로 적어요. 자리는 study-map-tools의 blocks.py가 재 줘요 */
+.src { padding-right: 24px }
+.crop { display: block; width: 100%; height: auto; aspect-ratio: calc(var(--w) * var(--pw)) / calc(var(--h) * var(--ph)); background: var(--surface) }
+.crop + .crop { margin-top: 2px }      /* 쪽을 넘어가는 문단은 조각 둘이 이어져요 */
+.pair:not([data-state="ready"]) .crop { background: var(--ground); border-radius: 4px }
+.pair:not([data-state]) .crop { display: none }      /* 스크립트가 꺼져 있으면 빈 칸 대신 쪽 링크만 */
+.src .pg { display: inline-block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; text-decoration: none }
+.src .pg:hover { color: var(--text); text-decoration: underline }
+
+/* 풀이. details라서 '원문 먼저' 보기에서는 접혀 있다가 누르면 열려요 */
+.ko { padding-left: 24px; border-left: 1px solid var(--rule) }
+.ko > summary { display: none; width: fit-content; height: 32px; padding: 0 12px; border-radius: 6px; background: var(--raised); font-size: 14px; line-height: 32px; font-weight: 500; cursor: pointer; list-style: none }
+.ko > summary::-webkit-details-marker { display: none }
+.ko > summary:hover { background: #d9dde3 }
+.ko:not([open]) > summary { display: block }
+.ko p { margin: 0 }
+.ko p + p, .ko p + ol, .ko ol + p, .ko p + dl, .ko dl + p { margin-top: 10px }
+.ko .more { color: var(--muted); font-size: 13px; line-height: 20px }
+.ko .more a:hover { color: var(--text) }
+/* Algorithm을 줄마다 푼 목록 */
+.ko ol { margin: 0; padding: 0; list-style: none; counter-reset: line }
+.ko ol li { position: relative; counter-increment: line; padding: 5px 0 5px 26px; border-top: 1px solid var(--rule) }
+.ko ol li::before { content: counter(line); position: absolute; left: 0; top: 5px; width: 18px; color: var(--muted); font: 12px/26px var(--mono); text-align: right }
+.ko ol .math { display: block; overflow-x: auto; overflow-y: hidden }
+/* 그림 읽는 법 */
+.ko dl { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; margin: 0 }
+.ko dt { color: var(--muted); font-size: 14px }
+.ko dd { margin: 0 }
+.pair .katex { font-size: 1.04em }
+
+/* 조각 없이 글만 있는 줄: 싣지 않은 곳을 알리는 말 */
+.omit { margin: 0; padding: 14px 32px; border-top: 1px solid var(--rule); color: var(--muted) }
+
+/* 보기 */
+.pair:has(.view [value="ko"]:checked) .row { grid-template-columns: minmax(0, 680px) }
+.pair:has(.view [value="ko"]:checked) .src { display: none }
+.pair:has(.view [value="ko"]:checked) .ko { padding-left: 0; border-left: 0 }
+
+/* 기둥이 설 자리가 없으면 위에 붙는 띠가 돼요 */
+@media (max-width: 1100px) {
+  .pair { display: block; width: calc(100% - 48px); margin-top: 0 }
+  .rail { top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; max-height: none; margin: 0 -24px 16px; padding: 8px 24px; background: var(--ground); border-bottom: 1px solid var(--border); overflow: visible }
+  .view { flex: none; width: 228px; margin: 0 }
+  .toc { flex: 1; min-width: 0 }
+  /* 차례는 옆으로 미는 띠. 오른쪽 끝을 흐리게 해서 뒤에 더 있다는 걸 보여 줘요 */
+  .toc ol { display: flex; gap: 2px; padding-right: 28px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent) }
+  .toc a, .toc .sub a { padding: 5px 8px; font-size: 13px; white-space: nowrap }
+  .text section, .row { scroll-margin-top: 64px }
+}
+/* 좁은 화면: 조각 아래에 풀이가 와요. 조각을 누르면 옆으로 밀어 볼 수 있게 커져요 */
+@media (max-width: 820px) {
+  .pair { width: calc(100% - 24px) }
+  .rail { margin: 0 -12px 12px; padding: 8px 16px }
+  .view { width: 204px }
+  .view label { font-size: 12px }
+  .text { padding: 24px 0 36px }
+  .top { padding: 0 16px 16px }
+  .top h2 { font-size: 22px; line-height: 31px }
+  .load { margin: 0 16px 16px }
+  .text h3 { flex-wrap: wrap; gap: 0 10px; margin-top: 28px; padding: 0 16px 6px; font-size: 18px; line-height: 28px }
+  .row { display: block; padding: 0 16px }
+  .row > * { padding: 12px 0 }
+  .src { padding-right: 0; overflow-x: auto; cursor: zoom-in }
+  .src.big { cursor: zoom-out }
+  .src.big .crop { width: 190% }
+  .ko { padding: 0 0 14px 12px; border-left: 2px solid var(--border) }
+  .ko:not([open]) { border-left-color: transparent; padding-left: 0 }
+  .omit { padding: 12px 16px }
+}
