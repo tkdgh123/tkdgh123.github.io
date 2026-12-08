@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Faster R-CNN 논문 3회독 다시 만들기</title>
+<meta name="description" content="Faster R-CNN 논문을 세 번에 나눠 읽는 세 번째. receptive field와 anchor를 직접 세고 label 규칙, loss, NMS를 코드로 돌려서 논문의 값과 견줘요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>Faster R-CNN</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html" aria-current="page">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     pre.code의 코드는 위에서 아래로 이어 붙이면 파일 하나로 돌아가요. pre.code.out은 그 코드를 실제로 돌려서 옮긴 출력이에요.
+     코드를 고치면 다시 돌려서 출력과 본문의 숫자를 맞춰요. -->
+<main class="paper" id="f6">
+
+<nav class="sheets" style="--sheet: 567 / 774" aria-label="논문 축소판. 칠한 곳이 이번에 다시 보는 곳이에요">
+<p class="tally">칠한 곳을 직접 계산해 보고 따져요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="229">
+<a href="#numbers" aria-label="초록의 5fps" style="--x: 9.5; --y: 20.3; --w: 80.2; --h: 16"></a>
+<a href="#numbers" aria-label="Selective Search 2초" style="--x: 5.8; --y: 66.7; --w: 43.2; --h: 18.8"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="229">
+<a href="#doubt" aria-label="2절 Related Work" style="--x: 50.1; --y: 53.3; --w: 43.2; --h: 41"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="229">
+<a href="#field" aria-label="receptive field 171과 228" style="--x: 50.1; --y: 41.5; --w: 43.2; --h: 31.2"></a>
+<a href="#anchors" aria-label="3.1.1 Anchors" style="--x: 50.1; --y: 73.2; --w: 43.2; --h: 14.7"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="229">
+<a href="#field" aria-label="weight 수와 각주 6" style="--x: 5.8; --y: 65.7; --w: 43.2; --h: 31.3"></a>
+<a href="#label" aria-label="label 규칙" style="--x: 50.1; --y: 85.6; --w: 43.2; --h: 11.6"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="229">
+<a href="#label" aria-label="label 규칙의 나머지" style="--x: 5.8; --y: 7.1; --w: 43.2; --h: 15.7"></a>
+<a href="#loss" aria-label="식 1과 식 2" style="--x: 5.8; --y: 22.8; --w: 43.2; --h: 74.4"></a>
+<a href="#label" aria-label="anchor 256개 뽑기" style="--x: 50.1; --y: 33.4; --w: 43.2; --h: 23.8"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="229">
+<a href="#anchors" aria-label="Table 1" style="--x: 9.4; --y: 6.6; --w: 80.3; --h: 5.2"></a>
+<a href="#field" aria-label="total stride 16" style="--x: 50.1; --y: 30; --w: 43.2; --h: 20.6"></a>
+<a href="#anchors" aria-label="anchor 설정과 20000, 6000" style="--x: 50.1; --y: 50.6; --w: 43.2; --h: 46.6"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="229">
+<a href="#numbers" aria-label="Table 2" style="--x: 5.8; --y: 6.8; --w: 87.5; --h: 28.7"></a>
+<a href="#nms" aria-label="NMS" style="--x: 5.8; --y: 38.9; --w: 43.2; --h: 19.1"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="229">
+<a href="#numbers" aria-label="Table 3" style="--x: 5.8; --y: 6.6; --w: 87.5; --h: 17.2"></a>
+<a href="#numbers" aria-label="Table 5" style="--x: 5.8; --y: 42.3; --w: 87.5; --h: 9.7"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="229">
+<a href="#numbers" aria-label="Table 6과 7" style="--x: 5.8; --y: 6.6; --w: 87.5; --h: 27.6"></a>
+<a href="#loss" aria-label="Table 9" style="--x: 5.8; --y: 59.3; --w: 43.2; --h: 11.1"></a>
+<a href="#doubt" aria-label="Figure 4의 풀이" style="--x: 50.1; --y: 79.7; --w: 43.2; --h: 17.4"></a></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="229">
+<a href="#doubt" aria-label="Figure 4" style="--x: 18; --y: 6.2; --w: 64; --h: 15.9"></a>
+<a href="#doubt" aria-label="Table 10" style="--x: 5.8; --y: 23.1; --w: 87.5; --h: 9.7"></a></li>
+<li><img src="img/p11.webp" alt="11쪽" width="168" height="229">
+<a href="#numbers" aria-label="Table 11" style="--x: 5.8; --y: 6.6; --w: 87.5; --h: 11"></a>
+<a href="#numbers" aria-label="COCO 결과와 ResNet-101" style="--x: 5.8; --y: 20.9; --w: 43.2; --h: 76.3"></a>
+<a href="#doubt" aria-label="Table 12" style="--x: 50.1; --y: 20.5; --w: 43.2; --h: 18.7"></a>
+<a href="#numbers" aria-label="모든 category에서 가장 높다는 문장" style="--x: 50.1; --y: 68.8; --w: 43.2; --h: 22"></a></li>
+<li><img src="img/p12.webp" alt="12쪽" width="168" height="229"></li>
+<li><img src="img/p13.webp" alt="13쪽" width="168" height="229"></li>
+<li><img src="img/p14.webp" alt="14쪽" width="168" height="229"></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">세 번째 읽기는 이 논문을 내가 다시 만든다고 생각하고 읽어요. receptive field와 weight, anchor의 수를 직접 세고 label 규칙, 식 (1)과 (2), NMS를 코드로 돌려서 논문에 적힌 값과 견줘요. 그러면 맞는 곳과 어긋나는 곳, 논문이 보이지 않은 곳이 나와요.</p>
+
+<article class="piece" id="field">
+<p class="where">3쪽 3.1절, 4쪽 Translation-Invariant Anchors와 각주 6, 6쪽 3.3절 <a href="text.html#s31-p2">원문에서 보기</a></p>
+<h2>receptive field 171과 228, weight 2.8 × 10⁴을 세요</h2>
+<p>layer를 (kernel, stride)의 줄로 적고 맨 위의 한 칸이 입력 그림에서 몇 pixel을 보는지 세요. VGG-16은 conv5_3까지 3×3 convolution 열셋과 2×2 pooling 넷이에요. ZF net의 kernel과 stride는 이 논문에 없어서 Zeiler와 Fergus 논문[32]의 구조를 넣었어요. convolution 다섯과 pooling 둘이에요.</p>
+<pre class="code"><code>def field(layers):
+    # (kernel, stride)를 차례로 지나며 맨 위의 한 칸이 보는 input 너비와
+    # 이웃한 두 칸이 input에서 떨어진 거리(total stride)를 구해요.
+    size, jump = 1, 1
+    for kernel, stride in layers:
+        size += (kernel - 1) * jump
+        jump *= stride
+    return size, jump
+
+conv, pool = (3, 1), (2, 2)
+vgg = [conv] * 2 + [pool] + [conv] * 2 + [pool]
+vgg += ([conv] * 3 + [pool]) * 2 + [conv] * 3        # conv5_3까지
+zf = [(7, 2), (3, 2), (5, 2), (3, 2), (3, 1), (3, 1), (3, 1)]
+
+for name, net in (("ZF", zf), ("VGG-16", vgg)):
+    shared = field(net)              # 마지막 shared convolutional layer
+    window = field(net + [conv])     # 그 위를 미는 3×3 sliding window
+    print(name, shared, window)
+
+# RPN이 새로 얹는 layer의 weight (bias는 뺐어요)
+k = 9
+for name, c_in, d in (("ZF", 256, 256), ("VGG-16", 512, 512)):
+    slide = 3 * 3 * c_in * d                 # 3×3 convolution
+    heads = d * 2 * k + d * 4 * k            # cls와 reg, 둘 다 1×1
+    print(f"{name:7} {slide:&gt;9,} {heads:&gt;6,} {slide + heads:&gt;9,}")
+multibox = (7 * 7 * (64 + 96 + 64 + 64) * 1536, 1536 * (4 + 1) * 800)
+print(f"{multibox[0]:,} {multibox[1]:,} {sum(multibox):,}")
+print(round(multibox[1] / 27648), round(sum(multibox) / 2386944, 1))</code></pre>
+<pre class="code out"><code>ZF (139, 16) (171, 16)
+VGG-16 (196, 16) (228, 16)
+ZF        589,824 13,824   603,648
+VGG-16  2,359,296 27,648 2,386,944
+21,676,032 6,144,000 27,820,032
+222 11.7</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째, 둘째</th><td>마지막 shared layer의 한 칸이 보는 너비와 그 위 3×3 창이 보는 너비예요. 짝의 둘째 수는 total stride예요</td><td class="hue">창이 171과 228, stride가 16. 논문과 같아요</td></tr>
+<tr><th scope="row">셋째, 넷째</th><td>RPN이 얹는 3×3 layer, cls와 reg layer, 둘의 합이에요</td><td>VGG-16은 27,648과 2,386,944</td></tr>
+<tr><th scope="row">다섯째</th><td>각주 6이 적은 MultiBox의 앞 layer, 출력 layer, 둘의 합이에요</td><td>6,144,000과 27,820,032</td></tr>
+<tr><th scope="row">여섯째</th><td>출력 layer끼리 나눈 값과 합끼리 나눈 값이에요</td><td>222배와 11.7배</td></tr>
+</tbody>
+</table>
+</div>
+<p>171, 228, 16, 2.8 × 10⁴, 2.4 × 10⁶이 모두 맞아요. two orders of magnitude는 222배이고 an order of magnitude는 11.7배예요. 각주 6의 MultiBox 합은 27.8 × 10⁶인데 논문은 27 × 10⁶으로 내려 적었어요.</p>
+<p>receptive field에서 하나가 보여요. VGG의 창이 보는 너비가 228 pixel인데 anchor에는 256과 512 scale도 있어요. 아홉 가운데 여섯이 창보다 커요. 창 밖으로 나간 부분은 network가 못 본 채로 짐작해요. 3.3절이 물체의 가운데만 보고도 크기를 짐작할 수 있다고 한 말이 이 사정이에요.</p>
+</article>
+
+<article class="piece" id="anchors">
+<p class="where">3쪽 3.1.1, 6쪽 Table 1과 3.3절 <a href="text.html#s33-p3">원문에서 보기</a></p>
+<h2>anchor 아홉 개를 만들고 20,000개와 6,000개를 세요</h2>
+<p>넓이가 scale의 제곱이고 너비와 높이의 비가 ratio인 상자 아홉을 만들어요. 가운데는 stride 16인 격자의 칸 한가운데(16i + 8)에 둬요. 그림 밖으로 조금도 안 나가는 anchor를 모양마다 세요.</p>
+<pre class="code"><code>from math import sqrt, ceil
+
+def anchor_shapes(scales=(128, 256, 512), ratios=(2, 1, 0.5)):
+    # 넓이가 scale의 제곱이고 너비 ÷ 높이가 ratio인 (너비, 높이)
+    return [(s * sqrt(r), s / sqrt(r)) for s in scales for r in ratios]
+
+shapes = anchor_shapes()
+for first in (0, 3, 6):
+    print([(round(w), round(h)) for w, h in shapes[first:first + 3]])
+
+def count(width, height, stride=16):
+    # 전체 anchor 수, 그리고 모양마다 그림 안에 다 들어가는 anchor 수
+    cols, rows = ceil(width / stride), ceil(height / stride)
+    inside = []
+    for w, h in shapes:
+        xs = [i for i in range(cols)
+              if w / 2 &lt;= i * stride + 8 &lt;= width - w / 2]
+        ys = [j for j in range(rows)
+              if h / 2 &lt;= j * stride + 8 &lt;= height - h / 2]
+        inside.append(len(xs) * len(ys))
+    return cols, rows, cols * rows * len(shapes), inside
+
+for size in ((1000, 600), (800, 600)):
+    cols, rows, total, inside = count(*size)
+    print(size, cols, rows, total, sum(inside))
+    print(inside)
+
+# Table 1: anchor마다 학습된 proposal의 평균 크기 (ZF, s = 600)
+learned = [(188, 111), (113, 114), (70, 92), (416, 229), (261, 284),
+           (174, 332), (768, 437), (499, 501), (355, 715)]
+for (w, h), (lw, lh) in zip(shapes, learned):
+    print(f"{round(w):3}x{round(h):&lt;3} {lw:3}x{lh:&lt;3} "
+          f"{lw * lh / (w * h):4.2f} {w / h:4.2f} {lw / lh:4.2f}")</code></pre>
+<pre class="code out"><code>[(181, 91), (128, 128), (91, 181)]
+[(362, 181), (256, 256), (181, 362)]
+[(724, 362), (512, 512), (362, 724)]
+(1000, 600) 63 38 21546 8044
+[1632, 1650, 1482, 1040, 1034, 765, 255, 186, 0]
+(800, 600) 50 38 17100 5834
+[1216, 1260, 1144, 728, 748, 570, 60, 108, 0]
+181x91  188x111 1.27 2.00 1.69
+128x128 113x114 0.79 1.00 0.99
+ 91x181  70x92  0.39 0.50 0.76
+362x181 416x229 1.45 2.00 1.82
+256x256 261x284 1.13 1.00 0.92
+181x362 174x332 0.88 0.50 0.52
+724x362 768x437 1.28 2.00 1.76
+512x512 499x501 0.95 1.00 1.00
+362x724 355x715 0.97 0.50 0.50</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째에서 셋째</th><td>anchor 아홉의 (너비, 높이)예요. scale마다 2:1, 1:1, 1:2 순서예요</td><td>128 scale은 181×91, 128×128, 91×181</td></tr>
+<tr><th scope="row">넷째</th><td>1000×600 그림의 feature map 크기, 전체 anchor 수, 경계 안 anchor 수예요</td><td class="hue">63×38, 21,546개, 8,044개</td></tr>
+<tr><th scope="row">다섯째</th><td>모양마다 경계 안에 든 수예요</td><td>362×724 anchor는 0개</td></tr>
+<tr><th scope="row">여섯째, 일곱째</th><td>800×600 그림으로 같은 일을 해요</td><td>17,100개 가운데 5,834개</td></tr>
+<tr><th scope="row">나머지 아홉 줄</th><td>anchor, Table 1의 proposal, 넓이의 비, anchor의 너비 ÷ 높이, proposal의 너비 ÷ 높이예요</td><td>91×181 anchor는 넓이 0.39배, 비율 0.76</td></tr>
+</tbody>
+</table>
+</div>
+<p>전체 수는 맞아요. 논문의 어림 60 × 40 × 9 = 21,600과 센 값 21,546이 54개 차이예요. 경계 안의 수는 달라요. 논문은 about 6000이라고 했고 1000×600에서 세면 8,044개예요. 800×600에서 세면 5,834개가 나와요. 3.3절이 보통의 PASCAL 그림이라고 한 500×375를 s = 600으로 키운 크기예요. 같은 절에 typical한 그림이 둘 나오고 6,000은 작은 쪽에 맞아요.</p>
+<p>가운데 자리(16i + 8)는 내 가정이에요. 논문에는 정확한 자리가 없어요. 공개 코드는 7.5에 두고 anchor 크기도 정수로 맞춰서 184×96 같은 값을 써요. 세는 수가 조금 달라질 수 있어요.</p>
+<p>경계 안에 남는 anchor는 고르지 않아요. 59%가 128 scale이고 512 scale은 5.5%예요. 362×724 anchor는 높이가 그림의 600 pixel보다 커서 가로로 긴 그림에서는 하나도 학습에 안 들어가요. test 때는 이 anchor도 proposal을 내요.</p>
+<p>Table 1과 견주면 학습된 proposal은 anchor에서 꽤 움직였어요. 91×181 anchor의 평균 proposal은 70×92예요. 넓이가 0.39배이고 너비 ÷ 높이가 0.5에서 0.76으로 바뀌었어요. 181×91과 724×362 anchor의 proposal은 넓이가 1.27배와 1.28배예요. Table 2에서 reg를 끄면 mAP가 4.7 내려간 결과와 맞는 숫자예요.</p>
+</article>
+
+<article class="piece" id="label">
+<p class="where">4쪽 끝에서 5쪽, 3.1.2의 label 규칙과 3.1.3의 sampling <a href="text.html#s312-p1">원문에서 보기</a></p>
+<h2>IoU 0.7 규칙에 anchor가 몇 개 걸리는지 세요</h2>
+<p>1000×600 그림 한가운데에 280×200짜리 물체 하나를 두고 경계 안 anchor 8,044개에 label을 붙여요. 그다음에는 물체의 크기와 모양을 바꿔 가며 anchor 아홉 가운데 IoU 0.7을 넘는 anchor가 있는지 봐요. 이때는 anchor와 물체의 가운데를 맞춰 둬요. anchor에게 가장 유리한 경우예요.</p>
+<pre class="code"><code>def iou(a, b):
+    # 상자는 (x1, y1, x2, y2). 겹친 넓이를 합친 넓이로 나눠요.
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    both = max(w, 0) * max(h, 0)
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    return both / (area_a + area_b - both)
+
+def corners(cx, cy, w, h):
+    return (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+
+# 1000×600 그림 한가운데쯤에 280×200짜리 ground-truth box 하나
+truth = corners(500, 300, 280, 200)
+tally = {"positive": 0, "neither": 0, "negative": 0}
+best = 0
+for w, h in shapes:
+    for i in range(63):
+        for j in range(38):
+            box = corners(i * 16 + 8, j * 16 + 8, w, h)
+            if box[0] &lt; 0 or box[1] &lt; 0 or box[2] &gt; 1000 or box[3] &gt; 600:
+                continue                     # 경계를 넘는 anchor는 빼요
+            overlap = iou(box, truth)
+            best = max(best, overlap)
+            if overlap &gt; 0.7:
+                tally["positive"] += 1
+            elif overlap &lt; 0.3:
+                tally["negative"] += 1
+            else:
+                tally["neither"] += 1
+print(tally, round(best, 2))
+
+# anchor 한가운데에 놓인 정사각형 box가 anchor 아홉과 내는 가장 큰 IoU
+for side in (48, 96, 128, 152, 181, 216, 256, 362, 512):
+    truth = corners(0, 0, side, side)
+    best = max(iou(truth, corners(0, 0, w, h)) for w, h in shapes)
+    print(side, round(best, 2), "positive" if best &gt; 0.7 else "-")
+
+# 너비와 높이를 64에서 588까지 17단계씩 바꾼 289가지 box로 같은 일
+steps = [64 * 2 ** (n / 5) for n in range(17)]
+hit = sum(max(iou(corners(0, 0, w, h), corners(0, 0, aw, ah))
+              for aw, ah in shapes) &gt; 0.7
+          for w in steps for h in steps)
+print(len(steps) ** 2, hit, round(100 * hit / len(steps) ** 2))</code></pre>
+<pre class="code out"><code>{'positive': 14, 'neither': 484, 'negative': 7546} 0.73
+48 0.14 -
+96 0.56 -
+128 1.0 positive
+152 0.71 positive
+181 0.5 -
+216 0.71 positive
+256 1.0 positive
+362 0.5 -
+512 1.0 positive
+289 89 31</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째</th><td>280×200 물체 하나에 붙는 label의 수와 가장 큰 IoU예요</td><td>positive 14, 둘 다 아님 484, negative 7,546. 가장 큰 IoU는 0.73</td></tr>
+<tr><th scope="row">둘째에서 열째</th><td>한 변이 48에서 512인 정사각형 물체가 anchor 아홉과 내는 가장 큰 IoU예요</td><td>181과 362는 0.5, 48은 0.14</td></tr>
+<tr><th scope="row">열한째</th><td>너비와 높이를 64에서 588까지 바꾼 289가지 모양 가운데 0.7을 넘는 anchor가 있는 수예요</td><td class="hue">89가지, 31%</td></tr>
+</tbody>
+</table>
+</div>
+<p>물체 하나에 positive가 14개이고 negative가 7,546개예요. positive 하나에 negative가 539개꼴이에요. 3.1.3절이 256개만 뽑고 비를 1:1까지로 묶은 까닭이 이 숫자예요. 이 그림에서는 mini-batch가 positive 14개와 negative 242개로 채워져요.</p>
+<p>0.7을 넘기는 어려워요. 가운데를 딱 맞춘 정사각형 물체도 한 변이 107에서 153, 214에서 306, 428에서 612 사이일 때만 넘어요. scale 사이에 낀 181과 362는 0.5예요. 289가지 모양에서는 31%만 (ii)에 걸려요. 나머지 69%는 (i)이 살려요.</p>
+<p>작은 물체는 더해요. 한 변이 48인 물체는 가장 큰 IoU가 0.14예요. 0.3보다 낮아서 (i)이 없으면 이 물체 둘레의 anchor가 모두 negative가 돼요. 4.2절이 COCO에서 64² anchor를 더한 사정이 이 줄에 보여요.</p>
+<p>논문은 (ii)에 걸리는 anchor가 없는 일이 rare하다고 했어요. 내 셈은 크기와 모양을 고르게 깐 격자이고 PASCAL VOC 물체의 실제 분포와는 달라요. 그래도 scale이 두 배씩 뛰는 anchor 아홉 사이에는 빈 자리가 넓어요. 가운데가 어긋나면 더 줄어요. (i)로 positive가 된 anchor의 비율은 논문에 없어요.</p>
+</article>
+
+<article class="piece" id="loss">
+<p class="where">5쪽 식 (1)과 식 (2), 9쪽 Table 9 <a href="text.html#s312-p4">원문에서 보기</a></p>
+<h2>식 (2)를 돌리고 식 (1)의 두 항에 실리는 무게를 계산해요</h2>
+<p>2회독에서 손으로 한 식 (2)를 함수로 옮기고 거꾸로 푸는 함수도 만들어요. smooth L1은 Fast R-CNN[2]의 정의를 옮겼어요. 끝에서는 식 (1)에서 anchor 하나의 loss에 곱해지는 값을 λ마다 계산해요.</p>
+<pre class="code"><code>from math import log, exp
+
+def encode(box, anchor):
+    # 식 (2). 상자는 (가운데 x, 가운데 y, 너비, 높이)
+    x, y, w, h = box
+    xa, ya, wa, ha = anchor
+    return ((x - xa) / wa, (y - ya) / ha, log(w / wa), log(h / ha))
+
+def decode(t, anchor):
+    xa, ya, wa, ha = anchor
+    return (t[0] * wa + xa, t[1] * ha + ya,
+            exp(t[2]) * wa, exp(t[3]) * ha)
+
+def smooth_l1(d):
+    # Fast R-CNN [2]의 robust loss. 이 논문에는 이름만 나와요.
+    return 0.5 * d * d if abs(d) &lt; 1 else abs(d) - 0.5
+
+anchor = (504, 296, 256, 256)
+truth = (500, 300, 280, 200)
+target = encode(truth, anchor)
+print([round(v, 3) for v in target])
+print([round(v) for v in decode(target, anchor)])
+
+# anchor를 그대로 내놓은 예측(t = 0)과 크게 빗나간 예측의 loss
+for guess in ((0, 0, 0, 0), (0, 0, 0, 2)):
+    print(round(sum(smooth_l1(a - b) for a, b in zip(guess, target)), 3))
+
+# 같은 16 pixel 어긋남이 anchor scale마다 내는 t_x
+print([16 / s for s in (128, 256, 512)])
+
+# 식 (1)에서 anchor 하나의 loss에 곱해지는 값과 Table 9의 mAP
+n_cls, n_reg = 256, 2400
+for lam, m_ap in ((0.1, 67.2), (1, 68.9), (10, 69.9), (100, 69.1)):
+    print(f"{lam:5} {1 / n_cls:.5f} {lam / n_reg:.5f} "
+          f"{lam / n_reg * n_cls:5.2f} {m_ap}")</code></pre>
+<pre class="code out"><code>[-0.016, 0.016, 0.09, -0.247]
+[500, 300, 280, 200]
+0.035
+1.751
+[0.125, 0.0625, 0.03125]
+  0.1 0.00391 0.00004  0.01 67.2
+    1 0.00391 0.00042  0.11 68.9
+   10 0.00391 0.00417  1.07 69.9
+  100 0.00391 0.04167 10.67 69.1</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째</th><td>anchor (504, 296, 256, 256)에서 본 ground-truth box (500, 300, 280, 200)의 \(t^*\)예요</td><td>2회독의 손 계산과 같아요</td></tr>
+<tr><th scope="row">둘째</th><td>그 값을 거꾸로 풀어요</td><td>(500, 300, 280, 200)으로 돌아와요</td></tr>
+<tr><th scope="row">셋째</th><td>anchor를 그대로 내놓은 예측(\(t = 0\))의 regression loss예요</td><td class="hue">0.035</td></tr>
+<tr><th scope="row">넷째</th><td>높이를 \(e^2\)배로 잘못 낸 예측의 loss예요</td><td>1.751</td></tr>
+<tr><th scope="row">다섯째</th><td>16 pixel 어긋남이 128, 256, 512 anchor에서 내는 \(t_x\)예요</td><td>0.125, 0.0625, 0.03125</td></tr>
+<tr><th scope="row">나머지 넷</th><td>λ, cls 쪽의 \(1/N_{cls}\), reg 쪽의 \(\lambda/N_{reg}\), 둘의 비, Table 9의 mAP예요</td><td class="hue">λ = 10에서 비가 1.07</td></tr>
+</tbody>
+</table>
+</div>
+<p>anchor 하나에 곱해지는 값은 논문 말대로 거의 같아요. 0.00391과 0.00417이고 비가 1.07이에요. 그런데 더하는 개수가 달라요. cls 항은 256개를 다 더하고 reg 항은 positive만 더해요. positive가 128개이면 reg 쪽 무게의 합이 128 × 0.00417 = 0.53이고 cls 쪽은 256 × 0.00391 = 1이에요. 앞 조각의 그림처럼 positive가 14개이면 0.058이에요. 두 항의 무게가 같다는 말은 anchor 하나를 놓고 볼 때만 맞아요.</p>
+<p>smooth L1의 값도 작아요. anchor를 그대로 내놓아도 loss가 0.035예요. anchor에 견줘 적은 좌표가 처음부터 0 가까이에 있어서예요. Table 9에서 λ를 100으로 올려도 mAP가 0.8만 내려가는 결과와 어긋나지 않아요. λ = 0.1에서는 2.7 내려가요. reg 쪽 무게가 cls의 100분의 1이 되는 자리예요.</p>
+<p>식 (2)에서 하나가 더 보여요. 같은 16 pixel 어긋남이 128 anchor에서는 \(t_x = 0.125\)이고 512 anchor에서는 0.031이에요. 좌표를 anchor 크기로 나눠서 큰 상자의 작은 어긋남은 loss가 작아요.</p>
+<p>공개 Python 코드의 anchor_target_layer는 reg 쪽 무게도 뽑은 anchor 수로 나눈 값(1 ÷ 256)으로 둬요. 논문이 더 단순하게 할 수 있다고 한 normalization이에요.</p>
+</article>
+
+<article class="piece" id="nms">
+<p class="where">7쪽 왼쪽 단, NMS 문단 <a href="text.html#s33-p4">원문에서 보기</a></p>
+<h2>NMS를 상자 여섯으로 돌려 봐요</h2>
+<p>NMS는 score가 높은 상자부터 차례로 남기고 이미 남긴 상자와 IoU가 0.7을 넘는 상자를 버려요. 상자 여섯으로 돌려요. 0번에서 3번은 한 물체 둘레에 있고 4번과 5번은 다른 물체 둘레에 있어요.</p>
+<pre class="code"><code>def nms(boxes, scores, limit=0.7):
+    # 점수가 높은 것부터 보면서 이미 남긴 상자와 IoU가 limit를 넘으면 버려요.
+    keep = []
+    for i in sorted(range(len(boxes)), key=lambda n: -scores[n]):
+        if all(iou(boxes[i], boxes[j]) &lt;= limit for j in keep):
+            keep.append(i)
+    return keep
+
+boxes = [(100, 100, 300, 260), (108, 104, 308, 268), (90, 96, 310, 270),
+         (150, 100, 350, 260), (400, 200, 520, 440), (404, 210, 516, 430)]
+scores = [0.98, 0.95, 0.90, 0.80, 0.97, 0.60]
+print([round(iou(boxes[0], b), 2) for b in boxes[1:4]])
+print(round(iou(boxes[4], boxes[5]), 2), nms(boxes, scores))
+
+# 한 칸(16 pixel) 옆의 같은 모양 anchor와 내는 IoU
+print([round(iou(corners(0, 0, s, s), corners(16, 0, s, s)), 2)
+       for s in (128, 256, 512)])</code></pre>
+<pre class="code out"><code>[0.86, 0.84, 0.6]
+0.86 [0, 4, 3]
+[0.78, 0.88, 0.94]</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째</th><td>0번 상자와 1, 2, 3번 상자의 IoU예요</td><td>0.86, 0.84, 0.60</td></tr>
+<tr><th scope="row">둘째</th><td>4번과 5번의 IoU, 그리고 남은 상자의 번호예요</td><td class="hue">0.86. 0번, 4번, 3번이 남아요</td></tr>
+<tr><th scope="row">셋째</th><td>한 칸(16 pixel) 옆에 놓인 같은 모양 anchor와의 IoU예요. 128, 256, 512 순서예요</td><td>0.78, 0.88, 0.94</td></tr>
+</tbody>
+</table>
+</div>
+<p>3번 상자는 0번과 같은 물체 둘레에 있는데도 남았어요. IoU가 0.60이라서 0.7에 못 미쳐요. threshold 0.7은 느슨한 편이에요. 논문도 NMS 뒤에 약 2,000개가 남는다고 적어요. 그 가운데 score 순으로 300개를 잘라요.</p>
+<p>셋째 줄에 NMS가 있어야 하는 까닭이 보여요. 바로 옆 칸의 같은 모양 anchor끼리 IoU가 0.78에서 0.94예요. 이웃한 자리에서 나온 proposal은 많이 겹쳐요. NMS를 건너뛰고 위에서 300개를 자르면 같은 물체의 상자가 여럿 들어가요. 이 경우의 mAP는 표에 없어요. 표에 있는 값은 NMS 없이 6000개를 다 넣은 55.2예요.</p>
+<p>공개 코드에는 논문에 없는 단계가 하나 있어요. NMS 앞에서 score 순으로 6,000개(test)나 12,000개(학습)를 먼저 잘라요. Fast R-CNN이 낸 최종 상자에 하는 NMS의 threshold 0.3도 논문에는 없는 값이에요.</p>
+</article>
+
+<article class="piece" id="numbers">
+<p class="where">1쪽 Abstract, 7쪽에서 11쪽의 Table 2에서 12 <a href="text.html#tab5">원문에서 보기</a></p>
+<h2>본문의 숫자를 표에서 다시 계산해요</h2>
+<blockquote class="src" lang="en">
+<p>For the very deep VGG-16 model [3], our detection system has a frame rate of <u>5fps</u> (including all steps) on a GPU, while achieving state-of-the-art object detection accuracy on PASCAL VOC 2007, 2012, and MS COCO datasets with only 300 proposals per image.</p>
+<p class="ko" lang="ko">very deep VGG-16 모델[3]에서 우리 detection system은 GPU에서 (모든 단계를 넣어) 5fps의 frame rate를 내며 그림 한 장에 proposal 300개만으로 PASCAL VOC 2007, 2012, MS COCO dataset에서 state-of-the-art object detection 정확도를 얻는다.</p>
+<p>Table 6 shows that the model trained on COCO+VOC has <u>the best AP for every individual category</u> on PASCAL VOC 2007.</p>
+<p class="ko" lang="ko">Table 6은 COCO+VOC로 학습시킨 모델이 PASCAL VOC 2007의 모든 category 하나하나에서 가장 좋은 AP를 낸다는 점을 보여 준다.</p>
+</blockquote>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">논문의 말</th><th scope="col">계산</th><th scope="col">어느 값끼리</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">a frame rate of 5fps</th><td>1000 ÷ 198 = 5.05</td><td>Table 5의 VGG RPN 줄이에요. 맞아요. ZF는 1000 ÷ 59 = 16.9이고 표는 17 fps예요</td></tr>
+<tr><th scope="row" lang="en">0.5 fps</th><td>1000 ÷ 1830 = 0.55</td><td>SS 줄이에요. 소수 둘째 자리를 버린 값이에요</td></tr>
+<tr><th scope="row" lang="en">total</th><td>146 + 1510 + 174 = 1830<br>141 + 10 + 47 = 198<br>31 + 3 + 25 = 59</td><td>Table 5의 세 줄 모두 합이 맞아요</td></tr>
+<tr><th scope="row" lang="en">nearly cost-free</th><td class="hue">10 ÷ 198 = 5.1%</td><td>RPN system의 전체 시간에서 proposal의 몫이에요. SS system에서는 1510 ÷ 1830 = 82.5%였어요. 이제 conv가 141 ÷ 198 = 71%예요</td></tr>
+<tr><th scope="row" lang="en">2 seconds per image</th><td>Table 5는 1510ms</td><td>Selective Search의 시간이 서론에서는 2초, 4.1절에서는 1에서 2초에 평균 1.5초쯤, 표에서는 1510ms예요</td></tr>
+<tr><th scope="row" lang="en">320ms on 2000<br>SS proposals</th><td>146 + 174 = 320</td><td>SS 줄의 conv와 region-wise예요. 맞아요</td></tr>
+<tr><th scope="row" lang="en">region-wise computation<br>is also lower</th><td>174 ÷ 47 = 3.7<br>2000 ÷ 300 = 6.7</td><td>proposal 수는 6.7분의 1이 됐고 시간은 3.7분의 1이 됐어요</td></tr>
+<tr><th scope="row" lang="en">slightly higher than<br>the SS baseline</th><td class="hue">68.5 − 66.9 = 1.6<br>68.5 − 68.1 = 0.4</td><td>unshared RPN과 SS예요. 66.9는 [2]가 보고한 값이에요. Table 3의 설명글은 같은 저장소로 다시 돌리면 68.1이라고 적어요. shared 69.9는 3.0과 1.8 차이예요</td></tr>
+<tr><th scope="row">Table 6과 7의 mAP</th><td>class 스무 개의 평균</td><td>열한 줄 모두 표의 mAP와 0.05 안에서 같아요</td></tr>
+<tr><th scope="row" lang="en">the best AP for every<br>individual category</th><td class="hue">Table 7의 sofa는 65.5와 65.7</td><td>Table 6에서는 스무 class 모두 맞아요. Table 7에서는 SS 07++12 줄의 sofa가 0.2 높아요</td></tr>
+<tr><th scope="row" lang="en">2.8% higher,<br>2.2% higher</th><td>42.1 − 39.3 = 2.8<br>21.5 − 19.3 = 2.2</td><td>Table 11의 test-dev예요. 맞아요. 비율로는 7.1%와 11.4%예요</td></tr>
+<tr><th scope="row" lang="en">41.5%/21.2% to<br>48.4%/27.2%</th><td>27.2 ÷ 21.2 = 1.283</td><td>ResNet-101로 바꾼 값이에요. <a href="../f4/pass1.html">ResNet 초록</a>의 28% relative improvement와 같은 수예요</td></tr>
+<tr><th scope="row" lang="en">increases the mAP<br>by 5.6%</th><td>78.8 − 73.2 = 5.6</td><td>맞아요. 2012 test는 75.9 − 70.4 = 5.5예요</td></tr>
+</tbody>
+</table>
+</div>
+<ol class="gloss">
+<li><i lang="en">5fps</i>Table 5의 198ms에서 나와요. including all steps라는 말대로 conv, proposal, region-wise를 다 더한 시간이에요.</li>
+<li><i lang="en">the best AP for every individual category</i>Table 6에는 맞는 말이에요. 바로 뒤 문장이 2012 test에서도 비슷하게 나아졌다고 하는데 Table 7에서는 sofa 하나가 빠져요.</li>
+</ol>
+<p>크게 어긋나는 곳은 없어요. 눈여겨볼 줄은 둘이에요. slightly higher의 상대인 66.9는 다른 논문이 보고한 값이에요. 같은 코드로 다시 돌린 68.1과 견주면 unshared RPN의 이득이 0.4로 줄어요. region-wise 시간은 proposal 수만큼 줄지 않았어요.</p>
+<p>Table 6을 class로 보면 평균에 가려진 값이 나와요. feature를 같이 쓰면 mAP는 68.5에서 69.9로 올라요. 그런데 aeroplane은 74.1에서 70.0으로 내려가고 bottle, cow, horse, sheep도 내려가요. 스무 class 가운데 다섯이에요. SS와 견주면 bottle이 13.3, chair가 11.5, plant가 9.0 오르고 aeroplane은 4.5, sofa는 2.9 내려가요.</p>
+</article>
+
+<article class="piece" id="doubt">
+<p class="where">9쪽 Analysis of Recall-to-IoU, 10쪽 Figure 4와 Table 10, 11쪽 Table 12, 2쪽 2절 <a href="text.html#s41-p14">원문에서 보기</a></p>
+<h2>거의 공짜라는 말과 더 좋은 proposal이라는 말을 따로 따져요</h2>
+<p>Keshav는 세 번째 읽기에서 문장마다 깔린 가정을 찾아 따져 보라고 해요. 이 논문의 주장은 둘이에요. proposal이 거의 공짜가 됐다는 말은 Table 5가 받쳐요. proposal의 질이 좋아졌다는 말은 무엇으로 받쳤는지 문장의 낱말에서 읽어요.</p>
+<blockquote class="src" lang="en">
+<p>The recall of SS and EB <u>drops more quickly than RPN</u> when the proposals are fewer.</p>
+<p class="ko" lang="ko">proposal이 적어질 때 SS와 EB의 recall은 RPN보다 빨리 떨어진다.</p>
+<p>We believe these features lead to <u>more accurate detections</u>.</p>
+<p class="ko" lang="ko">우리는 이 feature들이 더 정확한 detection으로 이어진다고 믿는다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">drops more quickly than RPN</i>Figure 4에서 본문이 말하는 곳은 proposal 수를 줄일 때의 변화예요. 한 그림 안에서 IoU가 높은 쪽은 말하지 않아요. proposal 300개 그림의 IoU 0.9에서 SS는 0.19쯤이고 RPN은 0.03쯤이에요. 0.8을 넘으면 SS가 더 많이 찾아요. 눈으로 읽은 값이에요.</li>
+<li><i lang="en">more accurate detections</i>two-stage가 나은 까닭을 믿음으로 적었어요. Table 10은 차이 4.8을 보여 주고 까닭은 가르지 않아요.</li>
+</ol>
+<p>ground-truth에 꼭 맞는 상자를 내는 일은 proposal 300개에서 SS가 RPN보다 잘해요. 그런데도 mAP는 RPN 쪽이 높아요. PASCAL VOC의 mAP는 IoU 0.5를 기준으로 재는 지표라서 그래요. 여기까지는 그림과 표에서 읽은 내 풀이이고 논문에는 없어요.</p>
+<p>세어 보고 견줘 보면서 걸린 곳을 모았어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">걸린 곳</th><th scope="col">내용</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">nearly cost-free</th><td>10ms는 GPU에서 잰 값이고 SS의 1510ms는 CPU에서 잰 값이에요. 표의 캡션이 밝혔어요. RPN system에서 proposal은 전체의 5.1%이고 이제 conv가 71%예요.</td></tr>
+<tr><th scope="row" lang="en">about 6000</th><td>1000×600에서 세면 8,044개예요. 800×600에서 5,834개가 나와요. 같은 절의 typical한 그림 둘 가운데 작은 쪽의 수예요.</td></tr>
+<tr><th scope="row" lang="en">some rare cases</th><td>(ii)에 걸리는 anchor가 없는 물체가 드물다고 했는데 숫자가 없어요. 가운데를 맞춘 289가지 모양에서 세면 69%가 (ii)에 안 걸려요.</td></tr>
+<tr><th scope="row" lang="en">roughly equally weighted</th><td>anchor 하나의 무게로는 맞아요. 1.07배예요. 합으로는 positive 수에 달려 있어요. positive가 128개일 때 reg 쪽이 cls의 0.53배예요.</td></tr>
+<tr><th scope="row" lang="en">slightly higher than<br>the SS baseline</th><td>66.9는 [2]가 보고한 값이에요. 같은 저장소로 다시 돌린 68.1과는 0.4 차이예요. 학습을 여러 번 돌린 폭은 없어요.</td></tr>
+<tr><th scope="row">Figure 4의 높은 IoU</th><td>0.8 위에서는 SS의 recall이 RPN보다 높아요. 본문은 이 쪽을 말하지 않아요.</td></tr>
+<tr><th scope="row" lang="en">at higher IoU thresholds</th><td>mAP@0.5가 2.8, mAP@[.5, .95]가 2.2 올랐어요. 0.55에서 0.95까지 아홉 기준의 평균 이득은 (2.2 × 10 − 2.8) ÷ 9 = 2.1이에요. 0.5에서의 2.8보다 작아요. 비율로 보면 7.1%와 11.4%라서 높은 쪽이 더 올랐어요. 어느 쪽으로 재느냐에 달린 말이에요.</td></tr>
+<tr><th scope="row">Table 12의 첫 줄</th><td>2012 test의 67.0을 VOC07로 학습시킨 줄에 적었어요. Table 4와 7은 같은 67.0의 학습 data를 12라고 적어요.</td></tr>
+<tr><th scope="row">one-stage 실험</th><td>OverFeat를 Fast R-CNN으로 흉내 낸 system이에요. OverFeat를 그대로 돌린 값은 없어요.</td></tr>
+<tr><th scope="row">네 단계 학습</th><td>더 되풀이해도 negligible하다는 말과 approximate joint training의 결과가 close하다는 말에 표가 없어요.</td></tr>
+<tr><th scope="row">feature를 같이 쓴 효과</th><td>mAP는 1.4 올라요. class로 보면 스무 개 가운데 다섯이 내려가고 aeroplane은 4.1 내려가요.</td></tr>
+<tr><th scope="row">적혀 있지 않은 값</th><td>경계를 넘는 anchor를 넣었을 때의 결과, (i)로 positive가 된 비율, 최종 detection의 NMS threshold, ZF net의 layer 설정이 없어요. 공개 Python 코드는 긴 변을 1000 pixel로 막는 설정도 써요. 논문에는 s = 600만 나와요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>이 논문 앞에는 R-CNN과 Fast R-CNN이 있어요. 뒤에 나온 논문들은 anchor와 two-stage라는 두 선택을 하나씩 다시 물었어요.</p>
+<div class="grid">
+<table>
+<tbody>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1311.2524" lang="en">Rich feature hierarchies<br>(R-CNN)</a><br>Girshick 외, 2013</th><td>이 논문의 [5]예요. bottom-up region proposal마다 CNN을 돌려요. 이름이 Regions with CNN features예요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1504.08083" lang="en">Fast R-CNN</a><br>Girshick, 2015</th><td>이 논문의 [2]예요. 초록은 VGG16의 test가 R-CNN보다 213배 빠르다고 적어요. 이 논문의 서론은 그 속도가 region proposal에 쓰는 시간을 뺀 값이라고 짚어요. Faster R-CNN이 채운 자리예요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1506.02640" lang="en">You Only Look Once</a><br>Redmon 외, 2015</th><td>논문 칸의 다음 논문 YOLO예요. 나흘 뒤에 arXiv에 올라왔어요. detection을 regression 문제로 놓고 network 하나가 그림 전체에서 상자와 class 확률을 한 번에 내요. proposal 단계가 없어요. 초록이 45 fps를 적고 localization error가 더 많다는 점도 적어요. 저자에 Girshick이 있어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1512.02325" lang="en">SSD: Single Shot<br>MultiBox Detector</a><br>Liu 외, 2015</th><td>feature map 자리마다 aspect ratio와 scale이 다른 default box를 두고 class score와 상자 조정값을 내요. anchor와 같은 생각이에요. proposal 생성과 그 뒤의 feature resampling 단계는 없앴어요. 해상도가 다른 여러 feature map의 예측을 모아요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1612.03144" lang="en">Feature Pyramid Networks</a><br>Lin 외, 2016</th><td>이 논문이 비싸다고 내려놓은 pyramid를 feature map 쪽에서 되살렸어요. network 안에 이미 있는 여러 해상도의 feature로 pyramid를 싸게 만들고 basic Faster R-CNN system에 얹었어요. 저자에 Girshick과 He가 있어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1703.06870" lang="en">Mask R-CNN</a><br>He 외, 2017</th><td>Faster R-CNN의 상자 가지 옆에 물체의 mask를 예측하는 가지를 하나 더했어요. 5 fps로 돌아요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1708.02002" lang="en">Focal Loss for<br>Dense Object Detection</a><br>Lin 외, 2017</th><td>one-stage detector가 two-stage보다 정확도가 낮았던 까닭을 물어요. 학습 때 foreground와 background의 class 불균형이 극심해서라고 답해요. 이 논문이 anchor 256개 sampling으로 다룬 문제를 loss를 바꿔서 풀어요. 그렇게 학습시킨 RetinaNet이 그때까지의 two-stage detector를 앞섰다고 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/2005.12872" lang="en">End-to-End Object Detection<br>with Transformers</a><br>Carion 외, 2020</th><td>DETR예요. detection을 집합 예측 문제로 놓고 NMS와 anchor generation 같은 손으로 짠 부품을 없앴어요. COCO에서 Faster R-CNN baseline과 비슷한 정확도와 속도를 냈다고 적어요. 5년 뒤에도 견주는 기준이 이 논문이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>anchor는 SSD와 RetinaNet으로 이어졌고 DETR가 없앴어요. two-stage는 Mask R-CNN으로 이어졌고 YOLO와 SSD가 한 단계로 줄였어요. one-stage가 왜 뒤졌는지는 Focal Loss 논문이 class 불균형이라고 답했어요. 이 논문이 We believe로 적은 까닭과는 다른 답이에요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">3회독을 마치면 답할 세 가지</h2>
+<ol>
+<li><p>anchor는 그림 한 장에 몇 개이고 그 가운데 몇 개가 학습에 쓰이나요?</p>
+<details><summary>답 보기</summary><p>1000×600 그림은 feature map이 63×38이라서 63 × 38 × 9 = 21,546개예요. 경계 안에 다 들어가는 anchor가 8,044개이고 그 가운데 256개를 뽑아요. 280×200 물체 하나가 있는 그림에서는 positive가 14개뿐이라서 나머지 242개가 negative예요. 논문의 about 6000은 800×600 그림에서 센 5,834개와 맞아요.</p></details></li>
+<li><p>직접 세어 보니 맞은 곳과 어긋난 곳은 어디인가요?</p>
+<details><summary>답 보기</summary><p>receptive field 171과 228, total stride 16, weight 2.8 × 10⁴와 2.4 × 10⁶, Table 5의 합과 5fps, Table 6과 7의 mAP 열한 줄, 뺀 값 2.8, 2.2, 4.8, 5.6이 맞았어요. 어긋난 곳은 넷이에요. about 6000은 1000×600에서 8,044개예요. 모든 category에서 가장 높다는 말은 Table 7의 sofa에서 빠져요. Table 12는 67.0의 학습 data를 Table 4와 다르게 적었어요. 각주 6의 27 × 10⁶은 27.8 × 10⁶이에요.</p></details></li>
+<li><p>이 논문의 약한 곳 하나를 말해 보세요.</p>
+<details><summary>답 보기</summary><p>proposal의 질이 좋아졌다는 말의 근거가 속도 쪽만큼 단단하지 않아요. VGG-16에서 견준 SS의 66.9는 다른 논문의 값이에요. 같은 코드로 다시 돌린 68.1과는 unshared가 0.4, shared가 1.8 차이이고 여러 번 돌린 폭이 없어요. Figure 4에서 IoU 0.8 위는 SS가 더 많이 찾는데 본문은 말하지 않아요. 속도 쪽 주장은 Table 5의 합과 나눗셈이 모두 맞아요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="../papers/">논문 칸으로</a><span>다음 논문은 YOLO예요. log loss가 막히면 공부 지도의 <a href="../../map/study/#e2">로지스틱 회귀 단원</a>을 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

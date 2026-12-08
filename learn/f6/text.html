@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Faster R-CNN 논문 원문 옆에 풀이</title>
+<meta name="description" content="Faster R-CNN 논문을 문단마다 잘라 왼쪽에 두고 그 문단이 하는 말을 한국어로 풀어 오른쪽에 적었어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/pair.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>Faster R-CNN</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html" aria-current="page">원문</a>
+</nav>
+</header>
+
+<!-- 이 화면을 고치는 법은 ../f1/text.html 의 주석과 같아요. 2단 논문을 다루는 법은 ../f3/text.html 의 주석에 있어요.
+     쪽 크기가 레터가 아니고 567×774pt예요. main의 --x, --w, --col이 왼쪽 단(5.4%에서 44% 너비)이고 오른쪽 단의 조각은 canvas에 --x: 49.7을 따로 적어요.
+     두 단에 걸친 초록, 표(Table 1~7, 10, 11), 그림(Figure 1, 3, 4, 5, 6)은 class="row wide"예요.
+     1쪽 왼쪽 여백에 세로로 찍힌 arXiv 도장이 본문 단 끝(5.7%)까지 와서 1쪽 왼쪽 단의 두 조각만 --x: 5.75로 따로 적었어요. -->
+<main class="pair two" id="f6" data-pdf="https://arxiv.org/pdf/1506.01497v3" data-pages="14" style="--pw: 567; --ph: 774; --x: 5.4; --w: 44; --col: 44">
+
+<div class="rail">
+<fieldset class="view">
+<legend>보기</legend>
+<label><input type="radio" name="view" value="both" checked>나란히</label>
+<label><input type="radio" name="view" value="first">원문 먼저</label>
+<label><input type="radio" name="view" value="ko">풀이만</label>
+</fieldset>
+<nav class="toc" aria-label="차례">
+<ol>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#s1">1 Introduction</a></li>
+<li><a href="#s2">2 Related Work</a></li>
+<li><a href="#s3">3 Faster R-CNN</a></li>
+<li class="sub"><a href="#s3-1">3.1 Region Proposal Networks</a></li>
+<li class="sub"><a href="#s3-2">3.2 Sharing Features</a></li>
+<li class="sub"><a href="#s3-3">3.3 Implementation Details</a></li>
+<li><a href="#s4">4 Experiments</a></li>
+<li class="sub"><a href="#s4-1">4.1 PASCAL VOC</a></li>
+<li class="sub"><a href="#s4-2">4.2 MS COCO</a></li>
+<li class="sub"><a href="#s4-3">4.3 From MS COCO to PASCAL VOC</a></li>
+<li><a href="#s5">5 Conclusion</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+</nav>
+</div>
+
+<div class="text">
+<header class="top">
+<p class="venue" lang="en">NIPS 2015, extended tech report</p>
+<h2 lang="en">Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks</h2>
+<p class="by" lang="en">Shaoqing Ren, Kaiming He, Ross Girshick, Jian Sun</p>
+<p class="from">왼쪽은 <a href="https://arxiv.org/abs/1506.01497">arXiv:1506.01497v3</a>의 PDF를 이 자리에서 불러와 문단마다 자른 그림이에요. 오른쪽은 그 문단이 하는 말을 한국어로 푼 글이에요.</p>
+</header>
+
+<div class="load" role="status">
+<p class="wait">arXiv에서 논문 PDF를 불러오고 있어요.</p>
+<p class="wrong">쪽수가 다른 파일이에요. 이 논문은 14쪽이에요.</p>
+<p class="fail">논문 PDF를 불러오지 못했어요. <a href="https://arxiv.org/pdf/1506.01497v3">arXiv에서 받은 PDF 파일</a>을 고르면 이 브라우저에 넣어 두고 다음부터 바로 열어요.<br>
+<label class="file"><input type="file" accept="application/pdf">PDF 파일 고르기</label></p>
+</div>
+
+<section id="abstract">
+<h3><span lang="en">Abstract</span><small>초록</small></h3>
+<div class="row wide" id="abs">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 9.1; --w: 81; --y: 20.1; --h: 19.2" role="img" aria-label="논문 1쪽, Abstract와 Index Terms"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫 두 문장이 문제예요. 그 무렵 가장 좋은 object detection network는 물체가 있을 만한 자리를 region proposal algorithm에서 받아요. SPPnet[1]과 Fast R-CNN[2]이 detection network를 빠르게 만들고 나니 region proposal을 계산하는 시간이 bottleneck으로 드러났어요.</p>
+<p>내놓는 것은 Region Proposal Network(RPN)예요. 그림 전체에서 한 번 계산한 convolutional feature를 detection network와 같이 써서 region proposal을 거의 공짜로 얻어요. RPN은 fully convolutional network이고 자리마다 물체의 경계(object bounds)와 objectness score를 함께 내요. 좋은 region proposal을 내도록 end-to-end로 학습시키고 그 proposal을 Fast R-CNN이 받아 detection을 해요.</p>
+<p>RPN과 Fast R-CNN은 convolutional feature를 같이 쓰면서 network 하나로 합쳐져요. 저자들은 attention이라는 말을 빌려서 RPN이 합쳐진 network에게 어디를 볼지 알려 준다고 적어요.</p>
+<p>끝은 결과예요. VGG-16[3]으로 GPU에서 모든 단계를 넣어 5fps가 나와요. 그림 한 장에 proposal 300개만 쓰고도 PASCAL VOC 2007, 2012, MS COCO에서 그 무렵 가장 높은 정확도를 냈어요. ILSVRC와 COCO 2015 대회의 여러 부문 1위 제출물이 Faster R-CNN과 RPN을 바탕으로 했어요. 코드는 공개했어요. 아래 Index Terms는 이 글의 열쇠말 셋이에요.</p>
+<p class="more"><a href="pass1.html#abstract">1회독 풀이</a>, <a href="pass3.html#numbers">3회독에서 5fps 다시 나누기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s1">
+<h3><span lang="en">1 Introduction</span><small>서론</small></h3>
+<div class="row" id="s1-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 5.75; --w: 43.65; --y: 48; --h: 18.7" role="img" aria-label="논문 1쪽, 1절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>object detection이 그 무렵 빠르게 좋아진 까닭 둘을 들어요. region proposal method[4]와 region-based convolutional neural network(R-CNN)[5]예요.</p>
+<p>R-CNN은 처음 나왔을 때 계산이 무거웠어요. proposal마다 따로 하던 convolution을 한 번만 하고 같이 쓰게 되면서[1], [2] 비용이 크게 줄었어요. 가장 새 판인 Fast R-CNN[2]은 very deep network[3]를 쓰고도 실시간에 가까운 속도를 내요. 다만 region proposal에 드는 시간을 빼고 잰 속도예요.</p>
+<p>그래서 test 때의 bottleneck이 proposal이 됐어요.</p>
+</details>
+</div>
+<div class="row" id="s1-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 5.75; --w: 43.65; --y: 66.7; --h: 18.8" role="img" aria-label="논문 1쪽, Selective Search와 EdgeBoxes의 속도"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>region proposal method는 값싼 feature와 빠른 추론에 기대요. 널리 쓰이는 Selective Search[4]는 사람이 설계한 low-level feature를 보고 superpixel을 greedy하게 합쳐 가요.</p>
+<p>그런데 CPU 구현으로 그림 한 장에 2초가 걸려요. 빠른 detection network[2]에 견주면 열 배쯤(an order of magnitude) 느려요. EdgeBoxes[6]는 proposal의 질과 속도를 가장 잘 맞춘 방법이고 한 장에 0.2초예요. 그래도 region proposal 단계가 detection network만큼 시간을 써요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 Table 5의 시간과 견주기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p3">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 49.7; --y: 45.7; --h: 14.2" role="img" aria-label="논문 1쪽 오른쪽 단, GPU로 다시 구현하는 길"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>공정하지 않은 비교라는 반론을 먼저 꺼내요. fast region-based CNN은 GPU를 쓰는데 연구에 쓰이는 region proposal method는 CPU 구현이에요.</p>
+<p>proposal 계산을 GPU로 다시 구현하면 빨라져요. 저자들은 그 길이 쓸 만한 engineering 해법이라고 인정해요. 그러면서도 뒤에 오는 detection network를 보지 않는 길이라서 계산을 같이 쓸 기회를 놓친다고 적어요.</p>
+</details>
+</div>
+<div class="row" id="s1-p4">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 49.7; --y: 59.9; --h: 15.4" role="img" aria-label="논문 1쪽 오른쪽 단, 이 논문의 제안"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 논문의 제안이에요. proposal을 deep convolutional neural network로 계산하게 algorithm을 바꿔요. 그러면 detection network가 이미 한 계산 위에서 proposal이 거의 공짜로 나와요.</p>
+<p>그 network가 Region Proposal Network(RPN)예요. 그 무렵 가장 좋은 object detection network[1], [2]와 convolutional layer를 같이 써요. test 때 convolution을 같이 쓰면 proposal을 계산하느라 더 드는 시간이 그림 한 장에 10ms쯤으로 작아요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 10ms가 전체의 몇 %인지 보기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p5">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 49.7; --y: 75.3; --h: 17.1" role="img" aria-label="논문 1쪽 오른쪽 단, 출발점이 된 관찰"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>출발점이 된 관찰이에요. Fast R-CNN 같은 region-based detector가 쓰는 convolutional feature map으로 region proposal도 만들 수 있어요.</p>
+<p>그 feature map 위에 convolutional layer 몇 개를 더 얹어 RPN을 만들어요. 얹은 layer는 고른 격자(regular grid)의 자리마다 region의 경계를 regress하고 objectness score를 함께 내요.</p>
+<p>그래서 RPN은 fully convolutional network(FCN)[7]의 한 종류예요. detection에 쓸 proposal을 만드는 일 하나를 겨냥해 end-to-end로 학습시킬 수 있어요.</p>
+<p class="more">[7] FCN은 앞에서 읽은 <a href="../f5/pass1.html">U-Net</a>이 바탕으로 삼은 논문이에요.</p>
+</details>
+</div>
+<div class="row" id="s1-p6">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 49.7; --y: 92.3; --h: 4.8" role="img" aria-label="논문 1쪽 오른쪽 단, anchor를 내놓는 문단의 첫 세 줄"></canvas>
+<canvas class="crop" data-page="2" style="--y: 27.9; --h: 14.2" role="img" aria-label="논문 2쪽, anchor를 내놓는 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=1">1쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN은 scale과 aspect ratio가 넓게 퍼진 region proposal을 싸게 예측하도록 설계했어요.</p>
+<p>앞선 방법들[8], [9], [1], [2]은 그림을 여러 크기로 만든 pyramid(Figure 1의 a)나 filter를 여러 크기로 만든 pyramid(Figure 1의 b)를 썼어요. 이 논문은 anchor box를 새로 내놔요. 여러 scale과 aspect ratio로 미리 놓아 둔 기준 상자(reference)예요.</p>
+<p>저자들은 이 방식을 regression reference의 pyramid(Figure 1의 c)로 봐요. 그림이나 filter를 여러 크기로 늘어놓지 않아도 돼요. single-scale 그림으로 학습하고 test해도 잘 돼서 속도에 이로워요.</p>
+<p class="more"><a href="pass2.html#anchor">2회독에서 anchor 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 5.4; --w: 88.3; --y: 6.2; --h: 19.3" role="img" aria-label="논문 2쪽, Figure 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1은 물체의 크기가 여러 가지라는 문제를 다루는 세 가지 길이에요.</p>
+<p>(a)는 그림을 여러 크기로 만들어서 크기마다 feature map을 계산하고 classifier를 모든 scale에서 돌려요. (b)는 feature map 하나 위에서 크기가 다른 filter 여러 개를 돌려요. (c)가 이 논문의 길이에요. 그림도 feature map도 filter도 하나씩 두고 regression의 기준 상자를 여러 크기로 둬요.</p>
+<p class="more"><a href="pass2.html#anchor">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p7">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 42.1; --h: 10.9" role="img" aria-label="논문 2쪽, 번갈아 학습시키는 방법"></canvas>
+<canvas class="crop" data-page="2" style="--y: 93; --h: 4" role="img" aria-label="논문 2쪽, 각주 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN과 Fast R-CNN[2]을 하나로 묶는 학습 방법을 내놔요. region proposal 과제로 fine-tuning하고 그다음 proposal을 고정한 채 object detection으로 fine-tuning하는 일을 번갈아 해요.</p>
+<p>이 방법은 빨리 수렴해요. 끝나면 두 과제가 convolutional feature를 같이 쓰는 network 하나가 남아요.</p>
+<p>각주 1은 학회판[10]을 낸 뒤에 알게 된 사실이에요. RPN과 Fast R-CNN을 함께(jointly) 학습시킬 수도 있고 그러면 학습 시간이 줄어요.</p>
+<p class="more"><a href="pass2.html#share">2회독에서 네 단계 학습 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p8">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 52.7; --h: 28.2" role="img" aria-label="논문 2쪽, 실험을 미리 알리는 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>실험을 미리 알려요. PASCAL VOC detection benchmark[11]에서 RPN과 Fast R-CNN을 묶은 쪽이 Selective Search와 Fast R-CNN을 묶은 강한 baseline보다 detection 정확도가 높아요.</p>
+<p>test 때 Selective Search가 쓰던 계산은 거의 다 사라져요. proposal에 실제로 드는 시간은 10ms예요. 값비싼 very deep 모델[3]을 써도 GPU에서 모든 단계를 넣어 5fps가 나와요. 저자들은 속도와 정확도를 함께 놓고 봐도 실제로 쓸 만한 system이라고 적어요.</p>
+<p>MS COCO[12] 결과와 COCO data로 PASCAL VOC 성능을 올린 실험도 실어요. 끝의 두 주소는 공개한 MATLAB 코드와 Python 코드예요.</p>
+<p class="more"><a href="pass2.html#voc">2회독에서 PASCAL VOC 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p9">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 80.8; --h: 11" role="img" aria-label="논문 2쪽, 앞선 판과 그 뒤에 나온 쓰임"></canvas>
+<canvas class="crop" data-page="2" style="--x: 49.7; --y: 27.9; --h: 3.4" role="img" aria-label="논문 2쪽 오른쪽 단, 문단의 마지막 두 줄"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 글의 앞선 판이 [10]으로 먼저 나왔어요. NIPS 2015에 실린 학회판이에요.</p>
+<p>그 뒤로 다른 방법들이 RPN과 Faster R-CNN의 틀을 받아서 넓혔어요. 3D object detection[13], part-based detection[14], instance segmentation[15], image captioning[16]을 들어요. Pinterest[17] 같은 상용 system에도 들어갔고 사용자 참여가 늘었다는 보고가 있다고 적어요.</p>
+</details>
+</div>
+<div class="row" id="s1-p10">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 49.7; --y: 31.2; --h: 20.3" role="img" aria-label="논문 2쪽 오른쪽 단, ILSVRC와 COCO 2015 대회"></canvas>
+<canvas class="crop" data-page="2" style="--x: 49.7; --y: 95.3; --h: 1.8" role="img" aria-label="논문 2쪽 오른쪽 단, 각주 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>ILSVRC와 COCO 2015 대회 이야기예요. ImageNet detection, ImageNet localization, COCO detection, COCO segmentation 부문의 여러 1위 제출물[18]이 Faster R-CNN과 RPN을 바탕으로 했어요.</p>
+<p>RPN은 region을 내놓는 법을 data에서 통째로 배워요. 그래서 더 깊고 표현력이 큰 feature의 덕을 쉽게 봐요. [18]이 쓴 101-layer residual net이 그 예예요.</p>
+<p>이 대회들의 다른 상위 제출물 여럿도 Faster R-CNN과 RPN을 썼어요. 각주 2가 ILSVRC 2015 결과 주소예요. 저자들은 이 결과를 보고 자기 방법이 싸게 쓸 수 있는 해법이면서 detection 정확도를 올리는 길이기도 하다고 적어요.</p>
+<p class="more">[18]이 앞에서 읽은 <a href="../f4/pass1.html">ResNet</a>이에요. <a href="pass3.html#numbers">3회독에서 ResNet-101로 바꾼 값 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s2">
+<h3><span lang="en">2 Related Work</span><small>관련 연구</small></h3>
+<div class="row" id="s2-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 49.7; --y: 53.3; --h: 20.2" role="img" aria-label="논문 2쪽 오른쪽 단, Object Proposals"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>object proposal method를 다룬 글은 많아요. 정리하고 견준 글로 [19], [20], [21]을 들어요.</p>
+<p>널리 쓰이는 방법은 두 갈래예요. super-pixel을 묶어 가는 쪽에 Selective Search[4], CPMC[22], MCG[23]가 있어요. sliding window에 바탕을 둔 쪽에 objectness in windows[24], EdgeBoxes[6]가 있어요.</p>
+<p>이 방법들은 detector와 따로 도는 바깥 module로 쓰였어요. Selective Search를 쓰는 detector[4], R-CNN[5], Fast R-CNN[2]이 그래요.</p>
+</details>
+</div>
+<div class="row" id="s2-p2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 49.7; --y: 73.7; --h: 20.6" role="img" aria-label="논문 2쪽 오른쪽 단, Deep Networks for Object Detection의 앞부분"></canvas>
+<canvas class="crop" data-page="3" style="--y: 44.9; --h: 23.4" role="img" aria-label="논문 3쪽, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=2">2쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>R-CNN[5]은 CNN을 end-to-end로 학습시켜 proposal region을 물체 category나 background로 분류해요. 주로 classifier 노릇을 하고 물체의 경계는 예측하지 않아요. bounding box regression으로 다듬는 일만 해요. 그래서 정확도가 region proposal module의 성능에 달려 있어요.</p>
+<p>deep network로 bounding box를 예측한 글이 [25], [9], [26], [27]이에요. OverFeat[9]는 물체가 하나라고 보는 localization 과제에서 fully-connected layer가 상자 좌표를 예측하게 학습시켜요. 그 layer를 convolutional layer로 바꿔서 class마다 여러 물체를 찾아요.</p>
+<p>MultiBox[26], [27]는 마지막 fully-connected layer가 class를 가리지 않는(class-agnostic) 상자 여러 개를 한꺼번에 예측해요. 그 상자들이 R-CNN의 proposal이 돼요. MultiBox의 proposal network는 그림에서 잘라 낸 조각 하나나 큰 조각 몇 개(224×224 등)에 적용돼요. fully convolutional인 이 논문과 그 점이 달라요. MultiBox는 proposal network와 detection network가 feature를 같이 쓰지도 않아요.</p>
+<p>OverFeat와 MultiBox는 뒤에서 이 논문의 방법과 나란히 놓고 더 다뤄요. 같은 때에 나온 DeepMask[28]는 segmentation proposal을 배워요.</p>
+<p class="more"><a href="pass2.html#anchor">2회독에서 MultiBox와 weight 수 견주기</a>, <a href="pass2.html#onestage">OverFeat와 견준 실험</a></p>
+</details>
+</div>
+<div class="row" id="s2-p3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 68.3; --h: 17.2" role="img" aria-label="논문 3쪽, convolution 계산을 같이 쓰는 방법들"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>convolution 계산을 같이 쓰는 방법[9], [1], [29], [7], [2]이 빠르면서 정확한 visual recognition으로 눈길을 끌고 있었어요.</p>
+<p>OverFeat[9]는 image pyramid에서 convolutional feature를 계산해서 classification, localization, detection에 써요. SPP[1]는 같이 쓰는 convolutional feature map 위에서 region의 크기에 맞춰 pooling을 해요. 그 덕에 region-based object detection[1], [30]과 semantic segmentation[29]이 빨라졌어요. Fast R-CNN[2]은 같이 쓰는 convolutional feature 위에서 detector를 end-to-end로 학습시켜요.</p>
+</details>
+</div>
+</section>
+
+<section id="s3">
+<h3><span lang="en">3 Faster R-CNN</span><small>방법</small></h3>
+<div class="row" id="s3-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 86.6; --h: 10.7" role="img" aria-label="논문 3쪽, 3절 첫 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="3" style="--x: 49.7; --y: 7.1; --h: 12.8" role="img" aria-label="논문 3쪽 오른쪽 단, 3절 첫 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 논문의 object detection system 이름이 Faster R-CNN이에요. module 둘로 돼 있어요. 첫째는 region을 내놓는 deep fully convolutional network이고 둘째는 그 region을 받아 쓰는 Fast R-CNN detector[2]예요.</p>
+<p>system 전체가 object detection을 하는 network 하나예요(Figure 2). attention[31]이라는 말로 하면 RPN module이 Fast R-CNN module에게 어디를 볼지 알려 줘요.</p>
+<p>3.1절은 region proposal을 하는 network의 설계와 성질을 다뤄요. 3.2절은 feature를 같이 쓰면서 두 module을 학습시키는 algorithm을 다뤄요.</p>
+</details>
+</div>
+<div class="row" id="fig2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 6; --h: 36.6" role="img" aria-label="논문 3쪽, Figure 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 2는 Faster R-CNN 전체예요. 아래에서 위로 읽어요. image가 conv layers를 지나 feature maps가 되고 그 feature map이 두 곳으로 가요.</p>
+<p>한 갈래는 Region Proposal Network로 가서 proposals가 나와요. 다른 갈래는 그 proposal과 함께 RoI pooling으로 가고 그 위에서 classifier가 물체를 가려내요. 설명글은 RPN module이 이 network의 attention 노릇을 한다고 적어요.</p>
+<p class="more"><a href="pass2.html#fig2">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+
+<section id="s3-1">
+<h3 class="sub"><span lang="en">3.1 Region Proposal Networks</span></h3>
+<div class="row" id="s31-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 49.7; --y: 20.8; --h: 20.7" role="img" aria-label="논문 3쪽 오른쪽 단, 3.1절 첫 문단"></canvas>
+<canvas class="crop" data-page="3" style="--x: 49.7; --y: 88.3; --h: 4.9" role="img" aria-label="논문 3쪽 오른쪽 단, 각주 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN은 크기에 상관없이 그림 한 장을 받아서 네모난 object proposal 여러 개를 내요. proposal마다 objectness score가 붙어요.</p>
+<p>각주 3이 두 낱말을 풀어요. region은 이 논문에서 네모난 것만 가리켜요. objectness는 물체 class들의 묶음에 드는지 background인지를 재는 값이에요.</p>
+<p>이 과정을 fully convolutional network[7]로 만들어요. 마지막 목표가 Fast R-CNN detection network[2]와 계산을 같이 쓰는 일이라서 두 network가 convolutional layer 한 묶음을 같이 쓴다고 둬요.</p>
+<p>실험에는 두 모델을 써요. 같이 쓸 수 있는 convolutional layer가 Zeiler와 Fergus의 모델[32](ZF)은 5개, Simonyan과 Zisserman의 모델[3](VGG-16)은 13개예요.</p>
+</details>
+</div>
+<div class="row" id="s31-p2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 49.7; --y: 41.5; --h: 31.2" role="img" aria-label="논문 3쪽 오른쪽 단, sliding window로 미는 작은 network"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>region proposal을 만들려고 작은 network를 밀고 다녀요. 미는 곳은 마지막 shared convolutional layer가 낸 feature map 위예요. 작은 network는 그 feature map의 n×n 창(spatial window)을 입력으로 받아요.</p>
+<p>창 하나가 더 낮은 차원의 feature 하나로 바뀌어요. ZF는 256-d, VGG는 512-d이고 뒤에 ReLU[33]가 붙어요. 이 feature가 나란한 fully-connected layer 둘로 들어가요. 상자를 맞추는 box-regression layer(reg)와 상자를 가려내는 box-classification layer(cls)예요.</p>
+<p>이 논문은 n = 3을 써요. 창은 3×3이어도 input 그림에서 보는 범위(effective receptive field)는 넓어요. ZF는 171 pixel, VGG는 228 pixel이에요. Figure 3 왼쪽이 한 자리에서 본 이 작은 network예요.</p>
+<p>sliding window로 돌기 때문에 fully-connected layer는 모든 자리가 같은 weight를 써요. 그래서 구현은 n×n convolutional layer 하나와 그 뒤의 1×1 convolutional layer 둘(reg와 cls)이면 돼요.</p>
+<p class="more"><a href="pass2.html#rpn">2회독에서 RPN 읽기</a>, <a href="pass3.html#field">3회독에서 171과 228 세어 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig3">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 5.4; --w: 88.3; --y: 6; --h: 25" role="img" aria-label="논문 4쪽, Figure 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3의 왼쪽이 RPN이에요. conv feature map 위의 빨간 네모가 sliding window예요. 그 창이 256-d intermediate layer가 되고 거기서 cls layer의 2k scores와 reg layer의 4k coordinates가 나와요. 오른쪽의 파란 상자들이 창 가운데에 놓인 k개의 anchor box예요.</p>
+<p>오른쪽 사진 넷은 PASCAL VOC 2007 test에서 RPN proposal로 찾은 물체의 예예요. 상자마다 class 이름과 점수가 붙어 있어요. 설명글은 scale과 aspect ratio가 넓게 퍼진 물체를 찾는다고 적어요.</p>
+<p class="more"><a href="pass2.html#rpn">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s311-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 49.7; --y: 73.2; --h: 14.7" role="img" aria-label="논문 3쪽 오른쪽 단, 3.1.1 Anchors의 앞부분"></canvas>
+<canvas class="crop" data-page="3" style="--x: 49.7; --y: 93.2; --h: 3.9" role="img" aria-label="논문 3쪽 오른쪽 단, 각주 4"></canvas>
+<canvas class="crop" data-page="4" style="--y: 33.5; --h: 11.3" role="img" aria-label="논문 4쪽, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=3">3쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>sliding window가 놓인 자리마다 region proposal 여러 개를 한꺼번에 예측해요. 한 자리에서 낼 수 있는 proposal의 최대 수가 k예요.</p>
+<p>reg layer는 상자 k개의 좌표를 담은 출력 4k개를 내요. cls layer는 proposal마다 물체일 확률과 물체가 아닐 확률을 재는 score 2k개를 내요. 각주 4는 cls layer를 class가 둘인 softmax layer로 구현했다고 알려요. logistic regression으로 score를 k개만 내도 돼요.</p>
+<p>proposal k개는 기준 상자 k개에 견준 값으로 적어요. 이 기준 상자가 anchor예요. anchor는 sliding window의 한가운데에 놓이고 scale 하나와 aspect ratio 하나가 딸려요(Figure 3 왼쪽).</p>
+<p>기본은 scale 셋과 aspect ratio 셋이라서 자리마다 anchor가 k = 9개예요. feature map의 크기가 W×H(보통 2,400쯤)이면 anchor는 모두 WHk개예요.</p>
+<p class="more"><a href="pass2.html#anchor">2회독에서 anchor 읽기</a>, <a href="pass3.html#anchors">3회독에서 anchor 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s311-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 45; --h: 20.8" role="img" aria-label="논문 4쪽, Translation-Invariant Anchors"></canvas>
+<canvas class="crop" data-page="4" style="--y: 89.4; --h: 2.8" role="img" aria-label="논문 4쪽, 각주 5"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 방법의 성질 하나가 translation invariance예요. anchor도 그렇고 anchor에 견줘 proposal을 계산하는 함수도 그래요. 그림 속 물체가 옆으로 옮겨 가면 proposal도 같이 옮겨 가야 하고 같은 함수가 어느 자리에서든 그 proposal을 예측할 수 있어야 해요.</p>
+<p>각주 5는 단서예요. FCN[7]처럼 network의 total stride까지만 translation invariant예요.</p>
+<p>견줄 상대는 MultiBox[27]예요. k-means로 anchor 800개를 만드는데 그 anchor들은 translation invariant하지 않아요. 물체가 옮겨 갔을 때 같은 proposal이 나온다는 보장이 없어요.</p>
+<p class="more"><a href="pass2.html#anchor">2회독에서 translation invariance 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s311-p3">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 65.7; --h: 22.1" role="img" aria-label="논문 4쪽, 모델 크기를 견주는 문단"></canvas>
+<canvas class="crop" data-page="4" style="--y: 92.1; --h: 4.9" role="img" aria-label="논문 4쪽, 각주 6"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>translation invariance는 모델 크기도 줄여요. MultiBox의 출력 layer는 \((4 + 1) \times 800\)차원의 fully-connected layer예요. 이 논문은 k = 9일 때 \((4 + 2) \times 9\)차원의 convolutional layer예요.</p>
+<p>그래서 출력 layer의 parameter가 VGG-16에서 \(2.8 \times 10^{4}\)개(\(512 \times (4 + 2) \times 9\))예요. MultiBox의 \(6.1 \times 10^{6}\)개(\(1536 \times (4 + 1) \times 800\))보다 백 배쯤(two orders of magnitude) 적어요.</p>
+<p>각주 6은 feature projection layer까지 넣어 세요. 이 논문이 \(2.4 \times 10^{6}\)개, MultiBox가 \(27 \times 10^{6}\)개라서 그래도 열 배쯤 적어요. 저자들은 PASCAL VOC처럼 작은 dataset에서 overfitting할 위험이 더 작을 것으로 내다봐요.</p>
+<p class="more"><a href="pass3.html#field">3회독에서 weight 다시 세기</a></p>
+</details>
+</div>
+<div class="row" id="s311-p4">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 49.7; --y: 33.6; --h: 27.9" role="img" aria-label="논문 4쪽 오른쪽 단, Multi-Scale Anchors as Regression References"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>anchor는 여러 scale과 aspect ratio를 다루는 새 방식이에요. Figure 1에 그린 대로 그동안의 길은 둘이었어요.</p>
+<p>첫째는 image pyramid나 feature pyramid예요. DPM[8]과 CNN 기반 방법[9], [1], [2]이 써요. 그림을 여러 scale로 바꾸고 scale마다 feature map(HOG[8]이나 deep convolutional feature)을 계산해요(Figure 1(a)). 쓸모는 있지만 시간이 많이 들어요.</p>
+<p>둘째는 feature map 위에서 여러 scale이나 aspect ratio의 sliding window를 쓰는 길이에요. DPM[8]은 aspect ratio가 다른 모델을 filter 크기를 달리해서(5×7과 7×5 등) 따로 학습시켜요. 이 길로 scale을 다루면 filter의 pyramid가 돼요(Figure 1(b)). 둘째 길은 보통 첫째 길과 함께 써요[8].</p>
+</details>
+</div>
+<div class="row" id="s311-p5">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 49.7; --y: 61.5; --h: 13.9" role="img" aria-label="논문 4쪽 오른쪽 단, anchor의 pyramid"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 논문의 방법은 anchor의 pyramid 위에 서 있고 비용이 더 적게 들어요. 여러 scale과 aspect ratio의 anchor box를 기준으로 삼아 bounding box를 분류하고 regress해요.</p>
+<p>그림과 feature map은 scale 하나, filter(feature map 위의 sliding window)는 크기 하나면 돼요. 이 방식의 효과는 Table 8의 실험으로 보여요.</p>
+<p class="more"><a href="pass2.html#hyper">2회독에서 Table 8 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s311-p6">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 49.7; --y: 75.4; --h: 9.5" role="img" aria-label="논문 4쪽 오른쪽 단, single-scale feature를 그대로 쓰는 까닭"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>anchor로 여러 scale을 다루기 때문에 single-scale 그림에서 계산한 convolutional feature를 그대로 쓸 수 있어요. Fast R-CNN detector[2]도 그렇게 해요.</p>
+<p>저자들은 multi-scale anchor가 scale을 다루는 비용을 더 들이지 않고 feature를 같이 쓰게 해 주는 열쇠라고 적어요.</p>
+</details>
+</div>
+<div class="row" id="s312-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 49.7; --y: 85.6; --h: 11.6" role="img" aria-label="논문 4쪽 오른쪽 단, 3.1.2 Loss Function의 앞부분"></canvas>
+<canvas class="crop" data-page="5" style="--y: 7.1; --h: 15.7" role="img" aria-label="논문 5쪽, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=4">4쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN을 학습시키려고 anchor마다 물체인지 아닌지 binary class label을 붙여요.</p>
+<p>positive label은 두 가지 anchor가 받아요. (i) 어떤 ground-truth box와 IoU(Intersection-over-Union)가 가장 높은 anchor, (ii) 어느 ground-truth box와든 IoU가 0.7보다 높은 anchor예요. ground-truth box 하나가 anchor 여러 개를 positive로 만들 수 있어요.</p>
+<p>보통은 (ii)만으로 positive가 정해져요. 드물게 (ii)에 걸리는 anchor가 하나도 없을 수 있어서 (i)도 둬요.</p>
+<p>positive가 아닌 anchor 가운데 모든 ground-truth box와 IoU가 0.3보다 낮은 것이 negative예요. positive도 negative도 아닌 anchor는 학습 목표에서 빠져요.</p>
+<p class="more"><a href="pass2.html#label">2회독에서 label 규칙 읽기</a>, <a href="pass3.html#label">3회독에서 (ii)에 걸리는 anchor 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s312-p2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 22.8; --h: 13.2" role="img" aria-label="논문 5쪽, 식 (1)"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 정의 위에서 Fast R-CNN[2]의 multi-task loss를 따른 objective function을 줄여요. 식 (1)이 그림 한 장의 loss예요.</p>
+<p>앞 항은 anchor마다의 classification loss를 더해서 \(N_{cls}\)로 나눈 값이에요. 뒤 항은 regression loss에 \(p_i^*\)를 곱해서 더하고 \(N_{reg}\)로 나눈 다음 \(\lambda\)를 곱한 값이에요.</p>
+<p class="more"><a href="pass2.html#loss">2회독에서 식 (1) 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s312-p3">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 36.2; --h: 23.5" role="img" aria-label="논문 5쪽, 식 (1)의 기호 풀이"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>기호 풀이예요. \(i\)는 mini-batch 안의 anchor 번호, \(p_i\)는 그 anchor가 물체일 확률의 예측값이에요. ground-truth label \(p_i^*\)는 positive anchor면 1, negative anchor면 0이에요.</p>
+<p>\(t_i\)는 예측한 bounding box의 좌표 넷을 정해진 꼴로 적은 vector예요. \(t_i^*\)는 positive anchor에 딸린 ground-truth box를 같은 꼴로 적은 vector예요.</p>
+<p>\(L_{cls}\)는 두 class(물체, 물체 아님)의 log loss예요. \(L_{reg}(t_i, t_i^*) = R(t_i - t_i^*)\)이고 \(R\)은 [2]가 정의한 robust loss(smooth L1)예요.</p>
+<p>\(p_i^*\)를 곱해 두면 regression loss가 positive anchor(\(p_i^* = 1\))에서만 켜지고 나머지(\(p_i^* = 0\))에서는 꺼져요. cls layer의 출력이 \(\{p_i\}\), reg layer의 출력이 \(\{t_i\}\)예요.</p>
+<p class="more"><a href="pass3.html#loss">3회독에서 smooth L1 돌려 보기</a></p>
+</details>
+</div>
+<div class="row" id="s312-p4">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 59.7; --h: 18.5" role="img" aria-label="논문 5쪽, normalization과 λ"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>두 항은 \(N_{cls}\)와 \(N_{reg}\)로 normalize하고 balancing parameter \(\lambda\)로 무게를 맞춰요. 공개한 코드에서 cls 항은 mini-batch 크기(\(N_{cls} = 256\))로, reg 항은 anchor 자리의 수(\(N_{reg} \sim 2{,}400\))로 나눠요.</p>
+<p>기본값은 \(\lambda = 10\)이에요. 그러면 cls 항과 reg 항의 무게가 거의 같아져요. Table 9의 실험은 \(\lambda\)를 넓은 범위에서 바꿔도 결과가 크게 달라지지 않는다고 보여요.</p>
+<p>마지막 문장은 이 normalization이 꼭 있어야 하지는 않고 더 단순하게 해도 된다고 덧붙여요.</p>
+<p class="more"><a href="pass3.html#loss">3회독에서 두 항의 무게 계산하기</a></p>
+</details>
+</div>
+<div class="row" id="s312-p5">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 78.2; --h: 19" role="img" aria-label="논문 5쪽, 식 (2)"></canvas>
+<canvas class="crop" data-page="5" style="--x: 49.7; --y: 7.1; --h: 3.3" role="img" aria-label="논문 5쪽 오른쪽 단, 문단의 마지막 두 줄"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>bounding box regression은 [5]를 따라 좌표 넷을 식 (2)처럼 적어요. \(x\), \(y\)는 상자 가운데의 좌표, \(w\), \(h\)는 너비와 높이예요. \(x\)는 예측한 상자, \(x_a\)는 anchor box, \(x^*\)는 ground-truth box의 값이에요. \(y\), \(w\), \(h\)도 같은 식으로 적어요.</p>
+<p>가운데 좌표는 anchor에서 떨어진 거리를 anchor의 너비나 높이로 나눠 적어요. 너비와 높이는 anchor에 견준 비율의 log로 적어요.</p>
+<p>저자들은 이 식을 anchor box에서 가까운 ground-truth box로 가는 bounding-box regression으로 봐요.</p>
+<p class="more"><a href="pass2.html#reg">2회독에서 식 (2) 읽기</a>, <a href="pass3.html#loss">3회독에서 식 (2) 돌려 보기</a></p>
+</details>
+</div>
+<div class="row" id="s312-p6">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 49.7; --y: 10.4; --h: 21.9" role="img" aria-label="논문 5쪽 오른쪽 단, RoI 기반 방법과 다른 점"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>앞선 RoI(Region of Interest) 기반 방법[1], [2]과 다른 점을 짚어요. 그쪽은 크기가 제각각인 RoI에서 pooling한 feature로 bounding-box regression을 하고 regression weight 한 벌을 모든 크기의 region이 같이 써요.</p>
+<p>이 논문에서 regression에 쓰는 feature는 feature map 위에서 늘 같은 크기(3×3)예요. 크기가 다른 상자를 다루려고 bounding-box regressor k개를 배워요. regressor 하나가 scale 하나와 aspect ratio 하나를 맡고 k개는 weight를 같이 쓰지 않아요.</p>
+<p>그래서 feature의 크기가 고정돼 있어도 여러 크기의 상자를 예측할 수 있어요.</p>
+<p class="more"><a href="pass2.html#reg">2회독에서 regressor k개 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s313-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 49.7; --y: 33.4; --h: 23.8" role="img" aria-label="논문 5쪽 오른쪽 단, 3.1.3 Training RPNs"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN은 back-propagation과 stochastic gradient descent(SGD)[35]로 end-to-end 학습시켜요. sampling은 [2]의 image-centric 방식을 따라요. mini-batch 하나가 그림 한 장에서 나오고 그 안에 positive anchor와 negative anchor가 많이 들어 있어요.</p>
+<p>모든 anchor의 loss를 다 써서 optimize할 수도 있어요. 그러면 수가 훨씬 많은 negative 쪽으로 치우쳐요. 그래서 그림 한 장에서 anchor 256개를 무작위로 뽑아 mini-batch의 loss를 계산해요. positive와 negative의 비율은 많아야 1:1이에요. positive가 128개에 못 미치면 남는 자리를 negative로 채워요.</p>
+<p class="more"><a href="pass2.html#train">2회독에서 학습 설정 읽기</a>, <a href="pass3.html#label">3회독에서 positive와 negative 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s313-p2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 49.7; --y: 57.2; --h: 18.8" role="img" aria-label="논문 5쪽 오른쪽 단, initialization과 learning rate"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>새로 얹은 layer는 모두 평균 0, 표준편차 0.01인 Gaussian distribution에서 weight를 뽑아 initialize해요. 나머지 layer(shared convolutional layer)는 ImageNet classification[36]으로 pre-train한 모델로 initialize해요[5].</p>
+<p>ZF net은 모든 layer를 tune해요. VGG net은 memory를 아끼려고[2] conv3_1부터 위쪽만 tune해요.</p>
+<p>PASCAL VOC에서 learning rate는 처음 mini-batch 60k개 동안 0.001, 다음 20k개 동안 0.0001이에요. momentum은 0.9, weight decay는 0.0005[37]예요. 구현은 Caffe[38]로 했어요.</p>
+<p class="more">[37]이 앞에서 읽은 <a href="../f2/pass1.html">AlexNet</a>이에요. <a href="pass2.html#train">2회독에서 학습 설정 표 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s3-2">
+<h3 class="sub"><span lang="en">3.2 Sharing Features for RPN and Fast R-CNN</span></h3>
+<div class="row" id="s32-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 49.7; --y: 77.6; --h: 13.2" role="img" aria-label="논문 5쪽 오른쪽 단, 3.2절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>여기까지는 region proposal을 내는 network를 학습시키는 법만 다뤘어요. 그 proposal을 쓸 region-based object detection CNN은 아직 넣지 않았어요. detection network는 Fast R-CNN[2]을 써요.</p>
+<p>이제 RPN과 Fast R-CNN이 convolutional layer를 같이 쓰는 network 하나(Figure 2)를 학습시키는 algorithm을 다뤄요.</p>
+</details>
+</div>
+<div class="row" id="s32-p2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 49.7; --y: 90.8; --h: 6.3" role="img" aria-label="논문 5쪽 오른쪽 단, 따로 학습시키면 생기는 일"></canvas>
+<canvas class="crop" data-page="6" style="--y: 14.9; --h: 5.1" role="img" aria-label="논문 6쪽, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=5">5쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN과 Fast R-CNN을 따로 학습시키면 저마다 convolutional layer를 다르게 바꿔 놔요. 그래서 두 network가 convolutional layer를 같이 쓰도록 학습시키는 기법이 있어야 해요.</p>
+<p>feature를 같이 쓰면서 학습시키는 길 셋을 다뤄요.</p>
+</details>
+</div>
+<div class="row" id="s32-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 19.7; --h: 8.2" role="img" aria-label="논문 6쪽, (i) Alternating training"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>(i) Alternating training. RPN을 먼저 학습시키고 그 proposal로 Fast R-CNN을 학습시켜요. Fast R-CNN이 tune한 network로 RPN을 initialize하고 이 과정을 되풀이해요.</p>
+<p>이 논문의 모든 실험이 이 방법을 써요.</p>
+</details>
+</div>
+<div class="row" id="s32-p4">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 27.7; --h: 26.7" role="img" aria-label="논문 6쪽, (ii) Approximate joint training"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>(ii) Approximate joint training. 학습할 때 RPN과 Fast R-CNN을 Figure 2처럼 network 하나로 합쳐요. SGD iteration마다 forward pass가 region proposal을 만들고 Fast R-CNN detector는 그 proposal을 미리 계산해 둔 고정된 값처럼 받아 학습해요. backward propagation은 평소대로 하고 shared layer에서는 RPN loss와 Fast R-CNN loss에서 내려온 신호를 더해요.</p>
+<p>구현하기 쉬워요. 그런데 proposal box의 좌표도 network가 낸 값인데 그 좌표로 가는 derivative를 무시해요. 그래서 이름에 approximate가 붙어요.</p>
+<p>저자들의 실험에서는 결과가 비슷하게 나오면서 학습 시간이 alternating training보다 25~50% 줄었어요. 공개한 Python 코드에 들어 있어요.</p>
+</details>
+</div>
+<div class="row" id="s32-p5">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 54.1; --h: 22.1" role="img" aria-label="논문 6쪽, (iii) Non-approximate joint training"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>(iii) Non-approximate joint training. RPN이 예측한 bounding box도 input의 함수예요. Fast R-CNN의 RoI pooling layer[2]는 convolutional feature와 예측된 bounding box를 함께 입력으로 받아요. 이론으로 맞는 backpropagation이라면 box 좌표로 가는 gradient도 들어가야 해요. (ii)는 이 gradient를 버려요.</p>
+<p>그러려면 box 좌표로 미분할 수 있는 RoI pooling layer가 있어야 해요. 쉽지 않은 문제이고 [15]의 RoI warping layer가 한 가지 답이에요. 이 논문은 여기까지 다루지 않아요.</p>
+</details>
+</div>
+<div class="row" id="s32-p6">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 76.6; --h: 20.5" role="img" aria-label="논문 6쪽, 4-Step Alternating Training의 앞부분"></canvas>
+<canvas class="crop" data-page="6" style="--x: 49.7; --y: 14.9; --h: 14.3" role="img" aria-label="논문 6쪽 오른쪽 단, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 논문이 쓴 방법은 네 단계로 번갈아 optimize하는 실용적인 학습 algorithm이에요.</p>
+<ol>
+<li>3.1.3절대로 RPN을 학습시켜요. ImageNet으로 pre-train한 모델로 initialize하고 region proposal 과제로 end-to-end fine-tuning해요.</li>
+<li>1단계의 RPN이 낸 proposal로 detection network를 Fast R-CNN으로 따로 학습시켜요. 이 network도 ImageNet으로 pre-train한 모델에서 시작해요. 여기까지는 두 network가 convolutional layer를 같이 쓰지 않아요.</li>
+<li>detector network로 RPN 학습을 initialize해요. shared convolutional layer는 고정하고 RPN에만 있는 layer를 fine-tuning해요. 이제 두 network가 convolutional layer를 같이 써요.</li>
+<li>shared convolutional layer를 고정한 채 Fast R-CNN에만 있는 layer를 fine-tuning해요.</li>
+</ol>
+<p>이렇게 하면 두 network가 같은 convolutional layer를 쓰는 network 하나가 돼요. 번갈아 하는 학습을 더 돌려 봤지만 나아지는 폭이 아주 작았다고 해요.</p>
+<p class="more"><a href="pass2.html#share">2회독에서 네 단계를 표로 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s3-3">
+<h3 class="sub"><span lang="en">3.3 Implementation Details</span></h3>
+<div class="row" id="s33-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 49.7; --y: 30; --h: 20.6" role="img" aria-label="논문 6쪽 오른쪽 단, 3.3절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>region proposal network와 object detection network 모두 single scale 그림으로 학습하고 test해요[1], [2]. 그림의 짧은 변이 s = 600 pixel이 되게 크기를 바꿔요[2]. image pyramid로 multi-scale feature를 뽑으면 정확도는 오를 수 있어요. 다만 느려지는 만큼의 값을 하지 못해요[2].</p>
+<p>크기를 바꾼 그림에서 ZF와 VGG 모두 마지막 convolutional layer의 total stride가 16 pixel이에요. 크기를 바꾸기 전의 보통 PASCAL 그림(500×375쯤)으로 치면 10 pixel쯤이에요. stride가 이만큼 커도 결과가 좋아요. stride를 줄이면 더 좋아질 수 있다고 덧붙여요.</p>
+<p class="more"><a href="pass3.html#field">3회독에서 stride 16 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s33-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 49.7; --y: 50.6; --h: 24.7" role="img" aria-label="논문 6쪽 오른쪽 단, anchor의 scale과 aspect ratio"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>anchor는 scale 셋(상자 넓이 \(128^2\), \(256^2\), \(512^2\) pixel)과 aspect ratio 셋(1:1, 1:2, 2:1)을 써요. 특정 dataset에 맞춰 공들여 고른 값은 아니고 그 효과는 다음 절의 ablation 실험에서 봐요.</p>
+<p>여러 scale의 region을 예측하는 데 image pyramid도 filter pyramid도 쓰지 않아서 실행 시간이 많이 줄어요. Figure 3 오른쪽이 넓은 범위의 scale과 aspect ratio를 다루는 예예요. Table 1은 ZF net에서 anchor마다 학습된 proposal의 평균 크기예요.</p>
+<p>이 algorithm은 밑에 깔린 receptive field보다 큰 예측도 내요. 저자들은 물체의 가운데만 보여도 물체가 어디까지인지 대강 짐작할 수 있으니 불가능한 예측은 아니라고 적어요.</p>
+<p class="more"><a href="pass3.html#anchors">3회독에서 anchor와 receptive field 견주기</a></p>
+</details>
+</div>
+<div class="row wide" id="tab1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 9.4; --w: 80.3; --y: 6.6; --h: 5.2" role="img" aria-label="논문 6쪽, Table 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 1은 ZF net에서 anchor 아홉 개가 저마다 낸 proposal의 평균 크기예요(s = 600). 윗줄이 anchor의 넓이와 aspect ratio, 아랫줄이 학습된 proposal의 평균 너비와 높이예요.</p>
+<p>\(128^2\), 2:1 anchor는 평균 188×111인 proposal을 내고 \(512^2\), 1:2 anchor는 평균 355×715인 proposal을 내요.</p>
+<p class="more"><a href="pass3.html#anchors">3회독에서 anchor 크기와 견주기</a></p>
+</details>
+</div>
+<div class="row" id="s33-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 49.7; --y: 75.3; --h: 21.9" role="img" aria-label="논문 6쪽 오른쪽 단, 경계를 넘는 anchor"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>그림의 경계를 넘는 anchor box는 조심해서 다뤄야 해요. 학습할 때는 경계를 넘는 anchor를 모두 무시해서 loss에 들어가지 않게 해요.</p>
+<p>보통의 1000×600 그림에는 anchor가 모두 20000개쯤(≈ 60 × 40 × 9) 있어요. 경계를 넘는 것을 빼면 그림 한 장에 학습에 쓸 anchor가 6000개쯤 남아요. 빼지 않으면 objective에 크고 바로잡기 어려운 error 항이 들어와서 학습이 수렴하지 않아요.</p>
+<p>test할 때는 fully convolutional RPN을 그림 전체에 그대로 적용해요. 경계를 넘는 proposal box가 나올 수 있고 그런 상자는 그림 경계에 맞춰 잘라요(clip).</p>
+<p class="more"><a href="pass3.html#anchors">3회독에서 20000과 6000 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s33-p4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 38.9; --h: 19.1" role="img" aria-label="논문 7쪽, non-maximum suppression"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN proposal 가운데 일부는 서로 많이 겹쳐요. 겹침을 줄이려고 cls score를 기준으로 non-maximum suppression(NMS)을 해요. NMS의 IoU threshold는 0.7로 고정해요. 그러면 그림 한 장에 proposal region이 2000개쯤 남아요.</p>
+<p>NMS는 최종 detection 정확도를 해치지 않으면서 proposal 수를 크게 줄여요. 이 점은 뒤의 실험이 보여요. NMS 뒤에는 순위가 높은 N개(top-N)를 detection에 써요.</p>
+<p>아래 실험에서 Fast R-CNN은 RPN proposal 2000개로 학습시키고 test 때는 proposal 수를 바꿔 가며 재요.</p>
+<p class="more"><a href="pass2.html#detail">2회독에서 proposal 수가 줄어드는 차례 보기</a>, <a href="pass3.html#nms">3회독에서 NMS 돌려 보기</a></p>
+</details>
+</div>
+</section>
+
+</section>
+
+<section id="s4">
+<h3><span lang="en">4 Experiments</span><small>실험</small></h3>
+
+<section id="s4-1">
+<h3 class="sub"><span lang="en">4.1 Experiments on PASCAL VOC</span></h3>
+<div class="row" id="s41-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 59.1; --h: 26" role="img" aria-label="논문 7쪽, 4.1절 첫 문단"></canvas>
+<canvas class="crop" data-page="7" style="--y: 95.3; --h: 1.9" role="img" aria-label="논문 7쪽, 각주 7"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>PASCAL VOC 2007 detection benchmark[11]에서 방법을 꼼꼼히 재요. 이 dataset은 물체 category 20개에 trainval 그림 5k장쯤, test 그림 5k장쯤이에요. 몇몇 모델은 PASCAL VOC 2012 결과도 실어요.</p>
+<p>ImageNet으로 pre-train한 network는 둘이에요. ZF net[32]의 fast 판은 convolutional layer 5개와 fully-connected layer 3개예요. 공개된 VGG-16 모델[3]은 convolutional layer 13개와 fully-connected layer 3개예요. 각주 7이 VGG 모델의 주소예요.</p>
+<p>주로 보는 값은 detection mean Average Precision(mAP)이에요. object detection의 실제 지표라서 골랐다고 적어요.</p>
+</details>
+</div>
+<div class="row wide" id="tab2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 5.4; --w: 88.3; --y: 6.6; --h: 29" role="img" aria-label="논문 7쪽, Table 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 2는 PASCAL VOC 2007 test의 detection 결과예요. VOC 2007 trainval로 학습시켰고 detector는 ZF를 쓴 Fast R-CNN이에요. 줄마다 학습 때 쓴 proposal과 test 때 쓴 proposal이 달라요.</p>
+<p>위 세 줄은 Selective Search(SS), EdgeBoxes(EB), feature를 같이 쓰는 RPN+ZF를 견줘요. mAP가 58.7, 58.6, 59.9예요. RPN은 test 때 proposal을 300개만 써요.</p>
+<p>가운데 금 아래의 열한 줄은 ablation 실험이에요. 그 가운데 열 줄은 SS proposal 2000개로 학습시킨 detector를 그대로 두고 test 때의 proposal만 바꿔요.</p>
+<p class="more"><a href="pass2.html#voc">2회독에서 위 세 줄 읽기</a>, <a href="pass2.html#ablation">ablation 줄 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 85.1; --h: 9.5" role="img" aria-label="논문 7쪽, Table 2 위쪽을 읽는 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="7" style="--x: 49.7; --y: 38.9; --h: 12.9" role="img" aria-label="논문 7쪽 오른쪽 단, 같은 문단의 나머지"></canvas>
+<canvas class="crop" data-page="7" style="--x: 49.7; --y: 93; --h: 4" role="img" aria-label="논문 7쪽 오른쪽 단, 각주 8"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 2의 위쪽은 여러 region proposal method로 학습하고 test한 Fast R-CNN 결과예요. network는 ZF예요. Selective Search(SS)[4]는 fast mode로 proposal을 2000개쯤 만들어요. EdgeBoxes(EB)[6]는 IoU 0.7에 맞춘 기본 설정으로 만들어요.</p>
+<p>Fast R-CNN 틀에서 SS는 mAP 58.7%, EB는 58.6%예요. RPN과 Fast R-CNN을 묶으면 proposal을 300개까지만 쓰고도 59.9%가 나와요. 각주 8은 300이 그림 한 장의 최대 수라고 알려요. NMS 뒤에 300개가 안 남는 그림도 있어서 평균은 더 작아요.</p>
+<p>RPN을 쓰면 SS나 EB를 쓸 때보다 훨씬 빨라요. convolution 계산을 같이 쓰고 proposal이 적어서 region마다 도는 fully-connected layer의 비용도 줄어요(Table 5).</p>
+<p class="more"><a href="pass2.html#voc">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 49.7; --y: 51.9; --h: 17.2" role="img" aria-label="논문 7쪽 오른쪽 단, feature를 같이 쓰는 효과"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN이 proposal method로서 어떻게 움직이는지 보려고 ablation 실험을 여럿 해요. 먼저 RPN과 Fast R-CNN detection network가 convolutional layer를 같이 쓰는 효과를 봐요. 네 단계 학습을 둘째 단계에서 멈추면 network 둘이 따로 남아요.</p>
+<p>그렇게 하면 mAP가 58.7%로 조금 내려가요(Table 2의 RPN+ZF, unshared). 저자들은 셋째 단계에서 detector가 tune한 feature로 RPN을 fine-tuning할 때 proposal의 질이 좋아지기 때문이라고 봐요.</p>
+<p class="more"><a href="pass2.html#ablation">2회독에서 ablation 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 49.7; --y: 69.1; --h: 20" role="img" aria-label="논문 7쪽 오른쪽 단, detector를 고정하고 proposal만 바꾸는 실험"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>다음은 RPN이 Fast R-CNN detection network의 학습에 주는 영향을 떼어 내요. SS proposal 2000개와 ZF net으로 Fast R-CNN 모델을 학습시켜요. 이 detector를 고정하고 test 때 쓰는 proposal region만 바꿔 가며 mAP를 재요. 이 실험들에서 RPN은 detector와 feature를 같이 쓰지 않아요.</p>
+<p>test 때 SS를 RPN proposal 300개로 바꾸면 mAP가 56.8%예요. 학습 때와 test 때의 proposal이 달라서 mAP가 내려가요. 이 값이 아래 비교들의 baseline이에요.</p>
+</details>
+</div>
+<div class="row" id="s41-p5">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 49.7; --y: 89.1; --h: 3.2" role="img" aria-label="논문 7쪽 오른쪽 단, proposal 100개와 6000개 실험의 첫 두 줄"></canvas>
+<canvas class="crop" data-page="8" style="--y: 55.3; --h: 9.8" role="img" aria-label="논문 8쪽, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=7">7쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>test 때 순위가 높은 proposal 100개만 써도 55.1%가 나와요. 순위가 높은 RPN proposal이 정확하다는 뜻이에요.</p>
+<p>반대쪽 끝으로 NMS 없이 순위가 높은 6000개를 써도 mAP가 55.2%로 비슷해요. 저자들은 NMS가 detection mAP를 해치지 않고 false alarm을 줄일 수도 있다고 읽어요.</p>
+</details>
+</div>
+<div class="row" id="s41-p6">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 65; --h: 14.4" role="img" aria-label="논문 8쪽, cls layer를 뺀 실험"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RPN의 cls 출력과 reg 출력이 맡은 몫을 test 때 하나씩 꺼서 따로 봐요.</p>
+<p>cls layer를 빼면 NMS도 순위도 쓸 수 없어서 점수 없는 region에서 N개를 무작위로 뽑아요. N = 1000일 때는 mAP가 거의 그대로(55.8%)예요. N = 100이면 44.6%로 크게 떨어져요. cls score가 순위가 가장 높은 proposal들의 정확도를 맡고 있다는 뜻이에요.</p>
+</details>
+</div>
+<div class="row" id="s41-p7">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 79.3; --h: 11.2" role="img" aria-label="논문 8쪽, reg layer를 뺀 실험"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>reg layer를 빼면 proposal이 anchor box 그대로가 돼요. mAP가 52.1%로 내려가요.</p>
+<p>질 좋은 proposal이 주로 regress된 상자 경계에서 나온다는 뜻이에요. anchor box는 scale과 aspect ratio가 여럿이어도 그대로는 정확한 detection에 모자라요.</p>
+</details>
+</div>
+<div class="row" id="s41-p8">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 90.5; --h: 6.6" role="img" aria-label="논문 8쪽, RPN만 VGG-16으로 바꾼 실험의 앞부분"></canvas>
+<canvas class="crop" data-page="8" style="--x: 49.7; --y: 55.3; --h: 12.9" role="img" aria-label="논문 8쪽 오른쪽 단, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>더 강한 network가 RPN의 proposal 질에 주는 효과도 따로 봐요. RPN만 VGG-16으로 학습시키고 detector는 위의 SS+ZF를 그대로 써요. mAP가 56.8%(RPN+ZF)에서 59.2%(RPN+VGG)로 올라요.</p>
+<p>RPN+VGG의 proposal이 RPN+ZF보다 좋다는 뜻이에요. RPN+ZF의 proposal은 SS와 비슷했어요. 학습과 test에 같은 것을 쓰면 둘 다 58.7%예요. 그래서 RPN+VGG는 SS보다 좋으리라 내다볼 수 있고 다음 실험이 이 가설을 확인해요.</p>
+<p class="more"><a href="pass2.html#ablation">2회독에서 ablation 줄을 표로 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="tab3">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 5.4; --w: 88.3; --y: 6.6; --h: 17.2" role="img" aria-label="논문 8쪽, Table 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 3은 PASCAL VOC 2007 test 결과이고 detector가 VGG-16을 쓴 Fast R-CNN이에요. data 칸의 07은 VOC 2007 trainval이에요. 07+12는 VOC 2007 trainval과 VOC 2012 trainval을 합쳤다는 표시예요.</p>
+<p>RPN은 Fast R-CNN을 학습시킬 때 proposal 2000개, test 때 300개를 써요. SS 07의 66.9에 붙은 †는 [2]에 실린 값이라는 표시예요. 이 논문의 저장소로 다시 돌리면 68.1이 나온다고 설명글에 적혀 있어요.</p>
+<p class="more"><a href="pass2.html#voc">2회독에서 표 읽기</a>, <a href="pass3.html#numbers">3회독에서 68.1로 다시 견주기</a></p>
+</details>
+</div>
+<div class="row wide" id="tab4">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 5.4; --w: 88.3; --y: 25.5; --h: 15" role="img" aria-label="논문 8쪽, Table 4"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 4는 같은 비교를 PASCAL VOC 2012 test에서 한 결과예요. 07++12는 VOC 2007 trainval과 test, VOC 2012 trainval을 합쳤다는 표시예요. †, ‡, §는 평가 서버에 올린 결과의 주소예요.</p>
+<p>SS는 65.7과 68.4, feature를 같이 쓰는 RPN+VGG는 67.0과 70.4예요. COCO를 더한 줄은 75.9예요.</p>
+</details>
+</div>
+<div class="row" id="s41-p9">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 49.7; --y: 68.9; --h: 28.2" role="img" aria-label="논문 8쪽 오른쪽 단, Performance of VGG-16"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 3이 proposal과 detection 모두에 VGG-16을 쓴 결과예요. feature를 같이 쓰지 않는 RPN+VGG가 68.5%로 SS baseline보다 조금 높아요. RPN+VGG가 낸 proposal이 SS보다 정확해서 그렇다고 해요. SS는 미리 정해진 방법이고 RPN은 학습되는 network라서 더 좋은 network의 덕을 봐요.</p>
+<p>feature를 같이 쓰면 69.9%예요. 강한 SS baseline보다 높고 proposal은 거의 공짜예요. VOC 2007 trainval과 2012 trainval을 합쳐 학습시키면 73.2%가 돼요. Figure 5가 PASCAL VOC 2007 test의 결과 몇 장이에요.</p>
+<p>PASCAL VOC 2012 test(Table 4)에서는 VOC 2007 trainval+test와 VOC 2012 trainval을 합쳐 학습시켜 70.4%가 나와요. class별 값은 Table 6과 Table 7에 있어요.</p>
+<p class="more"><a href="pass2.html#voc">2회독에서 Table 3과 4 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="tab67">
+<div class="src">
+<canvas class="crop" data-page="9" style="--x: 5.4; --w: 88.3; --y: 6.6; --h: 27.6" role="img" aria-label="논문 9쪽, Table 6과 Table 7"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 6과 Table 7은 Table 3과 Table 4의 mAP를 물체 class 20개의 AP로 풀어 적은 표예요. Table 6이 PASCAL VOC 2007 test, Table 7이 2012 test예요. Table 6의 RPN*는 feature를 같이 쓰지 않은 판이에요.</p>
+<p>굵은 글씨에 밑줄을 친 값이 그 class에서 가장 높은 AP예요. 거의 모두 COCO를 더한 맨 아랫줄에 있어요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 class 평균을 다시 내고 줄끼리 견주기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig5">
+<div class="src">
+<canvas class="crop" data-page="12" style="--x: 5.4; --w: 88.3; --y: 6.6; --h: 76.6" role="img" aria-label="논문 12쪽, Figure 5"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=12">12쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 5는 PASCAL VOC 2007 test에서 Faster R-CNN이 찾은 물체의 예예요. 모델은 VGG-16이고 07+12 trainval로 학습시켰어요(2007 test mAP 73.2%).</p>
+<p>상자마다 category label과 0에서 1 사이의 softmax score가 붙어 있어요. score가 0.6 이상인 상자만 그렸어요. 이 결과를 내는 데 모든 단계를 넣어 그림 한 장에 198ms가 걸려요.</p>
+</details>
+</div>
+<div class="row wide" id="tab5">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 5.4; --w: 88.3; --y: 42.3; --h: 9.7" role="img" aria-label="논문 8쪽, Table 5"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 5는 K40 GPU에서 잰 시간(ms)이에요. SS proposal만 CPU에서 쟀어요. conv는 convolutional layer, proposal은 region proposal에 든 시간이에요. region-wise는 NMS, pooling, fully-connected layer, softmax layer를 합친 시간이에요.</p>
+<p>VGG에서 SS + Fast R-CNN은 모두 1830ms(0.5 fps), RPN + Fast R-CNN은 198ms(5 fps)예요. ZF로 바꾼 RPN + Fast R-CNN은 59ms(17 fps)예요.</p>
+<p class="more"><a href="pass2.html#time">2회독에서 표 읽기</a>, <a href="pass3.html#numbers">3회독에서 다시 더하고 나누기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p10">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 74.2; --h: 19.1" role="img" aria-label="논문 9쪽, 실행 시간을 읽는 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 5가 object detection system 전체의 실행 시간이에요. SS는 그림 내용에 따라 1~2초(평균 1.5초쯤)가 걸려요. VGG-16을 쓴 Fast R-CNN은 SS proposal 2000개에 320ms가 걸려요. fully-connected layer에 SVD를 쓰면 223ms예요[2].</p>
+<p>이 논문의 system은 VGG-16으로 proposal과 detection을 합쳐 198ms예요. convolutional feature를 같이 쓰니 RPN만 따지면 더 얹은 layer를 계산하는 10ms뿐이에요. proposal이 그림 한 장에 300개로 적어서 region-wise 계산도 줄어요. ZF net으로는 17 fps가 나와요.</p>
+<p class="more"><a href="pass2.html#time">2회독에서 시간 읽기</a></p>
+</details>
+</div>
+<div class="row" id="tab8">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 36.9; --h: 20.2" role="img" aria-label="논문 9쪽, Table 8"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 8은 anchor 설정을 바꿔 가며 잰 PASCAL VOC 2007 test의 mAP예요. network는 VGG-16, 학습 data는 VOC 2007 trainval이에요.</p>
+<p>자리마다 anchor를 하나만 두면 65.8(\(128^2\))과 66.7(\(256^2\))이에요. scale 하나에 aspect ratio 셋이면 68.8과 67.9예요. scale 셋에 aspect ratio 하나면 69.8, 기본 설정인 scale 셋에 aspect ratio 셋이면 69.9예요.</p>
+<p class="more"><a href="pass2.html#hyper">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p11">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 93.6; --h: 3.6" role="img" aria-label="논문 9쪽, Sensitivities to Hyper-parameters의 첫 두 줄"></canvas>
+<canvas class="crop" data-page="9" style="--x: 49.7; --y: 37.3; --h: 18.8" role="img" aria-label="논문 9쪽 오른쪽 단, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 8에서 anchor 설정을 봐요. 기본은 scale 셋과 aspect ratio 셋(mAP 69.9%)이에요. 자리마다 anchor를 하나만 쓰면 mAP가 3~4% 크게 떨어져요.</p>
+<p>scale 셋(aspect ratio 하나)이나 aspect ratio 셋(scale 하나)을 쓰면 mAP가 더 높아요. 여러 크기의 anchor를 regression의 기준으로 쓰는 방식이 잘 듣는다는 뜻이에요.</p>
+<p>scale 셋에 aspect ratio 하나만 써도(69.8%) scale 셋에 aspect ratio 셋을 쓸 때만큼 좋아요. 저자들은 이 dataset에서 scale과 aspect ratio가 detection 정확도에 따로따로 듣는 차원은 아니라고 읽어요. 그래도 system을 유연하게 두려고 둘 다 남겨요.</p>
+<p class="more"><a href="pass2.html#hyper">2회독에서 anchor 설정 읽기</a></p>
+</details>
+</div>
+<div class="row" id="tab9">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 59.3; --h: 11.1" role="img" aria-label="논문 9쪽, Table 9"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 9는 식 (1)의 \(\lambda\)를 바꿔 가며 잰 mAP예요. network와 학습 data는 Table 8과 같아요.</p>
+<p>\(\lambda\)가 0.1, 1, 10, 100일 때 67.2, 68.9, 69.9, 69.1이에요.</p>
+<p class="more"><a href="pass3.html#loss">3회독에서 λ마다 두 항의 무게 계산하기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p12">
+<div class="src">
+<canvas class="crop" data-page="9" style="--x: 49.7; --y: 56.1; --h: 12.7" role="img" aria-label="논문 9쪽 오른쪽 단, λ를 바꾼 실험"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 9에서 식 (1)의 \(\lambda\)를 여러 값으로 견줘요. 기본값 \(\lambda = 10\)은 normalization 뒤에 두 항의 무게를 거의 같게 만들어요.</p>
+<p>\(\lambda\)가 1에서 100 사이(두 자릿수 범위)에 있으면 결과가 1%쯤만 움직여요. 저자들은 넓은 범위에서 \(\lambda\)에 둔감하다고 적어요.</p>
+<p class="more"><a href="pass2.html#hyper">2회독에서 Table 9 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p13">
+<div class="src">
+<canvas class="crop" data-page="9" style="--x: 49.7; --y: 68.9; --h: 10.8" role="img" aria-label="논문 9쪽 오른쪽 단, Analysis of Recall-to-IoU"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>다음은 ground-truth box와의 IoU 기준을 바꿔 가며 proposal의 recall을 계산해요.</p>
+<p>단서를 먼저 달아요. Recall-to-IoU 지표는 최종 detection 정확도와 느슨하게만 이어져 있어요[19], [20], [21]. 그래서 이 지표는 proposal method를 진단하는 데 쓰는 쪽이 알맞다고 적어요.</p>
+</details>
+</div>
+<div class="row wide" id="fig4">
+<div class="src">
+<canvas class="crop" data-page="10" style="--x: 18; --w: 64; --y: 6.2; --h: 15.9" role="img" aria-label="논문 10쪽, Figure 4"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4는 PASCAL VOC 2007 test에서 잰 recall 곡선이에요. 가로축이 IoU 기준(0.5에서 1), 세로축이 recall이에요. 왼쪽부터 proposal을 300개, 1000개, 2000개 쓴 그림이에요.</p>
+<p>곡선은 넷이에요. 검은 점선이 SS, 초록 긴 점선이 EB, 파란 가는 실선이 RPN ZF, 빨간 굵은 실선이 RPN VGG예요.</p>
+<p class="more"><a href="pass2.html#recall">2회독에서 곡선 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p14">
+<div class="src">
+<canvas class="crop" data-page="9" style="--x: 49.7; --y: 79.7; --h: 17.4" role="img" aria-label="논문 9쪽 오른쪽 단, Figure 4를 읽는 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4는 proposal을 300개, 1000개, 2000개 쓴 결과예요. SS, EB와 견주고 N개는 방법마다 스스로 매긴 confidence로 순위가 높은 것부터 골라요.</p>
+<p>proposal 수가 2000에서 300으로 줄어도 RPN의 recall은 완만하게 움직여요. RPN이 proposal 300개만으로 최종 detection mAP가 좋은 까닭이 여기 있어요. 앞에서 본 대로 이 성질은 주로 RPN의 cls 항에서 와요. SS와 EB는 proposal이 적어지면 recall이 RPN보다 빨리 떨어져요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 IoU가 높은 쪽 곡선 따지기</a></p>
+</details>
+</div>
+<div class="row wide" id="tab10">
+<div class="src">
+<canvas class="crop" data-page="10" style="--x: 5.4; --w: 88.3; --y: 23.1; --h: 9.7" role="img" aria-label="논문 10쪽, Table 10"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 10은 one-stage detection과 two-stage(proposal 다음에 detection)를 견준 표예요. PASCAL VOC 2007 test, ZF 모델, Fast R-CNN이에요. RPN은 feature를 같이 쓰지 않는 판이에요.</p>
+<p>two-stage는 RPN + ZF proposal 300개로 58.7이에요. one-stage는 scale 셋과 aspect ratio 셋의 촘촘한(dense) sliding window 20000개를 proposal 자리에 넣어요. detector가 1 scale이면 53.8, 5 scale이면 53.9예요.</p>
+<p class="more"><a href="pass2.html#onestage">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p15">
+<div class="src">
+<canvas class="crop" data-page="10" style="--y: 36.1; --h: 32.4" role="img" aria-label="논문 10쪽, One-Stage Detection vs. Two-Stage Proposal + Detection"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>OverFeat[9]는 convolutional feature map 위의 sliding window에서 regressor와 classifier를 쓰는 detection 방법이에요. OverFeat는 class별로 바로 찾는 one-stage pipeline이에요. 이 논문은 class를 가리지 않는 proposal과 class별 detection을 잇는 two-stage cascade예요.</p>
+<p>OverFeat에서 region의 feature는 scale pyramid 위를 미는 aspect ratio 하나짜리 sliding window에서 와요. 이 feature로 물체의 위치와 category를 한꺼번에 정해요.</p>
+<p>RPN에서 feature는 정사각형(3×3) sliding window에서 오고 scale과 aspect ratio가 다른 anchor에 견준 proposal을 예측해요. 두 방법 모두 sliding window를 쓰지만 region proposal은 Faster R-CNN의 첫 단계일 뿐이에요. 뒤따르는 Fast R-CNN detector가 proposal을 다시 보고 다듬어요.</p>
+<p>둘째 단계에서는 proposal box에 맞춰 feature를 pooling해요[1], [2]. 그 feature가 region을 더 충실하게 덮어요. 저자들은 이 feature가 더 정확한 detection으로 이어진다고 믿어요.</p>
+</details>
+</div>
+<div class="row" id="s41-p16">
+<div class="src">
+<canvas class="crop" data-page="10" style="--y: 68.9; --h: 17" role="img" aria-label="논문 10쪽, one-stage system을 흉내 내는 실험 설계"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>one-stage와 two-stage를 견주려고 OverFeat system을 one-stage Fast R-CNN으로 흉내 내요. 구현의 다른 차이들을 피하려는 뜻도 있어요.</p>
+<p>이 system에서는 scale 셋(128, 256, 512)과 aspect ratio 셋(1:1, 1:2, 2:1)의 촘촘한 sliding window가 proposal 노릇을 해요. Fast R-CNN이 이 sliding window에서 class별 score를 예측하고 상자 위치를 regress하도록 학습시켜요.</p>
+<p>OverFeat는 image pyramid를 쓰니까 scale 다섯에서 뽑은 convolutional feature로도 재요. scale 다섯은 [1], [2]와 같아요.</p>
+</details>
+</div>
+<div class="row" id="s41-p17">
+<div class="src">
+<canvas class="crop" data-page="10" style="--y: 86; --h: 11" role="img" aria-label="논문 10쪽, Table 10을 읽는 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="10" style="--x: 49.7; --y: 36.1; --h: 6.6" role="img" aria-label="논문 10쪽 오른쪽 단, 같은 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 10이 two-stage system과 one-stage system의 두 변형을 견줘요. ZF 모델에서 one-stage는 mAP 53.9%예요. two-stage(58.7%)보다 4.8% 낮아요. 저자들은 이 실험이 region proposal과 object detection을 cascade로 잇는 방식의 효과를 뒷받침한다고 적어요.</p>
+<p>[2]와 [39]도 비슷한 관찰을 실었어요. SS region proposal을 sliding window로 바꾸면 두 글 모두 6%쯤 떨어져요. one-stage system은 처리할 proposal이 훨씬 많아서 더 느리기도 해요.</p>
+<p class="more"><a href="pass2.html#onestage">2회독에서 one-stage와 견주기</a>. 목록의 다음 논문 YOLO가 one-stage 쪽이에요.</p>
+</details>
+</div>
+</section>
+
+<section id="s4-2">
+<h3 class="sub"><span lang="en">4.2 Experiments on MS COCO</span></h3>
+<div class="row" id="s42-p1">
+<div class="src">
+<canvas class="crop" data-page="10" style="--x: 49.7; --y: 45; --h: 14.8" role="img" aria-label="논문 10쪽 오른쪽 단, 4.2절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Microsoft COCO object detection dataset[12]의 결과를 더 실어요. 물체 category가 80개예요. training set 80k장, validation set 40k장, test-dev set 20k장으로 실험해요.</p>
+<p>재는 값은 둘이에요. 하나는 IoU 기준을 0.5에서 0.95까지 0.05씩 올리며 평균한 mAP예요. COCO의 표준 지표이고 mAP@[.5, .95]로 적어요. 다른 하나는 PASCAL VOC의 지표인 mAP@0.5예요.</p>
+</details>
+</div>
+<div class="row" id="s42-p2">
+<div class="src">
+<canvas class="crop" data-page="10" style="--x: 49.7; --y: 59.6; --h: 37.6" role="img" aria-label="논문 10쪽 오른쪽 단, COCO에 맞춰 바꾼 것들"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 dataset에 맞춰 system을 조금 바꿔요. GPU 8개로 학습시켜서 mini-batch가 RPN은 8(GPU마다 1), Fast R-CNN은 16(GPU마다 2)이 돼요. RPN 단계와 Fast R-CNN 단계 모두 learning rate 0.003으로 240k iteration, 0.0003으로 80k iteration 학습시켜요. mini-batch 크기가 달라져서 learning rate를 0.001에서 0.003으로 올렸어요.</p>
+<p>anchor는 aspect ratio 셋에 scale 넷을 써요. \(64^2\)를 더했고 이 dataset의 작은 물체를 다루려는 뜻이에요.</p>
+<p>Fast R-CNN 단계의 negative sample 정의도 바꿔요. ground truth와의 최대 IoU가 [0, 0.5) 구간에 드는 sample을 negative로 삼아요. [1], [2]는 [0.1, 0.5)였어요. SPPnet[1]은 [0.1, 0.5)의 negative로 network를 fine-tuning하고 SVM 단계에서 hard-negative mining으로 [0, 0.5)의 negative도 봐요. Fast R-CNN[2]은 SVM 단계를 없앴기 때문에 [0, 0.1)의 negative를 한 번도 보지 못해요.</p>
+<p>[0, 0.1) sample을 넣으면 COCO에서 Fast R-CNN과 Faster R-CNN 모두 mAP@0.5가 올라요. PASCAL VOC에서는 영향이 거의 없어요.</p>
+<p class="more"><a href="pass2.html#coco">2회독에서 COCO 설정과 표 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="tab11">
+<div class="src">
+<canvas class="crop" data-page="11" style="--x: 5.4; --w: 88.3; --y: 6.6; --h: 11" role="img" aria-label="논문 11쪽, Table 11"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 11은 MS COCO의 object detection 결과(%)예요. 모델은 VGG-16이에요. 왼쪽 두 칸이 COCO val, 오른쪽 두 칸이 COCO test-dev의 mAP@.5와 mAP@[.5, .95]예요.</p>
+<p>첫 줄은 Fast R-CNN 논문[2]에 실린 값이고 둘째 줄은 이 논문이 다시 구현한 Fast R-CNN이에요. 아래 두 줄이 RPN proposal 300개를 쓴 Faster R-CNN이에요. 학습 data가 COCO train과 COCO trainval로 달라요.</p>
+<p class="more"><a href="pass2.html#coco">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s42-p3">
+<div class="src">
+<canvas class="crop" data-page="11" style="--y: 20.9; --h: 21.5" role="img" aria-label="논문 11쪽, 다시 구현한 Fast R-CNN의 결과"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>나머지 구현은 PASCAL VOC 때와 같아요. proposal 300개와 single-scale(s = 600) test를 그대로 써요. COCO에서도 test 시간은 그림 한 장에 200ms쯤이에요.</p>
+<p>Table 11은 먼저 이 논문의 구현으로 돌린 Fast R-CNN 결과를 실어요. test-dev에서 mAP@0.5가 39.3%이고 [2]에 실린 값보다 높아요. 저자들은 negative sample의 정의와 mini-batch 크기가 달라진 데서 주로 온 차이라고 짐작해요. mAP@[.5, .95]는 비슷한 정도라고 덧붙여요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 두 Fast R-CNN 줄 빼 보기</a></p>
+</details>
+</div>
+<div class="row" id="s42-p4">
+<div class="src">
+<canvas class="crop" data-page="11" style="--y: 42.7; --h: 19.1" role="img" aria-label="논문 11쪽, Faster R-CNN의 COCO 결과"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Faster R-CNN은 COCO train으로 학습시켜 test-dev에서 mAP@0.5 42.1%, mAP@[.5, .95] 21.5%예요. 같은 조건의 Fast R-CNN보다 mAP@0.5가 2.8%, mAP@[.5, .95]가 2.2% 높아요(Table 11). 저자들은 RPN이 더 높은 IoU 기준에서 localization 정확도를 잘 올린다는 뜻으로 읽어요.</p>
+<p>COCO trainval로 학습시키면 test-dev에서 42.7%와 21.9%예요. Figure 6이 MS COCO test-dev의 결과 몇 장이에요.</p>
+<p class="more"><a href="pass2.html#coco">2회독에서 COCO 결과 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig6">
+<div class="src">
+<canvas class="crop" data-page="13" style="--x: 5.4; --w: 88.3; --y: 6.7; --h: 72.5" role="img" aria-label="논문 13쪽, Figure 6"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=13">13쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 6은 MS COCO test-dev에서 Faster R-CNN이 찾은 물체의 예예요. 모델은 VGG-16이고 COCO trainval로 학습시켰어요(test-dev mAP@0.5 42.7%).</p>
+<p>상자마다 category label과 softmax score가 붙어 있고 score가 0.6 이상인 상자만 그렸어요. 그림 한 장 안에서 색 하나가 물체 category 하나예요.</p>
+</details>
+</div>
+<div class="row" id="s42-p5">
+<div class="src">
+<canvas class="crop" data-page="11" style="--y: 62.7; --h: 34.5" role="img" aria-label="논문 11쪽, Faster R-CNN in ILSVRC and COCO 2015 competitions"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>앞에서 Faster R-CNN은 feature가 좋아질수록 더 덕을 본다고 했어요. RPN이 region을 내놓는 법을 neural network로 통째로 배우기 때문이에요. depth를 100 layer 넘게 크게 늘려도 이 관찰이 그대로 맞아요[18].</p>
+<p>VGG-16을 101-layer residual net(ResNet-101)[18]으로 바꾸기만 해도 COCO val에서 mAP가 41.5%/21.2%(VGG-16)에서 48.4%/27.2%(ResNet-101)로 올라요.</p>
+<p>He 등[18]은 Faster R-CNN과 겹치지 않는 개선들을 더해서 COCO test-dev에서 single-model 55.7%/34.9%, ensemble 59.0%/37.4%를 얻었고 COCO 2015 object detection 대회에서 1위를 했어요. 같은 system이 ILSVRC 2015 object detection 대회에서도 2위를 8.5%(절대값) 앞서 1위를 했어요.</p>
+<p>RPN은 ILSVRC 2015 localization과 COCO 2015 segmentation의 1위 제출물에도 들어갔어요. 자세한 내용은 [18]과 [15]에 있어요.</p>
+<p class="more">이 대목이 <a href="../f4/text.html#s4-3">ResNet 논문의 4.3절</a>과 이어져요. <a href="pass3.html#numbers">3회독에서 21.2가 27.2로 몇 % 올랐는지 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s4-3">
+<h3 class="sub"><span lang="en">4.3 From MS COCO to PASCAL VOC</span></h3>
+<div class="row" id="tab12">
+<div class="src">
+<canvas class="crop" data-page="11" style="--x: 49.7; --y: 20.5; --h: 18.7" role="img" aria-label="논문 11쪽 오른쪽 단, Table 12"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 12는 학습 data를 바꿔 가며 잰 Faster R-CNN의 detection mAP(%)예요. PASCAL VOC 2007 test와 2012 test 두 칸이고 모델은 VGG-16이에요. COCO는 COCO trainval을 학습에 썼다는 표시예요.</p>
+<p>VOC07만 쓰면 69.9와 67.0이에요. COCO만 쓰고 VOC를 안 쓰면 76.1과 73.0, COCO에 VOC를 더하면 78.8과 75.9예요.</p>
+<p class="more"><a href="pass2.html#coco">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s43-p1">
+<div class="src">
+<canvas class="crop" data-page="11" style="--x: 49.7; --y: 42; --h: 26.8" role="img" aria-label="논문 11쪽 오른쪽 단, 4.3절 첫 두 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>deep neural network는 data가 클수록 좋아진다는 말로 시작해요. 그래서 MS COCO dataset이 PASCAL VOC의 detection 성능을 얼마나 올려 주는지 봐요.</p>
+<p>먼저 단순한 baseline이에요. COCO로 학습시킨 detection 모델을 PASCAL VOC data로 fine-tuning하지 않은 채 PASCAL VOC에서 재요. COCO의 category가 PASCAL VOC의 category를 모두 품고 있어서 할 수 있는 평가예요. COCO에만 있는 category는 무시하고 softmax는 category 20개와 background에서만 계산해요.</p>
+<p>이렇게 하면 PASCAL VOC 2007 test에서 mAP가 76.1%예요(Table 12). PASCAL VOC data를 하나도 쓰지 않았는데 VOC07+12로 학습시킨 결과(73.2%)보다 꽤 높아요.</p>
+</details>
+</div>
+<div class="row" id="s43-p2">
+<div class="src">
+<canvas class="crop" data-page="11" style="--x: 49.7; --y: 68.8; --h: 22" role="img" aria-label="논문 11쪽 오른쪽 단, COCO 모델을 VOC로 fine-tuning한 결과"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>다음은 COCO detection 모델을 VOC dataset으로 fine-tuning해요. network weight를 initialize하던 ImageNet pre-trained 모델 자리에 COCO 모델이 들어가요. Faster R-CNN system은 3.2절대로 fine-tuning해요.</p>
+<p>PASCAL VOC 2007 test에서 mAP가 78.8%가 돼요. COCO set의 data가 mAP를 5.6% 올렸어요. Table 6을 보면 COCO+VOC로 학습시킨 모델이 PASCAL VOC 2007의 모든 category에서 AP가 가장 높아요.</p>
+<p>PASCAL VOC 2012 test에서도 비슷하게 올라요(Table 12, Table 7). 이 결과를 내는 test 속도는 여전히 그림 한 장에 200ms쯤이에요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 Table 7의 class 하나하나 견주기</a></p>
+</details>
+</div>
+</section>
+
+</section>
+
+<section id="s5">
+<h3><span lang="en">5 Conclusion</span><small>맺음말</small></h3>
+<div class="row" id="s5-p1">
+<div class="src">
+<canvas class="crop" data-page="11" style="--x: 49.7; --y: 91.5; --h: 5.7" role="img" aria-label="논문 11쪽 오른쪽 단, 5절의 첫 두 줄"></canvas>
+<canvas class="crop" data-page="12" style="--y: 85.8; --h: 9.6" role="img" aria-label="논문 12쪽, 5절의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=11">11쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=12">12쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>맺음말은 네 문장이에요. region proposal을 빠르고 정확하게 만드는 RPN을 내놨어요. 뒤따르는 detection network와 convolutional feature를 같이 써서 region proposal 단계가 거의 공짜예요.</p>
+<p>이 방법으로 deep learning 기반의 object detection system 하나가 실시간에 가까운 frame rate로 돌아요. 학습된 RPN은 region proposal의 질을 올리고 그래서 전체 object detection 정확도도 올려요.</p>
+<p class="more"><a href="pass1.html#conclusion">1회독에서 초록과 견주기</a></p>
+</details>
+</div>
+</section>
+
+<section id="refs">
+<h3><span lang="en">References</span><small>참고문헌</small></h3>
+<div class="row" id="refs-list">
+<div class="src">
+<canvas class="crop" data-page="12" style="--x: 49.7; --y: 85.7; --h: 11.3" role="img" aria-label="논문 12쪽 오른쪽 단, 참고문헌 [1]에서 [3]"></canvas>
+<canvas class="crop" data-page="13" style="--y: 82.2; --h: 14.7" role="img" aria-label="논문 13쪽 왼쪽 단, 참고문헌 [3]에서 [6]"></canvas>
+<canvas class="crop" data-page="13" style="--x: 49.7; --y: 82.2; --h: 14.7" role="img" aria-label="논문 13쪽 오른쪽 단, 참고문헌 [7]에서 [10]"></canvas>
+<canvas class="crop" data-page="14" style="--y: 7.3; --h: 89.9" role="img" aria-label="논문 14쪽 왼쪽 단, 참고문헌 [10]에서 [35]"></canvas>
+<canvas class="crop" data-page="14" style="--x: 49.7; --y: 7.3; --h: 15.6" role="img" aria-label="논문 14쪽 오른쪽 단, 참고문헌 [36]에서 [39]"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=12">12쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=13">13쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.01497v3#page=14">14쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>서른아홉 편이에요. 본문에 처음 나오는 차례대로 번호가 붙어 있어요.</p>
+<p>본문이 가장 여러 번 부른 글은 Fast R-CNN[2]이고 서른여섯 번이에요. detection network, multi-task loss, smooth L1, sampling 방식, 그림 크기를 여기서 가져와요. 그다음이 SPPnet[1]의 열여섯 번이에요.</p>
+<p class="more"><a href="pass1.html#refs">1회독에서 눈에 걸린 일곱 편</a></p>
+</details>
+</div>
+</section>
+
+</div>
+</main>
+
+<script src="../frame/pair.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
