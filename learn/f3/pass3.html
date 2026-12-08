@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Batch Normalization 논문 3회독 다시 만들기</title>
+<meta name="description" content="Batch Normalization 논문을 세 번에 나눠 읽는 세 번째. Algorithm 1과 gradient 식 여섯을 코드로 옮겨 확인하고 Figure 5의 parameter를 다시 세어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>Batch Normalization</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html" aria-current="page">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     pre.code의 코드는 위에서 아래로 이어 붙이면 파일 하나로 돌아가요. pre.code.out은 그 코드를 실제로 돌려서 옮긴 출력이에요.
+     코드를 고치면 다시 돌려서 출력과 본문의 숫자를 맞춰요. -->
+<main class="paper" id="f3">
+
+<nav class="sheets" style="--sheet: 612 / 792" aria-label="논문 축소판. 칠한 곳이 이번에 다시 보는 곳이에요">
+<p class="tally">칠한 곳을 직접 계산해 보고 따져요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="217">
+<a href="#numbers" aria-label="초록" style="--x: 11.3; --y: 24.2; --w: 38.4; --h: 33.8"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="217">
+<a href="#numbers" aria-label="서론 마지막 문단" style="--x: 11.3; --y: 78.8; --w: 38.4; --h: 12.6"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="217">
+<a href="#make" aria-label="Algorithm 1" style="--x: 50.3; --y: 62.2; --w: 38.4; --h: 25.3"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="217">
+<a href="#grad" aria-label="chain rule 식 여섯" style="--x: 11.3; --y: 38.1; --w: 38.4; --h: 36.6"></a>
+<a href="#infer" aria-label="3.1절의 unbiased variance estimate" style="--x: 50.3; --y: 4.3; --w: 38.4; --h: 13"></a>
+<a href="#infer" aria-label="Algorithm 2" style="--x: 50.3; --y: 38.2; --w: 38.4; --h: 42.4"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="217">
+<a href="#scale" aria-label="3.3절 앞부분" style="--x: 11.3; --y: 68.4; --w: 38.4; --h: 23.1"></a>
+<a href="#scale" aria-label="3.3절의 식" style="--x: 50.3; --y: 4.3; --w: 38.4; --h: 24.5"></a>
+<a href="#doubt" aria-label="3.3절의 conjecture와 3.4절" style="--x: 50.3; --y: 28.7; --w: 38.4; --h: 47"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="217">
+<a href="#count" aria-label="4.2절 첫 문단" style="--x: 11.3; --y: 72.8; --w: 38.4; --h: 18.7"></a>
+<a href="#count" aria-label="4.2절 첫 문단의 끝" style="--x: 50.3; --y: 4.3; --w: 38.4; --h: 15.6"></a>
+<a href="#numbers" aria-label="4.2.1절" style="--x: 50.3; --y: 33.3; --w: 38.4; --h: 58.2"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="217">
+<a href="#numbers" aria-label="4.2.2절" style="--x: 11.3; --y: 31.5; --w: 38.4; --h: 60"></a>
+<a href="#numbers" aria-label="Figure 3과 4.2.3절" style="--x: 50.3; --y: 8.5; --w: 38.4; --h: 71"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="217">
+<a href="#numbers" aria-label="Figure 4" style="--x: 11.3; --y: 3.6; --w: 77.5; --h: 19.2"></a>
+<a href="#doubt" aria-label="5 Conclusion" style="--x: 11.3; --y: 24.6; --w: 38.4; --h: 66.9"></a>
+<a href="#doubt" aria-label="5 Conclusion 끝" style="--x: 50.3; --y: 24.6; --w: 38.4; --h: 36.8"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="217">
+<a href="#count" aria-label="Appendix 첫 부분" style="--x: 50.3; --y: 70.1; --w: 38.4; --h: 21.6"></a></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="217">
+<a href="#count" aria-label="Appendix" style="--x: 11.3; --y: 4.3; --w: 38.4; --h: 30.3"></a></li>
+<li><img src="img/p11.webp" alt="11쪽" width="168" height="217">
+<a href="#count" aria-label="Figure 5" style="--x: 11.3; --y: 32.8; --w: 84.4; --h: 29.4"></a></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">세 번째 읽기는 이 논문을 내가 다시 만든다고 생각하고 읽어요. Algorithm 1과 gradient 식 여섯을 코드로 옮겨 맞는지 재고, Figure 5의 parameter를 직접 세어서 논문에 적힌 값과 견줘요. 그러면 어긋나는 곳과 논문이 보이지 않은 곳이 나와요.</p>
+
+<article class="piece" id="make">
+<p class="where">3쪽, Algorithm 1 <a href="text.html#algo1">원문에서 보기</a></p>
+<h2>Algorithm 1을 코드로 옮겨요</h2>
+<p>Algorithm 1의 네 줄은 NumPy로도 네 줄이에요. 뒤에서 gradient를 구할 때 쓸 값을 함께 돌려주게 했어요.</p>
+<pre class="code"><code>import numpy as np
+
+def batch_norm(x, gamma, beta, eps):
+    mu = x.mean(axis=0)                    # mini-batch mean
+    var = ((x - mu) ** 2).mean(axis=0)     # mini-batch variance. m으로 나눠요
+    x_hat = (x - mu) / np.sqrt(var + eps)  # normalize
+    y = gamma * x_hat + beta               # scale and shift
+    return y, (x, x_hat, mu, var, gamma, eps)
+
+# activation 하나가 mini-batch 넷에서 낸 값
+x = np.array([2.0, 4.0, 4.0, 10.0])
+y, (_, x_hat, mu, var, _, _) = batch_norm(x, gamma=1.0, beta=0.0, eps=0.0)
+print(mu, var)
+print(x_hat.round(4))
+print(x_hat.sum().round(12), (x_hat ** 2).mean().round(12))</code></pre>
+<pre class="code out"><code>5.0 9.0
+[-1.     -0.3333 -0.3333  1.6667]
+0.0 1.0</code></pre>
+<p>2회독에서 손으로 구한 값과 같아요. 첫 줄이 \(\mu_\mathcal{B}\)와 \(\sigma_\mathcal{B}^2\), 둘째 줄이 \(\hat{x}\), 셋째 줄이 \(\hat{x}\)의 합과 제곱의 평균이에요.</p>
+<p>코드로 옮기면 논문이 정하지 않은 값이 보여요. \(\epsilon\)이에요. 논문은 numerical stability를 위해 variance에 더하는 상수라고만 적고 값은 적지 않았어요. 다시 만드는 사람이 정해야 해요.</p>
+<p><code>axis=0</code>은 mini-batch 쪽으로만 평균을 낸다는 뜻이에요. <code>x</code>가 example 32개에 activation 100개인 32×100 배열이어도 <code>batch_norm</code>은 그대로 돌고 activation 100개가 저마다 따로 normalize돼요. convolutional layer에서는 example, 세로, 가로를 한꺼번에 묶어 평균을 내야 3.2절의 방식이에요.</p>
+</article>
+
+<article class="piece" id="grad">
+<p class="where">4쪽 왼쪽 단, chain rule 식 여섯 <a href="text.html#grad">원문에서 보기</a></p>
+<h2>gradient 식 여섯을 코드로 옮겨 맞는지 재요</h2>
+<p>2회독에서 넘긴 곳이에요. loss \(\ell\)의 gradient가 Batch Normalization을 거꾸로 지나가는 식이에요. 위 layer에서 \(\frac{\partial \ell}{\partial y_i}\)가 내려오면 아래 여섯을 차례로 구해요.</p>
+<div class="eq">$$ \frac{\partial \ell}{\partial \hat{x}_i} = \frac{\partial \ell}{\partial y_i} \cdot \gamma $$</div>
+<div class="eq">$$ \frac{\partial \ell}{\partial \sigma_\mathcal{B}^2} = \sum_{i=1}^{m} \frac{\partial \ell}{\partial \hat{x}_i} \cdot (x_i - \mu_\mathcal{B}) \cdot \frac{-1}{2}(\sigma_\mathcal{B}^2 + \epsilon)^{-3/2} $$</div>
+<div class="eq">$$ \begin{aligned} \frac{\partial \ell}{\partial \mu_\mathcal{B}} &= \Big( \sum_{i=1}^{m} \frac{\partial \ell}{\partial \hat{x}_i} \cdot \frac{-1}{\sqrt{\sigma_\mathcal{B}^2 + \epsilon}} \Big) \\ &\quad + \frac{\partial \ell}{\partial \sigma_\mathcal{B}^2} \cdot \frac{\sum_{i=1}^{m} -2(x_i - \mu_\mathcal{B})}{m} \end{aligned} $$</div>
+<div class="eq">$$ \begin{aligned} \frac{\partial \ell}{\partial x_i} &= \frac{\partial \ell}{\partial \hat{x}_i} \cdot \frac{1}{\sqrt{\sigma_\mathcal{B}^2 + \epsilon}} \\ &\quad + \frac{\partial \ell}{\partial \sigma_\mathcal{B}^2} \cdot \frac{2(x_i - \mu_\mathcal{B})}{m} + \frac{\partial \ell}{\partial \mu_\mathcal{B}} \cdot \frac{1}{m} \end{aligned} $$</div>
+<div class="eq">$$ \frac{\partial \ell}{\partial \gamma} = \sum_{i=1}^{m} \frac{\partial \ell}{\partial y_i} \cdot \hat{x}_i \qquad \frac{\partial \ell}{\partial \beta} = \sum_{i=1}^{m} \frac{\partial \ell}{\partial y_i} $$</div>
+<p>넷째 식을 봐요. \(x_i\)가 \(\ell\)에 닿는 길이 셋이에요. \(\hat{x}_i\)로 바로 가는 길, \(\sigma_\mathcal{B}^2\)를 거치는 길, \(\mu_\mathcal{B}\)를 거치는 길이에요. \(x_i\) 하나를 바꾸면 mean과 variance가 바뀌어서 mini-batch의 다른 값들도 함께 움직이기 때문이에요. 2절에서 본 대로 이 두 길을 빼먹으면 학습이 틀어져요.</p>
+<p>식을 그대로 코드로 옮기고 수치 미분과 견줘요. 수치 미분은 값을 아주 조금 밀어 보고 loss가 바뀐 양을 재는 방법이에요.</p>
+<pre class="code"><code>def backward(dy, cache):                   # dy는 위 layer에서 내려온 gradient
+    x, x_hat, mu, var, gamma, eps = cache
+    m = len(x)
+    std = np.sqrt(var + eps)
+    dx_hat = dy * gamma
+    dvar = np.sum(dx_hat * (x - mu)) * -0.5 * (var + eps) ** -1.5
+    dmu = np.sum(dx_hat * -1 / std) + dvar * np.sum(-2 * (x - mu)) / m
+    dx = dx_hat / std + dvar * 2 * (x - mu) / m + dmu / m
+    dgamma = np.sum(dy * x_hat)
+    dbeta = np.sum(dy)
+    return dx, dgamma, dbeta
+
+target = np.array([1.0, 0.0, -1.0, 2.0])
+gamma, beta, eps = 1.5, 0.2, 1e-5
+
+def loss(x, gamma, beta):
+    y, _ = batch_norm(x, gamma, beta, eps)
+    return np.sum((y - target) ** 2)
+
+y, cache = batch_norm(x, gamma, beta, eps)
+dx, dgamma, dbeta = backward(2 * (y - target), cache)
+
+h = 1e-6
+def numeric(f):                            # h만큼 밀어 보고 loss가 바뀐 양을 재요
+    return (f(h) - f(-h)) / (2 * h)
+
+moved_x = [numeric(lambda d: loss(x + d * np.eye(4)[i], gamma, beta))
+           for i in range(4)]
+print(dx.round(6))
+print(np.round(moved_x, 6))
+print(dgamma.round(6), round(numeric(lambda d: loss(x, gamma + d, beta)), 6))
+print(dbeta.round(6), round(numeric(lambda d: loss(x, gamma, beta + d)), 6))
+print(dx.sum().round(12))</code></pre>
+<pre class="code out"><code>[-1.166667  0.277777  1.277777 -0.388887]
+[-1.166667  0.277777  1.277777 -0.388887]
+6.666656 6.666656
+-2.4 -2.4
+0.0</code></pre>
+<p>첫 줄이 논문의 식으로 구한 \(\frac{\partial \ell}{\partial x_i}\) 넷이고 둘째 줄이 수치 미분이에요. 소수 여섯 자리까지 같아요. 셋째 줄의 \(\frac{\partial \ell}{\partial \gamma}\)와 넷째 줄의 \(\frac{\partial \ell}{\partial \beta}\)도 두 방법이 같은 값을 내요. 식 여섯이 맞아요.</p>
+<p>옮기다 보면 두 가지가 더 보여요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">본 것</th><th scope="col">까닭</th></tr></thead>
+<tbody>
+<tr><th scope="row">셋째 식의 둘째 항은 늘 0이에요</th><td>\(\sum (x_i - \mu_\mathcal{B})\)는 mean의 뜻에서 0이에요. 위 예로는 −3 − 1 − 1 + 5 = 0이에요. 논문도 식 앞에 before simplification이라고 적어 뒀어요.</td></tr>
+<tr><th scope="row">\(\frac{\partial \ell}{\partial x_i}\) 넷을 더하면 0이에요</th><td>마지막 줄의 0.0이에요. \(x\) 넷에 같은 수를 더하면 \(\mu_\mathcal{B}\)가 같이 움직여서 \(\hat{x}\)이 그대로예요. 그래서 Batch Normalization 앞에 bias \(b\)를 두면 \(b\)의 gradient가 늘 0이에요. 3.2절이 \(b\)를 뺀 까닭이 숫자로 나와요.</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote class="src" lang="en">
+<p>Thus, BN transform is <u>a differentiable transformation</u> that introduces normalized activations into the network.</p>
+<p class="ko" lang="ko">이렇게 BN transform은 normalize된 activation을 network에 들이는, 미분할 수 있는 변환이다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">a differentiable transformation</i>미분할 수 있으니 layer 하나로 끼워 넣고 backpropagation으로 \(\gamma\), \(\beta\)와 아래 layer들을 함께 학습할 수 있어요. 위에서 옮긴 <code>batch_norm</code>과 <code>backward</code> 두 함수가 그 layer의 전부예요.</li>
+</ol>
+</article>
+
+<article class="piece" id="scale">
+<p class="where">5쪽, 3.3 Batch Normalization enables higher learning rates <a href="text.html#s33-p2">원문에서 보기</a></p>
+<h2>weight를 10배, 100배로 키워 3.3절의 식을 확인해요</h2>
+<p>3.3절은 높은 learning rate를 써도 되는 까닭을 식 셋으로 말해요. weight \(W\)에 scalar \(a\)를 곱해도 Batch Normalization의 출력이 같다는 식과 그때의 gradient 둘이에요.</p>
+<div class="eq">$$ \mathrm{BN}(Wu) = \mathrm{BN}((aW)u) $$</div>
+<div class="eq">$$ \begin{gathered} \frac{\partial\, \mathrm{BN}((aW)u)}{\partial u} = \frac{\partial\, \mathrm{BN}(Wu)}{\partial u} \\[10pt] \frac{\partial\, \mathrm{BN}((aW)u)}{\partial (aW)} = \frac{1}{a} \cdot \frac{\partial\, \mathrm{BN}(Wu)}{\partial W} \end{gathered} $$</div>
+<p>논문은 we can show라고만 하고 풀이는 싣지 않았어요. 위의 두 함수로 해 봐요. mini-batch 여덟, 입력 셋인 layer 하나예요.</p>
+<pre class="code"><code>rng = np.random.default_rng(0)
+u = rng.normal(size=(8, 3))                # mini-batch 여덟, 입력 셋
+W = rng.normal(size=3)
+dy = rng.normal(size=8)
+for a in (1, 10, 100):
+    y, cache = batch_norm(u @ (a * W), gamma=1.0, beta=0.0, eps=0.0)
+    dx, _, _ = backward(dy, cache)
+    print(a, y[:2].round(4), (u.T @ dx).round(5), (dx[0] * a * W).round(5))</code></pre>
+<pre class="code out"><code>1 [-0.3516 -0.1983] [-0.83584  0.44753 -0.95909] [-0.52531 -0.05466  0.4323 ]
+10 [-0.3516 -0.1983] [-0.08358  0.04475 -0.09591] [-0.52531 -0.05466  0.4323 ]
+100 [-0.3516 -0.1983] [-0.00836  0.00448 -0.00959] [-0.52531 -0.05466  0.4323 ]</code></pre>
+<p>줄마다 \(a\), 출력의 앞 두 값, weight의 gradient, 첫 example의 입력 \(u\)로 내려가는 gradient예요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">칸</th><th scope="col">\(a\)를 1, 10, 100으로 바꾸면</th><th scope="col">맞는 식</th></tr></thead>
+<tbody>
+<tr><th scope="row">출력</th><td>세 줄이 같아요</td><td>첫째 식</td></tr>
+<tr><th scope="row">weight의 gradient</th><td class="hue">10분의 1, 100분의 1이 돼요</td><td>셋째 식</td></tr>
+<tr><th scope="row">입력으로 내려가는 gradient</th><td>세 줄이 같아요</td><td>둘째 식</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote class="src" lang="en">
+<p>Moreover, <u>larger weights lead to smaller gradients</u>, and Batch Normalization will stabilize the parameter growth.</p>
+<p class="ko" lang="ko">게다가 weight가 클수록 gradient가 작아지고, Batch Normalization은 parameter의 증가를 안정시킨다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">larger weights lead to smaller gradients</i>learning rate가 높아서 weight가 한 번 크게 불어나도 다음 step의 gradient가 그만큼 작아져요. 아래 layer로 내려가는 gradient는 weight의 크기와 상관이 없어요. Batch Normalization이 없으면 weight가 커진 만큼 gradient도 커져서 다음 step에 weight가 더 크게 움직여요. 논문은 이것을 model explosion이라고 불러요.</li>
+</ol>
+<p>코드에서는 \(\epsilon\)을 0으로 뒀어요. \(\epsilon\)이 있으면 식이 아주 조금 어긋나요. \(a\)가 variance를 \(a^2\)배로 키우는데 \(\epsilon\)은 그대로라서 그래요.</p>
+</article>
+
+<article class="piece" id="infer">
+<p class="where">4쪽 오른쪽 단, 3.1절과 Algorithm 2 <a href="text.html#s31-p1">원문에서 보기</a></p>
+<h2>variance에 m/(m−1)을 곱하는 까닭을 숫자로 봐요</h2>
+<blockquote class="src" lang="en">
+<p>We use the <u>unbiased variance estimate</u> \(\mathrm{Var}[x] = \frac{m}{m-1} \cdot E_\mathcal{B}[\sigma_\mathcal{B}^2]\), where the expectation is over training mini-batches of size \(m\) and \(\sigma_\mathcal{B}^2\) are their sample variances.</p>
+<p class="ko" lang="ko">우리는 unbiased variance estimate \(\mathrm{Var}[x] = \frac{m}{m-1} \cdot E_\mathcal{B}[\sigma_\mathcal{B}^2]\)를 쓴다. 여기서 기댓값은 크기 \(m\)인 training mini-batch들에서 구하고 \(\sigma_\mathcal{B}^2\)는 그 mini-batch의 sample variance다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">unbiased variance estimate</i>Algorithm 1은 값들이 mini-batch 자신의 mean에서 얼마나 떨어졌는지를 재요. 그 mean은 그 값들로 구했으니 진짜 mean보다 그 값들에 더 가까이 있어요. 그래서 \(\sigma_\mathcal{B}^2\)는 평균을 내면 진짜 variance보다 작게 나와요. 작게 나오는 비율이 \(\frac{m-1}{m}\)이라서 \(\frac{m}{m-1}\)을 곱해 되돌려요.</li>
+</ol>
+<p>해 봐요. variance가 4인 분포에서 넷씩 10만 번 뽑아 \(\sigma_\mathcal{B}^2\)를 평균해요.</p>
+<pre class="code"><code>m = 4
+rng = np.random.default_rng(0)
+batches = rng.normal(loc=3.0, scale=2.0, size=(100000, m))
+var_b = ((batches - batches.mean(axis=1, keepdims=True)) ** 2).mean(axis=1)
+print(var_b.mean().round(3), (var_b.mean() * m / (m - 1)).round(3))
+for m in (4, 32, 60):
+    print(m, round(m / (m - 1), 4))</code></pre>
+<pre class="code out"><code>3.01 4.014
+4 1.3333
+32 1.0323
+60 1.0169</code></pre>
+<p>\(\sigma_\mathcal{B}^2\)의 평균은 3.01이에요. 4의 4분의 3이에요. \(\frac{4}{3}\)을 곱하면 4.014로 돌아와요.</p>
+<p>아래 세 줄은 \(m\)에 따라 곱하는 값이에요. \(m\)이 4면 33%를 고치지만 ImageNet 실험의 32에서는 3%, MNIST 실험의 60에서는 1.7%예요. 3.2절은 convolutional layer에서 Algorithm 2도 같은 식으로 고친다고 적어요. \(m\) 자리에 \(m' = m \cdot pq\)를 넣으면 가장 작은 7×7 feature map에서도 1,568이라서 곱하는 값이 1.0006이에요.</p>
+<p>같은 문단은 학습 도중에 정확도를 볼 때는 moving average를 쓴다고 적어요. 어떤 비율로 평균을 내는지는 논문에 없어요.</p>
+</article>
+
+<article class="piece" id="count">
+<p class="where">6쪽 4.2절, 9쪽부터 Appendix, 11쪽 Figure 5 <a href="text.html#fig5">원문에서 보기</a></p>
+<h2>Figure 5의 채널 수와 parameter를 다시 세어요</h2>
+<blockquote class="src" lang="en">
+<p>The network contains <u>\(13.6 \cdot 10^6\) parameters</u>, and, other than the top softmax layer, has no fully-connected layers.</p>
+<p class="ko" lang="ko">이 network는 parameter가 \(13.6 \cdot 10^6\)개이고, 맨 위의 softmax layer 말고는 fully-connected layer가 없다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">\(13.6 \cdot 10^6\) parameters</i>AlexNet의 6000만 개에 견주면 4분의 1이 안 돼요. AlexNet은 parameter의 96%가 fully-connected layer 셋에 있었어요. 이 network는 그런 layer가 맨 위 하나뿐이에요.</li>
+</ol>
+<p>이 숫자가 Appendix의 구조표 Figure 5에서 나오는지 세어 봐요. 표의 한 줄은 inception module 하나예요. module은 입력을 네 갈래로 보내고 결과를 채널 쪽으로 이어 붙여요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">갈래</th><th scope="col">하는 일</th><th scope="col">표의 칸</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째</th><td>1×1 convolution</td><td lang="en">#1×1</td></tr>
+<tr><th scope="row">둘째</th><td>1×1로 채널을 줄이고 3×3 convolution</td><td lang="en">#3×3 reduce, #3×3</td></tr>
+<tr><th scope="row">셋째</th><td>1×1로 채널을 줄이고 3×3 convolution 두 번</td><td lang="en">double #3×3 reduce, double #3×3</td></tr>
+<tr><th scope="row">넷째</th><td>pooling하고 1×1 convolution. stride 2인 module은 pooling만 하고 그대로 넘겨요</td><td lang="en">Pool +proj</td></tr>
+</tbody>
+</table>
+</div>
+<p>출력 채널 수는 네 갈래의 끝을 더한 값이에요. 3a 줄이면 64 + 64 + 96 + 32 = 256으로 표의 28×28×256과 맞아요. 열 줄을 다 더해 봐요.</p>
+<pre class="code"><code># 칸은 차례로 이름, 1x1, 3x3 reduce, 3x3, double reduce, double 3x3,
+# pool proj(0이면 pass through), 표에 적힌 출력 채널
+modules = [
+    ("3a",  64,  64,  64,  64,  96,  32,  256),
+    ("3b",  64,  64,  96,  64,  96,  64,  320),
+    ("3c",   0, 128, 160,  64,  96,   0,  576),
+    ("4a", 224,  64,  96,  96, 128, 128,  576),
+    ("4b", 192,  96, 128,  96, 128, 128,  576),
+    ("4c", 160, 128, 160, 128, 160, 128,  576),
+    ("4d",  96, 128, 192, 160, 192, 128,  576),
+    ("4e",   0, 128, 192, 192, 256,   0, 1024),
+    ("5a", 352, 192, 320, 160, 224, 128, 1024),
+    ("5b", 352, 192, 320, 192, 224, 128, 1024),
+]
+depth = 192                                # 처음 세 줄을 지난 28×28×192
+weights = 7 * 7 * 3 * 64 + 1 * 1 * 64 * 64 + 3 * 3 * 64 * 192
+maps = 64 + 64 + 192                       # BN이 붙는 feature map 수
+for name, one, reduce3, three, reduce_d, double, proj, written in modules:
+    out = one + three + double + (proj or depth)
+    # 1×1 convolution들과 3×3 convolution들의 weight
+    weights += depth * (one + reduce3 + reduce_d + proj)
+    weights += 9 * (reduce3 * three + reduce_d * double + double * double)
+    maps += one + reduce3 + three + reduce_d + double + double + proj
+    print(name, depth, out, written)
+    depth = out
+weights += 1024 * 1000                     # 맨 위 softmax layer
+print(f"{weights:,} {2 * maps:,}")</code></pre>
+<pre class="code out"><code>3a 192 256 256
+3b 256 320 320
+3c 320 576 576
+4a 576 576 576
+4b 576 576 576
+4c 576 608 576
+4d 608 608 576
+4e 608 1056 1024
+5a 1056 1024 1024
+5b 1024 1024 1024
+11,264,192 20,032</code></pre>
+<p>줄마다 이름, 입력 채널 수, 열을 더한 출력 채널 수, 표에 적힌 출력 채널 수예요. 세 줄이 어긋나요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">module</th><th scope="col">열을 더하면</th><th scope="col">표</th></tr></thead>
+<tbody>
+<tr><th scope="row">4c</th><td class="hue">160 + 160 + 160 + 128 = 608</td><td>576</td></tr>
+<tr><th scope="row">4d</th><td class="hue">96 + 192 + 192 + 128 = 608</td><td>576</td></tr>
+<tr><th scope="row">4e</th><td>192 + 256 + 넘겨받은 608 = 1056</td><td>1024</td></tr>
+<tr class="dim"><th scope="row">4e, 4d의 출력을 576으로 보면</th><td>192 + 256 + 576 = 1024</td><td>1024</td></tr>
+</tbody>
+</table>
+</div>
+<p>4c와 4d는 열의 숫자를 더하면 608인데 출력 칸은 576이에요. 열과 출력 칸 가운데 어느 쪽이 맞는지 논문만으로는 알 수 없어요. 공개된 PyTorch 구현 하나(<a href="https://github.com/Cadene/pretrained-models.pytorch/blob/master/pretrainedmodels/models/bninception.py">bninception.py</a>)는 열의 숫자를 따라서 4d와 4e의 입력을 608로, 5a의 입력을 1056으로 이어 놓았어요.</p>
+<p>output size 칸에도 걸리는 곳이 있어요. 3c와 4e는 stride 2라서 한 변이 절반이 돼요. 다음 줄 4a가 14×14, 5a가 7×7로 이어지는데 표는 3c를 28×28, 4e를 14×14로 적었어요.</p>
+<p>마지막 줄이 parameter예요. convolution과 softmax layer의 weight가 11,264,192개예요. Batch Normalization의 \(\gamma\)와 \(\beta\)는 feature map마다 한 쌍이라 20,032개예요. weight의 0.2%예요. 더해도 1128만 개쯤이라 본문의 \(13.6 \cdot 10^6\)과 230만 개가 달라요.</p>
+<p>표의 576을 따라 세어도 1121만 개예요. Appendix는 첫 convolutional layer에 depth multiplier 8인 separable convolution을 썼다고 적는데 그렇게 세면 첫 layer가 9,408개에서 2,712개로 줄어서 차이가 조금 더 벌어져요. 230만 개가 어디서 나오는지는 논문에 없어요.</p>
+</article>
+
+<article class="piece" id="numbers">
+<p class="where">1쪽 Abstract, 2쪽 서론 끝, 7쪽 4.2.2절과 Figure 3 <a href="text.html#s422-p3">원문에서 보기</a></p>
+<h2>초록과 본문의 배수를 Figure 3에서 다시 나눠요</h2>
+<blockquote class="src" lang="en">
+<p>Applied to a state-of-the-art image classification model, Batch Normalization achieves the same accuracy with <u>14 times fewer training steps</u>, and beats the original model by a significant margin.</p>
+<p class="ko" lang="ko">state-of-the-art image classification model에 적용하면 Batch Normalization은 14배 적은 training step으로 같은 정확도에 닿고, 원래 모델을 큰 차이로 이긴다.</p>
+<p>By only using Batch Normalization (BN-Baseline), we match the accuracy of Inception in <u>less than half</u> the number of training steps.</p>
+<p class="ko" lang="ko">Batch Normalization만 써서(BN-Baseline) Inception의 정확도에 절반이 안 되는 training step으로 닿는다.</p>
+<p>It reaches 74.8% after \(6 \cdot 10^6\) steps, i.e. <u>5 times fewer steps</u> than required by Inception to reach 72.2%.</p>
+<p class="ko" lang="ko">\(6 \cdot 10^6\) step 뒤에 74.8%에 닿는다. Inception이 72.2%에 닿는 데 든 것보다 5배 적은 step이다.</p>
+</blockquote>
+<p>세 문장의 배수를 Figure 3의 숫자로 다시 나눠요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">논문의 말</th><th scope="col">어디에</th><th scope="col">계산</th><th scope="col">어느 network</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">14 times fewer</th><td>초록, 4.2.2절</td><td>31.0 ÷ 2.1 = 14.8</td><td lang="en">BN-x5</td></tr>
+<tr><th scope="row" lang="en">only 7%</th><td>서론 끝</td><td>2.1 ÷ 31.0 = 6.8%</td><td lang="en">BN-x5</td></tr>
+<tr><th scope="row" lang="en">less than half</th><td>4.2.2절</td><td>13.3 ÷ 31.0 = 42.9%</td><td lang="en">BN-Baseline</td></tr>
+<tr><th scope="row" lang="en">5 times fewer</th><td>4.2.2절</td><td class="hue">31 ÷ 6 = 5.2</td><td lang="en">BN-x30</td></tr>
+</tbody>
+</table>
+</div>
+<ol class="gloss">
+<li><i lang="en">14 times fewer training steps</i>나눗셈은 맞아요. 다만 센 것은 step 수예요. Batch Normalization을 넣으면 한 step에 계산이 더 들어가요. 학습에 걸린 시간은 논문에 없어요.</li>
+<li><i lang="en">less than half</i>Batch Normalization 하나의 효과는 이 문장이에요. 초록은 14배만 적었어요.</li>
+<li><i lang="en">5 times fewer steps</i>나뉘는 두 수의 목표가 달라요. 31은 Inception이 72.2%에 닿은 step이고 6은 BN-x30이 74.8%에 닿은 step이에요. 같은 72.2%에 닿은 step으로 견주면 31.0 ÷ 2.7 = 11.5배예요.</li>
+</ol>
+<p>step 수 자체도 세어 봐요. Inception은 \(31 \cdot 10^6\) step에 mini-batch가 32장이니 9억 9200만 장을 봤어요. ILSVRC 학습 사진은 AlexNet 논문에 적힌 대로 120만 장이니 830바퀴쯤이에요. AlexNet은 90바퀴였어요. 논문은 Dean 외(2012)와 비슷한 분산 구조에서 학습했다고만 적고 step을 어떻게 셌는지는 적지 않았어요.</p>
+<p>4.2.1절의 수정 일곱도 다시 봐요. 2회독의 답대로 14배는 Batch Normalization과 수정 일곱이 함께 낸 숫자예요. 일곱 가운데 어느 것이 얼마를 보탰는지 하나씩 빼 본 표는 논문에 없어요. 그 가운데 하나가 AlexNet이 넣은 <a href="../f2/pass2.html#norm">local response normalization</a>을 빼는 일이에요.</p>
+</article>
+
+<article class="piece" id="doubt">
+<p class="where">5쪽 3.3절과 3.4절, 8쪽 5 Conclusion <a href="text.html#s33-p3">원문에서 보기</a></p>
+<h2>빨라진 까닭이 internal covariate shift인지 물어요</h2>
+<p>Keshav는 세 번째 읽기에서 문장마다 깔린 가정을 찾아 따져 보라고 해요. 이 논문에서 가장 큰 가정은 제목에 있어요. internal covariate shift를 줄여서 학습이 빨라진다는 말이에요. 저자가 어디까지 보였는지 문장의 낱말에서 읽어요.</p>
+<blockquote class="src" lang="en">
+<p>We further <u>conjecture</u> that Batch Normalization may lead the layer Jacobians to have singular values close to 1, which is known to be beneficial for training (Saxe et al., 2013).</p>
+<p class="ko" lang="ko">나아가 우리는 Batch Normalization이 layer Jacobian의 singular value를 1에 가깝게 만들 수 있다고 추측한다. 이는 학습에 이롭다고 알려져 있다(Saxe 외, 2013).</p>
+<p>The precise effect of Batch Normalization on gradient propagation <u>remains an area of further study</u>.</p>
+<p class="ko" lang="ko">Batch Normalization이 gradient propagation에 미치는 정확한 영향은 앞으로 더 연구할 영역으로 남아 있다.</p>
+<p>Finally, we believe that <u>further theoretical analysis</u> of the algorithm would allow still more improvements and applications.</p>
+<p class="ko" lang="ko">끝으로 우리는 이 algorithm을 이론으로 더 분석하면 더 많은 개선과 응용이 가능하리라고 믿는다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">conjecture</i>저자 스스로 추측이라고 불러요. 이 문장 뒤의 풀이는 두 layer의 값이 Gaussian이고 서로 uncorrelated이며 변환이 linear라고 가정해요. 바로 다음에 저자는 실제로는 셋 다 보장되지 않는다고 적어요.</li>
+<li><i lang="en">remains an area of further study</i>3.3절의 마지막 문장이에요. 식으로 보인 것은 weight의 scale에 영향을 받지 않는다는 데까지예요. 그 식에는 internal covariate shift가 나오지 않아요.</li>
+<li><i lang="en">further theoretical analysis</i>논문 전체의 마지막 문장이에요. 왜 듣는지를 설명하는 이론은 다음 일로 남겼어요.</li>
+</ol>
+<p>실험 쪽 근거도 세어 봐요. 분포가 안정되는 모습을 직접 보인 곳은 MNIST의 작은 network에서 sigmoid 하나를 그린 Figure 1의 (b), (c)뿐이에요. ImageNet 실험은 정확도와 step 수만 재고 layer 입력의 분포는 재지 않았어요. 분포를 일부러 흔들어도 여전히 빠른지 보는 실험도 없어요.</p>
+<p>3.4절의 regularizer 주장도 같아요. Dropout을 빼거나 줄일 수 있었다는 말은 실험에서 본 결과예요. 그 까닭이 mini-batch가 만드는 흔들림이라는 풀이는 따로 재지 않았어요.</p>
+<p>뒤에 나온 논문들이 이 물음표를 이어받았어요.</p>
+<div class="grid">
+<table>
+<tbody>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1805.11604" lang="en">How Does Batch Normalization Help Optimization?</a><br>Santurkar, Tsipras, Ilyas, Madry, NeurIPS 2018</th><td>초록에서 layer 입력 분포의 안정은 BatchNorm의 성공과 거의 관계가 없다고 써요. 대신 optimization landscape를 훨씬 매끄럽게 만든다고 해요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1607.06450" lang="en">Layer Normalization</a><br>Ba, Kiros, Hinton, 2016</th><td>batch normalization의 효과가 mini-batch 크기에 달려 있고 recurrent neural network에 쓰기 어렵다는 데서 시작해요. example 하나 안에서 normalize해서 학습과 test에서 같은 계산을 해요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1803.08494" lang="en">Group Normalization</a><br>Wu, He, ECCV 2018</th><td>batch가 작아지면 BN의 오류가 빠르게 커진다고 써요. 채널을 묶음으로 나눠 normalize해요. batch size 2로 학습한 ResNet-50에서 BN보다 ImageNet 오류가 10.6% 낮았다고 해요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1512.03385" lang="en">Deep Residual Learning for Image Recognition</a><br>He, Zhang, Ren, Sun, CVPR 2016</th><td>논문 칸의 넷째 논문 ResNet이에요. convolution마다 바로 뒤, activation 앞에 batch normalization을 넣었다고 써요. 이 논문의 3.2절이 정한 자리 그대로예요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1706.03762" lang="en">Attention Is All You Need</a><br>Vaswani 외, NeurIPS 2017</th><td>논문 칸의 열째 논문 Transformer예요. sub-layer마다 layer normalization을 넣었어요. normalization을 layer로 넣는다는 생각은 이어받고 mini-batch에 기대는 부분은 바꿨어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>까닭을 말한 설명은 뒤에 반박을 받았고 방법은 그대로 남았어요. 논문을 읽을 때 방법, 실험 결과, 까닭 풀이를 따로 떼어 보면 어느 쪽이 얼마나 단단한지 보여요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">3회독을 마치면 답할 세 가지</h2>
+<ol>
+<li><p>gradient 식 여섯이 맞는지 어떻게 확인했고 거기서 무엇이 더 보였나요?</p>
+<details><summary>답 보기</summary><p>식을 그대로 코드로 옮기고 값을 조금씩 밀어 보는 수치 미분과 견줬어요. 소수 여섯 자리까지 같았어요. x로 내려가는 gradient를 다 더하면 0이라는 것도 보였어요. Batch Normalization 앞의 bias는 gradient가 늘 0이에요. 3.2절은 그래서 bias를 뺐어요.</p></details></li>
+<li><p>직접 세어 보니 논문과 어긋난 곳은 어디인가요?</p>
+<details><summary>답 보기</summary><p>Figure 5에서 4c와 4d는 열을 더하면 608인데 출력 칸은 576이에요. 3c와 4e의 output size는 stride 2를 반영하지 않았어요. 표로 세면 parameter가 1128만 개쯤이라 본문의 13.6 × 10⁶과 230만 개가 달라요. 5 times fewer는 서로 다른 정확도에 닿은 step끼리 나눈 값이에요.</p></details></li>
+<li><p>이 논문의 약한 곳 하나를 말해 보세요.</p>
+<details><summary>답 보기</summary><p>빨라진 까닭이 internal covariate shift라는 주장을 직접 잰 실험이 없어요. 분포를 그린 그림은 MNIST의 작은 network 하나뿐이고 3.3절은 스스로 conjecture라고 불러요. 14배도 수정 일곱을 함께 넣은 숫자라서 Batch Normalization 하나의 몫은 2.3배까지만 확인돼요. 2018년 Santurkar 외는 분포의 안정이 성공과 거의 관계가 없다고 반박했어요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="../papers/">논문 칸으로</a><span>다음 논문은 ResNet이에요. chain rule이 막히면 공부 지도의 <a href="../../map/study/#e3">backpropagation 단원</a>을 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Batch Normalization 논문 2회독 그림과 식</title>
+<meta name="description" content="Batch Normalization 논문을 세 번에 나눠 읽는 두 번째. Algorithm 1을 숫자 넷으로 따라가고 Figure 1에서 4까지를 읽어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>Batch Normalization</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html" aria-current="page">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     식은 \( \) 사이(글 속)나 $$ $$ 사이(한 줄 통째)에 LaTeX로 쓰면 KaTeX가 그려요.
+     그림 조각은 Figure 1과 2만 실었어요. Figure 3, 4는 표라서 HTML 표로 옮겼어요. -->
+<main class="paper" id="f3">
+
+<nav class="sheets" style="--sheet: 612 / 792" aria-label="논문 축소판. 칠한 곳이 이번에 읽는 곳이에요">
+<p class="tally">파란 곳을 읽고 회색 곳은 건너뛰어요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="217">
+<a href="#shift" aria-label="서론의 covariate shift 문단" style="--x: 50.3; --y: 45.8; --w: 38.4; --h: 45.8"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="217">
+<a href="#shift" aria-label="sigmoid와 saturation 문단" style="--x: 11.3; --y: 4.3; --w: 38.4; --h: 42.1"></a>
+<a href="#outside" aria-label="2절" style="--x: 50.3; --y: 10; --w: 38.4; --h: 81.4"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="217">
+<a href="#outside" aria-label="2절 끝" style="--x: 11.3; --y: 4.3; --w: 38.4; --h: 46.8"></a>
+<a href="#algo1" aria-label="3절 첫 부분" style="--x: 11.3; --y: 58.4; --w: 38.4; --h: 23.5"></a>
+<a href="#gamma" aria-label="identity transform 문단" style="--x: 11.3; --y: 82.3; --w: 38.4; --h: 9.1"></a>
+<a href="#gamma" aria-label="gamma와 beta" style="--x: 50.3; --y: 4.3; --w: 38.4; --h: 14.6"></a>
+<a href="#algo1" aria-label="mini-batch 통계와 Algorithm 1" style="--x: 50.3; --y: 19.1; --w: 38.4; --h: 72.4"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="217">
+<a href="#algo1" aria-label="normalize한 값의 성질" style="--x: 11.3; --y: 4.3; --w: 38.4; --h: 33.6"></a>
+<a class="skip" href="#skip" aria-label="chain rule 여섯 식, 건너뛰는 곳" style="--x: 11.3; --y: 38.1; --w: 38.4; --h: 36.6"></a>
+<a href="#infer" aria-label="3.1절" style="--x: 11.3; --y: 76; --w: 38.4; --h: 15.4"></a>
+<a href="#infer" aria-label="3.1절과 Algorithm 2" style="--x: 50.3; --y: 4.3; --w: 38.4; --h: 76.3"></a>
+<a href="#where" aria-label="3.2절 첫 부분" style="--x: 50.3; --y: 83.4; --w: 38.4; --h: 8.1"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="217">
+<a href="#where" aria-label="3.2절" style="--x: 11.3; --y: 4.3; --w: 38.4; --h: 62.9"></a>
+<a class="skip" href="#skip" aria-label="3.3절 앞부분, 건너뛰는 곳" style="--x: 11.3; --y: 68.4; --w: 38.4; --h: 23.1"></a>
+<a class="skip" href="#skip" aria-label="3.3절 뒷부분과 3.4절, 건너뛰는 곳" style="--x: 50.3; --y: 4.3; --w: 38.4; --h: 71.4"></a>
+<a href="#fig1" aria-label="4.1절 첫 부분" style="--x: 50.3; --y: 77.4; --w: 38.4; --h: 14"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="217">
+<a href="#fig1" aria-label="Figure 1과 4.1절" style="--x: 11.3; --y: 3.5; --w: 38.4; --h: 64.8"></a>
+<a href="#speed" aria-label="4.2절" style="--x: 11.3; --y: 70; --w: 38.4; --h: 21.5"></a>
+<a href="#speed" aria-label="4.2절과 4.2.1절" style="--x: 50.3; --y: 4.3; --w: 38.4; --h: 87.2"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="217">
+<a href="#speed" aria-label="Figure 2와 4.2.2절" style="--x: 11.3; --y: 3.5; --w: 38.4; --h: 88"></a>
+<a href="#speed" aria-label="Figure 3과 sigmoid 실험" style="--x: 50.3; --y: 8.5; --w: 38.4; --h: 28.6"></a>
+<a href="#record" aria-label="4.2.3절" style="--x: 50.3; --y: 38.6; --w: 38.4; --h: 40.9"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="217">
+<a href="#record" aria-label="Figure 4" style="--x: 11.3; --y: 3.6; --w: 77.5; --h: 19.2"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="217">
+<a class="skip" href="#skip" aria-label="Appendix 첫 부분, 건너뛰는 곳" style="--x: 50.3; --y: 70.1; --w: 38.4; --h: 21.6"></a></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="217">
+<a class="skip" href="#skip" aria-label="Appendix, 건너뛰는 곳" style="--x: 11.3; --y: 4.3; --w: 38.4; --h: 30.3"></a></li>
+<li><img src="img/p11.webp" alt="11쪽" width="168" height="217">
+<a class="skip" href="#skip" aria-label="Figure 5, 건너뛰는 곳" style="--x: 11.3; --y: 32.8; --w: 84.4; --h: 29.4"></a></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">두 번째 읽기는 길어야 한 시간이에요. 그림과 식과 표를 꼼꼼히 보고 증명과 세부 계산은 건너뛰어요. 끝나면 이 논문을 안 읽은 사람에게 요점을 근거와 함께 말할 수 있어야 해요.</p>
+
+<article class="piece" id="shift">
+<p class="where">1쪽 오른쪽 단에서 2쪽, 1 Introduction <a href="text.html#s1-p4">원문에서 보기</a></p>
+<h2>internal covariate shift가 무엇인지부터 잡아요</h2>
+<p>1회독에서 이름만 본 internal covariate shift를 서론이 식 하나로 설명해요.</p>
+<div class="eq">$$ \ell = F_2(F_1(u, \Theta_1), \Theta_2) $$</div>
+<p>network를 앞 절반 \(F_1\)과 뒤 절반 \(F_2\)로 나눴어요. 뒤 절반이 받는 입력은 \(x = F_1(u, \Theta_1)\)이에요. 학습하면 \(\Theta_1\)도 바뀌니까 같은 \(u\)를 넣어도 \(x\)가 달라져요. 뒤 절반 쪽에서 보면 step마다 분포가 달라지는 데이터로 학습하는 셈이에요.</p>
+<blockquote class="src" lang="en">
+<p>As such it is advantageous for <u>the distribution of x to remain fixed over time</u>.</p>
+<p class="ko" lang="ko">그러므로 x의 분포가 시간이 지나도 고정되어 있는 편이 유리하다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">the distribution of x to remain fixed over time</i>time은 training step이에요. 이 한 문장이 논문 전체의 전제예요. 근거로는 training data와 test data의 분포가 같아야 학습이 잘된다는 익숙한 사실을 sub-network에 옮겨 와요.</li>
+</ol>
+<p>분포가 흔들리면 나쁜 예로 서론은 sigmoid \(g(x) = \frac{1}{1 + \exp(-x)}\)를 들어요. \(|x|\)가 커지면 기울기 \(g'(x) = g(x)(1 - g(x))\)가 0으로 가요. 값을 넣어 보면 얼마나 빨리 줄어드는지 보여요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">\(x\)</th><th scope="col">\(g(x)\)</th><th scope="col">\(g'(x)\)</th><th scope="col">\(x = 0\)일 때의 몇 분의 1</th></tr></thead>
+<tbody>
+<tr><th scope="row">0</th><td>0.5</td><td>0.25</td><td>1</td></tr>
+<tr><th scope="row">2</th><td>0.881</td><td>0.105</td><td>2.4</td></tr>
+<tr><th scope="row">5</th><td>0.993</td><td>0.0066</td><td class="hue">38</td></tr>
+<tr><th scope="row">10</th><td>0.99995</td><td>0.000045</td><td>5507</td></tr>
+</tbody>
+</table>
+</div>
+<p>sigmoid에 들어가는 값이 5만 돼도 그 아래로 내려가는 gradient가 38분의 1이에요. 아래 layer의 parameter가 바뀌어서 \(x\)가 0에서 멀어지면 학습이 느려져요. AlexNet은 이 문제를 <a href="../f2/pass2.html#relu">ReLU</a>로 피했어요. 이 논문은 \(x\)의 분포를 붙잡아 두는 쪽을 골라요.</p>
+</article>
+
+<article class="piece" id="outside">
+<p class="where">2쪽 오른쪽 단에서 3쪽, 2 Towards Reducing Internal Covariate Shift <a href="text.html#s2-p2">원문에서 보기</a></p>
+<h2>normalization을 gradient 밖에서 하면 왜 안 되는지 봐요</h2>
+<p>2절은 쉬운 방법이 안 되는 까닭부터 보여요. activation에서 mean을 빼는 일을 gradient descent와 따로 하면 어떻게 되는지예요. 입력 \(u\)에 bias \(b\)를 더하고 mean을 빼는 layer \(\hat{x} = x - E[x]\), \(x = u + b\)로 해 봐요. example 셋의 \(u\)가 1, 2, 3이에요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">\(b\)</th><th scope="col">\(x = u + b\)</th><th scope="col">\(E[x]\)</th><th scope="col">\(\hat{x} = x - E[x]\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">0.5</th><td>1.5, 2.5, 3.5</td><td>2.5</td><td class="hue">−1, 0, 1</td></tr>
+<tr><th scope="row">10</th><td>11, 12, 13</td><td>12</td><td class="hue">−1, 0, 1</td></tr>
+<tr><th scope="row">1000</th><td>1001, 1002, 1003</td><td>1002</td><td class="hue">−1, 0, 1</td></tr>
+</tbody>
+</table>
+</div>
+<p>\(b\)가 무엇이든 \(\hat{x}\)이 같아요. loss는 \(\hat{x}\)으로 계산하니까 loss도 같아요. 그런데 gradient descent가 \(E[x]\)를 상수로 보고 \(b\)의 gradient를 구하면 0이 아닌 값이 나와요. 그래서 \(b\)는 step마다 같은 쪽으로 밀려요.</p>
+<blockquote class="src" lang="en">
+<p>As the training continues, <u>b will grow indefinitely while the loss remains fixed</u>.</p>
+<p class="ko" lang="ko">학습이 계속되면 loss는 그대로인 채 b만 끝없이 커진다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">b will grow indefinitely while the loss remains fixed</i>논문은 초기 실험에서 실제로 모델이 터졌다고 적었어요. 고치려면 \(E[x]\)도 \(b\)에 달려 있다는 사실을 미분에 넣어야 해요. 그러면 \(\hat{x} = u + b - E[u + b]\)에서 \(b\)가 한 번 더해지고 한 번 빠지니까 \(\hat{x}\)을 \(b\)로 미분한 값이 \(1 - 1 = 0\)이 돼요. gradient가 \(b\)를 밀지 않아요.</li>
+</ol>
+<p>그래서 2절의 결론은 normalization을 network 안에 넣고 gradient가 그 계산을 지나가게 하자는 말이에요. 입력을 통째로 whitening하는 계산은 covariance matrix의 inverse square root가 들어가서 비싸요. 싸게 하는 방법이 3절이에요.</p>
+</article>
+
+<article class="piece" id="algo1">
+<p class="where">3쪽, 3 Normalization via Mini-Batch Statistics와 Algorithm 1 <a href="text.html#algo1">원문에서 보기</a></p>
+<h2>Algorithm 1을 숫자 넷으로 따라가요</h2>
+<p>3절은 whitening을 두 군데 단순하게 만들어요. feature들을 함께 decorrelate하지 않고 하나씩 따로 normalize해요. mean과 variance는 training set 전체 대신 그 step의 mini-batch에서 구해요. 그 결과가 Algorithm 1의 네 줄이에요.</p>
+<div class="eq">$$ \mu_\mathcal{B} = \frac{1}{m}\sum_{i=1}^{m} x_i \qquad \sigma_\mathcal{B}^2 = \frac{1}{m}\sum_{i=1}^{m}(x_i - \mu_\mathcal{B})^2 $$</div>
+<div class="eq">$$ \hat{x}_i = \frac{x_i - \mu_\mathcal{B}}{\sqrt{\sigma_\mathcal{B}^2 + \epsilon}} \qquad y_i = \gamma\,\hat{x}_i + \beta $$</div>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">기호</th><th scope="col">뜻</th></tr></thead>
+<tbody>
+<tr><th scope="row">\(x_i\)</th><td>mini-batch의 \(i\)번째 example에서 이 activation이 낸 값이에요.</td></tr>
+<tr><th scope="row">\(m\)</th><td>mini-batch의 크기예요.</td></tr>
+<tr><th scope="row">\(\mu_\mathcal{B}\), \(\sigma_\mathcal{B}^2\)</th><td>mini-batch mean과 mini-batch variance예요.</td></tr>
+<tr><th scope="row">\(\epsilon\)</th><td>0으로 나누지 않게 variance에 더하는 작은 상수예요.</td></tr>
+<tr><th scope="row">\(\gamma\), \(\beta\)</th><td>학습되는 scale과 shift예요. activation마다 한 쌍이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>손으로 해 봐요. mini-batch가 넷이고 activation 하나가 2, 4, 4, 10을 냈어요. \(\epsilon = 0\), \(\gamma = 1\), \(\beta = 0\)으로 둬요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">\(i\)</th><th scope="col">\(x_i\)</th><th scope="col">\(x_i - \mu_\mathcal{B}\)</th><th scope="col">\((x_i - \mu_\mathcal{B})^2\)</th><th scope="col">\(\hat{x}_i\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>2</td><td>−3</td><td>9</td><td>−1</td></tr>
+<tr><th scope="row">2</th><td>4</td><td>−1</td><td>1</td><td>−0.333</td></tr>
+<tr><th scope="row">3</th><td>4</td><td>−1</td><td>1</td><td>−0.333</td></tr>
+<tr><th scope="row">4</th><td>10</td><td>5</td><td>25</td><td>1.667</td></tr>
+<tr><th scope="row">합</th><td>20</td><td>0</td><td>36</td><td class="hue">0</td></tr>
+</tbody>
+</table>
+</div>
+<p>\(\mu_\mathcal{B} = 20 \div 4 = 5\), \(\sigma_\mathcal{B}^2 = 36 \div 4 = 9\)라서 3으로 나눠요. \(\hat{x}\)의 합은 0이고 제곱의 평균은 \((1 + 0.111 + 0.111 + 2.778) \div 4 = 1\)이에요. 어떤 값 넷을 넣어도 이렇게 돼요. 논문 4쪽이 이 두 성질을 적어 둬요.</p>
+<blockquote class="src" lang="en">
+<p>the BN transform <u>does not independently process the activation in each training example</u>.</p>
+<p class="ko" lang="ko">BN transform은 training example 하나하나의 activation을 따로 처리하지 않는다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">does not independently process the activation in each training example</i>넷째 값 10을 100으로 바꾸면 \(\mu_\mathcal{B}\)가 27.5로, \(\sigma_\mathcal{B}\)가 41.9로 바뀌어서 첫째 값 2의 \(\hat{x}\)이 −1에서 −0.61이 돼요. 같은 사진도 어떤 사진들과 한 mini-batch에 들어가느냐에 따라 값이 달라져요. 3.4절은 이 성질이 regularizer 구실을 한다고 풀이해요.</li>
+</ol>
+</article>
+
+<article class="piece" id="gamma">
+<p class="where">3쪽, γ와 β <a href="text.html#s3-p2">원문에서 보기</a></p>
+<h2>γ와 β가 왜 있는지 봐요</h2>
+<blockquote class="src" lang="en">
+<p>we make sure that the transformation inserted in the network <u>can represent the identity transform</u>.</p>
+<p class="ko" lang="ko">network에 끼워 넣는 변환이 identity transform을 나타낼 수 있게 한다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">can represent the identity transform</i>identity transform은 넣은 값을 그대로 내보내는 변환이에요. Batch Normalization을 넣어도 넣기 전의 network가 하던 계산을 그대로 할 수 있다는 보장이에요.</li>
+</ol>
+<p>normalize만 하면 모든 activation이 mean 0, variance 1에 묶여요. sigmoid에 들어가는 값이라면 대부분 −1과 1 사이에 놓여요. 그 구간에서 sigmoid는 거의 직선이라서 nonlinearity가 하던 일이 약해져요. 논문이 든 예예요.</p>
+<p>\(\gamma\)와 \(\beta\)가 이 묶임을 풀어요. \(\gamma = \sqrt{\mathrm{Var}[x]}\), \(\beta = E[x]\)로 두면 \(y = x\)예요. 위 예에서 \(\gamma = 3\), \(\beta = 5\)를 넣으면 \(y = 3\hat{x} + 5\)가 2, 4, 4, 10으로 돌아와요.</p>
+<p>되돌릴 수 있다면 normalize한 보람이 없어 보여요. 달라진 점은 값을 정하는 손잡이예요. \(y\)의 mean은 \(\beta\)이고 variance는 \(\gamma^2\)예요. 앞 layer들의 parameter가 어떻게 바뀌든 이 activation의 mean과 variance는 두 숫자가 정해요.</p>
+</article>
+
+<article class="piece" id="infer">
+<p class="where">4쪽, 3.1 Training and Inference와 Algorithm 2 <a href="text.html#s31-p1">원문에서 보기</a></p>
+<h2>학습이 끝나면 mini-batch의 통계를 쓰지 않아요</h2>
+<blockquote class="src" lang="en">
+<p>we want the output to <u>depend only on the input, deterministically</u>.</p>
+<p class="ko" lang="ko">출력이 입력에만, 결정적으로 달려 있기를 바란다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">depend only on the input, deterministically</i>학습 때는 함께 들어온 example에 따라 값이 달라졌어요. 쓸 때는 사진 한 장만 넣기도 해요. \(m = 1\)이면 \(\mu_\mathcal{B}\)가 그 값 자신이라서 \(\hat{x}\)이 늘 0이 돼요. Algorithm 1을 그대로 쓸 수 없어요.</li>
+</ol>
+<p>그래서 inference에서는 미리 구해 둔 population statistics로 normalize해요.</p>
+<div class="eq">$$ \hat{x} = \frac{x - E[x]}{\sqrt{\mathrm{Var}[x] + \epsilon}} \quad \mathrm{Var}[x] = \frac{m}{m-1} \cdot E_\mathcal{B}[\sigma_\mathcal{B}^2] $$</div>
+<div class="grid">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">학습</th><th scope="col">inference</th></tr></thead>
+<tbody>
+<tr><th scope="row">mean과 variance</th><td>그 step의 mini-batch에서 구해요</td><td>training mini-batch 여러 개에서 구한 값을 평균해 고정해요</td></tr>
+<tr><th scope="row">같은 입력의 출력</th><td>함께 들어온 example에 따라 달라요</td><td>늘 같아요</td></tr>
+<tr><th scope="row">계산</th><td>Algorithm 1의 네 줄</td><td>곱하기 한 번, 더하기 한 번</td></tr>
+</tbody>
+</table>
+</div>
+<p>마지막 줄은 Algorithm 2의 11번 줄에서 나와요. mean과 variance가 상수가 되면 normalize와 scale, shift를 합쳐 선형 변환 하나로 쓸 수 있어요.</p>
+<div class="eq">$$ y = \frac{\gamma}{\sqrt{\mathrm{Var}[x] + \epsilon}} \cdot x + \Big(\beta - \frac{\gamma\,E[x]}{\sqrt{\mathrm{Var}[x] + \epsilon}}\Big) $$</div>
+<p>\(E[x] = 5\), \(\mathrm{Var}[x] = 9\), \(\gamma = 2\), \(\beta = 1\), \(\epsilon = 0\)이면 \(y = 0.667x - 2.333\)이에요. \(x = 8\)을 넣으면 3이 나와요. normalize해서 \((8 - 5) \div 3 = 1\), scale하고 shift해서 \(2 \times 1 + 1 = 3\)으로 계산해도 같아요.</p>
+<p>variance에 \(\frac{m}{m-1}\)을 곱하는 까닭은 3회독에서 숫자로 확인해요. 논문은 학습 도중 정확도를 따라가며 볼 때는 moving average를 쓴다고 덧붙여요.</p>
+</article>
+
+<article class="piece" id="where">
+<p class="where">4쪽 끝에서 5쪽, 3.2 Batch-Normalized Convolutional Networks <a href="text.html#s32-p1">원문에서 보기</a></p>
+<h2>nonlinearity 앞에, bias 없이, feature map마다 넣어요</h2>
+<p>3.2절은 Batch Normalization을 layer의 어디에 넣을지 정해요. \(z = g(Wu + b)\)를 \(z = g(\mathrm{BN}(Wu))\)로 바꿔요. 정한 것이 셋이에요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">정한 것</th><th scope="col">논문이 든 까닭</th></tr></thead>
+<tbody>
+<tr><th scope="row">nonlinearity 바로 앞</th><td>\(Wu + b\)는 대칭이고 sparse하지 않은 분포이기 쉬워서 mean과 variance만 맞춰도 분포가 안정되기 쉬워요. layer 입력 \(u\)는 다른 nonlinearity의 출력이라 분포의 모양이 학습 중에 바뀌어요.</td></tr>
+<tr><th scope="row">bias \(b\)를 뺌</th><td>mean을 빼면 \(b\)가 지워져요. 앞에서 본 \(u + b\)의 표와 같은 계산이에요. \(b\)가 하던 일은 \(\beta\)가 맡아요.</td></tr>
+<tr><th scope="row">feature map마다 \(\gamma\), \(\beta\) 한 쌍</th><td>convolutional layer에서 한 feature map의 값은 어느 자리든 같은 kernel이 만들어요. 그래서 자리를 가리지 않고 같은 방식으로 normalize해요.</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote class="src" lang="en">
+<p>so that different elements of the same feature map, at different locations, are <u>normalized in the same way</u>.</p>
+<p class="ko" lang="ko">같은 feature map의 서로 다른 자리에 있는 원소들이 같은 방식으로 normalize되도록.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">normalized in the same way</i>mean과 variance를 구할 때 mini-batch의 example뿐 아니라 feature map의 모든 자리를 한데 모아요. mini-batch 크기가 \(m\), feature map 크기가 \(p \times q\)면 값이 \(m' = m \cdot pq\)개예요. 이 논문의 실험은 \(m = 32\)예요. 28×28 feature map이면 32 × 28 × 28 = 25,088개, 7×7이면 1,568개에서 mean 하나와 variance 하나를 구해요.</li>
+</ol>
+</article>
+
+<article class="piece" id="fig1">
+<p class="where">5쪽 끝에서 6쪽, 4.1 Activations over time과 Figure 1 <a href="text.html#fig1">원문에서 보기</a></p>
+<h2>Figure 1은 작은 network에서 주장을 눈으로 보여 줘요</h2>
+<p>MNIST 숫자를 분류하는 작은 network예요. 28×28 binary image를 받고 activation 100개짜리 sigmoid hidden layer가 셋이에요. mini-batch마다 example 60개로 50000 step 학습했어요. 같은 network에 hidden layer마다 Batch Normalization을 넣은 것과 견줘요.</p>
+<figure class="plate">
+<img src="img/fig1.webp" alt="Figure 1. 왼쪽 그림에서 With BN 실선은 처음부터 test accuracy가 높고 Without BN 점선은 천천히 따라온다. 가운데 Without BN 그림은 세 줄이 처음에 크게 출렁이고, 오른쪽 With BN 그림은 세 줄이 거의 평평하다" width="960" height="298" loading="lazy">
+<figcaption>Ioffe, Szegedy, Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift, arXiv:1502.03167v3, Figure 1</figcaption>
+</figure>
+<dl class="axes">
+<dt>(a)</dt><dd>가로축이 training step, 세로축이 test accuracy예요. 점선이 Without BN, 파란 실선이 With BN이에요.</dd>
+<dt>(b), (c)</dt><dd>마지막 hidden layer의 sigmoid 하나에 들어가는 값의 분포예요. 가로축은 training step이고 눈금이 없어요. 세 줄은 15, 50, 85번째 percentile이에요.</dd>
+<dt>볼 곳</dt><dd>(a)에서 파란 선은 왼쪽 끝부터 0.95 위에 있고 점선은 0.7 근처에서 올라와요. (b)는 처음에 세 줄이 함께 크게 출렁이고 그 뒤로도 위아래 줄이 천천히 벌어져요. (c)는 처음부터 거의 평평해요.</dd>
+</dl>
+<blockquote class="src" lang="en">
+<p>The distributions in the original network change significantly over time, both in their mean and the variance, <u>which complicates the training of the subsequent layers</u>.</p>
+<p class="ko" lang="ko">원래 network의 분포는 mean과 variance 모두 시간이 가며 크게 바뀌고, 이것이 뒤따르는 layer의 학습을 어렵게 한다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">which complicates the training of the subsequent layers</i>그림에서 볼 수 있는 사실은 둘이에요. Batch Normalization을 넣으면 분포가 안정돼요. Batch Normalization을 넣으면 빨리 학습돼요. 앞의 사실이 뒤의 사실의 원인이라는 말은 저자의 풀이예요. 그림은 두 일이 함께 일어났다는 데까지만 보여 줘요. 3회독에서 이 풀이를 따져요.</li>
+</ol>
+</article>
+
+<article class="piece" id="speed">
+<p class="where">6쪽에서 7쪽, 4.2 ImageNet classification과 Figure 2, 3 <a href="text.html#fig2">원문에서 보기</a></p>
+<h2>Figure 2와 3에서 얼마나 빨라졌는지 읽어요</h2>
+<p>큰 실험은 ImageNet을 분류하는 Inception network에 넣었어요. parameter가 \(13.6 \cdot 10^6\)개이고 mini-batch 크기는 32예요. 다섯 network를 견줘요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">network</th><th scope="col">무엇이 다른가</th><th scope="col">initial learning rate</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">Inception</th><td>바탕이 되는 network예요</td><td>0.0015</td></tr>
+<tr><th scope="row" lang="en">BN-Baseline</th><td>nonlinearity마다 Batch Normalization만 넣었어요</td><td>같아요</td></tr>
+<tr><th scope="row" lang="en">BN-x5</th><td>4.2.1절의 수정 일곱을 더하고 learning rate를 5배로 올렸어요</td><td>0.0075</td></tr>
+<tr><th scope="row" lang="en">BN-x30</th><td>BN-x5에서 learning rate를 30배로 올렸어요</td><td>0.045</td></tr>
+<tr><th scope="row" lang="en">BN-x5-Sigmoid</th><td>BN-x5에서 ReLU를 sigmoid로 바꿨어요</td><td>0.0075</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="plate">
+<img src="img/fig2.webp" alt="Figure 2. 다섯 network의 validation accuracy. BN-x5와 BN-x30은 왼쪽 끝에서 가파르게 올라가고 Inception은 30M step 가까이에서야 0.72에 닿는다" width="946" height="546" loading="lazy">
+<figcaption>같은 논문, Figure 2</figcaption>
+</figure>
+<dl class="axes">
+<dt>가로축</dt><dd>training step이에요. M은 백만이에요.</dd>
+<dt>세로축</dt><dd>validation accuracy예요. 이미지마다 crop 하나로 정답 label을 맞힌 비율이에요.</dd>
+<dt>마름모</dt><dd>그 network가 Inception의 최고 정확도 72.2%에 닿은 자리예요.</dd>
+<dt>볼 곳</dt><dd>마름모 넷의 가로 자리예요. 검은 점선의 마름모는 오른쪽 끝에, 파란 선 둘의 마름모는 왼쪽 끝에 있어요.</dd>
+</dl>
+<p>마름모의 가로 자리를 숫자로 적은 표가 Figure 3이에요. 셋째 열은 31.0을 그 줄의 step 수로 나눈 값이고 논문에는 없어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">network</th><th scope="col">72.2%까지 든 step</th><th scope="col">Inception의 몇 분의 1</th><th scope="col">최고 정확도</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">Inception</th><td>\(31.0 \cdot 10^6\)</td><td>1</td><td>72.2%</td></tr>
+<tr><th scope="row" lang="en">BN-Baseline</th><td>\(13.3 \cdot 10^6\)</td><td>2.3</td><td>72.7%</td></tr>
+<tr><th scope="row" lang="en">BN-x5</th><td>\(2.1 \cdot 10^6\)</td><td class="hue">14.8</td><td>73.0%</td></tr>
+<tr><th scope="row" lang="en">BN-x30</th><td>\(2.7 \cdot 10^6\)</td><td>11.5</td><td>74.8%</td></tr>
+<tr class="dim"><th scope="row" lang="en">BN-x5-Sigmoid</th><td>닿지 못했어요</td><td></td><td>69.8%</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote class="src" lang="en">
+<p>Simply adding Batch Normalization to a network <u>does not take full advantage of our method</u>.</p>
+<p class="ko" lang="ko">network에 Batch Normalization을 넣기만 해서는 우리 방법의 이점을 다 쓰지 못한다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">does not take full advantage of our method</i>초록의 14배는 BN-x5의 숫자예요. BN-x5는 Batch Normalization을 넣고 일곱 군데를 더 바꿨어요. learning rate를 올리고, Dropout을 빼고, L2 weight regularization을 5분의 1로 줄이고, learning rate를 6배 빨리 낮추고, local response normalization을 빼고, training example을 더 철저히 섞고, photometric distortion을 줄였어요. Batch Normalization만 넣은 BN-Baseline은 2.3배예요.</li>
+</ol>
+<p>마지막 줄도 봐요. sigmoid를 쓴 BN-x5-Sigmoid가 69.8%까지 갔어요. Batch Normalization 없이 sigmoid를 쓴 Inception은 1000개 가운데 하나를 찍는 수준인 1/1000을 넘지 못했다고 해요.</p>
+</article>
+
+<article class="piece" id="record">
+<p class="where">7쪽 4.2.3 Ensemble Classification, 8쪽 Figure 4 <a href="text.html#fig4">원문에서 보기</a></p>
+<h2>Figure 4에서 초록의 4.9%가 어떤 조건인지 봐요</h2>
+<p>Figure 4도 표예요. validation set 5만 장에서 잰 값이에요. 일곱 줄 가운데 다섯 줄을 옮겼어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">Model</th><th scope="col">Crops</th><th scope="col">Models</th><th scope="col">Top-1 error</th><th scope="col">Top-5 error</th></tr></thead>
+<tbody>
+<tr class="dim"><th scope="row" lang="en">GoogLeNet ensemble</th><td>144</td><td>7</td><td>-</td><td>6.67%</td></tr>
+<tr class="dim"><th scope="row" lang="en">Deep Image ensemble</th><td>-</td><td>-</td><td>-</td><td>5.98%</td></tr>
+<tr><th scope="row" lang="en">BN-Inception single crop</th><td>1</td><td>1</td><td>25.2%</td><td>7.82%</td></tr>
+<tr><th scope="row" lang="en">BN-Inception multicrop</th><td>144</td><td>1</td><td>21.99%</td><td>5.82%</td></tr>
+<tr><th scope="row" lang="en">BN-Inception ensemble</th><td>144</td><td>6</td><td>20.1%</td><td class="hue">4.9%</td></tr>
+</tbody>
+</table>
+</div>
+<p>초록의 4.9%는 마지막 줄이에요. network 여섯 개가 이미지마다 crop 144개를 보고 낸 확률을 평균했어요. network 하나가 crop 하나만 보면 7.82%예요. AlexNet 논문도 초록의 15.3%가 일곱 개를 평균한 값이었어요.</p>
+<p>single crop 줄의 top-1 error 25.2%는 Figure 3의 BN-x30과 맞아요. 100 − 74.8 = 25.2예요. ensemble의 여섯 network도 BN-x30을 바탕으로 만들었고 Dropout을 5%나 10%로 다시 넣었어요.</p>
+<blockquote class="src" lang="en">
+<p>Here we report a top-5 validation error of 4.9%, and <u>test error of 4.82%</u> (according to the ILSVRC server).</p>
+<p class="ko" lang="ko">여기서 우리는 top-5 validation error 4.9%와 test error 4.82%(ILSVRC server 기준)를 보고한다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">test error of 4.82%</i>바로 앞 문장이 He 외(2015)의 4.94%를 적어요. 차이는 0.12%p예요. test set이 10만 장이니까 120장이에요. 사람이 매긴 정확도를 넘었다는 말은 Russakovsky 외(2014)를 가리킬 뿐이고 사람의 수치는 이 논문에 없어요.</li>
+</ol>
+</article>
+
+<article class="piece skip" id="skip">
+<p class="where">4쪽의 식 여섯, 5쪽 3.3절과 3.4절, 9쪽부터 Appendix <a href="text.html#grad">원문에서 보기</a></p>
+<h2>gradient 식과 3.3절, Appendix는 세 번째 읽기로 넘겨요</h2>
+<p>4쪽의 chain rule 식 여섯, 높은 learning rate를 견디는 까닭을 말하는 3.3절, regularizer 구실을 말하는 3.4절, Appendix의 구조표 Figure 5는 직접 계산하면서 봐야 하는 곳이에요. 3회독에서 코드로 확인해요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">2회독을 마치면 답할 세 가지</h2>
+<p>이 논문을 안 읽은 친구에게 말한다고 생각하고 먼저 속으로 답해 보세요.</p>
+<ol>
+<li><p>이 논문을 세 문장으로 줄이면 무엇을 적나요?</p>
+<details><summary>답 보기</summary><p>무엇을 풀려고 했는지, 어떻게 했는지, 무엇으로 확인했는지를 한 문장씩 적어요. 깊은 network는 앞 layer가 바뀔 때마다 뒤 layer가 받는 입력의 분포가 바뀌어서 learning rate를 낮게 잡아야 했어요. activation마다 mini-batch의 mean과 variance로 normalize하고 학습되는 γ, β로 scale, shift하는 변환을 nonlinearity 앞에 넣었고, inference에서는 고정해 둔 통계를 써요. Inception에 넣고 learning rate를 올리는 수정을 더해 같은 정확도에 14배 적은 step으로 닿았고 여섯 개를 합쳐 ImageNet top-5 error 4.9%를 냈어요.</p></details></li>
+<li><p>초록의 14배는 Batch Normalization만 넣어서 나온 숫자인가요?</p>
+<details><summary>답 보기</summary><p>Batch Normalization만 넣은 BN-Baseline은 2.3배예요. 14배는 learning rate를 5배로 올리고 Dropout을 빼는 수정 일곱을 더한 BN-x5의 숫자예요. 원래 Inception은 learning rate를 5배로 올리면 parameter가 machine infinity에 닿았다고 하니, 그 수정들은 Batch Normalization이 있어서 할 수 있었어요.</p></details></li>
+<li><p>아직 모르는 채로 남긴 것은 무엇인가요?</p>
+<details><summary>답 보기</summary><p>chain rule 식 여섯이 맞는지, parameter의 scale에 영향을 받지 않는다는 3.3절의 식, variance에 m/(m−1)을 곱하는 까닭, parameter 1360만 개가 Figure 5에서 나오는지예요. 빨라지는 까닭이 정말 internal covariate shift인지도 남아 있어요. 3회독에서 직접 계산해 봐요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="pass3.html">3회독으로</a><span>mean과 variance가 낯설면 공부 지도의 <a href="../../map/study/#c5">기댓값과 분산 단원</a>부터 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
