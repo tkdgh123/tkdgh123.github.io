@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>U-Net 논문 원문 옆에 풀이</title>
+<meta name="description" content="U-Net 논문을 문단마다 잘라 왼쪽에 두고 그 문단이 하는 말을 한국어로 풀어 오른쪽에 적었어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/pair.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>U-Net</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html" aria-current="page">원문</a>
+</nav>
+</header>
+
+<!-- 이 화면을 고치는 법은 ../f1/text.html 의 주석과 같아요.
+     이 논문은 쪽 크기가 레터(612 × 792pt)이고 1단이에요. 본문 단이 좁아서(21.5%에서 57.5% 너비) main의 --x, --w가 앞 논문들과 달라요.
+     각주가 딸린 문단은 그 줄의 canvas 끝에 각주 조각을 하나 더 넣었어요. -->
+<main class="pair" id="f5" data-pdf="https://arxiv.org/pdf/1505.04597v1" data-pages="8" style="--pw: 612; --ph: 792; --x: 21.5; --w: 57.5; --col: 57.5">
+
+<div class="rail">
+<fieldset class="view">
+<legend>보기</legend>
+<label><input type="radio" name="view" value="both" checked>나란히</label>
+<label><input type="radio" name="view" value="first">원문 먼저</label>
+<label><input type="radio" name="view" value="ko">풀이만</label>
+</fieldset>
+<nav class="toc" aria-label="차례">
+<ol>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#s1">1 Introduction</a></li>
+<li><a href="#s2">2 Network Architecture</a></li>
+<li><a href="#s3">3 Training</a></li>
+<li class="sub"><a href="#s3-1">3.1 Data Augmentation</a></li>
+<li><a href="#s4">4 Experiments</a></li>
+<li><a href="#s5">5 Conclusion</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+</nav>
+</div>
+
+<div class="text">
+<header class="top">
+<p class="venue" lang="en">MICCAI 2015</p>
+<h2 lang="en">U-Net: Convolutional Networks for Biomedical Image Segmentation</h2>
+<p class="by" lang="en">Olaf Ronneberger, Philipp Fischer, Thomas Brox</p>
+<p class="from">왼쪽은 <a href="https://arxiv.org/abs/1505.04597">arXiv:1505.04597v1</a>의 PDF를 이 자리에서 불러와 문단마다 자른 그림이에요. 오른쪽은 그 문단이 하는 말을 한국어로 푼 글이에요.</p>
+</header>
+
+<div class="load" role="status">
+<p class="wait">arXiv에서 논문 PDF를 불러오고 있어요.</p>
+<p class="wrong">쪽수가 다른 파일이에요. 이 논문은 8쪽이에요.</p>
+<p class="fail">논문 PDF를 불러오지 못했어요. <a href="https://arxiv.org/pdf/1505.04597v1">arXiv에서 받은 PDF 파일</a>을 고르면 이 브라우저에 넣어 두고 다음부터 바로 열어요.<br>
+<label class="file"><input type="file" accept="application/pdf">PDF 파일 고르기</label></p>
+</div>
+
+<section id="abstract">
+<h3><span lang="en">Abstract</span><small>초록</small></h3>
+<div class="row" id="abs">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 33.5; --h: 22.2" role="img" aria-label="논문 1쪽, Abstract"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫 문장은 그 무렵의 통념이에요. deep network를 잘 학습시키려면 annotation이 달린 training sample이 수천 개는 있어야 한다고들 봤어요.</p>
+<p>내놓는 것은 network 하나와 학습 전략 하나예요. data augmentation을 세게 써서 가진 annotated sample을 더 알뜰하게 써요.</p>
+<p>구조는 두 갈래예요. context를 잡는 contracting path가 있고 그것과 대칭인 expanding path가 정밀한 localization을 맡아요.</p>
+<p>결과는 둘이에요. 아주 적은 그림으로 end-to-end 학습이 됐고 ISBI의 electron microscopy stack 속 neuronal structure segmentation challenge에서 앞선 최고 방법인 sliding-window convolutional network를 넘었어요. 같은 network를 transmitted light microscopy 그림(phase contrast와 DIC)으로 학습시켜 ISBI cell tracking challenge 2015의 이 부문들에서 큰 차이로 1위를 했어요.</p>
+<p>빠르다는 말도 있어요. 512×512 그림 한 장의 segmentation이 그 무렵의 GPU에서 1초가 안 걸려요. 마지막 문장은 Caffe로 짠 구현과 학습된 network를 받을 주소예요.</p>
+<p class="more"><a href="pass1.html#abstract">1회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="s1">
+<h3><span lang="en">1 Introduction</span><small>서론</small></h3>
+<div class="row" id="s1-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 61.5; --h: 12.1" role="img" aria-label="논문 1쪽, 1절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>지난 2년 동안 deep convolutional network가 여러 visual recognition 과제에서 그때까지의 기록을 넘었다는 말로 시작해요.</p>
+<p>convolutional network는 오래전부터 있었어요[8]. 그런데 training set의 크기와 network의 크기가 작아서 성과가 묶여 있었어요. Krizhevsky 외[7]가 그 벽을 넘었어요. layer 8개에 parameter가 수백만 개인 큰 network를 ImageNet 100만 장으로 supervised training했어요. 그 뒤로 더 크고 깊은 network가 나왔어요[12].</p>
+<p>인용 [7]이 AlexNet, [12]가 VGG예요.</p>
+</details>
+</div>
+<div class="row" id="s1-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 73.6; --h: 10.6" role="img" aria-label="논문 1쪽, 1절 둘째 문단"></canvas>
+<canvas class="crop" data-page="2" style="--y: 54.1; --h: 4.5" role="img" aria-label="논문 2쪽, 둘째 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>convolutional network는 주로 classification에 썼어요. 그림 한 장에 class label 하나가 나와요. biomedical image processing을 비롯한 많은 과제는 localization까지 바라요. pixel마다 class label을 붙여야 해요. biomedical 과제에서는 training image 수천 장을 구하기도 어려워요.</p>
+<p>그래서 Ciresan 외[1]는 sliding-window로 network를 학습시켰어요. pixel 하나의 label을 맞히려고 그 pixel 둘레의 local region(patch)을 입력으로 줘요. 좋은 점이 둘이에요. 이 network는 localize할 수 있어요. patch로 세면 training data가 그림 장수보다 훨씬 많아요. 이 network가 ISBI 2012의 EM segmentation challenge에서 큰 차이로 1위를 했어요.</p>
+</details>
+</div>
+<div class="row" id="fig1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 14.2; --h: 35.7" role="img" aria-label="논문 2쪽, Figure 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1이 이 논문의 network 전체예요. 가장 낮은 resolution이 32×32 pixel이 되는 예를 그렸어요.</p>
+<p>설명글이 읽는 법을 알려 줘요. 파란 상자 하나가 multi-channel feature map이에요. 상자 위의 숫자가 channel 수이고 상자 왼쪽 아래에 x-y 크기가 적혀 있어요. 흰 상자는 복사해 온 feature map이에요. 화살표는 연산이고 색마다 뜻이 달라요.</p>
+<p class="more"><a href="pass2.html#fig1">2회독에서 그림 읽기</a>, <a href="pass3.html#sizes">3회독에서 크기 다시 세기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p3">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 59.3; --h: 13.6" role="img" aria-label="논문 2쪽, 1절 셋째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Ciresan 외[1]의 방법에서 모자란 점 둘을 짚어요.</p>
+<ol>
+<li>느려요. patch마다 network를 따로 돌려야 하고 patch끼리 겹쳐서 같은 계산을 여러 번 해요.</li>
+<li>localization accuracy와 context가 서로 맞바꾸는 사이예요. patch가 크면 max-pooling layer가 더 많이 들어가서 localization이 흐려져요. patch가 작으면 network가 context를 조금밖에 못 봐요.</li>
+</ol>
+<p>더 가까운 연구[11, 4]는 여러 layer의 feature를 함께 쓰는 classifier output을 내놓았어요. 그러면 좋은 localization과 context를 같이 얻을 수 있어요.</p>
+</details>
+</div>
+<div class="row" id="s1-p4">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 73.6; --h: 10.6" role="img" aria-label="논문 2쪽, 1절 넷째 문단"></canvas>
+<canvas class="crop" data-page="3" style="--y: 39.4; --h: 3" role="img" aria-label="논문 3쪽, 넷째 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 논문이 서는 자리예요. 저자들이 더 우아하다고 부르는 구조인 fully convolutional network[9] 위에 지어요. 그 구조를 고치고 늘려서 아주 적은 training image로도 학습되고 더 정밀한 segmentation을 내게 했어요.</p>
+<p>[9]의 생각은 이래요. 보통의 contracting network 뒤에 layer를 더 잇는데 pooling 자리에 upsampling을 넣어요. 그래서 이 layer들이 output의 resolution을 키워요. localize하려고 contracting path의 high resolution feature를 upsampled output과 합쳐요. 그 뒤의 convolution layer가 이 정보로 더 정밀한 output을 짜 맞추는 법을 배워요.</p>
+<p class="more"><a href="pass1.html#intro">1회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="fig2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 14.5; --h: 21.7" role="img" aria-label="논문 3쪽, Figure 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 2는 overlap-tile strategy예요. 얼마든지 큰 그림을 이음매 없이 segmentation하는 법이에요. 그림의 예는 EM stack 속 neuronal structure예요.</p>
+<p>오른쪽 노란 칸의 segmentation을 예측하려면 왼쪽 파란 칸만큼의 image data가 입력으로 있어야 해요. 그림 밖이라 없는 입력은 mirroring으로 채워요.</p>
+<p class="more"><a href="pass2.html#tile">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p5">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 42.7; --h: 18.1" role="img" aria-label="논문 3쪽, 1절 다섯째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>[9]에서 바꾼 곳을 말하는 문단이에요. upsampling 쪽에도 feature channel을 많이 둬요. 그 channel들이 context 정보를 resolution이 높은 layer까지 날라요. 그 결과로 expansive path가 contracting path와 거의 대칭이 되고 구조가 u 모양이 돼요.</p>
+<p>이 network에는 fully connected layer가 없어요. convolution마다 valid part만 써요. 그래서 segmentation map에는 input image 안에 full context가 다 들어 있는 pixel만 남아요.</p>
+<p>이렇게 하면 overlap-tile strategy(Figure 2)로 얼마든지 큰 그림을 이음매 없이 segmentation할 수 있어요. 그림 가장자리의 pixel을 예측할 때는 input image를 mirroring해서 모자란 context를 채워요. tile로 나누지 않으면 다룰 수 있는 resolution이 GPU memory에 묶여요.</p>
+<p class="more"><a href="pass2.html#tile">2회독에서 valid convolution과 tile</a></p>
+</details>
+</div>
+<div class="row" id="s1-p6">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 61; --h: 12.1" role="img" aria-label="논문 3쪽, 1절 여섯째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>training data가 아주 적어서 data augmentation을 저자들 말로 excessive하게 써요. 가진 training image에 elastic deformation을 걸어요. 그러면 annotation이 달린 그림 속에 그런 변형이 없어도 network가 deformation에 흔들리지 않는 법(invariance)을 배워요.</p>
+<p>biomedical segmentation에서 이것이 특히 쓸모 있는 까닭을 둘 들어요. 조직에서 가장 흔한 변화가 deformation이에요. 그럴듯한 deformation을 싸게 흉내 낼 수 있어요.</p>
+<p>Dosovitskiy 외[2]가 unsupervised feature learning에서 data augmentation이 invariance 학습에 값지다고 보였다고 적어요.</p>
+<p class="more"><a href="pass2.html#augment">2회독에서 augmentation 설정</a></p>
+</details>
+</div>
+<div class="row" id="s1-p7">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 73.3; --h: 6" role="img" aria-label="논문 3쪽, 1절 일곱째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>cell segmentation의 어려움이 하나 더 있어요. 같은 class의 물체가 맞닿아 있으면 둘로 가르기 어려워요(Figure 3). 저자들은 weighted loss를 내놓아요. 맞닿은 cell 사이를 가르는 background label이 loss function에서 큰 weight를 받아요.</p>
+<p class="more"><a href="pass2.html#weight">2회독에서 weight map 식</a></p>
+</details>
+</div>
+<div class="row" id="s1-p8">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 79.6; --h: 4.6" role="img" aria-label="논문 3쪽, 1절 마지막 문단"></canvas>
+<canvas class="crop" data-page="4" style="--y: 14.8; --h: 6" role="img" aria-label="논문 4쪽, 마지막 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 network는 여러 biomedical segmentation 문제에 쓸 수 있다고 하고 결과 둘을 미리 알려요.</p>
+<ol>
+<li>EM stack 속 neuronal structure segmentation이에요. ISBI 2012에 시작해서 지금도 열려 있는 대회이고 여기서 Ciresan 외[1]의 network를 넘었어요.</li>
+<li>ISBI cell tracking challenge 2015의 light microscopy 그림 cell segmentation이에요. 가장 어려운 2D transmitted light dataset 둘에서 큰 차이로 1위를 했어요.</li>
+</ol>
+</details>
+</div>
+</section>
+
+<section id="s2">
+<h3><span lang="en">2 Network Architecture</span><small>network 구조</small></h3>
+<div class="row" id="s2-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 25.7; --h: 21.1" role="img" aria-label="논문 4쪽, 2절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1을 글로 적은 문단이에요. 왼쪽이 contracting path, 오른쪽이 expansive path예요.</p>
+<p>contracting path는 보통의 convolutional network 꼴이에요. 3×3 convolution 둘을 하고 2×2 max pooling(stride 2)으로 downsampling하는 일을 되풀이해요. convolution은 padding이 없고 하나마다 ReLU가 따라와요. downsampling할 때마다 feature channel 수를 두 배로 늘려요.</p>
+<p>expansive path의 한 step은 네 가지 일이에요.</p>
+<ol>
+<li>feature map을 upsampling해요.</li>
+<li>2×2 convolution(up-convolution)으로 feature channel 수를 반으로 줄여요.</li>
+<li>contracting path에서 같은 단계의 feature map을 crop해서 concatenation해요.</li>
+<li>3×3 convolution 둘을 하고 하나마다 ReLU를 지나요.</li>
+</ol>
+<p>crop이 필요한 까닭은 convolution마다 테두리 pixel을 잃기 때문이에요. 마지막 layer에서는 1×1 convolution이 64-component feature vector를 원하는 class 수로 옮겨요. network 전체에 convolutional layer가 23개예요.</p>
+<p class="more"><a href="pass2.html#fig1">2회독에서 Figure 1 따라가기</a>, <a href="pass2.html#concat">copy and crop</a>, <a href="pass3.html#sizes">3회독에서 23개 세기</a></p>
+</details>
+</div>
+<div class="row" id="s2-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 46.8; --h: 4.6" role="img" aria-label="논문 4쪽, 2절 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>input tile의 크기를 아무렇게나 고르면 안 된다는 한 문장이에요. output segmentation map을 이음매 없이 이어 붙이려면 2×2 max-pooling이 모두 x와 y 크기가 짝수인 layer에 걸려야 해요.</p>
+<p class="more"><a href="pass3.html#sizes">3회독에서 쓸 수 있는 크기 찾기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s3">
+<h3><span lang="en">3 Training</span><small>학습</small></h3>
+<div class="row" id="s3-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 56.3; --h: 12.1" role="img" aria-label="논문 4쪽, 3절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>input image와 그 segmentation map으로 network를 학습시켜요. Caffe[6]의 stochastic gradient descent 구현을 써요.</p>
+<p>convolution에 padding이 없어서 output image가 input보다 일정한 테두리 너비만큼 작아요. 그 overhead를 줄이고 GPU memory를 남김없이 쓰려고 batch를 키우기보다 input tile을 키워요. 그래서 batch가 그림 한 장이에요.</p>
+<p>batch가 한 장이라서 momentum을 0.99로 높게 잡아요. 앞서 본 training sample 여럿이 지금 step의 update를 정하게 하려는 값이에요.</p>
+<p class="more"><a href="pass2.html#train">2회독에서 학습 설정</a>, <a href="pass3.html#momentum">3회독에서 0.99 따지기</a></p>
+</details>
+</div>
+<div class="row" id="s3-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 68.3; --h: 16.1" role="img" aria-label="논문 4쪽, soft-max와 식 1"></canvas>
+<canvas class="crop" data-page="5" style="--y: 35.1; --h: 4.6" role="img" aria-label="논문 5쪽, 식 1의 기호 풀이"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>energy function을 적는 문단이에요. 마지막 feature map에 pixel마다 soft-max를 걸고 cross entropy loss function과 합쳐요.</p>
+<p>soft-max는 \(p_k(x) = \exp(a_k(x)) / \sum_{k'=1}^{K} \exp(a_{k'}(x))\)예요. \(a_k(x)\)는 pixel 자리 \(x\)에서 feature channel \(k\)의 activation이고 \(K\)는 class 수예요. \(p_k(x)\)는 maximum 함수를 매끈하게 흉내 낸 값이에요. activation이 가장 큰 \(k\)에서 1에 가깝고 나머지 \(k\)에서 0에 가까워요.</p>
+<p>cross entropy는 자리마다 \(p_{\ell(x)}(x)\)가 1에서 벗어난 만큼 벌을 줘요. 그 식이 (1)이에요. 다음 쪽의 두 줄이 기호를 풀어요. \(\ell\)은 pixel마다의 true label이에요. \(w\)는 어떤 pixel을 학습에서 더 무겁게 치려고 저자들이 넣은 weight map이에요.</p>
+<p class="more"><a href="pass2.html#loss">2회독에서 손 계산</a>, <a href="pass3.html#loss">3회독에서 식 (1)의 부호</a></p>
+</details>
+</div>
+<div class="row" id="fig3">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 14.2; --h: 18" role="img" aria-label="논문 5쪽, Figure 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3은 유리 위의 HeLa cell을 DIC(differential interference contrast) microscopy로 찍은 그림 네 칸이에요.</p>
+<ol>
+<li>(a)는 raw image예요.</li>
+<li>(b)는 ground truth segmentation을 겹친 그림이에요. 색이 다르면 다른 cell이에요.</li>
+<li>(c)는 거기서 만든 segmentation mask예요. 흰색이 foreground, 검정이 background예요.</li>
+<li>(d)는 pixel마다의 loss weight를 그린 map이에요. network가 border pixel을 배우게 하려는 값이에요.</li>
+</ol>
+<p class="more"><a href="pass2.html#weight">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s3-p3">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 39.7; --h: 6" role="img" aria-label="논문 5쪽, weight map을 미리 계산한다는 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>weight map은 ground truth segmentation마다 미리 계산해 둬요. 하는 일이 둘이에요. training data에서 class마다 pixel 수가 다른 것을 메워요. 맞닿은 cell 사이에 저자들이 넣은 가는 separation border를 network가 배우게 밀어요(Figure 3의 c와 d).</p>
+</details>
+</div>
+<div class="row" id="s3-p4">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 45.7; --h: 15.3" role="img" aria-label="논문 5쪽, 식 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>separation border는 morphological operation으로 계산해요. weight map의 식이 (2)예요.</p>
+<p>\(w_c\)는 class 빈도를 맞추는 weight map이에요. \(d_1\)은 가장 가까운 cell의 border까지의 거리, \(d_2\)는 둘째로 가까운 cell의 border까지의 거리예요. 실험에서는 \(w_0 = 10\), \(\sigma \approx 5\) pixel로 뒀어요.</p>
+<p>\(w_c\)를 어떻게 셈했는지는 적혀 있지 않아요.</p>
+<p class="more"><a href="pass2.html#weight">2회독에서 숫자 넣어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s3-p5">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 61.1; --h: 15" role="img" aria-label="논문 5쪽, weight initialization"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>weight initialization 문단이에요. convolutional layer가 많고 network를 지나는 길이 여럿인 deep network에서는 처음 weight를 어떻게 잡느냐가 결과를 가른다고 해요. 잘못 잡으면 network의 어떤 부분은 activation이 지나치게 커지고 어떤 부분은 끝까지 아무 몫도 못 해요.</p>
+<p>feature map마다 variance가 1쯤이기를 바라요. convolution과 ReLU가 번갈아 오는 이 구조에서는 표준편차가 \(\sqrt{2/N}\)인 Gaussian distribution에서 weight를 뽑으면 그렇게 돼요[5]. \(N\)은 neuron 하나로 들어오는 node 수예요. 앞 layer의 feature channel이 64개인 3×3 convolution이면 \(N = 9 \cdot 64 = 576\)이에요.</p>
+<p class="more"><a href="pass2.html#init">2회독에서 숫자 넣어 보기</a>, <a href="pass3.html#init">3회독에서 20 layer 돌려 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s3-1">
+<h3><span lang="en">3.1 Data Augmentation</span><small>data augmentation</small></h3>
+<div class="row" id="s31-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 81.1; --h: 3" role="img" aria-label="논문 5쪽, 3.1절 첫 두 줄"></canvas>
+<canvas class="crop" data-page="6" style="--y: 14.8; --h: 13.6" role="img" aria-label="논문 6쪽, 3.1절의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>training sample이 적을 때 network에 invariance와 robustness를 가르치려면 data augmentation이 꼭 있어야 한다고 시작해요. 현미경 그림에서는 shift와 rotation에 흔들리지 않아야 하고 deformation과 gray value 변화를 견뎌야 해요.</p>
+<p>그 가운데 random elastic deformation을 가장 앞에 세워요. annotated image가 아주 적을 때 segmentation network를 학습시키는 key concept으로 보인다고 적었어요. 동사가 seem이에요.</p>
+<p>만드는 법은 세 문장이에요. 성긴 3 by 3 grid 위에 random displacement vector를 놓아요. displacement는 표준편차 10 pixel인 Gaussian distribution에서 뽑아요. pixel마다의 displacement는 bicubic interpolation으로 계산해요.</p>
+<p>마지막 문장은 drop-out이에요. contracting path 끝의 drop-out layer가 data augmentation 구실을 한 번 더 해요.</p>
+<p class="more"><a href="pass2.html#augment">2회독에서 설정 표</a>, <a href="pass3.html#doubt">3회독에서 seem 따지기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s4">
+<h3><span lang="en">4 Experiments</span><small>실험</small></h3>
+<div class="row" id="s4-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 33.7; --h: 21.1" role="img" aria-label="논문 6쪽, 4절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>segmentation 과제 셋에 u-net을 써 봐요. 첫째가 electron microscopy로 찍은 neuronal structure예요. dataset과 결과의 예가 Figure 2이고 전체 결과는 Supplementary Material에 있어요.</p>
+<p>dataset은 EM segmentation challenge[14]가 줘요. ISBI 2012에 시작했고 지금도 제출을 받아요. training data는 512×512 pixel 그림 30장이에요. 초파리(Drosophila) 1령 애벌레의 ventral nerve cord를 serial section transmission electron microscopy로 찍었어요. 그림마다 cell(흰색)과 membrane(검정)을 다 표시한 ground truth segmentation map이 딸려 있어요.</p>
+<p>test set은 공개돼 있고 그 segmentation map은 비밀이에요. 예측한 membrane probability map을 주최 쪽에 보내면 평가를 받아요. map을 10가지 level로 threshold한 뒤 warping error, Rand error, pixel error를 계산해요.</p>
+</details>
+</div>
+<div class="row" id="s4-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 54.8; --h: 4.6" role="img" aria-label="논문 6쪽, u-net의 점수"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>u-net의 점수예요. input data를 7가지로 돌린 판의 결과를 평균했고 pre-processing도 postprocessing도 하지 않았어요. warping error가 0.0003529로 새 최고 점수이고(Table 1) rand error가 0.0382예요.</p>
+<p class="more"><a href="pass2.html#em">2회독에서 Table 1 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s4-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 59.4; --h: 4.5" role="img" aria-label="논문 6쪽, Ciresan 외와 견주는 문단"></canvas>
+<canvas class="crop" data-page="7" style="--y: 45.5; --h: 3.3" role="img" aria-label="논문 7쪽, 문단의 나머지"></canvas>
+<canvas class="crop" data-page="7" style="--y: 75.6; --h: 2.8" role="img" aria-label="논문 7쪽, 각주 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Ciresan 외[1]의 sliding-window convolutional network와 견줘요. 그쪽의 가장 좋은 제출은 warping error 0.000420, rand error 0.0504였어요. u-net이 둘 다 낮아요.</p>
+<p>rand error만 보면 u-net보다 나은 알고리즘이 있어요. 저자들은 그 알고리즘들이 Ciresan 외의 probability map에 이 dataset에만 맞춘 post-processing을 걸었다고 적어요. 각주 1은 그 알고리즘의 저자들이 이 결과를 내려고 solution 78가지를 냈다고 덧붙여요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 차이 다시 나누기</a>, <a href="pass3.html#doubt">세 error를 나란히 보기</a></p>
+</details>
+</div>
+<div class="row" id="tab1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 66.2; --h: 17.7" role="img" aria-label="논문 6쪽, Table 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 1은 2015년 3월 6일의 EM segmentation challenge 순위예요. warping error가 작은 순서로 줄을 세웠어요. 맨 위 줄은 사람이 낸 값이고 순위가 없어요.</p>
+<p>굵은 글씨는 열마다 가장 좋은 값이에요. warping error는 u-net, rand error는 10위인 IDSIA-SCI, pixel error는 4위인 DIVE가 가장 좋아요. 5위에서 9위는 점 셋으로 줄였어요.</p>
+<p class="more"><a href="pass2.html#em">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="fig4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 14.2; --h: 16.6" role="img" aria-label="논문 7쪽, Figure 4"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4는 ISBI cell tracking challenge의 결과 그림 네 칸이에요.</p>
+<ol>
+<li>(a)는 PhC-U373 dataset의 input image 한 부분이에요.</li>
+<li>(b)는 그 segmentation 결과예요. 청록색 mask가 예측이고 노란 테두리가 사람이 그린 ground truth예요.</li>
+<li>(c)는 DIC-HeLa dataset의 input image예요.</li>
+<li>(d)는 그 segmentation 결과예요. cell마다 아무 색이나 칠한 mask가 예측이고 노란 테두리가 ground truth예요.</li>
+</ol>
+<p class="more"><a href="pass2.html#cells">2회독에서 Table 2와 함께 보기</a></p>
+</details>
+</div>
+<div class="row" id="tab2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 31.8; --h: 12.7" role="img" aria-label="논문 7쪽, Table 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 2는 ISBI cell tracking challenge 2015의 segmentation 결과예요. 값은 IOU이고 클수록 좋아요. 열이 dataset 둘(PhC-U373, DIC-HeLa)이에요.</p>
+<p>위 세 줄은 2014년 참가 팀이고 HOUS-US는 DIC-HeLa 값이 없어요. 넷째 줄이 2015년의 2위, 맨 아래 굵은 줄이 u-net이에요.</p>
+<p class="more"><a href="pass2.html#cells">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s4-p4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 48.7; --h: 18.2" role="img" aria-label="논문 7쪽, cell segmentation 결과 문단"></canvas>
+<canvas class="crop" data-page="7" style="--y: 78.4; --h: 5.5" role="img" aria-label="논문 7쪽, 각주 2와 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>나머지 두 과제는 light microscopy 그림의 cell segmentation이에요. ISBI cell tracking challenge 2014와 2015[10, 13]의 한 부분이에요.</p>
+<p>첫 dataset PhC-U373은 polyacrylimide 바탕 위의 Glioblastoma-astrocytoma U373 cell을 phase contrast microscopy로 찍었어요(Figure 4의 a와 b). 부분적으로 annotation한 training image가 35장이에요. 평균 IOU(intersection over union)가 92%이고 2위 알고리즘은 83%예요.</p>
+<p>둘째 dataset DIC-HeLa는 평평한 유리 위의 HeLa cell을 DIC microscopy로 찍었어요(Figure 3과 Figure 4의 c와 d). 부분적으로 annotation한 training image가 20장이에요. 평균 IOU가 77.5%이고 2위는 46%예요.</p>
+<p>각주 2와 3은 두 dataset을 준 사람과 소속이에요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 77.5와 0.7756</a></p>
+</details>
+</div>
+</section>
+
+<section id="s5">
+<h3><span lang="en">5 Conclusion</span><small>맺음말</small></h3>
+<div class="row" id="s5-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 72; --h: 3" role="img" aria-label="논문 7쪽, 5절 첫 두 줄"></canvas>
+<canvas class="crop" data-page="8" style="--y: 14.8; --h: 6.1" role="img" aria-label="논문 8쪽, 5절의 나머지"></canvas>
+<canvas class="crop" data-page="8" style="--y: 81.2; --h: 3" role="img" aria-label="논문 8쪽, 각주 4"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>네 문장이에요. u-net 구조는 서로 아주 다른 biomedical segmentation 과제에서 아주 좋은 성능을 내요. elastic deformation을 쓴 data augmentation 덕에 annotated image가 아주 적어도 돼요. 학습 시간은 NVidia Titan GPU(6 GB)에서 10시간이에요.</p>
+<p>Caffe[6]로 짠 구현 전체와 학습된 network를 내놓아요. 각주 4가 그 주소예요. 마지막 문장은 u-net 구조를 더 많은 과제에 쉽게 쓸 수 있다고 확신한다는 말이에요.</p>
+<p class="more"><a href="pass1.html#conclusion">1회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="ack">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 23; --h: 6.2" role="img" aria-label="논문 8쪽, 감사의 글"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>감사의 글이에요. 독일 연방 정부와 주 정부의 Excellence Initiative(EXC 294)와 BMBF(Fkz 0316185B)가 이 연구를 지원했어요.</p>
+</details>
+</div>
+</section>
+
+<section id="refs">
+<h3><span lang="en">References</span><small>참고문헌</small></h3>
+<div class="row" id="refs-list">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 34.2; --h: 45.2" role="img" aria-label="논문 8쪽, 참고문헌"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1505.04597v1#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>열네 편이에요. 열두 편이 논문이고 마지막 둘은 대회 웹 페이지예요. 첫 저자 성의 알파벳 순서로 번호가 붙어 있어요. 본문에서 가장 여러 번 부른 글은 Ciresan 외 [1]이에요.</p>
+<p class="more"><a href="pass1.html#refs">1회독에서 눈에 걸린 여섯 편</a></p>
+</details>
+</div>
+</section>
+
+</div>
+</main>
+
+<script src="../frame/pair.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

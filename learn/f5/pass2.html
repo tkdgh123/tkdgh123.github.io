@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>U-Net 논문 2회독 그림과 식</title>
+<meta name="description" content="U-Net 논문을 세 번에 나눠 읽는 두 번째. Figure 1, 2, 3과 식 둘, Table 1과 2를 꼼꼼히 읽고 숫자로 따라가요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>U-Net</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html" aria-current="page">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     식은 \( \) 사이(글 속)나 $$ $$ 사이(한 줄 통째)에 LaTeX로 쓰면 KaTeX가 그려요.
+     그림 조각은 Figure 1, 2, 3을 실었어요. Figure 4는 원문 화면으로 이어 두고 표 둘은 HTML 표로 옮겼어요. -->
+<main class="paper" id="f5">
+
+<nav class="sheets" style="--sheet: 612 / 792" aria-label="논문 축소판. 칠한 곳이 이번에 읽는 곳이에요">
+<p class="tally">파란 곳을 읽고 회색 곳은 건너뛰어요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="217"></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="217">
+<a href="#fig1" aria-label="Figure 1" style="--x: 21.5; --y: 14.2; --w: 57.5; --h: 35.7"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="217">
+<a href="#tile" aria-label="Figure 2" style="--x: 21.5; --y: 14.5; --w: 57.5; --h: 21.7"></a>
+<a href="#tile" aria-label="valid convolution과 overlap-tile strategy" style="--x: 21.5; --y: 42.7; --w: 57.5; --h: 18.1"></a>
+<a href="#augment" aria-label="elastic deformation을 쓰는 까닭" style="--x: 21.5; --y: 61; --w: 57.5; --h: 12.1"></a>
+<a href="#weight" aria-label="맞닿은 cell과 weighted loss" style="--x: 21.5; --y: 73.3; --w: 57.5; --h: 6"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="217">
+<a href="#fig1" aria-label="contracting path를 적은 문장들" style="--x: 21.5; --y: 25.7; --w: 57.5; --h: 10.6"></a>
+<a href="#concat" aria-label="expansive path를 적은 문장들" style="--x: 21.5; --y: 36.3; --w: 57.5; --h: 10.5"></a>
+<a href="#tile" aria-label="input tile 크기" style="--x: 21.5; --y: 46.8; --w: 57.5; --h: 4.6"></a>
+<a href="#train" aria-label="3절 첫 문단" style="--x: 21.5; --y: 56.3; --w: 57.5; --h: 12.1"></a>
+<a href="#loss" aria-label="soft-max와 식 1" style="--x: 21.5; --y: 68.3; --w: 57.5; --h: 16.1"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="217">
+<a href="#weight" aria-label="Figure 3" style="--x: 21.5; --y: 14.2; --w: 57.5; --h: 18"></a>
+<a href="#loss" aria-label="식 1의 기호 풀이" style="--x: 21.5; --y: 35.1; --w: 57.5; --h: 4.6"></a>
+<a href="#weight" aria-label="weight map과 식 2" style="--x: 21.5; --y: 39.7; --w: 57.5; --h: 21.3"></a>
+<a href="#init" aria-label="weight initialization" style="--x: 21.5; --y: 61.1; --w: 57.5; --h: 15"></a>
+<a href="#augment" aria-label="3.1절 첫 두 줄" style="--x: 21.5; --y: 81.1; --w: 57.5; --h: 3"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="217">
+<a href="#augment" aria-label="3.1절" style="--x: 21.5; --y: 14.8; --w: 57.5; --h: 13.6"></a>
+<a href="#em" aria-label="EM segmentation challenge" style="--x: 21.5; --y: 33.7; --w: 57.5; --h: 30.2"></a>
+<a href="#em" aria-label="Table 1" style="--x: 21.5; --y: 66.2; --w: 57.5; --h: 17.7"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="217">
+<a href="#cells" aria-label="Figure 4" style="--x: 21.5; --y: 14.2; --w: 57.5; --h: 16.6"></a>
+<a href="#cells" aria-label="Table 2" style="--x: 21.5; --y: 31.8; --w: 57.5; --h: 12.7"></a>
+<a href="#em" aria-label="rand error가 더 좋은 알고리즘" style="--x: 21.5; --y: 45.5; --w: 57.5; --h: 3.3"></a>
+<a href="#cells" aria-label="cell tracking challenge" style="--x: 21.5; --y: 48.7; --w: 57.5; --h: 18.2"></a>
+<a class="skip" href="#skip" aria-label="각주, 건너뛰는 곳" style="--x: 21.5; --y: 75.6; --w: 57.5; --h: 8.3"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="217">
+<a class="skip" href="#skip" aria-label="감사의 글, 건너뛰는 곳" style="--x: 21.5; --y: 23; --w: 57.5; --h: 6.2"></a>
+<a class="skip" href="#skip" aria-label="참고문헌, 건너뛰는 곳" style="--x: 21.5; --y: 34.2; --w: 57.5; --h: 45.2"></a></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">두 번째 읽기는 길어야 한 시간이에요. 그림과 식과 표를 꼼꼼히 보고 세부 계산은 건너뛰어요. 끝나면 이 논문을 안 읽은 사람에게 요점을 근거와 함께 말할 수 있어야 해요.</p>
+
+<article class="piece" id="fig1">
+<p class="where">2쪽 Figure 1, 4쪽 2절 <a href="text.html#fig1">원문에서 보기</a></p>
+<h2>Figure 1의 상자와 화살표를 읽어요</h2>
+<figure class="plate">
+<img src="img/fig1.webp" alt="Figure 1. 왼쪽에서 파란 상자들이 아래로 내려가며 작아지고 오른쪽에서 다시 위로 올라가며 커지는 U 모양 그림. 같은 높이의 왼쪽 상자에서 오른쪽 상자로 회색 화살표가 가로로 이어진다" width="1408" height="914" loading="lazy">
+<figcaption>Ronneberger, Fischer, Brox, U-Net: Convolutional Networks for Biomedical Image Segmentation, arXiv:1505.04597v1, Figure 1</figcaption>
+</figure>
+<dl class="axes">
+<dt>파란 상자</dt><dd>feature map 한 묶음이에요. 상자 위의 숫자가 channel 수, 왼쪽 아래에 세로로 적힌 숫자가 가로세로 크기예요.</dd>
+<dt>흰 상자</dt><dd>왼쪽에서 복사해 온 feature map이에요. 오른쪽 길에서 파란 상자와 나란히 붙어 있어요.</dd>
+<dt>화살표</dt><dd>남색이 3×3 convolution과 ReLU, 빨강이 2×2 max pooling, 초록이 2×2 up-convolution, 회색이 copy and crop, 청록이 1×1 convolution이에요.</dd>
+<dt>볼 곳</dt><dd>남색 화살표를 지날 때마다 크기가 2씩 줄어요. 맨 위 왼쪽이 572, 570, 568이에요.</dd>
+</dl>
+<p>크기가 2씩 주는 까닭은 padding이 없기 때문이에요. 3×3 filter의 가운데가 그림 맨 가장자리 pixel에 놓이지 못해서 한 변의 양쪽에서 pixel 하나씩이 빠져요.</p>
+<p>왼쪽 길을 단계마다 따라가면 아래 표예요. 숫자는 feature map의 한 변이에요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">단계</th><th scope="col">channel</th><th scope="col">들어올 때</th><th scope="col">첫 3×3</th><th scope="col">둘째 3×3</th><th scope="col">pooling</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>64</td><td>572</td><td>570</td><td>568</td><td>284</td></tr>
+<tr><th scope="row">2</th><td>128</td><td>284</td><td>282</td><td>280</td><td>140</td></tr>
+<tr><th scope="row">3</th><td>256</td><td>140</td><td>138</td><td>136</td><td>68</td></tr>
+<tr><th scope="row">4</th><td>512</td><td>68</td><td>66</td><td>64</td><td>32</td></tr>
+<tr><th scope="row">5</th><td>1024</td><td>32</td><td>30</td><td class="hue">28</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>단계를 내려갈 때마다 크기는 반이 되고 channel은 두 배가 돼요. 맨 아래에서 한 변이 28이에요. 설명글의 32×32는 5단계에 들어올 때의 크기예요.</p>
+<p>input은 channel이 1이에요. pixel마다 gray value 하나만 가진 그림이에요. 맨 끝의 output은 channel이 2예요. 그림의 예가 class 둘짜리 문제라는 뜻이에요.</p>
+</article>
+
+<article class="piece" id="concat">
+<p class="where">2쪽 Figure 1의 오른쪽 절반, 4쪽 2절 <a href="text.html#s2-p1">원문에서 보기</a></p>
+<h2>올라가는 길에서 copy and crop이 하는 일을 봐요</h2>
+<blockquote class="src" lang="en">
+<p>Every step in the expansive path consists of an upsampling of the feature map followed by a 2x2 convolution (“up-convolution”) that <u>halves the number of feature channels</u>, a <u>concatenation</u> with the correspondingly <u>cropped</u> feature map from the contracting path, and two 3x3 convolutions, each followed by a ReLU.</p>
+<p class="ko" lang="ko">expansive path의 각 step은 feature map의 upsampling과 그 뒤에 feature channel 수를 절반으로 줄이는 2x2 convolution(up-convolution), contracting path에서 맞춰 crop한 feature map과의 concatenation, 그리고 각각 ReLU가 따르는 3x3 convolution 둘로 이루어진다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">halves the number of feature channels</i>맨 아래의 1024 channel이 up-convolution을 지나면 512가 돼요. 크기는 28에서 56으로 두 배가 돼요.</li>
+<li><i lang="en">concatenation</i>왼쪽에서 온 512 channel을 channel 방향으로 이어 붙여요. 512 + 512 = 1024예요. Figure 1에서 흰 상자와 파란 상자가 붙은 자리 위에 1024가 적혀 있어요.</li>
+<li><i lang="en">cropped</i>왼쪽 4단계의 feature map은 한 변이 64이고 오른쪽은 56이에요. 크기가 같아야 붙일 수 있어서 큰 쪽의 가운데 56만 남기고 테두리를 한쪽에 4 pixel씩 잘라요.</li>
+</ol>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">step</th><th scope="col">up-conv 뒤</th><th scope="col">왼쪽 크기</th><th scope="col">한쪽 crop</th><th scope="col">붙인 channel</th><th scope="col">3×3 둘 뒤</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>56</td><td>64</td><td>4</td><td>1024</td><td>52</td></tr>
+<tr><th scope="row">2</th><td>104</td><td>136</td><td>16</td><td>512</td><td>100</td></tr>
+<tr><th scope="row">3</th><td>200</td><td>280</td><td>40</td><td>256</td><td>196</td></tr>
+<tr><th scope="row">4</th><td>392</td><td>568</td><td>88</td><td>128</td><td class="hue">388</td></tr>
+</tbody>
+</table>
+</div>
+<p>step은 아래에서 위로 센 차례예요. 한쪽 crop은 왼쪽에서 온 feature map의 한쪽 끝에서 자르는 pixel 수예요. 이 수는 논문에 없고 Figure 1의 크기에서 뺀 값이에요. 위로 갈수록 많이 잘라요. 맨 위에서는 568 가운데 392만 써요.</p>
+<p>이어 붙이는 까닭은 두 길이 가진 것이 다르기 때문이에요. 아래에서 올라온 feature map은 넓은 자리를 봤지만 pooling을 네 번 지나서 자리가 흐려요. 왼쪽에서 건너온 feature map은 pooling을 덜 지나서 자리가 또렷해요. 붙인 뒤의 3×3 convolution 둘이 이 둘을 섞는 법을 배워요.</p>
+<p>ResNet의 shortcut은 입력을 출력에 더했어요. 그래서 channel 수가 그대로였어요. 여기서는 옆에 이어 붙여서 channel 수가 두 배가 돼요.</p>
+<p>마지막 step 뒤에 1×1 convolution이 64 channel을 class 수만큼으로 옮겨요. 2절은 convolutional layer가 모두 23개라고 적어요. 3회독에서 세어 봐요.</p>
+</article>
+
+<article class="piece" id="tile">
+<p class="where">3쪽 Figure 2와 1절, 4쪽 2절 끝 <a href="text.html#fig2">원문에서 보기</a></p>
+<h2>Figure 2에서 output이 input보다 작은 까닭을 봐요</h2>
+<figure class="plate">
+<img src="img/fig2.webp" alt="Figure 2. 왼쪽 현미경 사진 위에 큰 파란 네모와 그 안의 작은 노란 네모가 있고 초록 화살표가 오른쪽 segmentation 그림의 노란 네모로 이어진다. 왼쪽 사진의 바깥 테두리는 안쪽을 거울처럼 뒤집어 채운 모습이다" width="1017" height="477" loading="lazy">
+<figcaption>같은 논문, Figure 2</figcaption>
+</figure>
+<dl class="axes">
+<dt>왼쪽</dt><dd>input image예요. 밝은 부분이 지금 넣는 tile이고 파란 네모가 그 테두리예요.</dd>
+<dt>오른쪽</dt><dd>segmentation map이에요. 노란 네모 안이 이 tile로 얻는 output이에요.</dd>
+<dt>볼 곳</dt><dd>노란 네모가 파란 네모보다 작아요. 왼쪽 그림의 맨 바깥은 원래 사진에 없던 자리이고 안쪽 무늬가 거울에 비친 꼴로 이어져 있어요.</dd>
+</dl>
+<blockquote class="src" lang="en">
+<p>The network does not have any fully connected layers and only uses <u>the valid part of each convolution</u>, i.e., the segmentation map only contains the pixels, for which <u>the full context is available</u> in the input image.</p>
+<p class="ko" lang="ko">이 network에는 fully connected layer가 없고 각 convolution의 valid part만 쓴다. 곧 segmentation map에는 input image 안에 full context가 있는 pixel만 들어 있다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">the valid part of each convolution</i>filter가 그림 밖으로 삐져나가지 않는 자리의 값만 쓴다는 말이에요. padding으로 0을 채워 넣으면 가장자리 pixel은 지어낸 값을 보고 예측하게 돼요. 이 network는 그런 예측을 내지 않아요.</li>
+<li><i lang="en">the full context is available</i>Figure 1의 예에서 input이 572이고 output이 388이에요. (572 − 388) ÷ 2 = 92라서 사방으로 92 pixel 너비의 테두리가 output에서 빠져요.</li>
+</ol>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col"></th><th scope="col">한 변</th><th scope="col">pixel 수</th></tr></thead>
+<tbody>
+<tr><th scope="row">input tile</th><td>572</td><td>327,184</td></tr>
+<tr><th scope="row">output</th><td>388</td><td>150,544</td></tr>
+<tr><th scope="row">비율</th><td>0.68</td><td class="hue">0.46</td></tr>
+</tbody>
+</table>
+</div>
+<p>넣은 pixel의 46%에만 답이 나와요. 내가 나눈 값이에요. 큰 그림은 output 네모들이 빈틈없이 이어지게 tile을 겹쳐 가며 넣어요. 이것이 overlap-tile strategy예요. 그림 가장자리의 tile은 바깥 92 pixel이 없어서 input image를 mirroring해서 채워요.</p>
+<p>2절의 마지막 문장은 tile 크기에 조건을 달아요. 2×2 max pooling이 걸리는 layer는 가로세로가 모두 짝수여야 해요. 572로 시작하면 pooling 앞의 크기가 568, 280, 136, 64로 모두 짝수예요. 어떤 크기가 되고 어떤 크기가 안 되는지는 3회독에서 찾아요.</p>
+</article>
+
+<article class="piece" id="train">
+<p class="where">4쪽, 3 Training 첫 문단 <a href="text.html#s3-p1">원문에서 보기</a></p>
+<h2>학습 설정에서 적힌 값과 안 적힌 값을 갈라요</h2>
+<blockquote class="src" lang="en">
+<p>To minimize the overhead and make maximum use of the GPU memory, we favor <u>large input tiles over a large batch size</u> and hence reduce the batch to a single image.</p>
+<p class="ko" lang="ko">overhead를 줄이고 GPU memory를 최대한 쓰려고 우리는 큰 batch size보다 큰 input tile을 택하며 그래서 batch를 그림 한 장으로 줄인다.</p>
+<p>Accordingly we use a <u>high momentum (0.99)</u> such that a large number of the previously seen training samples determine the update in the current optimization step.</p>
+<p class="ko" lang="ko">이에 맞춰 높은 momentum(0.99)을 써서 앞서 본 많은 training sample이 지금 optimization step의 update를 정하게 한다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">large input tiles over a large batch size</i>overhead는 테두리예요. tile이 크든 작든 사방 92 pixel은 버려져요. tile이 작을수록 버리는 몫이 커요. 그래서 memory를 tile 여러 장에 쓰지 않고 큰 tile 한 장에 다 써요.</li>
+<li><i lang="en">high momentum (0.99)</i>batch가 한 장이면 gradient가 그 한 장에 휘둘려요. momentum은 지난 step들의 gradient를 조금씩 섞어 주는 값이에요. AlexNet과 ResNet은 0.9를 썼어요. 0.99가 얼마나 긴 기억인지는 3회독에서 계산해요.</li>
+</ol>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">항목</th><th scope="col">논문의 값</th><th scope="col">어디</th></tr></thead>
+<tbody>
+<tr><th scope="row">optimizer</th><td>Caffe의 stochastic gradient descent</td><td>3절</td></tr>
+<tr><th scope="row">batch</th><td>그림 한 장</td><td>3절</td></tr>
+<tr><th scope="row">momentum</th><td>0.99</td><td>3절</td></tr>
+<tr><th scope="row">loss의 weight</th><td>\(w_0 = 10\), \(\sigma \approx 5\) pixel</td><td>3절</td></tr>
+<tr><th scope="row">initialization</th><td>표준편차 \(\sqrt{2/N}\)인 Gaussian</td><td>3절</td></tr>
+<tr><th scope="row">학습 시간</th><td>10시간, NVidia Titan GPU(6 GB)</td><td>5절</td></tr>
+<tr class="dim"><th scope="row">learning rate</th><td>적혀 있지 않아요</td><td></td></tr>
+<tr class="dim"><th scope="row">iteration 수</th><td>적혀 있지 않아요</td><td></td></tr>
+<tr class="dim"><th scope="row">학습 때의 tile 크기</th><td>적혀 있지 않아요</td><td></td></tr>
+<tr class="dim"><th scope="row">weight decay</th><td>적혀 있지 않아요</td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>Figure 1의 572는 설명글이 예라고 밝힌 크기예요. 논문만 보고 똑같이 학습시키려면 저자들이 내놓은 Caffe 구현을 열어 봐야 해요.</p>
+</article>
+
+<article class="piece" id="loss">
+<p class="where">4쪽 아래와 5쪽, soft-max와 식 (1) <a href="text.html#s3-p2">원문에서 보기</a></p>
+<h2>loss를 pixel 하나에서 손으로 계산해요</h2>
+<p>network의 마지막 feature map은 pixel마다 class 수만큼의 값을 내요. 그 값이 \(a_k(x)\)예요. soft-max가 이것을 합이 1인 값 \(p_k(x)\)로 바꿔요.</p>
+<div class="eq">$$ \begin{gathered} p_k(x) = \frac{\exp(a_k(x))}{\sum_{k'=1}^{K} \exp(a_{k'}(x))} \\[8pt] E = \sum_{x \in \Omega} w(x)\, \log\big(p_{\ell(x)}(x)\big) \end{gathered} $$</div>
+<dl class="axes">
+<dt>\(x\)</dt><dd>pixel의 자리예요. \(\Omega\)는 output의 모든 자리예요.</dd>
+<dt>\(k\)</dt><dd>class 번호예요. \(K\)가 class 수예요.</dd>
+<dt>\(\ell(x)\)</dt><dd>자리 \(x\)의 true label이에요. \(p_{\ell(x)}(x)\)는 정답 class에 준 값이에요.</dd>
+<dt>\(w(x)\)</dt><dd>그 pixel의 weight예요. 다음 조각에서 읽어요.</dd>
+</dl>
+<p>class가 둘인 pixel 하나를 넣어 봐요. 0번이 background, 1번이 cell이고 정답은 background예요. network가 \(a = (3, 0)\)을 냈어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col"></th><th scope="col">background</th><th scope="col">cell</th></tr></thead>
+<tbody>
+<tr><th scope="row">\(a_k\)</th><td>3</td><td>0</td></tr>
+<tr><th scope="row">\(\exp(a_k)\)</th><td>20.09</td><td>1</td></tr>
+<tr><th scope="row">\(p_k\)</th><td class="hue">0.953</td><td>0.047</td></tr>
+</tbody>
+</table>
+</div>
+<p>정답 class의 값이 \(p = 20.09 \div 21.09 = 0.953\)이고 \(\log p = -0.049\)예요. network가 거꾸로 \(a = (0, 3)\)을 냈다면 정답 class의 값이 \(p = 1 \div 21.09 = 0.047\)이고 \(\log p = -3.049\)예요. log는 자연로그로 셈했어요.</p>
+<blockquote class="src" lang="en">
+<p>The cross entropy then <u>penalizes</u> at each position the deviation of \(p_{\ell(x)}(x)\) from 1 using</p>
+<p class="ko" lang="ko">이어 cross entropy는 자리마다 \(p_{\ell(x)}(x)\)가 1에서 벗어난 만큼 벌을 주며 다음 식을 쓴다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">penalizes</i>벌은 클수록 나쁜 값이에요. 그런데 식 (1)에 적힌 대로 넣으면 맞힌 pixel이 −0.049, 틀린 pixel이 −3.049라서 틀린 쪽이 더 작아요. 벌이 되려면 앞에 마이너스가 붙어야 해요. 식 (1)에는 그 부호가 없어요. 3회독에서 숫자로 확인해요.</li>
+</ol>
+</article>
+
+<article class="piece" id="weight">
+<p class="where">3쪽 1절, 5쪽 Figure 3과 식 (2) <a href="text.html#s3-p4">원문에서 보기</a></p>
+<h2>Figure 3과 식 (2)로 맞닿은 cell 사이의 weight를 읽어요</h2>
+<figure class="plate">
+<img src="img/fig3.webp" alt="Figure 3. 네 칸 그림. a는 회색 현미경 사진, b는 cell마다 다른 색을 칠한 그림, c는 cell이 흰색이고 바탕이 검은 그림으로 맞닿은 cell 사이에 가는 검은 선이 있다. d는 파란 바탕에 그 가는 선 자리만 빨갛게 칠한 그림이고 오른쪽에 1에서 10을 넘는 색 눈금이 있다" width="1408" height="315" loading="lazy">
+<figcaption>같은 논문, Figure 3</figcaption>
+</figure>
+<dl class="axes">
+<dt>(a)</dt><dd>raw image예요. cell끼리 붙어 있어서 경계가 눈에도 흐려요.</dd>
+<dt>(b)</dt><dd>ground truth segmentation을 겹친 그림이에요. 색 하나가 cell 하나예요.</dd>
+<dt>(c)</dt><dd>학습에 쓰는 mask예요. 흰색이 foreground, 검정이 background예요. 맞닿은 cell 사이에 가는 검은 선을 넣었어요.</dd>
+<dt>(d)</dt><dd>pixel마다의 weight \(w(x)\)예요. 색 눈금은 1에서 10을 조금 넘는 데까지예요.</dd>
+<dt>볼 곳</dt><dd>(c)의 가는 검은 선이 (d)에서 빨간 선이에요. cell 안쪽이 가장 어두운 남색이고 넓은 background는 그보다 조금 밝은 파랑이에요.</dd>
+</dl>
+<p>(c)에서 맞닿은 cell 사이의 선은 pixel 몇 개 너비예요. 그 pixel들을 다 틀려도 전체 pixel 수에 견주면 아주 적어서 loss가 거의 안 변해요. 그런데 그 선이 없으면 두 cell이 한 덩어리로 나와요. 그래서 그 자리의 pixel에 큰 weight를 줘요.</p>
+<div class="eq">$$ w(x) = w_c(x) + w_0 \cdot \exp\!\left( -\frac{(d_1(x) + d_2(x))^2}{2\sigma^2} \right) $$</div>
+<dl class="axes">
+<dt>\(w_c(x)\)</dt><dd>class 빈도를 맞추는 weight예요. pixel이 적은 class에 더 큰 값을 줘요. 어떻게 셈하는지는 논문에 없어요.</dd>
+<dt>\(d_1(x)\)</dt><dd>가장 가까운 cell의 border까지의 거리예요.</dd>
+<dt>\(d_2(x)\)</dt><dd>둘째로 가까운 cell의 border까지의 거리예요.</dd>
+<dt>\(w_0\), \(\sigma\)</dt><dd>실험에서 \(w_0 = 10\), \(\sigma \approx 5\) pixel이에요.</dd>
+</dl>
+<p>뒤쪽 항은 cell 둘이 모두 가까울 때만 커요. \(w_0 = 10\), \(\sigma = 5\)를 넣고 \(d_1 + d_2\)를 바꿔 봐요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">\(d_1 + d_2\) (pixel)</th><th scope="col">2</th><th scope="col">3</th><th scope="col">5</th><th scope="col">10</th><th scope="col">15</th><th scope="col">20</th></tr></thead>
+<tbody>
+<tr><th scope="row">더해지는 값</th><td class="hue">9.23</td><td>8.35</td><td>6.07</td><td>1.35</td><td>0.11</td><td>0.00</td></tr>
+</tbody>
+</table>
+</div>
+<p>두 거리의 합이 pixel 두셋이면 8에서 9쯤이 더해지고 20 pixel이면 더해지는 값이 없어요. \(w_c\)가 1 근처라면 가장 큰 weight가 10을 조금 넘어요. (d)의 색 눈금 끝과 맞아요. 색 눈금은 눈으로 읽은 값이에요.</p>
+<p>weight map은 학습 전에 ground truth마다 한 번 계산해 둬요. network의 구조와는 상관없고 loss에만 들어가요.</p>
+</article>
+
+<article class="piece" id="init">
+<p class="where">5쪽, weight initialization 문단 <a href="text.html#s3-p5">원문에서 보기</a></p>
+<h2>표준편차 √(2/N)에 숫자를 넣어 봐요</h2>
+<blockquote class="src" lang="en">
+<p>Ideally the initial weights should be adapted such that each feature map in the network has <u>approximately unit variance</u>.</p>
+<p class="ko" lang="ko">이상적으로는 network의 feature map마다 variance가 1쯤이 되게 처음 weight를 맞춰야 한다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">approximately unit variance</i>layer를 지날 때마다 값의 크기가 조금씩 커지거나 줄면 layer 스물몇 개 뒤에는 터지거나 0이 돼요. 값의 퍼진 정도가 layer마다 같게 두려는 말이에요.</li>
+</ol>
+<p>논문이 적은 처방은 표준편차가 \(\sqrt{2/N}\)인 Gaussian distribution에서 weight를 뽑는 일이에요. \(N\)은 neuron 하나로 들어오는 값의 수예요. 3×3 convolution이면 9에 앞 layer의 channel 수를 곱해요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">layer</th><th scope="col">\(N\)</th><th scope="col">\(\sqrt{2/N}\)</th></tr></thead>
+<tbody>
+<tr><th scope="row">맨 처음 3×3, 앞 1 channel</th><td>9</td><td>0.4714</td></tr>
+<tr><th scope="row">3×3, 앞 64 channel</th><td>576</td><td class="hue">0.0589</td></tr>
+<tr><th scope="row">3×3, 앞 1024 channel</th><td>9,216</td><td>0.0147</td></tr>
+<tr><th scope="row">up-conv 2×2, 앞 1024 channel</th><td>4,096</td><td>0.0221</td></tr>
+</tbody>
+</table>
+</div>
+<p>둘째 줄이 논문의 예 \(N = 9 \cdot 64 = 576\)이에요. 나머지 줄은 같은 식에 넣은 내 계산이에요. 들어오는 값이 많은 layer일수록 weight를 작게 시작해요.</p>
+<p>분자가 2인 까닭은 논문에 없고 인용 [5]에 있어요. 줄이면 이래요. ReLU가 값의 절반쯤을 0으로 만들어서 다음 layer로 가는 값의 제곱 평균이 절반이 돼요. weight의 variance를 두 배로 잡아서 그 절반을 메워요.</p>
+<div class="eq">$$ \begin{aligned} \mathrm{Var}(y) &= N \cdot \mathrm{Var}(w) \cdot E[x^2] \\ &= N \cdot \frac{2}{N} \cdot \frac{\mathrm{Var}(y_{\text{prev}})}{2} = \mathrm{Var}(y_{\text{prev}}) \end{aligned} $$</div>
+<p>\(y\)는 ReLU 앞의 값, \(x\)는 앞 layer에서 ReLU를 지나온 값이에요. 3회독에서 layer 스무 개를 실제로 지나며 재 봐요.</p>
+</article>
+
+<article class="piece" id="augment">
+<p class="where">3쪽 1절, 5쪽과 6쪽 3.1 Data Augmentation <a href="text.html#s31-p1">원문에서 보기</a></p>
+<h2>그림 서른 장을 늘리는 법을 읽어요</h2>
+<blockquote class="src" lang="en">
+<p>Especially <u>random elastic deformations</u> of the training samples <u>seem to be the key concept</u> to train a segmentation network with very few annotated images.</p>
+<p class="ko" lang="ko">특히 training sample의 random elastic deformation이 아주 적은 annotated image로 segmentation network를 학습시키는 key concept으로 보인다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">random elastic deformations</i>그림을 고무판처럼 여기고 군데군데를 조금씩 밀어서 찌그러뜨려요. 그림과 그 segmentation map을 똑같이 찌그러뜨리면 새 학습 쌍이 하나 생겨요.</li>
+<li><i lang="en">seem to be the key concept</i>동사가 seem이에요. 이것을 뺀 학습과 견준 표는 논문에 없어요. 3회독에서 따져요.</li>
+</ol>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">항목</th><th scope="col">논문의 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">displacement vector를 놓는 곳</th><td>성긴 3 by 3 grid</td></tr>
+<tr><th scope="row">displacement를 뽑는 분포</th><td>표준편차 10 pixel인 Gaussian distribution</td></tr>
+<tr><th scope="row">pixel마다의 displacement</th><td>bicubic interpolation으로 계산</td></tr>
+<tr><th scope="row">drop-out</th><td>contracting path의 끝</td></tr>
+<tr class="dim"><th scope="row">drop-out 비율</th><td>적혀 있지 않아요</td></tr>
+<tr class="dim"><th scope="row">shift, rotation, gray value를 바꾸는 법</th><td>적혀 있지 않아요</td></tr>
+</tbody>
+</table>
+</div>
+<p>grid의 점 아홉 개에서만 얼마나 밀지를 뽑고 그 사이의 pixel은 매끈하게 이어서 채워요. 그래서 이웃한 pixel끼리 비슷하게 밀려요. 논문은 이렇게 만든 변형을 smooth deformation이라고 불러요.</p>
+<p>3.1절의 첫머리는 현미경 그림에 shift와 rotation invariance, deformation과 gray value 변화에 견디는 robustness가 필요하다고 적어요. 만드는 법이 적힌 것은 deformation뿐이에요.</p>
+<p>3쪽은 이 방법이 biomedical 그림에 맞는 까닭을 적어요. 조직에서 가장 흔한 변화가 deformation이에요. 그래서 찌그러뜨린 그림이 실제로 찍힐 법한 그림이에요.</p>
+</article>
+
+<article class="piece" id="em">
+<p class="where">6쪽과 7쪽, 4절의 EM segmentation challenge와 Table 1 <a href="text.html#tab1">원문에서 보기</a></p>
+<h2>Table 1에서 세 가지 error를 따로 읽어요</h2>
+<p>첫 실험은 electron microscopy 사진에서 cell과 membrane을 가르는 일이에요. training data가 512×512 그림 30장이에요. test set의 정답은 주최 쪽만 갖고 있고 예측을 보내면 점수를 받아요.</p>
+<blockquote class="src" lang="en">
+<p>The u-net (<u>averaged over 7 rotated versions</u> of the input data) achieves <u>without any further pre- or postprocessing</u> a warping error of 0.0003529 (the new best score, see Table 1) and a rand-error of 0.0382.</p>
+<p class="ko" lang="ko">u-net은(input data를 7가지로 돌린 판에서 평균해) 더 이상의 pre-processing이나 postprocessing 없이 warping error 0.0003529(새 최고 점수, Table 1 참고)와 rand-error 0.0382를 낸다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">averaged over 7 rotated versions</i>test 때 그림을 돌려 가며 여러 번 예측하고 평균했어요. 어떤 각도 일곱인지는 적지 않았어요.</li>
+<li><i lang="en">without any further pre- or postprocessing</i>network의 output을 그대로 냈다는 말이에요. 뒤 문단에서 다른 팀의 post-processing과 견줄 때 쓰는 근거예요.</li>
+</ol>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">순위</th><th scope="col">팀</th><th scope="col">warping error</th><th scope="col">rand error</th><th scope="col">pixel error</th></tr></thead>
+<tbody>
+<tr class="dim"><th scope="row"></th><td>human values</td><td>0.000005</td><td>0.0021</td><td>0.0010</td></tr>
+<tr><th scope="row">1</th><td>u-net</td><td class="hue">0.000353</td><td>0.0382</td><td>0.0611</td></tr>
+<tr><th scope="row">2</th><td>DIVE-SCI</td><td>0.000355</td><td>0.0305</td><td>0.0584</td></tr>
+<tr><th scope="row">3</th><td>IDSIA [1]</td><td>0.000420</td><td>0.0504</td><td>0.0613</td></tr>
+<tr><th scope="row">4</th><td>DIVE</td><td>0.000430</td><td>0.0545</td><td class="hue">0.0582</td></tr>
+<tr><th scope="row">10</th><td>IDSIA-SCI</td><td>0.000653</td><td class="hue">0.0189</td><td>0.1027</td></tr>
+</tbody>
+</table>
+</div>
+<p>Table 1을 옮긴 표예요. 2015년 3월 6일의 순위이고 5위에서 9위는 논문이 생략했어요. 세 error 모두 작을수록 좋아요. 칠한 칸이 열마다 가장 좋은 값이에요.</p>
+<p>논문은 세 error의 뜻을 적지 않고 대회 웹 페이지 [14]로 넘겨요. 대회를 연 사람들이 뒤에 쓴 글(<a href="https://doi.org/10.3389/fnana.2015.00142">Arganda-Carreras 외, 2015</a>)에서 한 줄씩 가져오면 이래요. pixel error는 pixel마다 boundary인지 아닌지를 맞혔는지만 봐요. warping error는 digital topology에 바탕을 둔 값이에요. Rand error는 pixel 둘을 아무렇게나 골랐을 때 그 둘이 같은 segment에 드는지를 정답과 견줘요.</p>
+<p>표가 warping error 순서로 줄을 섰다고 설명글이 밝혀요. u-net은 이 열에서만 1위예요. rand error와 pixel error는 표에 실린 다섯 팀 가운데 둘 다 셋째예요. 본문은 rand error가 더 좋은 알고리즘들이 이 dataset에만 맞춘 post-processing을 썼다고 적어요.</p>
+</article>
+
+<article class="piece" id="cells">
+<p class="where">7쪽, Figure 4와 Table 2 <a href="text.html#tab2">원문에서 보기</a></p>
+<h2>Table 2에서 2위와의 차이를 읽어요</h2>
+<p>나머지 두 실험은 light microscopy 사진에서 cell을 하나하나 가르는 일이에요. ISBI cell tracking challenge의 dataset 둘이에요. 점수는 IOU예요.</p>
+<div class="eq">$$ \mathrm{IOU} = \frac{|A \cap B|}{|A \cup B|} $$</div>
+<p>\(A\)가 예측한 pixel들, \(B\)가 정답 pixel들이에요. 예측이 100 pixel, 정답이 100 pixel이고 겹친 곳이 90 pixel이면 합친 넓이가 110이라서 IOU가 \(90 \div 110 = 0.82\)예요. 열에 아홉을 맞혀도 0.9가 안 돼요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">이름</th><th scope="col">PhC-U373</th><th scope="col">DIC-HeLa</th></tr></thead>
+<tbody>
+<tr><th scope="row">IMCB-SG (2014)</th><td>0.2669</td><td>0.2935</td></tr>
+<tr><th scope="row">KTH-SE (2014)</th><td>0.7953</td><td>0.4607</td></tr>
+<tr><th scope="row">HOUS-US (2014)</th><td>0.5323</td><td>없음</td></tr>
+<tr><th scope="row">second-best 2015</th><td>0.83</td><td>0.46</td></tr>
+<tr><th scope="row">u-net (2015)</th><td class="hue">0.9203</td><td class="hue">0.7756</td></tr>
+</tbody>
+</table>
+</div>
+<p>Table 2를 옮긴 표예요. IOU는 클수록 좋아요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">dataset</th><th scope="col">찍은 방법</th><th scope="col">학습 그림</th><th scope="col">u-net</th><th scope="col">2위</th><th scope="col">차이</th></tr></thead>
+<tbody>
+<tr><th scope="row">PhC-U373</th><td>phase contrast</td><td>35장</td><td>0.9203</td><td>0.83</td><td>0.09</td></tr>
+<tr><th scope="row">DIC-HeLa</th><td>DIC</td><td>20장</td><td>0.7756</td><td>0.46</td><td class="hue">0.32</td></tr>
+</tbody>
+</table>
+</div>
+<p>차이는 내가 뺀 값이에요. DIC-HeLa에서 차이가 훨씬 커요. Figure 3의 그림이 바로 이 dataset이에요. cell이 서로 붙어 있어서 식 (2)의 weight가 일하는 곳이에요.</p>
+<p>두 dataset의 training image는 본문 말로 partially annotated예요. 그림 속 cell을 전부 표시한 그림이 아니에요. 표시 안 된 cell이 있는 그림으로 어떻게 학습시켰는지는 적혀 있지 않아요.</p>
+<p>Figure 4는 두 dataset의 input과 결과를 나란히 놓은 그림이에요. 예측한 mask와 사람이 그린 노란 테두리가 거의 겹쳐요. 원문 화면에서 봐요.</p>
+</article>
+
+<article class="piece skip" id="skip">
+<p class="where">7쪽 각주, 8쪽 감사의 글과 참고문헌 <a href="text.html#refs-list">원문에서 보기</a></p>
+<h2>각주와 참고문헌은 이번에 건너뛰어요</h2>
+<p>각주 2와 3은 dataset을 준 사람, 각주 4는 구현을 받을 주소예요. 각주 1만 본문과 이어져요. rand error가 더 좋은 알고리즘의 저자들이 그 결과를 내려고 solution 78가지를 냈다는 말이에요.</p>
+<p>전체 결과는 Supplementary Material에 있다고 본문이 세 번 가리켜요. 이 PDF에는 들어 있지 않아요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">2회독을 마치면 답할 세 가지</h2>
+<p>이 논문을 안 읽은 친구에게 말한다고 생각하고 먼저 속으로 답해 보세요.</p>
+<ol>
+<li><p>이 논문을 세 문장으로 줄이면 무엇을 적나요?</p>
+<details><summary>답 보기</summary><p>무엇을 풀려고 했는지, 어떻게 했는지, 무엇으로 확인했는지를 한 문장씩 적어요. 현미경 사진은 pixel마다 label이 있어야 하는데 annotation이 달린 그림이 수십 장뿐이에요. 줄이는 길과 키우는 길을 u 모양으로 놓고 같은 단계끼리 feature map을 이어 붙인 network를 elastic deformation으로 늘린 그림과 맞닿은 cell 사이에 큰 weight를 준 loss로 학습시켰어요. 그림 30장으로 EM segmentation challenge의 warping error 1위를 했고 cell tracking challenge 두 dataset에서 IOU 0.92와 0.78로 2위의 0.83과 0.46을 넘었어요.</p></details></li>
+<li><p>왼쪽 feature map을 그대로 못 붙이고 crop하는 까닭은 무엇인가요?</p>
+<details><summary>답 보기</summary><p>padding 없는 3×3 convolution이 한 번에 한 변을 2씩 줄여요. 왼쪽에서 건너오는 feature map은 그 뒤의 convolution들을 안 지났고 오른쪽은 지났어요. 그래서 왼쪽이 더 커요. 맨 아래에서 64 대 56, 맨 위에서 568 대 392예요. 가운데만 남기면 두 feature map의 같은 칸이 그림의 같은 자리를 가리켜요.</p></details></li>
+<li><p>아직 모르는 채로 남긴 것은 무엇인가요?</p>
+<details><summary>답 보기</summary><p>세어 볼 값이 넷이에요. convolutional layer가 23개라는 말, tile 크기의 조건을 채우는 수, 이 network의 weight 수, momentum 0.99의 길이예요. 식 (1)의 부호와 \(\sqrt{2/N}\)은 숫자로 돌려 봐야 해요. 결과가 augmentation 덕인지, Table 1의 순위를 어떻게 읽을지도 남았어요. 3회독에서 세어 보고 따져요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="pass3.html">3회독으로</a><span>convolution과 pooling이 낯설면 공부 지도의 <a href="../../map/study/#e6">CNN 단원</a>부터 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
