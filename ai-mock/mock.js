@@ -11,10 +11,7 @@ const PRESS_AGAIN_MS = 3000;          // 지우는 단추는 이 안에 한 번 
 const SAVE_NAME = document.body.dataset.save || "ai-mock";
 const TIMER_KEY = `${SAVE_NAME}-timer`;    // { left: 남은 초, endsAt: 돌아가는 중이면 끝나는 시각 }
 const MARKS_KEY = `${SAVE_NAME}-marks`;    // 표시한 채점 줄 이름들
-const KO_KEY = "ai-quiz-ko";               // 복습 노트 퀴즈와 같이 쓴다. "1"이면 해석을 보인다
-
-// 복습 노트의 모의고사 탭은 이 쪽을 틀(iframe)에 담아 보여 준다. 그때는 위쪽 띠의 '복습 노트로'를 숨긴다 (mock.css의 .framed)
-document.documentElement.classList.toggle("framed", window.top !== window);
+const KO_KEY = "ai-mock-ko";               // 한글을 같이 보일지. 0이면 영어만 보인다. 저장된 값이 없으면 같이 보인다
 
 // 저장이 막힌 브라우저(사생활 보호 창 등)에서도 페이지는 돌아가게 한다
 function load(key, fallback) {
@@ -182,8 +179,7 @@ function showKorean(show) {
   koToggle.textContent = show ? "한글 해석 숨기기" : "한글 해석 보기";
 }
 
-// 이 키는 복습 노트가 따옴표 없이 "1", "0"으로 적는다. JSON으로 읽으면 숫자 1, 0이 된다
-showKorean(load(KO_KEY, 0) === 1);
+showKorean(load(KO_KEY, 1) === 1);
 
 koToggle.addEventListener("click", () => {
   const show = document.documentElement.classList.contains("hide-ko");

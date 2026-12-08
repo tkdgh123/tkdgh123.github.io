@@ -552,6 +552,9 @@ body{background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);backgro
 /* 모의고사, 원정, 시험길 탭: 머리띠 아래를 틀 하나로 꽉 채워요 (--frame-top은 openFrame이 머리띠 높이로 채움) */
 body.frame-on main.wrap{max-width:none;padding:0}
 .tab-frame{display:block;width:100%;height:calc(100dvh - var(--frame-top,120px));border:0}
+/* 모의고사 탭만은 머리띠와 탭 줄, 창업실 단추까지 가리고 문제 화면을 창 전체에 채워요. 돌아오는 길은 틀 안 띠의 '복습 노트로' */
+body.mock-on header.top,body.mock-on #cu-home{display:none}
+body.mock-on .tab-frame{height:100dvh}
 </style>
 
 <header class="top">
@@ -976,7 +979,9 @@ function stick(){document.querySelectorAll(".slide:not(.nofloat):not(.multi) .sh
 const FRAMES={mock:"mock-frame",road:"road-frame",path:"path-frame"};   // 탭 이름: 그 탭의 틀 id
 function openFrame(id){const f=document.getElementById(id);if(!f.src){f.src=f.dataset.src;f.onload=()=>f.contentWindow.focus();}else f.contentWindow.focus();
   document.body.style.setProperty("--frame-top",document.querySelector("header").offsetHeight+"px");}
+let lastTab="notes";   // 모의고사에서 '복습 노트로'를 누르면 돌아갈 탭 (모의고사 말고 마지막으로 본 탭)
 function showPage(p,push=true){
+  if(p!=="mock")lastTab=p;
   curPage=p;
   document.querySelectorAll("[data-pg]").forEach(s=>s.hidden=s.dataset.pg!==p);
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.page===p?"true":"false"));
@@ -986,6 +991,7 @@ function showPage(p,push=true){
   if(p==="mid")renderMid();
   if(p==="orig")renderOrig();
   document.body.classList.toggle("frame-on",p in FRAMES);
+  document.body.classList.toggle("mock-on",p==="mock");
   if(p in FRAMES)openFrame(FRAMES[p]);
   window.scrollTo(0,0);
   fx(document.querySelector("[data-pg=\""+p+"\"]"));if(p==="notes")stick();
@@ -1856,12 +1862,13 @@ Store.loadLocal();refreshBadge();showNotesCh(1);
 // 주소의 # 뒤를 읽어 그 탭을 연다. 모르는 글자면 처음 열 때만 강의내용을 연다
 function openFromHash(first){
   const h=(location.hash||"").replace("#","");const nm=/^notes-(\d)$/.exec(h),om=/^orig-([2-7])$/.exec(h);
+  if(h==="back"){showPage(lastTab);return;}   // 틀 안 모의고사의 '복습 노트로': 보던 탭으로 돌아온다
   const p=nm?"notes":om?"orig":["notes","quiz","wrong","mid","mock","road","path"].includes(h)?h:first?"notes":"";
   if(!p)return;
   if(om)origCh=+om[1];showPage(p,false);if(nm){notesSec="";showNotesCh(+nm[1]);}
 }
 openFromHash(true);
-// 틀 안 모의고사에서 강의안 링크를 누르면 주소의 # 뒤만 바뀐다. 그때도 그 탭을 연다
+// 틀 안 모의고사에서 강의안 링크나 '복습 노트로'를 누르면 주소의 # 뒤만 바뀐다. 그때도 그 탭을 연다
 addEventListener("hashchange",()=>openFromHash(false));
 Store.connect();
 
