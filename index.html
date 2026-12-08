@@ -760,6 +760,7 @@ const SEEN = "hub-seen";        // localStorage { from: 이번 방문의 기준,
 const VISIT_GAP = 30 * 60e3;    // 이만큼 지나서 다시 오면 새로 들어온 것으로 친다
 const FIRST_LOOK = 3 * 864e5, FIRST_LOOK_T = "최근 사흘 동안";   // 기록이 없는 기기에서 처음 보여 줄 기간
 const LINES = 4;                // 작품 하나에 보여 줄 줄 수
+const UNFOLD = 700;             // 덮개가 다 펼쳐지는 시간(.list의 clip-path 전환과 같게)
 const SITE = "창업실";           // 어느 작품에도 안 속하는 파일(첫 화면, 잠금, 공용 코드)의 묶음 이름
 const FRAME = ["hub", "lock", "about", ".github"];
 // 작품 폴더 밖에 있는 그 작품의 파일
@@ -778,8 +779,8 @@ function owners() {
   const extra = W.flatMap(w => [...w.more.map(m => home(m[1])), ...(PARTS[home(w.href)] || [])].map(h => [h, w]));
   return [...own, ...extra].sort((a, b) => b[0].length - a[0].length);
 }
-// 커밋 하나의 주인: 파일을 가장 많이 고친 작품. 작품이 없으면 폴더("road2/"), 그것도 없으면 창업실 뼈대
-function ownerOf(c, O) {
+// 커밋 하나의 주인들: 파일을 가장 많이 고친 작품. 똑같이 고친 작품이 여럿이면 모두. 작품이 없으면 폴더("road2/"), 그것도 없으면 창업실 뼈대
+function ownersOf(c, O) {
   const tally = new Map();
   for (const [path, n] of Object.entries(c.paths)) {
     const top = path.split("/")[0];
@@ -787,12 +788,13 @@ function ownerOf(c, O) {
     tally.set(who, (tally.get(who) || 0) + n);
   }
   const rank = who => who.href ? 2 : who === SITE ? 0 : 1;
-  return [...tally].sort((a, b) => rank(b[0]) - rank(a[0]) || b[1] - a[1])[0]?.[0] || SITE;
+  const [best, most] = [...tally].sort((a, b) => rank(b[0]) - rank(a[0]) || b[1] - a[1])[0] || [SITE, 0];
+  return [...tally.keys()].filter(who => rank(who) === rank(best) && tally.get(who) === most).concat(tally.size ? [] : SITE);
 }
 // 커밋들을 주인별로 묶어 그린다(새 커밋부터 오므로 방금 바뀐 작품이 위). 묶음 수를 돌려준다
 function drawNews(log) {
   const O = owners(), G = new Map();
-  for (const c of log) { const who = ownerOf(c, O); G.set(who, [...(G.get(who) || []), c]); }
+  for (const c of log) for (const who of ownersOf(c, O)) G.set(who, [...(G.get(who) || []), c]);
   $("newsL").innerHTML = [...G].map(([who, cs]) => {
     const w = who.href ? who : null, page = w && home(w.href).replace(/\/$/, "/index.html");
     const born = w && cs.some(c => c.added.includes(page));   // 이 작품의 첫 페이지가 이번에 생겼다
@@ -814,6 +816,8 @@ function toggleNews(open, byItself) {
   try { open ? sessionStorage.setItem("hub-news", 1) : sessionStorage.removeItem("hub-news"); } catch (e) {}
   // 저절로 뜰 때는 닫기 단추 대신 덮개에 초점을 둔다(누르지도 않았는데 단추에 초점 테두리가 생기지 않게)
   (!open ? $("openNews") : byItself ? $("news") : $("closeNews")).focus({ preventScroll: true });
+  // 저절로 뜬 직후에는 줄이 안 눌린다(방을 누르려던 손이 방금 펼쳐진 줄에 맞아 엉뚱한 작품으로 넘어가지 않게)
+  if (open && byItself) { $("newsL").style.pointerEvents = "none"; setTimeout(() => $("newsL").style.pointerEvents = "", UNFOLD); }
 }
 $("openNews").onclick = () => toggleNews(true);
 $("closeNews").onclick = () => toggleNews(false);

@@ -65,7 +65,7 @@ GitHub Pages는 응답을 10분 동안 캐시해요. 올린 뒤에도 옛 화면
 
 - 목록은 손으로 적지 않아요. `main`에 올라올 때마다 Actions(`.github/workflows/changes.yml`)가 `.github/changes.py`로 최근 커밋 400개의 시각, 첫 줄, 고친 폴더를 뽑아 잠금 열쇠로 암호화하고 `feed` 가지의 `changes.enc`로 덮어써요. `main`에는 커밋을 더하지 않아요.
 - 첫 화면(`index.html`의 `news()`)은 그 파일을 `raw.githubusercontent.com`에서 받아 기기의 열쇠로 풀어요. 지난번에 본 맨 위 커밋은 브라우저 `localStorage`의 `hub-seen`에 있어요. 30분 넘게 지나서 다시 오면 새로 들어온 것으로 쳐요(`VISIT_GAP`).
-- 커밋은 파일을 가장 많이 고친 작품 하나에 붙어요. 어느 작품인지는 `W`의 카드 주소와 더 보기 주소로 찾아요. 작품 폴더 밖에 있는 파일(예: `study.html`이 쓰는 루트의 `notes.js`)은 `index.html`의 `PARTS`에 적어요.
+- 커밋은 파일을 가장 많이 고친 작품에 붙어요. 똑같이 고친 작품이 여럿이면 모두에 붙어요. 어느 작품인지는 `W`의 카드 주소와 더 보기 주소로 찾아요. 작품 폴더 밖에 있는 파일(예: `study.html`이 쓰는 루트의 `notes.js`)은 `index.html`의 `PARTS`에 적어요.
 - 커밋 첫 줄이 화면에 그대로 나와요. 무엇이 어떻게 바뀌었는지 읽는 사람이 알 수 있게 써요.
 - 올린 뒤 목록에 나타나기까지 길면 6분쯤 걸려요(Actions 1분 안팎, raw 주소 캐시 5분).
 
