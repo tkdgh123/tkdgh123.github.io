@@ -27,7 +27,7 @@ const NOTES = {
         ["7. 효용과 합리성", "평균 내는 숫자의 정체", "6-4"]],
       items: [
         ["전체 지도", "목차 6개가 학습 목표 5개와 짝이 맞아요."],
-        ["동사로 보는 시험", "적기(게임 정식화), 손으로 계산(minimax value), 돌리기(alpha-beta, 그리고 끝난 뒤 무엇을 알려 주지 않는지), 설계(evaluation function), 고르기(minimax와 expectimax 중)."],
+        ["동사로 보는 시험", "적기(게임 정식화), 손으로 계산(minimax value), 돌리기(alpha-beta, 그리고 끝난 뒤 무엇을 알려 주지 않는지), 설계(evaluation function), 고르기(minimax와 expectimax 중), 말하기(utility가 무엇인지, 평균을 내려면 순서 말고 무엇이 더 필요한지, rationality axiom이 무엇을 보장하는지)."],
         ["무엇을 알려 주지 않는지", "6-2의 7쪽 함정을 가리켜요. alpha-beta는 root 값은 정확하지만 중간 노드 값은 틀릴 수 있어요."]
       ] },
     { cover: "6-1-05", slide: "6-1-06", also: ["6-1-07"], h: "Adversarial search와 게임 플레이의 최신 수준",
@@ -370,7 +370,7 @@ const NOTES = {
         ["Iterative deepening(3장 IDS)", "깊이 1, 2, 3 ... 순서로 돌리며 매번 최선 수를 기억해 두면 시간이 다 된 순간 멈춰도 마지막으로 끝낸 깊이의 답이 있어요. anytime algorithm이에요. 앞 깊이의 결과로 자식 순서를 정하면 alpha-beta도 더 잘 잘라요."]
       ] },
     { slide: "6-2-12", h: "Why Pacman starves",
-      lead: "깊이 제한의 부작용이에요. 팩맨이 깊이 2까지만 보고 매 걸음마다 다시 계획(replanning)해요. 그림에서 팩맨 왼쪽(서)에 점 하나가 있어요.",
+      lead: "깊이 제한의 부작용이에요. 팩맨이 깊이 2까지만 보고 매 걸음마다 다시 계획(replanning)해요. 그림에서 팩맨 바로 왼쪽(서)에 점 하나, 오른쪽 끝에 점 하나가 있어요.",
       example: "evaluation function이 점까지 거리가 가까울수록 좋음처럼 horizon 너머를 반영하게 하거나 일찍 먹을수록 조금 더 높게 쳐 주면(시간 할인 또는 매 걸음 -1 비용) 지금 먹는 쪽이 엄격히 더 좋아져 동점이 사라져요.",
       items: [
         ["왼쪽 가지", "서쪽으로 가서 점을 지금 먹고 동쪽으로 와요."],
@@ -457,7 +457,7 @@ const NOTES = {
         ["minimax와 비교", "같은 트리를 minimax로 풀면 min은 3, 2, 0이라 root = 3(왼쪽)이에요. 오른쪽은 15라는 큰 값이 있어도 minimax에서는 0만 보여요."]
       ] },
     { slide: "6-3-08", h: "Expectimax pruning?",
-      lead: "minimax였다면 오른쪽 MIN은 이미 2 이하라 8보다 나쁘니 나머지를 안 봐도 된다고 잘랐을 거예요(점선 가지). expectimax에서는 못 잘라요.",
+      lead: "두 초록 노드가 MIN이었다면 왼쪽은 min(3, 12, 9) = 3이고, 오른쪽 MIN은 이미 2 이하라 3보다 나쁘니 나머지를 안 봐도 된다고 잘랐을 거예요(점선 가지). expectimax에서는 못 잘라요.",
       table: [["", "MIN 노드", "chance 노드"],
         ["자식 하나를 본 뒤 알 수 있는 것", "최종값 <= 지금까지의 최솟값(상한)", "아무것도 없음"],
         ["pruning", "가능(alpha-beta)", "보통 불가능"]],
@@ -734,11 +734,11 @@ const NOTES = {
       table: [["", "6장 game tree", "7장 MDP"],
         ["다음 상태", "chance 층에서만 확률로 갈림", "transition function T(s, a, s')가 늘 probability distribution"],
         ["보상", "terminal utility 한 번", "R(s, a, s')을 걸음마다"],
-        ["해", "지금 둘 수 하나", "policy pi: 모든 상태마다 행동"]],
+        ["해", "policy(6장 내내 쓴 말, 6-1 11쪽: 상태마다 둘 수를 알려 주는 strategy)", "같은 policy pi: 모든 상태마다 행동"]],
       items: [
         ["7장 예고", "다음 시간은 7장(7-1) Markov Decision Processes예요. 18쪽은 마무리 인사 쪽이에요."],
         ["한 줄", "game tree에서 chance 층에서만 확률로 갈리던 것이 MDP에서는 모든 걸음이 확률로 갈려요."],
-        ["해의 모양", "game tree의 해는 지금 둘 수 하나고 MDP의 해는 모든 상태마다 행동을 알려 주는 policy pi예요."]
+        ["해의 모양", "해는 6장에서도 7장에서도 policy예요. 슬라이드 말로는 6장 내내 써 온 낱말이고, MDP에서는 모든 상태마다 행동을 알려 주는 policy pi를 구해요."]
       ] }
   ]
 };

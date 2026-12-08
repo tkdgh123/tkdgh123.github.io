@@ -191,7 +191,7 @@ const STATIONS = [
         lead: "game이 영원히 계속되면 reward가 무한히 쌓일까요? Racing이 그런 예예요.",
         items: [
           ["문제", "Racing에서 계속 Slow만 하면 매번 +1씩 영원히 받아요. 합이 무한대가 되면 '무한대 vs 무한대'라서 policy끼리 비교가 안 돼요."],
-          ["Finite horizon이 nonstationary인 이유", "depth-limited search와 비슷하게 T단계가 지나면 episode를 끝내요(예: 수명). 남은 시간이 1단계뿐이면 Warm에서도 Fast를 할 이유가 생길 수 있고, 시간이 많으면 아껴야 해요. 같은 state인데 남은 시간에 따라 답이 달라요. π가 남은 시간에 달려 있어요."],
+          ["Finite horizon이 nonstationary인 이유", "depth-limited search와 비슷하게 T단계가 지나면 episode를 끝내요(예: 수명). 남은 시간이 1단계뿐이면 뒤를 걱정할 일이 없어 당장 reward가 큰 action을 고르면 되고, 시간이 많으면 그 action이 데려갈 다음 state까지 따져야 해요. 같은 state인데 남은 시간에 따라 답이 달라질 수 있어요. 다만 racing에서는 남은 시간이 얼마든 Cool에서 Fast, Warm에서 Slow예요. π가 남은 시간에 달려 있어요."],
           ["Discounting의 상한", "0 < γ < 1을 쓰면 무한히 더해도 R<sub>max</sub>/(1 − γ)를 넘지 않아요. 등비급수에서 나와요. 매번 최대 reward R<sub>max</sub>를 받아도 R<sub>max</sub>(1 + γ + γ² + ⋯) = R<sub>max</sub> / (1 − γ)예요. γ = 0.9면 상한은 10 R<sub>max</sub>, Racing에서 R<sub>max</sub> = 2이므로 20을 넘지 않아요. γ가 작을수록 horizon이 짧아요. 더 가까운 미래만 봐요."],
           ["Absorbing state", "어떤 policy를 따르든 결국 terminal state에 닿도록 보장하는 거예요(Racing의 Overheated처럼)."]],
         table: [["해법", "방법", "대가"], ["finite horizon", "T단계에서 강제 종료", "남은 시간에 따라 policy가 바뀜 (nonstationary)"], ["discounting", "0 < γ < 1", "먼 미래를 덜 봄"], ["absorbing state", "언젠가 반드시 끝나는 state를 둠", "모든 policy에서 성립해야 함"]] },
