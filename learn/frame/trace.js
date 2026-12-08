@@ -1,76 +1,71 @@
-// 실행 필름: 표의 열 하나가 걸음 하나예요. 이 파일은 열을 차례로 열고, 맞힐 칸의 답을 견주기만 해요.
-// 코드, 점, 값, 걸음마다의 설명은 전부 HTML에 있어요.
-//   table.film   .code의 행 = 코드 한 줄, td.ran = 그 걸음에 실행한 줄
-//                .vars의 행 = 변수 하나(data-var), td.new = 그 걸음에 바뀐 값
-//   ol.notes     li 하나가 걸음 하나. data-ask="line"이면 점이 찍힐 줄을, 변수 이름이면 그 값을 먼저 맞혀요
-//   p.keys       단추 다섯: 처음부터, 이전, 모르겠어요, 확인, 다음
+// 따라가기 표: 표의 한 줄이 한 걸음이에요. 이 파일은 줄을 차례로 열고, 그 걸음에 실행한 코드 줄을 칠하고,
+// 맞힐 칸의 답을 견주기만 해요. 코드, 걸음마다의 줄과 값, 설명은 전부 HTML에 있어요.
+//   ol.code       li 하나가 코드 한 줄
+//   table.sheet   tbody의 tr 하나가 걸음 하나. td.ran의 data-line이 그 걸음에 실행한 줄 번호,
+//                 표 머리의 th[data-var]가 변수 칸, td.new는 그 걸음에 바뀐 값
+//   ol.notes      li 하나가 걸음 하나. data-ask="line"이면 다음에 실행할 줄을, 변수 이름이면 그 값을 먼저 맞혀요
+//   p.keys        단추 다섯: 이전, 모르겠어요, 확인, 다음, 처음부터(마지막 걸음에서만 다음 자리에 나와요)
 document.querySelectorAll(".trace").forEach(trace => {
-  const reel = trace.querySelector(".reel"), film = trace.querySelector(".film");
-  const route = trace.querySelector(".route"), routeLine = route.querySelector("polyline");
-  const heads = [...film.tHead.rows[0].cells].slice(1);
-  const codeRows = [...film.querySelectorAll(".code tr")], varRows = [...film.querySelectorAll(".vars tr")];
+  const side = trace.querySelector(".side"), code = trace.querySelector(".code"), panel = trace.querySelector(".step");
+  const codeLines = [...code.children];
+  const sheet = trace.querySelector(".sheet"), rows = [...sheet.tBodies[0].rows];
+  const columns = [...sheet.tHead.rows[0].cells].map(cell => cell.dataset.var);   // 칸 번호마다 그 칸의 변수 이름
   const notes = [...trace.querySelectorAll(".notes > li")];
-  const where = trace.querySelector(".where"), stepNumber = where.querySelector(".at"), lineNumber = where.querySelector(".ln");
-  const keys = trace.querySelector(".keys"), [again, back, skip, check, next] = keys.querySelectorAll("button");
-  const total = notes.length;
+  const stepNumber = trace.querySelector(".where .at");
+  const keys = trace.querySelector(".keys"), [back, skip, check, next, again] = keys.querySelectorAll("button");
+  const total = rows.length;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
   let now = 0;       // 지금 보고 있는 걸음 (0은 시작 전)
   let seen = 0;      // 열어 본 마지막 걸음
   let ask = null;    // 맞히는 중이면 { step, kind, cell, answer, box }
 
-  // 그 걸음에 실행한 줄 번호 (없으면 0)
-  const lineOf = step => codeRows.findIndex(row => row.cells[step].classList.contains("ran")) + 1;
-  // 값을 맞히는 동안에는 그 걸음의 점과 다른 값은 미리 보여 줘요
-  const lastOpen = () => ask && ask.kind !== "line" ? ask.step : seen;
+  // 그 걸음에 실행한 줄 번호
+  const lineOf = step => Number(rows[step - 1].querySelector(".ran").dataset.line);
 
   function show() {
-    const open = lastOpen(), line = ask?.kind === "line" ? 0 : lineOf(now);
-    [...codeRows, ...varRows].forEach(row => {
-      for (let step = 1; step <= total; step++) {
-        row.cells[step].classList.toggle("later", step > open);
-        row.cells[step].classList.toggle("now", step === now);
-      }
+    const guessing = ask?.kind === "line";
+    // 값을 맞히는 동안에는 그 걸음의 줄과 다른 값은 미리 보여 줘요
+    const open = ask && !guessing ? ask.step : seen;
+    const line = now && !guessing ? lineOf(now) : 0;
+    rows.forEach((row, k) => {
+      row.classList.toggle("later", k + 1 > open);
+      row.classList.toggle("now", k + 1 === now);
+      row.classList.toggle("guess", guessing && k + 1 === now);
+      row.cells[0].firstElementChild.disabled = k + 1 > seen;
+      // 가려진 칸의 값은 읽어 주는 프로그램에도 안 들리게
+      [...row.cells].slice(1).forEach(cell => cell.toggleAttribute("aria-hidden", k + 1 > open));
     });
-    heads.forEach((head, k) => {
-      head.classList.toggle("now", k + 1 === now);
-      head.firstElementChild.disabled = k + 1 > seen;
-    });
-    codeRows.forEach((row, k) => row.classList.toggle("now", k + 1 === line));
+    codeLines.forEach((codeLine, k) => codeLine.classList.toggle("now", k + 1 === line));
     notes.forEach((note, k) => note.classList.toggle("on", k + 1 === now));
     trace.classList.toggle("started", now > 0);
+    trace.classList.toggle("picking", guessing);
     stepNumber.textContent = now;
-    lineNumber.textContent = line;
-    lineNumber.parentElement.hidden = !line;
 
-    again.disabled = seen === 0 && !ask;
+    // 마지막 걸음에서는 다음 자리에 처음부터가 와요
+    again.hidden = now < total || !!ask;
     back.disabled = now <= 1 && !ask;
-    next.hidden = !!ask;
-    next.disabled = now === total;
+    next.hidden = !!ask || now === total;
     skip.hidden = !ask;
-    check.hidden = !ask || ask.kind === "line";
-    drawRoute();
-    keepInView();
+    check.hidden = !ask || guessing;
+    keepInView(line);
   }
 
-  // 실행한 줄의 점을 걸음 순서대로 잇는다
-  function drawRoute() {
-    const box = film.getBoundingClientRect(), points = [];
-    for (let step = 1; step <= lastOpen(); step++) {
-      const dot = codeRows[lineOf(step) - 1].cells[step].getBoundingClientRect();
-      points.push(`${dot.left + dot.width / 2 - box.left},${dot.top + dot.height / 2 - box.top}`);
+  // 지금 걸음의 코드 줄과 표의 줄이 화면 밖에 있으면 보이는 데까지만 민다
+  function keepInView(line) {
+    if (line) {
+      const codeLine = codeLines[line - 1], top = codeLine.offsetTop, bottom = top + codeLine.offsetHeight;
+      if (top < code.scrollTop) code.scrollTop = top;
+      else if (bottom > code.scrollTop + code.clientHeight) code.scrollTop = bottom - code.clientHeight;
     }
-    route.setAttribute("width", film.offsetWidth);
-    route.setAttribute("height", film.offsetHeight);
-    routeLine.setAttribute("points", points.join(" "));
-  }
-
-  // 필름이 옆으로 밀리는 화면에서는 지금 걸음 열이 코드 칸에 가리지 않게 민다
-  function keepInView() {
-    if (now === 0 || reel.scrollWidth <= reel.clientWidth) return;
-    const head = heads[now - 1], codeWidth = film.tHead.rows[0].cells[0].offsetWidth;
-    const left = head.offsetLeft - codeWidth, right = head.offsetLeft + head.offsetWidth - reel.clientWidth;
-    if (reel.scrollLeft > left) reel.scrollLeft = left;
-    else if (reel.scrollLeft < right) reel.scrollLeft = right;
+    if (!now) return;
+    // 좁은 화면에서는 위에 붙은 코드와 아래에 붙은 판이 표를 가려요. 그 사이가 보이는 자리예요
+    const stacked = getComputedStyle(side).display === "contents";
+    const top = stacked ? code.getBoundingClientRect().bottom + 8 : 12;
+    const bottom = stacked ? panel.getBoundingClientRect().top - 52 : innerHeight - 12;   // 판 위 왼쪽에 창업실 단추가 떠 있어서 한 줄 더 띄워요
+    const row = rows[now - 1].getBoundingClientRect();
+    const move = row.top < top ? row.top - top : row.bottom > bottom ? row.bottom - bottom : 0;
+    if (move) scrollBy({ top: move, behavior: calm.matches ? "auto" : "smooth" });
   }
 
   function startAsk(step, kind) {
@@ -78,35 +73,34 @@ document.querySelectorAll(".trace").forEach(trace => {
     now = step;
     notes[step - 1].dataset.state = "asking";
     if (kind === "line") {
-      // 그 걸음 열의 줄마다 누를 수 있는 빈 동그라미를 놓는다
-      codeRows.forEach((row, k) => {
+      // 코드의 줄마다 누를 수 있는 단추를 덮는다
+      codeLines.forEach((codeLine, k) => {
         const pick = document.createElement("button");
         pick.type = "button";
         pick.className = "pick";
         pick.setAttribute("aria-label", `${k + 1}번 줄`);
         pick.addEventListener("click", () => endAsk(k + 1 === lineOf(step) ? "hit" : "miss"));
-        row.cells[step].append(pick);
+        codeLine.append(pick);
       });
     } else {
       // 그 변수의 칸을 비우고 써넣는 칸을 놓는다
-      const row = varRows.find(row => row.dataset.var === kind);
-      ask.cell = row.cells[step];
+      ask.cell = rows[step - 1].cells[columns.indexOf(kind)];
       ask.answer = ask.cell.textContent.trim();
       ask.box = document.createElement("input");
       ask.box.inputMode = "numeric";
       ask.box.autocomplete = "off";
-      ask.box.setAttribute("aria-label", row.cells[0].textContent.trim());
+      ask.box.setAttribute("aria-label", `${step}번 걸음의 ${sheet.tHead.rows[0].cells[columns.indexOf(kind)].textContent.trim()}`);
       ask.cell.textContent = "";
       ask.cell.append(ask.box);
     }
     show();
-    (ask.box || skip).focus();
+    (ask.box || code).focus({ preventScroll: true });
   }
 
   // state: "hit" 맞힘, "miss" 틀림, "" 그냥 보기, null 그만두고 앞 걸음으로
   function endAsk(state) {
     const { step, cell, answer } = ask;
-    film.querySelectorAll(".pick").forEach(pick => pick.remove());
+    code.querySelectorAll(".pick").forEach(pick => pick.remove());
     if (cell) cell.textContent = answer;
     ask = null;
     if (state === null) {
@@ -117,7 +111,7 @@ document.querySelectorAll(".trace").forEach(trace => {
       now = seen = step;
     }
     show();
-    next.focus();
+    next.focus({ preventScroll: true });
   }
 
   function goNext() {
@@ -139,20 +133,22 @@ document.querySelectorAll(".trace").forEach(trace => {
     if (!typed) return ask.box.focus();
     endAsk(typed === ask.answer ? "hit" : "miss");
   }
+  function restart() {
+    notes.forEach(note => delete note.dataset.state);
+    now = seen = 0;
+    code.scrollTop = 0;
+    show();
+    scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
+    next.focus({ preventScroll: true });
+  }
 
   next.addEventListener("click", goNext);
   back.addEventListener("click", goBack);
   skip.addEventListener("click", () => endAsk(""));
   check.addEventListener("click", confirmAnswer);
-  again.addEventListener("click", () => {
-    if (ask) endAsk(null);
-    notes.forEach(note => delete note.dataset.state);
-    now = seen = 0;
-    reel.scrollLeft = 0;
-    show();
-  });
+  again.addEventListener("click", restart);
   // 걸음 번호를 누르면 이미 본 걸음으로 바로 간다
-  heads.forEach((head, k) => head.firstElementChild.addEventListener("click", () => {
+  rows.forEach((row, k) => row.cells[0].firstElementChild.addEventListener("click", () => {
     if (ask) return;
     now = k + 1;
     show();
@@ -168,10 +164,9 @@ document.querySelectorAll(".trace").forEach(trace => {
     if (event.key === "ArrowRight") goNext();
     else if (event.key === "ArrowLeft") goBack();
   });
-  new ResizeObserver(drawRoute).observe(film);
 
   trace.classList.add("live");
   trace.querySelector(".start").hidden = false;
-  where.hidden = keys.hidden = false;
+  trace.querySelector(".where").hidden = keys.hidden = false;
   show();
 });

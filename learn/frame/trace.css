@@ -1,68 +1,37 @@
-/* 실행 필름: 코드 따라가기 화면의 모양.
-   코드 줄이 행, 걸음이 열인 표 하나가 화면의 주인이고, 아래 판에 지금 걸음의 설명과 단추가 있어요.
-   움직임은 trace.js. 이 파일이 꺼져 있어도 표와 설명은 다 읽혀요. */
-.trace { width: min(1100px, 100% - 48px); margin: 16px auto 0; padding-bottom: 12px }
-.lead { margin: 0 0 12px; font-size: 16px; line-height: 24px }
+/* 따라가기 표: 코드 따라가기 화면의 모양.
+   왼쪽 기둥에 코드와 지금 걸음의 설명이 서 있고, 오른쪽에 시험지에 손으로 쓰는 따라가기 표가 한 줄씩 채워져요.
+   표의 줄마다 그 걸음에 실행한 코드 줄이 그대로 적혀 있어서, 걸음이 아무리 많아져도 어느 줄인지 그 줄만 보면 알아요.
+   움직임은 trace.js. 이 파일이 꺼져 있어도 코드, 표, 설명은 다 읽혀요. */
 
-/* 필름: 넓이가 모자라면 이 틀 안에서만 옆으로 밀려요 */
-.reel { position: relative; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
-.route { position: absolute; left: 0; top: 0; pointer-events: none }           /* 점을 잇는 선. 표 밑에 깔려요 */
-.route polyline { fill: none; stroke: #9aa1ab; stroke-width: 1.5; stroke-linejoin: round }
-/* --steps는 걸음 수, --code는 코드 칸 넓이. 걸음 칸은 남는 넓이를 똑같이 나눠 가져요 (가장 좁을 때 40px) */
-.film { --code: 352px; position: relative; width: 100%; min-width: calc(var(--code) + var(--steps) * 40px); table-layout: fixed; border-collapse: separate; border-spacing: 0; font: 14px/20px var(--mono); font-variant-numeric: tabular-nums; font-variant-ligatures: none }   /* <=, ==를 한 글자로 붙여 그리지 않게 */
-.film th, .film td { height: 28px; padding: 0; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); font-weight: 400; text-align: center }
-.film tr > :first-child { position: sticky; left: 0; z-index: 2; width: var(--code); background: var(--surface); border-left: 0; border-right: 1px solid var(--border); text-align: left }
-.film tr > :nth-child(2) { border-left: 0 }
+/* 넓이 셈: 420(코드 기둥) + 16(틈) + 664(표) = 1100 */
+.trace { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px 16px; align-items: start; width: min(1100px, 100% - 48px); margin: 16px auto 0; padding-bottom: 24px }
+.lead { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 24px }
 
-/* 걸음 번호 줄 */
-.film thead th { height: 36px; border-top: 0; font: 400 12px/20px var(--sans) }
-.film thead th:first-child { padding-right: 12px; color: var(--muted); text-align: right }
-.film thead button { width: 100%; height: 35px; padding: 0; border: 0; background: none; cursor: pointer }
-.film thead button:disabled { color: var(--muted); cursor: default }
-.film thead .now { background: var(--hue-band) }
-.film thead .now button { font-weight: 700 }
-.trace:not(.live) .film thead button { pointer-events: none }
+/* 왼쪽 기둥. 표가 길어져 화면이 밀려도 코드와 단추는 제자리에 있어요.
+   코드가 화면보다 길면 코드 칸만 안에서 밀려요 */
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.live .side { position: sticky; top: 12px; max-height: calc(100dvh - 24px) }
 
-/* 코드 줄: 줄 번호는 CSS가 세요 */
-.code { counter-reset: line }
-.code th { counter-increment: line; white-space: pre; overflow: hidden }
-.code th::before { content: counter(line); display: inline-block; width: 28px; margin-right: 12px; color: var(--muted); font-size: 12px; text-align: right }
-.code tr.now th { background: var(--hue-row) }
-.code tr.now th::before { color: var(--hue); font-weight: 600 }
+/* 코드: 줄 번호는 CSS가 세요 */
+.code { flex: 0 1 auto; min-height: 112px; margin: 0; padding: 8px 0; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; list-style: none; counter-reset: line; font: 14px/28px var(--mono); font-variant-ligatures: none }   /* <=, ==를 한 글자로 붙여 그리지 않게 */
+.code:focus { outline: none }
+.code li { position: relative; width: max-content; min-width: 100%; padding-right: 16px; counter-increment: line; white-space: pre }
+.code li::before { content: counter(line); display: inline-block; width: 40px; padding-right: 12px; color: var(--muted); font-size: 12px; text-align: right }
 .code code { font: inherit }
-.ran { font-size: 0; line-height: 0 }   /* 글자 ●는 모양이 꺼졌을 때를 위한 것이고, 켜져 있으면 아래 동그라미로 그려요 */
-.ran::before { content: ""; display: block; width: 10px; height: 10px; margin: auto; border-radius: 50%; background: var(--text) }
-.ran.now::before { background: var(--hue); outline: 4px solid rgba(29, 95, 191, .18) }
-
-/* 변수 줄 */
-.vars th, .vars td { height: 40px }
-.vars tr:first-child > * { border-top-color: var(--border) }
-.film .vars th { padding-right: 12px; font-weight: 600; text-align: right }   /* 이름을 값 바로 옆에 */
-.vars th.word { font-family: var(--sans); font-size: 14px }
-.vars td { font-size: 15px; color: var(--muted) }
-.vars td.new { color: var(--hue); font-weight: 600 }
-.vars td.none { font: 12px/20px var(--sans) }
-
-/* 걸음의 상태: now는 지금 걸음 열, later는 아직 안 간 열 */
-.film td.now { background: var(--hue-band) }
-.film td.later { color: transparent; user-select: none }
-.film td.later::before { display: none }
-
-/* 맞힐 칸: 점 찍을 줄을 고르는 단추, 값을 써넣는 칸 */
-.pick { display: block; width: 100%; height: 27px; padding: 0; border: 0; background: none; cursor: pointer }
-.pick::before { content: ""; display: block; width: 10px; height: 10px; margin: auto; border: 1.5px solid var(--control); border-radius: 50% }
-.pick:hover::before, .pick:focus-visible::before { border-color: var(--hue); background: var(--hue) }
+.code li.now { background: var(--hue-row) }
+.code li.now::before { color: var(--hue); font-weight: 600 }
+/* 다음에 실행할 줄을 고르는 동안: 줄마다 누를 수 있는 단추가 덮여요 */
+.picking .code { border-color: var(--hue); outline: 1px solid var(--hue) }
+.pick { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer }
+.pick:hover, .pick:focus-visible { background: var(--hue-band) }
 .pick:focus-visible { outline-offset: -2px }
-.vars input { width: calc(100% - 8px); max-width: 44px; height: 30px; padding: 0; border: 1px solid var(--control); border-radius: 6px; background: var(--surface); color: var(--text); font: 600 15px/1 var(--mono); text-align: center }
-.vars input:focus { border-color: var(--hue); outline: 2px solid rgba(29, 95, 191, .25); outline-offset: 0 }
 
-/* 지금 걸음 판: 필름이 길어도 화면 아래에 붙어 있어요 */
-.step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: end; margin-top: 12px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
-.live .step { position: sticky; bottom: 12px; z-index: 3 }
+/* 지금 걸음 판: 설명과 단추 */
+.step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; flex: none; padding: 12px 12px 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
 .where { margin: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
 .where output { color: var(--text) }
-.says { grid-column: 1; min-height: 78px; font-size: 16px; line-height: 26px }
-.says p { max-width: 64ch; margin: 0 }
+.says { grid-column: 1 / -1; padding-right: 8px; font-size: 16px; line-height: 26px }
+.says p { margin: 0 }
 .notes { margin: 0; padding: 0; list-style: none }
 .notes code, .start code { font: 15px/1 var(--mono); font-variant-ligatures: none }
 .q { font-weight: 600 }
@@ -78,21 +47,85 @@
 .trace:not(.live) .notes { padding-left: 1.6em; list-style: decimal }
 .trace:not(.live) .notes li + li { margin-top: 6px }
 
-.keys { display: flex; gap: 8px; grid-column: 2; grid-row: 1 / span 2; margin: 0 }
+/* 단추는 설명 위에 있어요. 설명이 길든 짧든 같은 자리에서 눌러요 */
+.keys { display: flex; gap: 8px; grid-column: 2; grid-row: 1; margin: 0 }
 .keys button { height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--raised); font-weight: 500; white-space: nowrap; cursor: pointer }
 .keys button:hover { background: #d9dde3 }
-.keys .next, .keys .check { min-width: 88px; background: var(--primary); color: #fff }
-.keys .next:hover, .keys .check:hover { background: #2c3036 }
+.keys .next, .keys .check, .keys .again { min-width: 88px; background: var(--primary); color: #fff }
+.keys .next:hover, .keys .check:hover, .keys .again:hover { background: #2c3036 }
 .keys button:disabled { opacity: .4; cursor: default }
 .keys[hidden], .keys button[hidden] { display: none }
 
-@media (max-width: 640px) {
-  .trace { width: calc(100% - 32px); margin-top: 8px }
-  .film { --code: 268px; font-size: 11.5px }
-  .code th::before { width: 18px; margin-right: 8px; font-size: 11px }
-  .vars td { font-size: 14px }
-  .step { grid-template-columns: minmax(0, 1fr); padding: 14px 16px }
-  .says { min-height: 104px }
-  .keys { grid-column: 1; grid-row: auto; margin-top: 8px }
+/* 따라가기 표. 가로줄만 긋고, 넓이가 모자라면 이 틀 안에서만 옆으로 밀려요 */
+.ledger { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto }
+.sheet { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+.sheet th, .sheet td { height: 36px; padding: 0 20px 0 0; font-weight: 400; text-align: right; white-space: nowrap }
+.sheet thead th { height: 35px; color: var(--muted); font-size: 12px }
+.sheet thead code { font: 12px/20px var(--mono) }
+.sheet tbody tr { border-top: 1px solid var(--rule) }
+.sheet thead + tbody tr:first-child { border-top-color: var(--border) }
+.sheet tr > :first-child { min-width: 56px; padding: 0; text-align: center }             /* 걸음 */
+.sheet tr > :nth-child(2) { width: 100%; max-width: 0; padding-right: 12px; overflow: hidden; text-align: left; text-overflow: ellipsis }   /* 실행한 줄: 남는 넓이를 다 쓰고, 모자라면 끝을 줄여요 */
+.sheet thead th:nth-child(2) { padding-left: 40px }
+.sheet tr > :nth-child(n+3) { min-width: 84px }                                          /* 변수 칸 */
+
+/* 걸음 번호는 이미 본 걸음으로 가는 단추예요 */
+.sheet tbody th button { width: 100%; height: 35px; padding: 0; border: 0; background: none; cursor: pointer }
+.sheet tbody th button:disabled { color: var(--muted); cursor: default }
+.trace:not(.live) .sheet tbody th button { pointer-events: none }
+
+/* 실행한 줄: 줄 번호와 그 줄의 코드. 들여쓰기도 그대로 둬서 반복 안쪽이 계단으로 보여요 */
+.ran b { display: inline-block; width: 28px; margin-right: 12px; color: var(--muted); font: 400 12px/20px var(--mono); text-align: right }
+.ran code { font: 14px/20px var(--mono); font-variant-ligatures: none; white-space: pre }
+
+/* 값: 그대로인 값은 옅게, 그 걸음에 바뀐 값만 파랗게 */
+.sheet td { color: var(--muted); font: 15px/20px var(--mono) }
+.sheet td.ran { color: var(--text); font: inherit }
+.sheet td.new { color: var(--hue); font-weight: 600 }
+.sheet td.none { font: 12px/20px var(--sans) }
+
+/* 걸음의 상태: now는 지금 걸음, later는 아직 안 간 걸음, guess는 실행할 줄을 맞히는 중 */
+.sheet tr.now { background: var(--hue-band) }
+.sheet tr.now th button { color: var(--hue); font-weight: 700 }
+.sheet tr.now .ran b { color: var(--hue); font-weight: 600 }
+.sheet tr.later td { color: transparent; user-select: none }      /* 칸째 숨기면 지금 걸음의 색 띠가 끊겨서 글자만 지워요 */
+.sheet tr.later td > * { visibility: hidden }
+.sheet tr.guess .ran > * { display: none }
+.sheet tr.guess .ran::before { content: "?"; display: inline-block; width: 28px; color: var(--hue); font: 600 14px/20px var(--mono); text-align: right }
+
+/* 값을 써넣는 칸 */
+.sheet input { width: 52px; height: 30px; margin-right: -9px; padding: 0 8px; border: 1px solid var(--control); border-radius: 6px; background: var(--surface); color: var(--text); font: 600 15px/1 var(--mono); text-align: right }
+.sheet input:focus { border-color: var(--hue); outline: 2px solid rgba(29, 95, 191, .25); outline-offset: 0 }
+
+/* 좁은 화면: 코드가 위에 붙고, 표가 그 아래로 지나가고, 지금 걸음 판이 아래에 붙어요 */
+@media (max-width: 900px) {
+  .trace { display: flex; flex-direction: column; align-items: stretch; width: calc(100% - 32px); margin-top: 8px }
+  .side, .live .side { display: contents }
+  .code { order: 1; margin: 0 -16px; padding: 6px 0; border-width: 1px 0; border-radius: 0 }
+  .ledger { order: 2 }
+  .live .ledger { margin-bottom: 44px }      /* 아래 판 위 왼쪽에 떠 있는 창업실 단추가 마지막 걸음을 덮지 않게 */
+  .step { order: 3 }
+  .live .code { position: sticky; top: 0; z-index: 2; max-height: 44dvh }
+  .picking .code { outline: 2px solid var(--hue); outline-offset: -2px }
+  /* 판이 아래에 붙으면 단추는 엄지가 닿는 맨 아래로 가요 */
+  .step { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 16px }
+  .live .step { position: sticky; bottom: 12px; z-index: 3 }
+  .says { padding-right: 0 }
+  .live .says { min-height: 104px }
+  .keys { grid-column: 1; grid-row: 3; margin-top: 8px }
   .keys button { flex: 1; height: 44px; padding: 0 8px }
+}
+@media (max-width: 640px) {
+  .code { font-size: 11.5px; line-height: 22px }
+  .code li::before { width: 34px; padding-right: 10px; font-size: 11px }
+  .sheet th, .sheet td { padding-right: 10px }
+  .sheet tr > :first-child { min-width: 32px }
+  .sheet tr > :nth-child(2) { padding-right: 6px }
+  .sheet thead th:nth-child(2) { padding-left: 26px }
+  .sheet tr > :nth-child(n+3) { min-width: 42px }
+  .ran b { width: 18px; margin-right: 8px; font-size: 11px }
+  .ran code { font-size: 11.5px; white-space: nowrap }      /* 좁은 표에서는 들여쓰기를 빼요. 위 코드에 그대로 있어요 */
+  .sheet td { font-size: 14px }
+  .sheet tr.guess .ran::before { width: 18px }
+  .sheet input { width: 36px; margin-right: -5px; padding: 0 4px }
 }
