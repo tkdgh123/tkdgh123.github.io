@@ -201,12 +201,20 @@ export default {
     </div>`;
     const re = () => this.render(el, v, me, send, ui);
     el.querySelector(".rot")?.addEventListener("click", () => { const rs = [...new Set(all.map(s => s.r))].sort(); const i = rs.indexOf(UI.rot); UI.rot = rs[(i + 1) % rs.length] ?? 0; re(); });
-    el.querySelector(".zoom")?.addEventListener("click", () => { UI.big = !UI.big; re(); });
+    el.querySelector(".zoom")?.addEventListener("click", () => { UI.big = !UI.big; UI.at = null; re(); });
+    // 크게 보기: 처음 켜면 조각이 모인 판 가운데를 보여 주고, 다시 그려도 보던 자리를 지킨다
+    const wrap = el.querySelector(".mapwrap");
+    if (UI.big) {
+      wrap.scrollLeft = UI.at ? UI.at[0] : (wrap.scrollWidth - wrap.clientWidth) / 2;
+      wrap.scrollTop = UI.at ? UI.at[1] : (wrap.scrollHeight - wrap.clientHeight) / 2;
+      UI.at = [wrap.scrollLeft, wrap.scrollTop];
+      wrap.onscroll = () => { UI.at = [wrap.scrollLeft, wrap.scrollTop]; };
+    }
     el.querySelectorAll(".spot").forEach(b => b.onclick = () => send({ t: "place", x: +b.dataset.x, y: +b.dataset.y, r: UI.rot }));
     el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => send({ t: "man", f: +b.dataset.f }));
   }
 };
-const UI = { rot: 0, big: false };
+const UI = { rot: 0, big: false, at: null }; // at: 크게 보기에서 보던 자리 [가로, 세로]
 
 // 조각 그림: 들판 바탕, 마을은 가장자리에서 안쪽으로, 길은 가장자리 가운데에서 중심으로
 const DEFS = `<defs><pattern id="fldP" patternUnits="userSpaceOnUse" width="100" height="100"><image href="art/pasture.webp" width="100" height="100" preserveAspectRatio="xMidYMid slice"/></pattern><pattern id="townP" patternUnits="userSpaceOnUse" width="100" height="100"><image href="art/town.webp" width="100" height="100" preserveAspectRatio="xMidYMid slice"/></pattern></defs>`;

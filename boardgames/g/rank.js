@@ -1,9 +1,9 @@
 // 궁궐 신분전 — 같은 숫자 묶음을 더 작은 숫자로 덮으며 손패를 먼저 털면 다음 판 왕이 되는 게임 (4~8명)
 // 카드: 숫자 k가 k장(1~12, 78장) + 광대 2장(아무 숫자로 같이 냄). 작은 숫자가 셈. 원작(달무티) 80장 그대로.
 // 판이 끝나면 꼴찌가 제일 좋은 카드 둘을 왕에게, 왕은 나쁜 카드 둘을 꼴찌에게. 둘째와 꼴찌 앞 사람은 한 장씩. 세 판 점수로 순위.
-import { esc, shuffle, SEAT, logPush, nameB, rim, backs, fan } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, backs, fanRows, jo } from "../lib.js";
 
-const J = 13, ROUNDS = 3, TITLE = ["왕", "대신", "선비", "장인", "상인", "농부", "머슴", "노비"];
+const J = 13, ROUNDS = 3, ONE_ROW_MAX = 9, TITLE = ["왕", "대신", "선비", "장인", "상인", "농부", "머슴", "노비"];
 const titleOf = (place, n) => place === 0 ? "왕" : place === n - 1 ? "노비" : TITLE[Math.min(place, 6)];
 
 function deal(s, rng) {
@@ -115,10 +115,9 @@ export default {
          <div class="rrow cur">${v.top.cards.map((c, i) => cardH(c, "span", `data-k="rp${UI.seq}-${i}" data-anim="drop"`)).join("")}</div>
          <p class="rby" style="--s:${SEAT[v.top.by]}"><b>${esc(n[v.top.by])}</b>${v.top.cards.length}장</p>`
       : `<p class="rempty">${my ? "내가 먼저 내요" : v.phase === "end" ? "" : "새 묶음을 기다려요"}</p>`;
-    const rows = v.hand ? (v.hand.length > 11 ? [[0, Math.ceil(v.hand.length / 2)], [Math.ceil(v.hand.length / 2), v.hand.length]] : [[0, v.hand.length]]) : [];
     const occ = {};
     const hk = v.hand ? v.hand.map(c => (occ[c] = (occ[c] || 0) + 1, `rh${c}-${occ[c]}`)) : [];
-    const handH = rows.map(([a, b]) => fan(v.hand.slice(a, b).map((c, j) => cardH(c, "button", `data-i="${a + j}" data-k="${hk[a + j]}" ${my ? "" : "disabled"}`).replace('class="rkc ', `class="rkc${sel.includes(a + j) ? " sel" : ""} `)), "rfan")).join("");
+    const handH = v.hand ? fanRows(v.hand.map((c, i) => cardH(c, "button", `data-i="${i}" data-k="${hk[i]}" ${my ? "" : "disabled"}`).replace('class="rkc ', `class="rkc${sel.includes(i) ? " sel" : ""} `)), "rfan", ONE_ROW_MAX) : "";
     const oth = v.n - (me >= 0 ? 1 : 0);
     el.innerHTML = `<div class="rankt${oth > 4 ? " crowd" : ""}" style="--per:${Math.ceil(oth / 2)}">
       <p class="say">${v.phase === "end" ? "판이 끝났어요" : my ? (v.top ? `${v.top.cards.length}장, ${v.top.v === J ? "광대" : v.top.v}보다 작은 숫자로 덮거나 넘겨요` : "새로 시작해요. 같은 숫자 묶음을 내요") : `${esc(n[v.cur])} 차례예요`}<small>${v.round}/${ROUNDS}판</small></p>
@@ -146,7 +145,7 @@ function line(x, n) {
     case "play": return `${b(x.s)} ${x.v === J ? "광대" : x.v} ${x.c}장`;
     case "pass": return `${b(x.s)} 넘김`;
     case "out": return `${b(x.s)} ${x.place}등으로 다 냄`;
-    case "tax": return `세금: ${b(x.low)}이(가) ${b(x.king)}에게 ${x.good.map(c => c === J ? "광대" : c).join(", ")}을(를) 바침`;
+    case "tax": return `세금: ${b(x.low)}${jo(b(x.low), "이/가")} ${b(x.king)}에게 ${x.good.map(c => c === J ? "광대" : c).join(", ")}${jo(x.good.map(c => c === J ? "광대" : c).join(", "), "을/를")} 바침`;
   }
   return "";
 }

@@ -1,6 +1,6 @@
 // 암호 단어 — 두 팀의 대장만 어느 낱말이 우리 팀인지 안다. 대장이 낱말 하나와 숫자 하나로 힌트를 주면 팀원이 짚는다 (4~8명)
 // 우리 낱말을 먼저 다 찾으면 이김. 암살자 낱말을 짚으면 바로 짐. 말로 하는 게임이라 봇은 없음.
-import { esc, shuffle, SEAT, logPush, rim } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, rim, jo } from "../lib.js";
 import { WORDS } from "./words.js";
 
 const TEAM = [["빨강 팀", "#c8321f"], ["파랑 팀", "#2a64b8"]];
@@ -65,8 +65,8 @@ export default {
     const n = ui.names, my = v.turn.includes(me), amSpy = v.spy.includes(me), myTeam = me >= 0 ? team(me) : null;
     let say;
     if (v.win != null) say = "판이 끝났어요";
-    else if (v.phase === "clue") say = my ? "우리 팀 낱말을 이어 줄 힌트 낱말 하나와 숫자를 적어요" : `${TEAM[v.team][0]} 대장 ${esc(n[v.spy[v.team]])}이(가) 힌트를 생각하는 중`;
-    else say = my ? `낱말 카드를 눌러 짚어요 (${v.left}번 남음)` : `${TEAM[v.team][0]}이(가) 짚는 중`;
+    else if (v.phase === "clue") say = my ? "우리 팀 낱말을 이어 줄 힌트 낱말 하나와 숫자를 적어요" : `${TEAM[v.team][0]} 대장 ${esc(n[v.spy[v.team]])}${jo(esc(n[v.spy[v.team]]), "이/가")} 힌트를 생각하는 중`;
+    else say = my ? `낱말 카드를 눌러 짚어요 (${v.left}번 남음)` : `${TEAM[v.team][0]}${jo(TEAM[v.team][0], "이/가")} 짚는 중`;
     const col = k => k == null ? "" : ["r", "b", "x", "a"][k];
     const KN = ["빨강", "파랑", "중립", "암살자"];
     const side = t => `<span class="cside${v.win == null && v.team === t ? " cur" : ""}" style="--t:${TEAM[t][1]}"><b>${v.remain[t]}</b><small>${TEAM[t][0]} 남은 낱말</small></span>`;

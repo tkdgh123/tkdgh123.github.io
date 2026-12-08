@@ -81,16 +81,26 @@ export function h(html) { const t = document.createElement("template"); t.innerH
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 export const dieHTML = (n, cls = "", attrs = "") => `<span class="die ${cls}" ${attrs}>${[...Array(9).keys()].map(i => `<i${PIPS[n]?.includes(i + 1) ? ' class="on"' : ""}></i>`).join("")}</span>`;
 export const logPush = (s, x, max = 12) => { s.log.unshift(x); s.log.length = Math.min(s.log.length, max); };
+// 받침에 맞춰 조사를 고른다: jo("바다봇", "이/가") → "이", jo("모래", "을/를") → "를". 태그는 떼고 마지막 글자로 본다. 숫자는 읽는 소리로 가린다
+export function jo(word, pair) {
+  const [a, b] = pair.split("/"), ch = String(word ?? "").replace(/<[^>]+>/g, "").trim().slice(-1), c = ch.charCodeAt(0);
+  const jong = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : ch && "178".includes(ch) ? 8 : ch && "036".includes(ch) ? 1 : 0;
+  if (a === "으로") return jong && jong !== 8 ? a : b; // ㄹ 받침 뒤는 "로"
+  return jong ? a : b;
+}
 export const nameB = (n, i) => `<b style="color:${SEAT[i]}">${esc(n[i])}</b>`;
 
 // 주사위 굴리는 모습: .die.rolling 인 것들이 구르며 눈이 바뀌다가 원래 눈으로 멈춤
+const DIE_FLIP_MS = [45, 50, 60, 72, 88, 105]; // 구르는 동안 눈이 바뀌는 간격. 갈수록 느려지다 멈춘다(모두 420ms)
 export function spinDice(root) {
   root.querySelectorAll(".die.rolling").forEach(d => {
     const final = d.innerHTML; let k = 0;
-    const t = setInterval(() => {
-      if (++k > 8 || !d.isConnected) { clearInterval(t); d.innerHTML = final; d.classList.remove("rolling"); return; }
+    const next = () => {
+      if (k >= DIE_FLIP_MS.length || !d.isConnected) { d.innerHTML = final; d.classList.remove("rolling"); return; }
       d.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6)).replace(/^<span[^>]*>/, "").replace(/<\/span>$/, "");
-    }, 65);
+      setTimeout(next, DIE_FLIP_MS[k++]);
+    };
+    next();
   });
 }
 
@@ -110,3 +120,9 @@ export function rim(v, me, ui, inner = () => "") {
 export const backs = (n, max = 5) => !n ? "" : `<span class="backs" style="--n:${Math.min(n, max)}">${Array.from({ length: Math.min(n, max) }, (_, i) => `<i style="--i:${i}"></i>`).join("")}<em>${n}</em></span>`;
 // 손에 쥔 부채꼴: items는 카드 HTML 배열. 많으면 겹치고 가운데가 위로 휘게
 export const fan = (items, cls = "") => `<div class="fan ${cls}" style="--n:${items.length}">${items.map((x, i) => `<span class="fi" style="--i:${i}">${x}</span>`).join("")}</div>`;
+// 좁은 화면에서 손패가 oneRowMax장을 넘으면 두 줄로 나눠 카드가 서로 덜 가리게 한다. 넓은 화면은 한 줄에 다 들어간다
+export const fanRows = (items, cls = "", oneRowMax = 9) => {
+  if (items.length <= oneRowMax || matchMedia("(min-width: 700px)").matches) return fan(items, cls);
+  const half = Math.ceil(items.length / 2);
+  return fan(items.slice(0, half), cls) + fan(items.slice(half), cls);
+};

@@ -1,6 +1,6 @@
 // 갯벌 거짓말 — 카드를 엎어 건네며 "이건 해파리야"라고 말한다. 참인지 거짓인지 맞히거나, 몰래 보고 다른 사람에게 넘긴다 (2~6명)
 // 틀린 쪽이 그 카드를 앞에 펼쳐 둔다. 같은 생물 넷을 펼치면 진다.
-import { esc, shuffle, SEAT, logPush, nameB, rim, backs, fan } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, backs, fan, jo } from "../lib.js";
 
 export const KIND = ["갯강구", "해파리", "따개비", "불가사리", "갈매기", "쥐", "모기", "게"];
 const KI = ["louse", "jelly", "barnacle", "star", "gull", "rat", "mosq", "crab"];
@@ -92,12 +92,12 @@ export default {
     // 앞에 펼쳐 둔 카드 무더기(생물마다 한 무더기, 3장째부터 위험)
     const piles = (p, big) => `<span class="bups${big ? " big" : ""}">${v.up[p].map((x, k) => x ? `<span class="bup${x >= 3 ? " warn" : ""}${x > 1 ? " stk" : ""}" style="--k:${KC[k]}" data-k="u${p}-${k}">${img(k)}<i>${x}</i></span>` : "").join("")}</span>`;
     let say;
-    if (v.loser != null) say = `${esc(n[v.loser])}이(가) 같은 생물 넷을 펼쳤어요`;
+    if (v.loser != null) say = `${esc(n[v.loser])}${jo(esc(n[v.loser]), "이/가")} 같은 생물 넷을 펼쳤어요`;
     else if (myGive) say = UI.k == null ? "건넬 카드를 손에서 골라요" : UI.to == null ? "받을 사람을 눌러요" : "뭐라고 말할지 골라요";
-    else if (myAns) say = `${esc(n[ch.from])}이(가) "${KIND[ch.claim]}"라고 했어요. 참일까요?`;
+    else if (myAns) say = `${esc(n[ch.from])}${jo(esc(n[ch.from]), "이/가")} "${KIND[ch.claim]}"라고 했어요. 참일까요?`;
     else if (myPass) say = `몰래 봤어요. 아직 안 본 사람을 눌러 넘겨요`;
-    else if (ch) say = `${esc(n[ch.from])}이(가) ${esc(n[ch.to])}에게 건네는 중`;
-    else say = `${esc(n[v.cur])}이(가) 건넬 카드를 고르는 중`;
+    else if (ch) say = `${esc(n[ch.from])}${jo(esc(n[ch.from]), "이/가")} ${esc(n[ch.to])}에게 건네는 중`;
+    else say = `${esc(n[v.cur])}${jo(esc(n[v.cur]), "이/가")} 건넬 카드를 고르는 중`;
     const targets = myGive ? [...Array(v.n).keys()].filter(p => p !== me) : myPass ? [...Array(v.n).keys()].filter(p => !ch.seen.includes(p)) : [];
     const last = !ch && v.log[0]?.k === "call" ? v.log[0] : null;
     // 가운데: 지금 건너가는 카드와 말풍선, 내가 건넬 때는 말할 생물 고르기
@@ -115,7 +115,7 @@ export default {
         ${ch.k != null ? `<small class="bnote">나만 본 카드예요</small>` : ""}`;
     } else if (last) {
       mid = `${C(last.real, "show", 'data-anim="flip" data-k="rv' + v.log.length + '"')}
-        <div class="bbub">진짜는 <em>${KIND[last.real]}</em>이었어요, ${esc(n[last.taker])}이(가) 가져갔어요</div>`;
+        <div class="bbub">진짜는 <em>${KIND[last.real]}</em>이었어요, ${esc(n[last.taker])}${jo(esc(n[last.taker]), "이/가")} 가져갔어요</div>`;
     } else mid = `<span class="bdeck">${back()}${back()}${back()}</span><div class="bbub">카드를 엎어 건네요</div>`;
     const groups = v.hand ? KIND.map((_, k) => v.hand.filter(c => c.k === k)).filter(a => a.length) : [];
     const handCard = a => `<button class="bcd hand${UI.k === a[0].k ? " sel" : ""}${a.length > 1 ? " stk" : ""}" data-kind="${a[0].k}" style="--k:${KC[a[0].k]}" data-k="h${a[0].k}" ${myGive ? "" : "disabled"}>${img(a[0].k)}<b>${KIND[a[0].k]}</b><i>${a.length}</i></button>`;
@@ -148,9 +148,9 @@ const UI = { k: null, to: null };
 function line(x, n) {
   const b = i => nameB(n, i);
   switch (x.k) {
-    case "give": return `${b(x.s)}이(가) ${b(x.to)}에게 "${KIND[x.claim]}"`;
-    case "pass": return `${b(x.s)}이(가) 몰래 보고 ${b(x.to)}에게 "${KIND[x.claim]}"`;
-    case "call": return `${b(x.s)} "${x.truth ? "참" : "거짓"}", 진짜는 ${KIND[x.real]}. ${b(x.taker)}이(가) 가져감`;
+    case "give": return `${b(x.s)}${jo(b(x.s), "이/가")} ${b(x.to)}에게 "${KIND[x.claim]}"`;
+    case "pass": return `${b(x.s)}${jo(b(x.s), "이/가")} 몰래 보고 ${b(x.to)}에게 "${KIND[x.claim]}"`;
+    case "call": return `${b(x.s)} "${x.truth ? "참" : "거짓"}", 진짜는 ${KIND[x.real]}. ${b(x.taker)}${jo(b(x.taker), "이/가")} 가져감`;
   }
   return "";
 }

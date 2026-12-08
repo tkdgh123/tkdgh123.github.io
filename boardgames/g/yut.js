@@ -133,7 +133,7 @@ export default {
       const seen = new Set();
       v.pc[me].forEach((x, i) => { const t = target(me, i); if (t != null && t !== F && !seen.has(t)) { seen.add(t); const [X, Y] = PT[t]; svg += `<circle cx="${X}" cy="${Y}" r="6.5" class="ghostdot"/>`; } });
     }
-    svg += `<text x="100" y="112" class="lbl">참먹이 (출발, 도착)</text></svg>`;
+    svg += `<text x="91" y="108.6" class="lbl">참먹이 (출발, 도착)</text></svg>`;
     el.innerHTML = `<div class="yut">
       <p class="say">${v.win != null ? "판이 끝났어요" : !my ? `${esc(n[v.cur])} 차례` : v.phase === "throw" ? "윷을 던져요" : "쓸 윷을 고르고, 움직일 말을 눌러요 (집에 있는 말은 아래)"}</p>
       ${svg}

@@ -1,9 +1,10 @@
 // 마지막 한 장 — 같은 색이나 같은 숫자를 내며 손패를 먼저 털어 내는 카드 달리기 (2~10명)
 // 한 장 남기는 순간 "한 장!"을 안 외치면 다른 사람이 잡아서 두 장을 먹일 수 있다.
 // 넷 더(+4)를 받은 사람은 받거나 도전한다(11-27, 원작 규칙). 낸 사람이 그때 색과 같은 카드를 갖고 있었으면 낸 사람이 4장, 아니면 도전한 사람이 6장.
-import { esc, shuffle, SEAT, logPush, nameB, rim, backs, fan } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, backs, fanRows, jo } from "../lib.js";
 
 export const COL = [["바다", "#2f6fb0"], ["산호", "#d9472b"], ["모래", "#e0a526"], ["숲", "#3c8d5a"]];
+const ONE_ROW_MAX = 12; // 좁은 화면에서 손패를 한 줄에 놓는 장수, 넘으면 두 줄
 const SYM = { s: "건너뛰기", r: "방향 바꾸기", d2: "두 장 더", w: "아무 색", w4: "아무 색 넷 더" };
 const lab = c => typeof c.v === "number" ? String(c.v) : { s: "⊘", r: "⇄", d2: "+2", w: "★", w4: "+4" }[c.v];
 const pts = c => typeof c.v === "number" ? c.v : c.c < 0 ? 50 : 20;
@@ -142,10 +143,10 @@ export default {
         <p class="lnow" style="--c:${col[1]}"><b>${col[0]}색</b>${v.dir > 0 ? "시계 방향" : "반시계 방향"}</p>
       </div>
       ${v.uncalled != null && v.uncalled !== me && me >= 0 ? `<button class="lcatch">${esc(n[v.uncalled])} "한 장!" 안 외침, 잡기</button>` : ""}
-      ${my && v.w4 ? `<p class="lw4">${esc(n[v.w4.by])}이(가) 지금 색 카드를 갖고도 냈다면 도전이 성공해서 그 사람이 4장을 먹어요. 아니면 내가 6장이에요.</p><div class="acts"><button class="w4ok">4장 받기</button><button class="ghost w4ch">도전하기</button></div>` : ""}
+      ${my && v.w4 ? `<p class="lw4">${esc(n[v.w4.by])}${jo(esc(n[v.w4.by]), "이/가")} 지금 색 카드를 갖고도 냈다면 도전이 성공해서 그 사람이 4장을 먹어요. 아니면 내가 6장이에요.</p><div class="acts"><button class="w4ok">4장 받기</button><button class="ghost w4ch">도전하기</button></div>` : ""}
       ${my && v.drawn != null ? `<div class="acts"><button class="ghost pass">넘기기</button></div>` : ""}
       ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${v.counts[me]}장${my && v.hand?.length === 2 ? `<label class="lcall${UI.call ? " on" : ""}"><input type="checkbox" ${UI.call ? "checked" : ""}>한 장! 외치기</label>` : ""}</div>` : ""}
-      ${v.hand ? fan(v.hand.map(c => card(c, `data-id="${c.id}" ${playable(c) ? "" : "disabled"}`, playable(c) ? "ok" : ""))) : ""}
+      ${v.hand ? fanRows(v.hand.map(c => card(c, `data-id="${c.id}" ${playable(c) ? "" : "disabled"}`, playable(c) ? "ok" : "")), "", ONE_ROW_MAX) : ""}
       ${UI.pick != null ? `<div class="sheet"><div class="in"><p>바꿀 색을 골라요</p>${COL.map(([nm, c], i) => `<button data-col="${i}" style="background:${c}">${nm}</button>`).join("")}<button class="ghost x">취소</button></div></div>` : ""}
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
@@ -175,7 +176,7 @@ function line(x, n) {
     case "draw": return `${b(x.s)} 한 장 가져옴`;
     case "eat": return `${b(x.s)} ${x.n}장 먹음`;
     case "call": return `${b(x.s)} "한 장!"`;
-    case "catch": return `${b(x.s)}이(가) ${b(x.p)}을(를) 잡음, 두 장`;
+    case "catch": return `${b(x.s)}${jo(b(x.s), "이/가")} ${b(x.p)}${jo(b(x.p), "을/를")} 잡음, 두 장`;
     case "chal": return x.ok ? `${b(x.s)} 도전 성공, ${b(x.p)} 4장` : `${b(x.s)} 도전 실패, 6장`;
   }
   return "";

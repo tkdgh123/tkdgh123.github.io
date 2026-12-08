@@ -1,6 +1,6 @@
 // 불꽃 축제 — 내 카드는 나만 못 본다. 서로 힌트를 주며 색마다 1부터 5까지 순서대로 쏘아 올리는 협력 게임 (2~5명)
 // 힌트 8개, 실수 3번이면 끝. 더미가 떨어지면 한 바퀴만 더. 쏘아 올린 숫자 합이 모두의 점수(최대 25).
-import { esc, shuffle, SEAT, logPush, nameB, rim, fan } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, fan, jo } from "../lib.js";
 
 export const FC = [["빨강", "#d9472b"], ["노랑", "#e0a526"], ["초록", "#3c8d5a"], ["파랑", "#2f6fb0"], ["보라", "#8a4fb0"]];
 const COUNT = [3, 2, 2, 2, 1];
@@ -124,7 +124,7 @@ const UI = { card: null, hint: null };
 function line(x, n) {
   const b = i => nameB(n, i);
   switch (x.k) {
-    case "hint": return `${b(x.s)}이(가) ${b(x.to)}에게: ${x.c != null ? FC[x.c][0] : x.v} 카드가 ${x.n}장`;
+    case "hint": return `${b(x.s)}${jo(b(x.s), "이/가")} ${b(x.to)}에게: ${x.c != null ? FC[x.c][0] : x.v} 카드가 ${x.n}장`;
     case "play": return `${b(x.s)} ${FC[x.c][0]} ${x.v} ${x.ok ? "쏘아 올림" : "실수!"}`;
     case "disc": return `${b(x.s)} ${FC[x.c][0]} ${x.v} 버림`;
   }

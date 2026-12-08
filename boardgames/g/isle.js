@@ -1,6 +1,6 @@
 // 섬 개척 — 주사위로 자원을 받고, 바꾸고, 길과 마을과 도시를 지어 10점을 먼저 내는 게임 (3~4명)
 // 판은 매판 무작위(땅 19칸). 7이 나오면 카드가 8장 이상인 사람은 절반을 버리고, 굴린 사람이 해적을 옮겨 한 장 뺏는다.
-import { esc, shuffle, pick, SEAT, dieHTML, spinDice, rim, backs, fan } from "../lib.js";
+import { esc, shuffle, pick, SEAT, dieHTML, spinDice, rim, backs, fan, jo } from "../lib.js";
 
 export const RES = [["나무", "#3f7d3a"], ["흙", "#b5562f"], ["양털", "#9cc65b"], ["밀", "#e3b93c"], ["돌", "#8d939b"]];
 const COST = { road: [1, 1, 0, 0, 0], set: [1, 1, 1, 1, 0], city: [0, 0, 0, 2, 3], dev: [0, 0, 1, 1, 1] };
@@ -289,7 +289,7 @@ export default {
       case "bank": {
         const R = ratio(s, seat);
         if (!(a.give >= 0 && a.give < 5 && a.get >= 0 && a.get < 5) || a.give === a.get) throw new Error("다른 자원끼리 바꿔요");
-        if (P.res[a.give] < R[a.give]) throw new Error(`${RES[a.give][0]}이(가) ${R[a.give]}장 있어야 해요`);
+        if (P.res[a.give] < R[a.give]) throw new Error(`${RES[a.give][0]}${jo(RES[a.give][0], "이/가")} ${R[a.give]}장 있어야 해요`);
         if (s.bank[a.get] < 1) throw new Error("은행에 그 자원이 없어요");
         P.res[a.give] -= R[a.give]; s.bank[a.give] += R[a.give]; P.res[a.get]++; s.bank[a.get]--;
         log(s, { k: "bank", s: seat, give: a.give, n: R[a.give], get: a.get }); return;
@@ -435,7 +435,9 @@ function bestRoad(s, p) {
 // ───────── 화면 ─────────
 const UI = { mode: null, give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], yp: [], panel: null, disc: null };
 export const TEX = ["forest", "clay", "pasture", "wheat", "rock"];
-const resChip = (r, n, attrs = "") => `<span class="rc" style="--r:${RES[r][1]};--ri:url(art/${TEX[r]}.webp)" ${attrs}><b>${n}</b><small>${RES[r][0]}</small></span>`;
+// 자원 그림 주소. 변수로 넘긴 url()은 쓰는 CSS 파일 자리에서 풀리므로 온전한 주소로 준다
+const ART = new URL("../art/", import.meta.url).href;
+const resChip = (r, n, attrs = "") => `<span class="rc" style="--r:${RES[r][1]};--ri:url(${ART}${TEX[r]}.webp)" ${attrs}><b>${n}</b><small>${RES[r][0]}</small></span>`;
 const cost = c => c.map((n, r) => n ? `<i style="--r:${RES[r][1]}">${n}</i>` : "").join("");
 
 function board(v, me, mode, can) {
@@ -496,14 +498,14 @@ function render(el, v, me, send, ui) {
   let say;
   if (v.phase === "end") say = "판이 끝났어요";
   else if (v.phase === "disc") say = me in (v.disc || {}) ? `7이 나왔어요. ${v.disc[me]}장을 버려요` : "7이 나와서 카드가 많은 사람이 버리는 중";
-  else if (v.trade && v.cur !== me) say = `${esc(n[v.cur])}이(가) 거래를 제안했어요`;
+  else if (v.trade && v.cur !== me) say = `${esc(n[v.cur])}${jo(esc(n[v.cur]), "이/가")} 거래를 제안했어요`;
   else if (!my) say = `${esc(n[v.cur])} 차례예요`;
   else say = { setup: v.setup?.step === "set" ? "처음 마을 자리를 골라요 (빛나는 점)" : "마을에 붙여 길을 놓아요", roll: "주사위를 굴려요", robber: "해적을 옮길 땅을 눌러요", steal: "한 장 뺏을 사람을 골라요", road2: `공짜 길 ${v.free}개를 놓아요`, main: v.trade ? "거래 답을 기다려요" : UI.mode ? { road: "길 놓을 곳을 눌러요", set: "마을 지을 곳을 눌러요", city: "도시로 바꿀 마을을 눌러요" }[UI.mode] : "짓거나 바꾸고, 다 했으면 차례 끝" }[v.phase];
 
   // 남 자리: 자원 카드 뒷면(장수), 개척 카드 뒷면, 점수와 칭호
   const seat = i => { const p = v.pl[i]; return `<div class="ihand">${backs(p.nres, 4)}${p.ndev ? `<span class="devb"><em>${p.ndev}</em></span>` : ""}</div><small><b>${p.vp}점</b>${p.kn ? `, 경비 ${p.kn}` : ""}${v.lr === i ? ", 긴 길" : ""}${v.la === i ? ", 경비대" : ""}</small>`; };
   // 내 손: 자원 카드 묶음(같은 자원은 겹쳐 쌓음)과 개척 카드
-  const resCards = P ? res.map((x, r) => `<span class="rsc${x ? "" : " none"}" style="--r:${RES[r][1]};--ri:url(art/${TEX[r]}.webp);--n:${Math.min(x, 4)}" data-k="rs${r}"><i></i><small>${RES[r][0]}</small><b>${x}</b></span>`) : [];
+  const resCards = P ? res.map((x, r) => `<span class="rsc${x ? "" : " none"}" style="--r:${RES[r][1]};--ri:url(${ART}${TEX[r]}.webp);--n:${Math.min(x, 4)}" data-k="rs${r}"><i></i><small>${RES[r][0]}</small><b>${x}</b></span>`) : [];
   const devCards = P ? P.dev.map((d, i) => `<button class="dvc${d.nw ? " nw" : ""}" data-dev="${d.k}" ${!my || d.nw || d.k === "vp" || v.played || !["roll", "main"].includes(v.phase) || (d.k !== "kn" && v.phase !== "main") ? "disabled" : ""}><b>${DEV[d.k]}</b><small>${d.nw ? "다음 차례부터" : DEVTXT[d.k]}</small></button>`) : [];
   el.innerHTML = `<div class="isle islet">
     <p class="say">${say}</p>

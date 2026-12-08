@@ -1,6 +1,6 @@
 // 어시장 떠넘기기 — 벌점 생선 카드를 받거나, 조개 하나를 얹고 다음 사람에게 넘기는 눈치 게임 (3~7명)
 // 카드 3~35 중 9장은 빼고 시작. 이어진 숫자는 가장 작은 것만 벌점. 남은 조개는 1개당 -1점. 점수가 가장 낮은 사람이 이김.
-import { esc, shuffle, SEAT, logPush, nameB, rim, fan } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, nameB, rim, fanRows, jo } from "../lib.js";
 
 export function points(cards, chips) {
   const c = [...cards].sort((a, b) => a - b);
@@ -8,6 +8,7 @@ export function points(cards, chips) {
   c.forEach((x, i) => { if (i === 0 || c[i - 1] !== x - 1) sum += x; });
   return sum - chips;
 }
+const ONE_ROW_MAX = 8; // 좁은 화면에서 받은 카드를 한 줄에 놓는 장수, 넘으면 두 줄
 const runs = cards => { const c = [...cards].sort((a, b) => a - b), out = []; c.forEach((x, i) => { if (i && c[i - 1] === x - 1) out[out.length - 1].push(x); else out.push([x]); }); return out; };
 
 export default {
@@ -61,7 +62,7 @@ export default {
     const runsH = cards => runs(cards).map(r => `<span class="nrun">${r.map((x, i) => `<i class="nc e${tier(x)}${i ? " free" : ""}">${x}</i>`).join("")}</span>`).join("");
     const mine = me >= 0 ? runs(v.cards[me]) : [];
     el.innerHTML = `<div class="nopet">
-      <p class="say">${v.done ? "판이 끝났어요" : my ? "받을까요, 조개 하나 얹고 넘길까요?" : `${esc(n[v.cur])}이(가) 고민 중`}<small>더미 ${v.left}장</small></p>
+      <p class="say">${v.done ? "판이 끝났어요" : my ? "받을까요, 조개 하나 얹고 넘길까요?" : `${esc(n[v.cur])}${jo(esc(n[v.cur]), "이/가")} 고민 중`}<small>더미 ${v.left}장</small></p>
       ${rim(v, me, ui, p => `<span class="nrow">${runsH(v.cards[p]) || `<span class="nnone">빈 손</span>`}</span>${v.score ? `<small>${v.score[p]}점</small>` : ""}`)}
       <div class="nmid mid">
         <div class="ndeck"><s></s><s></s><s></s><b>${v.left}</b></div>
@@ -70,7 +71,7 @@ export default {
       </div>
       ${my ? `<div class="acts"><button class="tk">받기, 벌점 ${v.top}</button><button class="ghost ps" ${v.chips[me] ? "" : "disabled"}>조개 얹고 넘기기</button></div>` : ""}
       ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b><span class="mychips">${Array.from({ length: Math.min(v.chips[me], 16) }, (_, i) => `<img class="pl" src="art/gem0.webp" alt="">`).join("")}</span>조개 ${v.chips[me]}개${v.score ? `, ${v.score[me]}점` : ""}</div>` : ""}
-      ${me >= 0 ? (mine.length ? fan(mine.flatMap((r, ri) => r.map((x, i) => `<span class="nc big e${tier(x)}${i ? " free" : ""}${!i && ri ? " gap" : ""}" data-k="nc${x}">${x}</span>`)), "nfan") : `<p class="nempty">받은 카드가 아직 없어요</p>`) : ""}
+      ${me >= 0 ? (mine.length ? fanRows(mine.flatMap((r, ri) => r.map((x, i) => `<span class="nc big e${tier(x)}${i ? " free" : ""}${!i && ri ? " gap" : ""}" data-k="nc${x}">${x}</span>`)), "nfan", ONE_ROW_MAX) : `<p class="nempty">받은 카드가 아직 없어요</p>`) : ""}
       <ol class="log">${v.log.map(x => `<li>${nameB(n, x.s)} ${x.k === "take" ? `${x.c} 받음${x.pot ? `, 조개 ${x.pot}개` : ""}` : `${x.c} 넘김`}</li>`).join("")}</ol>
     </div>`;
     el.querySelector(".tk")?.addEventListener("click", () => send({ t: "take" }));

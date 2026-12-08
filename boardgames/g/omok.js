@@ -1,5 +1,5 @@
 // 오목 — 15줄 바둑판에 돌 다섯 개를 먼저 한 줄로 잇는 전통 놀이 (2명)
-import { esc, SEAT, logPush, rim } from "../lib.js";
+import { esc, SEAT, logPush, rim, jo } from "../lib.js";
 
 const N = 15, DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
 function line(b, x, y, dx, dy, c) { let k = 0; for (let i = 1; i < 6; i++) { const X = x + dx * i, Y = y + dy * i; if (X < 0 || Y < 0 || X >= N || Y >= N || b[Y * N + X] !== c) break; k++; } return k; }
@@ -68,7 +68,7 @@ export default {
       return `<button class="opt${y === 0 ? " t" : ""}${y === N - 1 ? " b" : ""}${x === 0 ? " l" : ""}${x === N - 1 ? " r" : ""}${star.has(x + "," + y) ? " hoshi" : ""}${win.has(i) ? " win" : ""}" data-i="${i}" ${my && c < 0 ? "" : "disabled"} aria-label="${x + 1}, ${y + 1}">${c >= 0 ? `<i class="ostone ${c ? "wh" : "bk"}${v.last === i ? " last" : ""}" data-k="s${i}" data-anim="drop"></i>` : UI.sel === i ? `<i class="ostone ghost ${me ? "wh" : "bk"}"></i>` : ""}</button>`;
     };
     el.innerHTML = `<div class="omokt">
-      <p class="say">${v.win != null ? `${esc(n[v.win])}이(가) 다섯 개를 이었어요` : my ? `내 차례 (${me ? "흰" : "검은"} 돌)` : `${esc(n[v.cur])} 차례`}</p>
+      <p class="say">${v.win != null ? `${esc(n[v.win])}${jo(esc(n[v.win]), "이/가")} 다섯 개를 이었어요` : my ? `내 차례 (${me ? "흰" : "검은"} 돌)` : `${esc(n[v.cur])} 차례`}</p>
       ${rim(v, me, ui, p => `${bowl(p)}<small>${p ? "흰 돌" : "검은 돌"}</small>`)}
       <div class="obox mid"><div class="oboard">${v.b.map(cell).join("")}</div></div>
       ${me >= 0 ? `<div class="myseat" style="--s:${SEAT[me]}"><b>${esc(n[me])}</b>${bowl(me)}${me ? "흰 돌" : "검은 돌"}</div>` : ""}

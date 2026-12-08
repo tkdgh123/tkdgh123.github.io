@@ -1,7 +1,7 @@
 // 해적선 결투 — 선장, 갑판장, 해적, 배신자가 서로 정체를 숨기고 쏘는 카드 게임 (4~7명)
 // 선장만 정체를 밝힌다. 선장 편은 해적과 배신자를 모두 쓰러뜨리면, 해적은 선장을 쓰러뜨리면, 배신자는 마지막 혼자 남으면 이김.
 // 차례: 두 장 뽑고 원하는 만큼 낸 뒤, 체력보다 많은 카드는 버림. 쏘기는 차례에 한 번(연발총이면 여러 번).
-import { esc, shuffle, pick, SEAT, logPush, nameB, rim, backs, fan } from "../lib.js";
+import { esc, shuffle, pick, SEAT, logPush, nameB, rim, backs, fan, jo } from "../lib.js";
 
 const ROLE = { cap: ["선장", "#c8321f"], mate: ["갑판장", "#2f6fb0"], pir: ["해적", "#24272c"], trait: ["배신자", "#3c8d5a"] };
 const ROLES = { 4: ["cap", "trait", "pir", "pir"], 5: ["cap", "trait", "pir", "pir", "mate"], 6: ["cap", "trait", "pir", "pir", "pir", "mate"], 7: ["cap", "trait", "pir", "pir", "pir", "mate", "mate"] };
@@ -222,7 +222,7 @@ export default {
     const resp = my && v.phase === "resp";
     let say;
     if (v.phase === "end") say = "판이 끝났어요";
-    else if (v.phase === "resp") say = v.resp.q[0] === me ? `${esc(n[v.resp.by])}의 ${v.resp.kind === "shot" ? "쏘기" : v.resp.kind === "cannon" ? "대포" : "결투"}! ${CARD[respNeed][0]} 카드를 내거나 맞아요` : `${esc(n[v.resp.q[0]])}이(가) 대답하는 중`;
+    else if (v.phase === "resp") say = v.resp.q[0] === me ? `${esc(n[v.resp.by])}의 ${v.resp.kind === "shot" ? "쏘기" : v.resp.kind === "cannon" ? "대포" : "결투"}! ${CARD[respNeed][0]} 카드를 내거나 맞아요` : `${esc(n[v.resp.q[0]])}${jo(esc(n[v.resp.q[0]]), "이/가")} 대답하는 중`;
     else if (v.cur !== me) say = `${esc(n[v.cur])} 차례예요`;
     else say = { draw: "더미를 눌러 카드 두 장을 뽑아요", main: sel ? (needsT ? `${CARD[sel.k][0]}: 누구에게 쓸지 사람을 눌러요` : `${CARD[sel.k][0]}: ${CARD[sel.k][1]}`) : "낼 카드를 고르거나 차례를 끝내요", disc: `체력보다 카드가 많아요. ${v.hand.length - v.hp[me]}장 버려요` }[v.phase];
     // 카드: 종류별 띠 색. 체력은 금화

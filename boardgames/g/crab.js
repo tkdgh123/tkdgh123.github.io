@@ -2,7 +2,7 @@
 // 섬 둘레 21칸, 21번째 칸이 알 낳는 해변. 2~3명이면 한 사람이 소라게 둘을 움직이고 순서를 직접 정함.
 // 주사위는 하나씩 최대 셋. 합이 7을 넘으면 뗏목으로, 안 넘으면 (합 × 굴린 개수)칸. 업혀 있으면 더 굴릴지는 맨 위 소라게 주인이 정함.
 // 조개 카드 24장(1×3, 2×3, 3×5, 4×5, 5×5, 6×3) 중 4장을 빼고 20장. 카드가 다 떨어진 뒤 해변에 처음 닿으면 7개를 더 받고 끝.
-import { esc, shuffle, SEAT, dieHTML, logPush, nameB } from "../lib.js";
+import { esc, shuffle, SEAT, dieHTML, logPush, nameB, jo } from "../lib.js";
 
 const L = 21, RAFT = 0;
 const DECK = [1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6];
@@ -120,10 +120,10 @@ function render(el, v, me, send, ui) {
   const st = sum(showDice);
   let say;
   if (v.phase === "end") say = "판이 끝났어요";
-  else if (v.phase === "pick") say = v.cur === me ? "이번에 먼저 움직일 내 소라게를 눌러요 (빛나는 것)" : `${esc(n[v.cur])}이(가) 움직일 소라게를 고르는 중`;
-  else if (v.phase === "roll") say = v.cur === me ? "주사위를 굴려요" : `${esc(n[v.cur])}이(가) 주사위를 굴릴 차례`;
+  else if (v.phase === "pick") say = v.cur === me ? "이번에 먼저 움직일 내 소라게를 눌러요 (빛나는 것)" : `${esc(n[v.cur])}${jo(esc(n[v.cur]), "이/가")} 움직일 소라게를 고르는 중`;
+  else if (v.phase === "roll") say = v.cur === me ? "주사위를 굴려요" : `${esc(n[v.cur])}${jo(esc(n[v.cur]), "이/가")} 주사위를 굴릴 차례`;
   else if (v.decider === me) say = v.decider !== v.cur ? `내 소라게가 ${esc(n[v.cur])}에게 업혀 있어요. 합 ${t}, 더 굴리게 할까요?` : `합 ${t}, 지금 멈추면 ${t * v.dice.length}칸. 더 굴릴까요?`;
-  else say = `${esc(n[v.decider])}이(가) 더 굴릴지 정하는 중 (합 ${t})`;
+  else say = `${esc(n[v.decider])}${jo(esc(n[v.decider]), "이/가")} 더 굴릴지 정하는 중 (합 ${t})`;
   const stackHTML = list => list.map((c, j) => `<i data-k="c${c}" class="cr${c === v.mover ? " mv" : ""}${v.phase === "pick" && v.cur === me && v.todo.includes(c) ? " pick" : ""}" data-c="${c}" style="--s:${SEAT[v.crabs[c].o]};--k:${j}"><img src="art/hermit.webp" alt="${esc(n[v.crabs[c].o])}"></i>`).join("");
   const raft = v.crabs.map((c, i) => c.pos === 0 ? i : -1).filter(i => i >= 0);
   const seatsAround = [...Array(v.n).keys()].map(p => { const a = (90 + (p / v.n) * 360 + rot) * Math.PI / 180; return `<span class="seat${p === v.cur ? " cur" : ""}${p === me ? " me" : ""}" style="--s:${SEAT[p]};left:${50 + 46 * Math.cos(a)}%;top:${50 + 46 * Math.sin(a)}%">${esc(n[p])}</span>`; }).join("");

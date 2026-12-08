@@ -1,7 +1,7 @@
 // 주사위섬 보드게임방 — 첫 화면, 방, 방장 진행 — 만든 사람: Claude (사용자 김창식 요청, 2026-11-26)
 // 방장 폰이 판 전체를 들고 규칙을 돌린다. 다른 사람은 act로 하고 싶은 것을 보내고, 방 문서에서 자기 몫(잠긴 것)을 풀어 본다.
 // 11-26 밤: 닉네임 따로, 나가기, 방장 메뉴(다시 시작, 대기실, 구경꾼 자리, 방 닫기), 판 중간에 온 사람은 구경꾼, 게임마다 규칙 설명
-import { esc, myKeys, sharedKey, seal, open, myPid, getName, setName, SEAT } from "./lib.js";
+import { esc, myKeys, sharedKey, seal, open, myPid, getName, setName, SEAT, jo } from "./lib.js";
 import { fireNet, localNet } from "./net.js";
 import { RULES } from "./rules.js";
 import { CATS, CAT, META, SAME } from "./meta.js";
@@ -33,8 +33,18 @@ import yut from "./g/yut.js";
 import mosaic from "./g/mosaic.js";
 import gostop from "./g/gostop.js";
 import mapG from "./g/map.js";
+// 12-08 미플랩 소식지에 나온 갈래로 새로 짠 아홉 게임
+import lineG from "./g/line.js";
+import far from "./g/far.js";
+import guild from "./g/guild.js";
+import feast from "./g/feast.js";
+import camp from "./g/camp.js";
+import dam from "./g/dam.js";
+import woods from "./g/woods.js";
+import trail from "./g/trail.js";
+import sail from "./g/sail.js";
 
-export const GAMES = { isle, bell, crab, gems, vault, cow, code: codeG, tele, castle, fire, tile, last: lastG, rank, bug, race, yacht, duel, nope, omok, vegas, five, odd, yut, mosaic, gostop, map: mapG };
+export const GAMES = { isle, bell, crab, gems, vault, cow, code: codeG, tele, castle, fire, tile, last: lastG, rank, bug, race, yacht, duel, nope, omok, vegas, five, odd, yut, mosaic, gostop, map: mapG, line: lineG, far, guild, feast, camp, dam, woods, trail, sail };
 // 게임 색은 분류 색으로(첫 화면, 방 머리, 대기실이 같은 색)
 for (const [g, G] of Object.entries(GAMES)) G.color = CAT[META[g][0]].color;
 // 비밀이 큰 게임(그림 전화)은 공개 칸과 내 몫(secret)을 나눠 보내고, 받는 쪽에서 합친다
@@ -96,7 +106,7 @@ class Host {
       if (i > 0) {
         if (s.st === "wait") s.seats.splice(i, 1);
         else { const x = s.seats[i]; x.bot = true; x.pid = "bot" + Math.random().toString(36).slice(2, 7); x.name = x.name + "(봇)"; x.pub = null; }
-        if (s.st !== "wait") s.info = { ...(s.info || {}), note: `${a.name || "누군가"}이(가) 나가서 봇이 이어 해요` };
+        if (s.st !== "wait") s.info = { ...(s.info || {}), note: `${a.name || "누군가"}${jo(a.name || "누군가", "이/가")} 나가서 봇이 이어 해요` };
       }
       return this.publish();
     }
@@ -131,7 +141,7 @@ class Host {
     if (!x.bot) s.watch[x.pid] = { name: x.name, pub: x.pub };
     s.seats[i] = { pid, name: w.name, pub: w.pub };
     delete s.watch[pid];
-    s.info = { ...(s.info || {}), note: `${w.name}이(가) ${x.name.replace("(봇)", "")} 자리를 이어받았어요` };
+    s.info = { ...(s.info || {}), note: `${w.name}${jo(w.name, "이/가")} ${x.name.replace("(봇)", "")} 자리를 이어받았어요` };
     this.publish();
   }
   start() {
@@ -310,7 +320,7 @@ function feedBox(sec, g) {
       list.innerHTML = a.length ? a.map(x => `<li><b>${esc(x.name)}</b><small>${when(x.at)}</small><p>${esc(x.text)}</p></li>`).join("") : `<li class="dim">아직 피드백이 없어요. 처음으로 남겨 주세요.</li>`;
     } catch (e) { list.innerHTML = `<li class="dim">피드백을 못 불러왔어요.</li>`; }
   };
-  who.textContent = getName() ? `${getName()}(으)로 남겨요` : "닉네임을 먼저 정해요";
+  who.textContent = getName() ? `${getName()}${jo(getName(), "으로/로")} 남겨요` : "닉네임을 먼저 정해요";
   form.onsubmit = e => {
     e.preventDefault();
     const text = ta.value.trim();
@@ -319,14 +329,14 @@ function feedBox(sec, g) {
       const b = form.querySelector("button"); b.disabled = true;
       try { await feedNet().feed(g, getName().slice(0, 16), text.slice(0, 400)); ta.value = ""; toast("피드백을 남겼어요. 고마워요"); await load(); }
       catch (err) { toast("못 남겼어요. 잠시 뒤에 다시 해 주세요"); }
-      b.disabled = false; who.textContent = `${getName()}(으)로 남겨요`;
+      b.disabled = false; who.textContent = `${getName()}${jo(getName(), "으로/로")} 남겨요`;
     });
   };
   load();
 }
 
 function detail(g, inRoom, auto) {
-  const G = GAMES[g], R = RULES[g] || [], M = META[g], C = CAT[M[0]];
+  const G = GAMES[g], R = RULES[g] || G.rules || [], M = META[g], C = CAT[M[0]];
   try { if (auto === true && localStorage.getItem("bg-rule:" + g)) return; localStorage.setItem("bg-rule:" + g, "1"); } catch {} // 한 번 본 설명은 방에서 저절로 안 뜸
   document.querySelector(".dsheet")?._close?.();
   thumbs.forEach(t => t.pause(true));
@@ -337,11 +347,11 @@ function detail(g, inRoom, auto) {
   el.innerHTML = `<div class="ds-in" role="dialog" aria-modal="true" aria-label="${esc(G.name)} 설명">
     <header class="ds-head"><span class="ds-cat">${C.name}</span><button class="ds-x" aria-label="닫기">닫기</button></header>
     <h2>${esc(G.name)}</h2>
-    <p class="ds-orig">${M[1] !== G.name ? `원작 <b>${esc(M[1])}</b>` : "<b>전통 규칙</b>"}<span>${metaLine(g, G)}</span></p>
+    <p class="ds-orig">${M[1] !== G.name ? `${M[3] === 1 ? "참고한 게임" : "원작"} <b>${esc(M[1])}</b>` : "<b>전통 규칙</b>"}<span>${metaLine(g, G)}</span></p>
     <div class="ds-demo"></div>
     <div class="ds-cap"><b class="ds-n"></b><p></p><button class="ds-pause ghost">멈춤</button></div>
     <div class="ds-dots"></div>
-    <section class="ds-diff"><h3>원작과 비교<span class="ds-same s${M[3]}">${SAME[M[3]]}</span></h3><p>${esc(M[4])}</p><a class="ds-yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(M[1] + (M[1] === G.name ? " 하는 법" : " 보드게임 규칙"))}" target="_blank" rel="noopener">유튜브에서 ${esc(M[1])} 규칙 영상 보기</a></section>
+    <section class="ds-diff"><h3>${M[3] === 1 ? "참고한 게임과 비교" : "원작과 비교"}<span class="ds-same s${M[3]}">${SAME[M[3]]}</span></h3><p>${esc(M[4])}</p><a class="ds-yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(M[1] + (M[1] === G.name ? " 하는 법" : M[3] === 1 ? " 보드게임" : " 보드게임 규칙"))}" target="_blank" rel="noopener">유튜브에서 ${esc(M[1])} ${M[3] === 1 ? "소개" : "규칙"} 영상 보기</a></section>
     ${inRoom ? "" : `<section class="ds-live"><h3>실제 한 판 구경</h3>${G.party ? `<p class="dim">말로 하는 게임이라 봇이 없어요. 모여서 방을 만들면 위 그림처럼 흘러가요.</p>` : `<button class="ghost ds-watch">봇 ${nb}명이 실제로 두는 판 보기</button><div class="ds-frame" hidden></div>`}</section>`}
     <section class="ds-rules"><h3>규칙 자세히</h3><ol>${R.map(r => `<li>${r}</li>`).join("")}</ol></section>
     <section class="ds-feed" id="feed-${g}"><h3>해 본 사람들의 피드백</h3>
@@ -472,6 +482,12 @@ async function draw(d) {
   const seatsEl = app.querySelector(".seats"), prevB = draw.badges || [];
   seatsEl.innerHTML = d.seats.map((x, i) => { const b = v && G.badge ? G.badge(v, i) : "", on = turn.includes(i); return `<span style="--i:${i};--s:${SEAT[i]}" class="${on ? "on" : ""}${on && fresh ? " new" : ""}${i === me ? " me" : ""}" ${i === me ? 'data-me="1" title="눌러서 닉네임 바꾸기"' : ""}><b>${esc(x.name)}</b>${i === me && !WATCH ? "<small>나</small>" : ""}${b ? `<em>${esc(b)}</em>` : ""}${on ? "<u>차례</u>" : ""}</span>`; }).join("")
     + (info.w.length ? `<span class="watch">구경 ${info.w.length}</span>` : "");
+  // 좁은 화면에서는 이름표를 사람 수만큼 똑같이 나눠 한 줄에 다 보이게, 여섯 칸부터는 두 줄
+  const chips = seatsEl.children.length;
+  const cols = chips <= 6 ? chips : Math.ceil(chips / 2);
+  seatsEl.style.setProperty("--cols", cols);
+  seatsEl.classList.toggle("many", chips >= 3);
+  seatsEl.classList.toggle("tight", cols >= 6);
   const nowB = d.seats.map((_, i) => v && G.badge ? G.badge(v, i) : "");
   if (seatsEl.classList.contains("settled")) nowB.forEach((b, i) => { if (prevB[i] != null && b !== prevB[i]) seatsEl.children[i]?.querySelector("em")?.classList.add("bump"); });
   else setTimeout(() => seatsEl.classList.add("settled"), 900);
@@ -515,23 +531,48 @@ function rects(root) {
   root.querySelectorAll("[data-k]").forEach(e => m.set(e.dataset.k, e.getBoundingClientRect()));
   return m;
 }
+// 움직임 값은 여기서 고친다
+const MOVE_MS = [170, 360];   // 조각이 미끄러지는 시간: 가까우면 짧게, 멀면 길게
+const MOVE_MS_PER_PX = 0.5;   // 거리 1px마다 더하는 시간
+const MOVE_EASE = "cubic-bezier(.3,.1,.2,1)"; // 살짝 속도를 붙였다가 길게 멈춘다
+const LIFT_FROM_PX = 90;      // 이보다 멀리 가는 조각은 손에 들린 듯 커졌다 내려앉는다
+const LIFT_SCALE = 1.07;
+const STEP_MS = { move: 16, born: 22 }, STEP_MAX_MS = { move: 96, born: 132 }; // 여러 개가 한꺼번에 움직일 때 하나씩 늦추는 틈
+const BORN_MS = { pop: 230, drop: 260, slide: 240, flip: 340 };
+// 조각이 원래 가진 transform(자리 잡기, 기울기)을 덮지 않게 translate, scale 속성만 움직이고, 옮김은 원래 값에 더한다
+function glide(e, frames, opts) { try { e.animate(frames, opts); } catch { /* 옛 브라우저는 움직임 없이 */ } }
 function animate(root, before) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !before.size) { root.querySelectorAll("[data-k]").forEach(e => e.classList.add("seen")); return; }
-  root.querySelectorAll("[data-k]").forEach(e => {
+  const all = root.querySelectorAll("[data-k]");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !before.size) { all.forEach(e => e.classList.add("seen")); return; }
+  let moved = 0, born = 0;
+  all.forEach(e => {
     const old = before.get(e.dataset.k), now = e.getBoundingClientRect();
     if (old) {
       let dx = old.left - now.left, dy = old.top - now.top;
-      if (e instanceof SVGElement) { const m = (e.ownerSVGElement || e).getScreenCTM(); if (m) { dx /= m.a; dy /= m.d; } } // SVG 안은 판 좌표로
-      if (Math.abs(dx) + Math.abs(dy) > 0.01 && now.width) {
-        e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
-      }
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.5 || !now.width) return;
+      const svg = e instanceof SVGElement;
+      if (svg) { const m = (e.ownerSVGElement || e).getScreenCTM(); if (m) { dx /= m.a; dy /= m.d; } } // SVG 안은 판 좌표로
+      const lift = dist > LIFT_FROM_PX;
+      const t = { duration: Math.min(MOVE_MS[1], MOVE_MS[0] + dist * MOVE_MS_PER_PX), easing: MOVE_EASE, delay: lift ? Math.min(moved++ * STEP_MS.move, STEP_MAX_MS.move) : 0, fill: "backwards" };
+      glide(e, [{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { ...t, composite: "add" });
+      if (lift && !svg) { const s = parseFloat(getComputedStyle(e).scale) || 1; glide(e, [{ scale: s }, { scale: s * LIFT_SCALE, offset: .45 }, { scale: s }], t); }
     } else {
-      const kind = e.dataset.anim || "pop";
-      const K = { pop: [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1.08)", opacity: 1, offset: .7 }, { transform: "none" }],
-        flip: [{ transform: "perspective(600px) rotateY(180deg)", filter: "brightness(.6)" }, { transform: "perspective(600px) rotateY(90deg)", filter: "brightness(.8)", offset: .5 }, { transform: "none" }],
-        drop: [{ transform: "translateY(-40px) scale(1.15)", opacity: 0 }, { transform: "translateY(4px)", opacity: 1, offset: .75 }, { transform: "none" }],
-        slide: [{ transform: "translateY(60px)", opacity: 0 }, { transform: "none", opacity: 1 }] }[kind] || [];
-      e.animate(K, { duration: kind === "flip" ? 420 : 320, easing: "ease-out" });
+      const kind = BORN_MS[e.dataset.anim] ? e.dataset.anim : "pop";
+      const s = parseFloat(getComputedStyle(e).scale) || 1;
+      const u = e instanceof SVGElement ? 1 / ((e.ownerSVGElement || e).getScreenCTM()?.d || 1) : 1; // SVG 안에서는 화면 1px이 판 좌표로 얼마인지
+      const t = { duration: BORN_MS[kind], easing: "cubic-bezier(.2,.8,.2,1)", delay: Math.min(born++ * STEP_MS.born, STEP_MAX_MS.born), fill: "backwards" };
+      if (kind === "pop") glide(e, [{ scale: s * .6, opacity: 0 }, { scale: s * 1.06, opacity: 1, offset: .6 }, { scale: s }], t);
+      else if (kind === "drop") {
+        glide(e, [{ translate: `0px ${-36 * u}px` }, { translate: `0px ${3 * u}px`, offset: .7 }, { translate: "0px 0px" }], { ...t, composite: "add" });
+        glide(e, [{ scale: s * 1.12, opacity: 0 }, { opacity: 1, offset: .5 }, { scale: s }], t);
+      } else if (kind === "slide") {
+        glide(e, [{ translate: `0px ${48 * u}px` }, { translate: "0px 0px" }], { ...t, composite: "add" });
+        glide(e, [{ opacity: 0 }, { opacity: 1, offset: .6 }], t);
+      } else {
+        glide(e, [{ transform: "perspective(600px) rotateY(180deg)" }, { transform: "perspective(600px) rotateY(90deg)", offset: .5 }, { transform: "perspective(600px) rotateY(0deg)" }], { ...t, composite: "add" });
+        glide(e, [{ filter: "brightness(.6)" }, { filter: "brightness(.8)", offset: .5 }, { filter: "brightness(1)" }], t);
+      }
     }
   });
 }
@@ -553,7 +594,7 @@ function hostMenu() {
 
 let waitDemo = null; // 대기실에서 도는 설명 그림(다시 그릴 때마다 멈추고 새로)
 function waitRoom(st, d, G, me, isHost, info) {
-  const n = d.seats.length, R = RULES[d.g] || [];
+  const n = d.seats.length, R = RULES[d.g] || G.rules || [];
   waitDemo?.stop(); waitDemo = null;
   st.innerHTML = `<div class="lobbywait" style="--c:${G.color}">
     <p class="wtitle" style="--c:${G.color}">${esc(G.name)}<small>${G.min}~${G.max}명</small></p>
@@ -579,7 +620,7 @@ function waitRoom(st, d, G, me, isHost, info) {
 function turnFx(text) {
   document.querySelector(".turnfx")?.remove();
   const e = document.createElement("div"); e.className = "turnfx"; e.innerHTML = `<b>${esc(text)}</b>`;
-  document.body.appendChild(e); navigator.vibrate?.(25); setTimeout(() => e.remove(), 1300);
+  document.body.appendChild(e); navigator.vibrate?.(25); setTimeout(() => e.remove(), 900);
 }
 // 꽃가루: 1등부터 자리 색으로
 function confetti(cols) {

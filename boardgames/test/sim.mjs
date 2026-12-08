@@ -5,8 +5,9 @@ import bell from "../g/bell.js";
 import gems from "../g/gems.js";
 import isle from "../g/isle.js";
 import cow from "../g/cow.js"; import code from "../g/code.js"; import tele from "../g/tele.js"; import castle from "../g/castle.js"; import fire from "../g/fire.js"; import tile from "../g/tile.js"; import last from "../g/last.js"; import rank from "../g/rank.js"; import bug from "../g/bug.js"; import race from "../g/race.js"; import yacht from "../g/yacht.js"; import duel from "../g/duel.js"; import nope from "../g/nope.js"; import omok from "../g/omok.js"; import vegas from "../g/vegas.js"; import five from "../g/five.js"; import odd from "../g/odd.js"; import yut from "../g/yut.js"; import mosaic from "../g/mosaic.js"; import gostop from "../g/gostop.js"; import map from "../g/map.js";
+import line from "../g/line.js"; import far from "../g/far.js"; import guild from "../g/guild.js"; import feast from "../g/feast.js"; import camp from "../g/camp.js"; import dam from "../g/dam.js"; import woods from "../g/woods.js"; import trail from "../g/trail.js"; import sail from "../g/sail.js";
 import { seeded } from "../lib.js";
-const ALL = { vault, crab, bell, gems, isle, cow, code, tele, castle, fire, tile, last, rank, bug, race, yacht, duel, nope, omok, vegas, five, odd, yut, mosaic, gostop, map };
+const ALL = { vault, crab, bell, gems, isle, cow, code, tele, castle, fire, tile, last, rank, bug, race, yacht, duel, nope, omok, vegas, five, odd, yut, mosaic, gostop, map, line, far, guild, feast, camp, dam, woods, trail, sail };
 const only = process.argv[2], N = +(process.argv[3] || 200);
 for (const [id, G] of Object.entries(ALL)) {
   if (only && only !== id) continue;

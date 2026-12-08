@@ -1,6 +1,6 @@
 // 엉뚱한 증인 — 증인만 정답 낱말을 안다. 정답과 동떨어진 힌트 둘 중 하나를 골라 주면, 나머지 탐정들이 왜 그걸 골랐을지 거꾸로 짐작해 후보 여섯 중 정답을 짚는 협력 게임 (3~10명)
 // 판마다 증인이 바뀜. 맞힌 판 수가 모두의 점수. 말로 의논하는 게임이라 봇 없음.
-import { esc, shuffle, SEAT, logPush, rim } from "../lib.js";
+import { esc, shuffle, SEAT, logPush, rim, jo } from "../lib.js";
 import { WORDS } from "./words.js";
 
 const ROUNDS = 8;
@@ -57,7 +57,7 @@ export default {
     const n = ui.names, amW = v.wit === me;
     let say;
     if (v.phase === "end") say = "판이 끝났어요";
-    else if (v.phase === "hint") say = amW ? "정답은 금색 띠 카드예요. 힌트 둘 중 그나마 이어질 것 같은 쪽을 골라요" : `증인 ${esc(n[v.wit])}이(가) 힌트를 고르는 중`;
+    else if (v.phase === "hint") say = amW ? "정답은 금색 띠 카드예요. 힌트 둘 중 그나마 이어질 것 같은 쪽을 골라요" : `증인 ${esc(n[v.wit])}${jo(esc(n[v.wit]), "이/가")} 힌트를 고르는 중`;
     else if (v.phase === "guess") say = amW ? "탐정들이 의논하는 중. 증인은 말하면 안 돼요" : v.voted.includes(me) ? "골랐어요. 다른 탐정을 기다려요" : "정답일 것 같은 카드를 눌러요";
     else say = v.result.ok ? "맞혔어요!" : `아쉬워요. 정답은 ${esc(v.cands[v.result.ans])}`;
     const canVote = v.phase === "guess" && !amW && me >= 0 && !v.voted.includes(me);

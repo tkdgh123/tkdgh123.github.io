@@ -1,19 +1,24 @@
 /* ════ 둘러앉은 탁자 (11-30): 모든 게임 공용. 남은 위쪽 둘레, 나는 아래, 가운데는 공용 판 ════ */
-.rim { display: flex; justify-content: space-around; align-items: flex-start; gap: 4px; min-height: 58px; padding: 0 2px; flex: none }
+/* 양 끝 자리는 둥글게 내려앉는다(--dy, 가장 많이 내려가는 만큼 아래를 비워 가운데 판과 겹치지 않게) */
+.rim { display: flex; justify-content: space-around; align-items: flex-start; gap: 4px; min-height: 58px; padding: 0 2px calc((1 - sin(3.1416rad / (var(--k) + 1))) * 22px); flex: none }
 .tseat { --dy: 0px; transform: translateY(var(--dy)); display: grid; justify-items: center; gap: 3px; min-width: 0; max-width: calc(100% / var(--k)); flex: 0 1 auto; transition: transform .3s }
 .tseat > b { font-size: 12px; font-weight: 700; color: #1d1a16; background: #f8f3e6; border-bottom: 3px solid var(--s); border-radius: 6px; padding: 1px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; box-shadow: 0 1px 0 rgba(0,0,0,.2), 0 3px 8px rgba(0,0,0,.3) }
 .tseat.cur > b { background: var(--s); color: #fff }
-.tseat.cur > b::after { content: "차례"; margin-left: 5px; padding: 0 4px; border-radius: 3px; background: #ffd84a; color: #3a2a00; font-size: 10px }
+/* 차례 표시는 이름표 모서리에 얹는다. 이름 옆에 붙이면 자리가 좁을 때 이름이 잘린다 */
+.tseat.cur::before { content: "차례"; position: absolute; right: -11px; top: -10px; z-index: 1; padding: 0 4px; border-radius: 3px; background: #ffd84a; color: #3a2a00; font: 700 10px/14px var(--ui); box-shadow: 0 1px 2px rgba(0,0,0,.4) }
 .tseat small { font-size: 11px; color: #f3ecda; text-shadow: 0 1px 2px rgba(0,0,0,.6); white-space: nowrap }
 /* 뒤집힌 손패 */
 .backs { position: relative; display: inline-block; height: 34px; width: calc(24px + (var(--n) - 1) * 7px) }
 .backs i { position: absolute; left: calc(var(--i) * 7px); top: 0; width: 24px; height: 34px; border-radius: 3px; background: url(art/cardback.webp) center / cover, #1f3550; box-shadow: 0 1px 0 rgba(0,0,0,.3), 0 2px 4px rgba(0,0,0,.35); transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 6deg)); transform-origin: 50% 120% }
 .backs em { position: absolute; right: -8px; bottom: -4px; font: 400 12px var(--box); font-style: normal; color: #1d1a16; background: #f8f3e6; border-radius: 9px; min-width: 18px; padding: 1px 4px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.4) }
 /* 손에 쥔 부채꼴 */
-.fan { display: flex; justify-content: center; align-items: flex-end; padding: 10px 4px 12px; flex: none; --ov: clamp(-34px, calc((100vw - 60px) / var(--n) - 56px), 4px) }
-.fan .fi { --a: calc((var(--i) - (var(--n) - 1) / 2)); margin-left: var(--ov); transform: translateY(calc(var(--a) * var(--a) * .6px)) rotate(calc(var(--a) * min(3deg, 30deg / var(--n)))); transform-origin: 50% 140%; transition: transform .18s; position: relative; z-index: var(--i) }
+/* 겹치는 폭은 판 너비(넓은 화면에서는 760px 칸)와 카드 너비 --fan-w로 셈한다. 카드 너비가 다른 게임은 --fan-w만 바꾼다 */
+.fan { display: flex; justify-content: center; align-items: flex-end; padding: 10px 4px 12px; flex: none; --fan-w: 56px; --ov: clamp(calc(16px - var(--fan-w)), calc((min(100vw, 760px) - 84px) / var(--n) - var(--fan-w)), 4px);
+  --half: calc((var(--n) - 1) / 2); --arc: min(.6px, calc(9px / max(1, var(--half) * var(--half)))); --tilt: min(3deg, 20deg / var(--n)) } /* 장수가 많아도 양 끝이 9px, 10도 넘게 처지지 않는다 */
+.fan .fi { --a: calc(var(--i) - var(--half)); margin-left: var(--ov); transform: translateY(calc(var(--a) * var(--a) * var(--arc))) rotate(calc(var(--a) * var(--tilt))); transform-origin: 50% 140%; transition: transform .18s; position: relative; z-index: var(--i) }
 .fan .fi:first-child { margin-left: 0 }
-.fan .fi:has(:not([disabled]):is(button, .can)):hover, .fan .fi:has(.sel) { transform: translateY(-12px) rotate(calc(var(--a) * min(3deg, 30deg / var(--n)))) }
+.fan + .fan { margin-top: -4px; padding-top: 0 } /* 두 줄 손패(lib.js fanRows)의 아랫줄 */
+.fan .fi:has(:not([disabled]):is(button, .can)):hover, .fan .fi:has(.sel) { transform: translateY(-12px) rotate(calc(var(--a) * var(--tilt))) }
 /* 내 자리 이름표(손패 위) */
 .myseat { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #f3ecda; flex: none }
 .myseat > b { background: var(--s); color: #fff; border-radius: 6px; padding: 1px 8px; font-size: 12px }

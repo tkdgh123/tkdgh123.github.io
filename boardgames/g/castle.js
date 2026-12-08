@@ -1,6 +1,6 @@
 // 성의 배신자 — 몰래 기사 편과 배신자 편으로 나뉘어, 원정대를 뽑고 투표하고, 원정 성공과 실패를 몰래 내는 정체 숨기기 게임 (5~10명)
 // 기사 편은 원정 셋을 성공시키면 이기지만, 그때 암살자가 예언자를 맞히면 뒤집힌다. 원정대 투표가 다섯 번 연달아 부결되면 배신자 편이 이긴다.
-import { esc, shuffle, pick, SEAT, logPush, nameB, rim } from "../lib.js";
+import { esc, shuffle, pick, SEAT, logPush, nameB, rim, jo } from "../lib.js";
 
 const EVIL = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 };
 const SIZE = { 5: [2, 3, 2, 3, 3], 6: [2, 3, 4, 3, 4], 7: [2, 3, 3, 4, 4], 8: [3, 4, 4, 5, 5], 9: [3, 4, 4, 5, 5], 10: [3, 4, 4, 5, 5] };
@@ -115,7 +115,7 @@ export default {
     const team = picking ? UI.team : v.team;
     let say;
     if (v.phase === "end") say = "판이 끝났어요";
-    else if (v.phase === "pick") say = my ? `원정대 ${size}명을 골라요. 사람을 눌러요 (나도 넣을 수 있어요)` : `대장 ${esc(n[v.leader])}이(가) 원정대를 고르는 중`;
+    else if (v.phase === "pick") say = my ? `원정대 ${size}명을 골라요. 사람을 눌러요 (나도 넣을 수 있어요)` : `대장 ${esc(n[v.leader])}${jo(esc(n[v.leader]), "이/가")} 원정대를 고르는 중`;
     else if (v.phase === "vote") say = v.myVote != null ? "투표했어요. 다른 사람을 기다려요" : "이 원정대에 찬성하나요?";
     else if (v.phase === "quest") say = my ? "원정 카드를 몰래 내요" : "원정대가 카드를 내는 중";
     else say = my ? "기사 편이 원정 셋을 성공했어요. 예언자로 보이는 사람을 눌러요" : "암살자가 예언자를 찾는 중";
@@ -144,13 +144,12 @@ export default {
         ${v.lastQuest ? `<p class="cnote">지난 원정은 실패 카드 ${v.lastQuest.fails}장으로 ${v.lastQuest.ok ? "성공" : "실패"}</p>` : ""}
       </div>
       <div class="acts">
-        ${picking ? `<button class="go" ${UI.team.length === size ? "" : "disabled"}>이 ${UI.team.length}명으로 가요</button>` : ""}
+        ${picking ? `<button class="selfb${UI.team.includes(me) ? " on" : ""}">${UI.team.includes(me) ? "나를 뺄래요" : "나도 넣을래요"}</button><button class="go" ${UI.team.length === size ? "" : "disabled"}>이 ${UI.team.length}명으로 가요</button>` : ""}
         ${v.phase === "vote" && v.myVote == null && me >= 0 ? `<button class="vcard y" data-yes="1"><b>찬성</b></button><button class="vcard n" data-yes="0"><b>반대</b></button>` : ""}
         ${v.phase === "quest" && my ? `<button class="vcard y" data-ok="1"><b>성공</b></button>${bad(myR) ? `<button class="vcard n" data-ok="0"><b>실패</b></button>` : ""}` : ""}
-        ${killing ? `<button class="go kill" ${UI.kill != null ? "" : "disabled"}>${UI.kill != null ? esc(n[UI.kill]) + "을(를) 지목" : "지목할 사람을 눌러요"}</button>` : ""}
+        ${killing ? `<button class="go kill" ${UI.kill != null ? "" : "disabled"}>${UI.kill != null ? esc(n[UI.kill]) + jo(n[UI.kill], "을/를") + " 지목" : "지목할 사람을 눌러요"}</button>` : ""}
       </div>
-      ${me >= 0 && myR ? `<div class="myseat cmy" style="--s:${SEAT[me]}">${rc(myR, "me")}<div class="mt"><b>${esc(n[me])}${me === v.leader ? " (대장)" : ""}</b><span>${myR === "seer" ? "배신자 편이 누군지 알아요. 들키지 않게 도와요" : myR === "knight" ? "원정 셋을 성공시켜요" : myR === "killer" ? "원정을 망치거나, 끝에 예언자를 맞혀요" : "원정을 몰래 망쳐요"}</span>
-        ${picking ? `<button class="selfb${UI.team.includes(me) ? " on" : ""}">${UI.team.includes(me) ? "나를 뺄래요" : "나도 넣을래요"}</button>` : ""}</div></div>` : ""}
+      ${me >= 0 && myR ? `<div class="myseat cmy" style="--s:${SEAT[me]}">${rc(myR, "me")}<div class="mt"><b>${esc(n[me])}${me === v.leader ? " (대장)" : ""}</b><span>${myR === "seer" ? "배신자 편이 누군지 알아요. 들키지 않게 도와요" : myR === "knight" ? "원정 셋을 성공시켜요" : myR === "killer" ? "원정을 망치거나, 끝에 예언자를 맞혀요" : "원정을 몰래 망쳐요"}</span></div></div>` : ""}
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
     const re = () => this.render(el, v, me, send, ui);
@@ -174,7 +173,7 @@ function line(x, n) {
     case "team": return `${nameB(n, x.s)}의 원정대: ${x.team.map(p => esc(n[p])).join(", ")}`;
     case "vote": return `투표 찬성 ${x.yes}, 반대 ${x.no}: ${x.pass ? "통과" : "부결"}`;
     case "quest": return `${x.q + 1}번째 원정 ${x.ok ? "성공" : "실패"} (실패 카드 ${x.fails})`;
-    case "kill": return `암살자 ${nameB(n, x.s)}이(가) ${esc(n[x.p])}을(를) 지목, ${x.hit ? "예언자였어요" : "예언자가 아니었어요"}`;
+    case "kill": return `암살자 ${nameB(n, x.s)}${jo(nameB(n, x.s), "이/가")} ${esc(n[x.p])}${jo(esc(n[x.p]), "을/를")} 지목, ${x.hit ? "예언자였어요" : "예언자가 아니었어요"}`;
   }
   return "";
 }
