@@ -1,14 +1,17 @@
-// 인공지능입문 기말 모의고사
+// 인공지능입문 기말 모의고사 (모의고사 1과 2가 같이 쓴다)
 // 문제와 답은 전부 index.html에 글자로 있다. 여기서는 세 가지만 한다.
 //   1. 남은 시간 세기   2. 채점 표시 더하기   3. 한글 해석 켜고 끄기
+// 모의고사 2의 객관식, 단답형 채점은 answer.js가 한다.
 
 const EXAM_MINUTES = 120;
 const LOW_TIME_MINUTES = 10;          // 이만큼 남으면 시계가 빨개진다
 const PRESS_AGAIN_MS = 3000;          // 지우는 단추는 이 안에 한 번 더 눌러야 지운다
 
-const TIMER_KEY = "ai-mock-timer";    // { left: 남은 초, endsAt: 돌아가는 중이면 끝나는 시각 }
-const MARKS_KEY = "ai-mock-marks";    // 표시한 채점 줄 이름들
-const KO_KEY = "ai-quiz-ko";          // 복습 노트 퀴즈와 같이 쓴다. "1"이면 해석을 보인다
+// 시험지마다 따로 저장한다. body에 data-save가 없으면 모의고사 1의 이름을 쓴다
+const SAVE_NAME = document.body.dataset.save || "ai-mock";
+const TIMER_KEY = `${SAVE_NAME}-timer`;    // { left: 남은 초, endsAt: 돌아가는 중이면 끝나는 시각 }
+const MARKS_KEY = `${SAVE_NAME}-marks`;    // 표시한 채점 줄 이름들
+const KO_KEY = "ai-quiz-ko";               // 복습 노트 퀴즈와 같이 쓴다. "1"이면 해석을 보인다
 
 // 저장이 막힌 브라우저(사생활 보호 창 등)에서도 페이지는 돌아가게 한다
 function load(key, fallback) {
@@ -134,10 +137,17 @@ function pointsOf(boxes) {
   return boxes.filter((box) => box.checked).reduce((sum, box) => sum + Number(box.dataset.pt), 0);
 }
 
+// 점수 칸은 어느 채점 줄을 더할지 스스로 말한다.
+//   data-score="4"         data-chapter="4" 안에 있는 줄 (장별)
+//   data-part-score="mc"   data-part="mc" 안에 있는 줄 (유형별, 모의고사 2)
 function showScores() {
   document.querySelectorAll("output[data-score]").forEach((output) => {
-    const chapter = document.querySelector(`.chapter[data-chapter="${output.dataset.score}"]`);
-    output.textContent = pointsOf(marks.filter((box) => chapter.contains(box)));
+    const inChapter = (box) => box.closest("[data-chapter]").dataset.chapter === output.dataset.score;
+    output.textContent = pointsOf(marks.filter(inChapter));
+  });
+  document.querySelectorAll("output[data-part-score]").forEach((output) => {
+    const inPart = (box) => box.closest("[data-part]").dataset.part === output.dataset.partScore;
+    output.textContent = pointsOf(marks.filter(inPart));
   });
   totalOutputs.forEach((output) => (output.textContent = pointsOf(marks)));
 }
@@ -157,6 +167,7 @@ askTwice(document.getElementById("marks-clear"), "한 번 더 누르면 지워�
   marks.forEach((box) => (box.checked = false));
   save(MARKS_KEY, []);
   showScores();
+  document.dispatchEvent(new Event("marks-cleared"));   // answer.js가 듣고 고른 답도 지운다
 });
 
 // ---------- 3. 한글 해석

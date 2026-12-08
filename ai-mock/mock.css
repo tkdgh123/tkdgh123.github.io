@@ -1,6 +1,6 @@
-/* 인공지능입문 기말 모의고사
+/* 인공지능입문 기말 모의고사 (모의고사 1 index.html, 모의고사 2 2/index.html이 같이 쓴다)
    색과 글꼴은 복습 노트(../ai.html)와 같은 값이다. 거기를 바꾸면 여기도 같이 바꾼다.
-   차례: 값, 바탕, 위쪽 띠, 시험지, 표지, 장과 문제, 그림과 표, 답과 채점, 채점 결과, 폰, 인쇄 */
+   차례: 값, 바탕, 위쪽 띠, 시험지, 표지, 장과 문제, 그림과 표, 고르는 칸과 적는 칸, 답과 채점, 채점 결과, 폰, 인쇄 */
 
 /* ---------- 값 */
 :root {
@@ -215,6 +215,15 @@ sub, sup { line-height: 0; }
   color: var(--muted);
 }
 
+/* 다른 모의고사로 가는 줄 */
+.other {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.other a { font-weight: 600; }
+
 /* ---------- 장과 문제 */
 .chapter { margin-top: 56px; }
 
@@ -397,6 +406,106 @@ table {
   text-align: center;
 }
 
+/* ---------- 고르는 칸과 적는 칸 (모의고사 2의 객관식, 단답형) */
+.options {
+  margin: 14px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+/* 선지 한 줄: 표시 칸, 글자(a, b, ...), 글, 채점 뒤에 붙는 꼬리표 */
+.option {
+  display: grid;
+  grid-template-columns: 20px 1.1em 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.option input {
+  width: 18px;
+  height: 18px;
+  margin: 5px 0 0;
+  accent-color: var(--ink);
+}
+
+.option b {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.option small {
+  display: block;
+  margin: 2px 0 0;
+}
+
+.option:has(input:checked) { border-color: var(--ink); }
+
+/* None of these는 다른 선지와 조금 떨어뜨린다 */
+.option.none { margin-top: 6px; }
+
+.short {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 14px 0 0;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--code-bg);
+  color: inherit;
+  font: inherit;
+}
+
+/* 채점한 뒤 (answer.js가 body에 graded, 문제에 is-right 또는 is-wrong을 붙인다) */
+.graded .option { cursor: default; }
+
+.graded .option:has(input[data-right]) {
+  border-color: var(--right);
+  background: var(--right-soft);
+}
+
+.graded .option:has(input[data-right])::after {
+  content: "정답";
+  color: var(--right);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.graded .option:has(input:checked:not([data-right])) { border-color: var(--alert); }
+
+.graded .option:has(input:checked:not([data-right]))::after {
+  content: "잘못 고름";
+  color: var(--alert);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.is-right > h3 .pts::after {
+  content: " 맞음";
+  color: var(--right);
+  font-weight: 700;
+}
+
+.is-wrong > h3 .pts::after {
+  content: " 틀림";
+  color: var(--alert);
+  font-weight: 700;
+}
+
+.is-right .short {
+  border-color: var(--right);
+  background: var(--right-soft);
+}
+
+.is-wrong .short { border-color: var(--alert); }
+
 /* ---------- 답과 채점 */
 .answer {
   margin-top: 22px;
@@ -461,6 +570,34 @@ table {
   font-size: 0.88rem;
 }
 
+/* 객관식 해설: 선지 글자와 그 이유 */
+.why {
+  margin: 4px 14px 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+}
+
+.why li {
+  display: grid;
+  grid-template-columns: 1.1em 1fr;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.why b {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* 단답형 해설은 채점 줄과 같은 크기, 같은 색으로 */
+.mark + .note {
+  color: inherit;
+  font-size: 0.95rem;
+}
+
+.answer .src { margin: 0 14px 12px; }
+
 /* ---------- 채점 결과 */
 .result { margin-top: 64px; }
 
@@ -506,7 +643,30 @@ table {
   font-weight: 700;
 }
 
+.result table + table { margin-top: 28px; }
+
+/* 표가 둘일 때(모의고사 2) 두 표의 칸 너비를 맞춘다 */
+.split { table-layout: fixed; }
+
+.split th:first-child { width: 46%; }
+
+.split thead th:nth-child(2) { width: 22%; }
+
 .result button { margin-top: 18px; }
+
+/* 모의고사 2의 채점하기 단추: 표 위에 온다 */
+.result .go {
+  margin: 0 0 14px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  padding: 8px 18px;
+  background: var(--ink);
+  color: var(--card);
+  font-weight: 600;
+}
+
+/* 채점한 뒤에는 단추를 치운다. 다시 풀려면 아래의 지우는 단추를 쓴다 */
+.graded .go { display: none; }
 
 /* ---------- 폰 */
 @media (max-width: 720px) {
@@ -560,7 +720,15 @@ table {
   .bar,
   .answer,
   .result,
-  .howto { display: none; }
+  .howto,
+  .other { display: none; }
+
+  .option {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .short { background: none; }
 
   body {
     background: none;
@@ -575,6 +743,13 @@ table {
   }
 
   .problem { break-inside: avoid; }
+
+  /* 같이 쓰는 지문과 그림은 그 문제와 같은 쪽에 둔다 */
+  .chapter h2,
+  .shared,
+  .chapter > figure { break-after: avoid; }
+
+  .chapter > figure { break-inside: avoid; }
 
   .src {
     color: inherit;
