@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AlexNet 논문 2회독 그림과 식</title>
+<meta name="description" content="AlexNet 논문을 세 번에 나눠 읽는 두 번째. Figure 1의 ReLU, Figure 2의 구조, normalization 식, overfitting을 막은 방법, 결과 표를 읽고 세 문장으로 줄여요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>AlexNet</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html" aria-current="page">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     식은 \( \) 사이(글 속)나 $$ $$ 사이(한 줄 통째)에 LaTeX로 쓰면 KaTeX가 그려요.
+     그림 조각은 Figure 1과 2만 실었어요. 나머지 그림은 원문 화면에서 봐요. -->
+<main class="paper" id="f2">
+
+<nav class="sheets" style="--sheet: 612 / 792" aria-label="논문 축소판. 칠한 곳이 이번에 읽는 곳이에요">
+<p class="tally">파란 곳을 읽고 회색 곳은 건너뛰어요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="217"></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="217">
+<a href="#data" aria-label="2절 둘째, 셋째 문단" style="--x: 17.2; --y: 57; --w: 65.7; --h: 18.1"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="217">
+<a href="#relu" aria-label="3.1절과 Figure 1" style="--x: 17.2; --y: 13.3; --w: 65.7; --h: 40.2"></a>
+<a href="#arch" aria-label="3.2절" style="--x: 17.2; --y: 58.8; --w: 65.7; --h: 23.6"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="217">
+<a href="#norm" aria-label="3.3절과 3.4절" style="--x: 17.2; --y: 12.8; --w: 65.7; --h: 50"></a>
+<a href="#arch" aria-label="3.5절" style="--x: 17.2; --y: 66.4; --w: 65.7; --h: 23"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="217">
+<a href="#arch" aria-label="Figure 2와 3.5절 끝" style="--x: 16.5; --y: 9.5; --w: 67; --h: 37.3"></a>
+<a href="#overfit" aria-label="4절과 4.1절" style="--x: 17.2; --y: 51.6; --w: 65.7; --h: 38.6"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="217">
+<a href="#overfit" aria-label="4.1절 끝과 4.2절" style="--x: 17.2; --y: 10.2; --w: 65.7; --h: 42.4"></a>
+<a href="#look" aria-label="Figure 3" style="--x: 55.6; --y: 53.3; --w: 27.8; --h: 18.6"></a>
+<a class="skip" href="#skip" aria-label="5절 앞부분, 건너뛰는 곳" style="--x: 17.2; --y: 55.6; --w: 37.8; --h: 19"></a>
+<a class="skip" href="#skip" aria-label="5절 뒷부분, 건너뛰는 곳" style="--x: 17.2; --y: 74.6; --w: 65.7; --h: 18.3"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="217">
+<a class="skip" href="#skip" aria-label="5절 끝, 건너뛰는 곳" style="--x: 17.2; --y: 10.2; --w: 65.7; --h: 3.5"></a>
+<a href="#results" aria-label="6절과 Table 1" style="--x: 17.2; --y: 19; --w: 65.7; --h: 33.3"></a>
+<a href="#results" aria-label="Table 2" style="--x: 40.5; --y: 54; --w: 42.5; --h: 16.5"></a>
+<a class="skip" href="#skip" aria-label="ImageNet 2009 Fall 문단, 건너뛰는 곳" style="--x: 17.2; --y: 52.8; --w: 22.5; --h: 18"></a>
+<a href="#look" aria-label="6.1절" style="--x: 17.2; --y: 79.4; --w: 65.7; --h: 9.1"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="217">
+<a href="#look" aria-label="Figure 4와 6.1절" style="--x: 17.2; --y: 9.8; --w: 65.7; --h: 58"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="217"></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">두 번째 읽기는 길어야 한 시간이에요. 그림과 식과 표를 꼼꼼히 보고 학습 설정값은 건너뛰어요. 끝나면 이 논문을 안 읽은 사람에게 요점을 근거와 함께 말할 수 있어야 해요.</p>
+
+<article class="piece" id="data">
+<p class="where">2쪽, 2 The Dataset <a href="text.html#s2-p2">원문에서 보기</a></p>
+<h2>top-1과 top-5 오류부터 알아 둬요</h2>
+<p>1회독에서 적어 둔 숫자는 전부 오류율이에요. 무엇을 틀렸다고 세는지 2절이 정해 줘요.</p>
+<blockquote class="src" lang="en">
+<p>the top-5 error rate is the fraction of test images for which the correct label is <u>not among the five labels considered most probable</u> by the model.</p>
+<p class="ko" lang="ko">top-5 error rate는 모델이 가장 그럴듯하다고 본 label 다섯 개 안에 정답 label이 없는 test 이미지의 비율이다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">not among the five labels considered most probable</i>모델은 사진 한 장에 class 1000개의 확률을 내요. 확률이 높은 순서로 다섯 개를 골랐는데 정답이 그 안에 없으면 틀린 것으로 세요. top-1은 첫째 하나만 봐요.</li>
+</ol>
+<p>1000개 가운데 아무거나 다섯 개를 찍으면 top-5 오류가 99.5%예요. 초록의 17.0%는 사진 여섯 장 가운데 다섯 장을 다섯 번 안에 맞혔다는 뜻이에요. 뒤에 나오는 "오류가 1.7% 줄었다" 같은 말은 전부 뺄셈이에요. 40%가 38.3%가 됐다는 뜻이라서 %p로 읽어요.</p>
+<p>대회 데이터는 학습 120만 장, validation 5만 장, test 15만 장이에요. 사진 크기가 제각각이라 짧은 변을 256으로 줄이고 가운데 256×256을 잘라 썼어요. 그 밖의 손질은 학습 사진 전체의 평균을 pixel마다 빼는 것 하나예요.</p>
+</article>
+
+<article class="piece" id="relu">
+<p class="where">3쪽, 3.1 ReLU Nonlinearity와 Figure 1 <a href="text.html#fig1">원문에서 보기</a></p>
+<h2>Figure 1은 ReLU가 왜 맨 앞에 나오는지 보여 줘요</h2>
+<p>그림은 문장보다 먼저 봐요. 축과 선을 읽고 내가 본 것을 한 줄로 적은 다음, 저자가 쓴 문장과 맞대 봐요.</p>
+<figure class="plate">
+<img src="img/fig1.webp" alt="Figure 1. CIFAR-10을 학습하는 4층 CNN의 training error rate. ReLU를 쓴 실선이 tanh를 쓴 점선보다 훨씬 빨리 0.25로 내려간다" width="711" height="603" loading="lazy">
+<figcaption>Krizhevsky, Sutskever, Hinton, ImageNet Classification with Deep Convolutional Neural Networks, NeurIPS 2012, Figure 1</figcaption>
+</figure>
+<dl class="axes">
+<dt>가로축</dt><dd>Epochs. 학습 데이터 전체를 몇 번 돌았는지예요.</dd>
+<dt>세로축</dt><dd>Training error rate. 0.25면 학습 사진 넷 가운데 하나를 틀려요.</dd>
+<dt>선</dt><dd>실선은 ReLU, 점선은 tanh를 쓴 network예요. 둘 다 CIFAR-10을 학습하는 4층 CNN이에요.</dd>
+<dt>볼 곳</dt><dd>두 선이 0.25에 닿는 가로 자리예요. 실선은 6 epoch쯤, 점선은 36 epoch쯤이에요.</dd>
+</dl>
+<blockquote class="src" lang="en">
+<p>Deep convolutional neural networks with ReLUs train <u>several times faster</u> than their equivalents with tanh units.</p>
+<p class="ko" lang="ko">ReLU를 쓴 deep convolutional neural network는 tanh unit을 쓴 같은 구조보다 몇 배 빠르게 학습된다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">several times faster</i>그림에서는 36 ÷ 6으로 여섯 배예요. 그림 설명글도 six times faster라고 적었어요.</li>
+</ol>
+<div class="eq">$$ f(x) = \max(0, x) $$</div>
+<p>ReLU는 입력이 0보다 크면 그대로 내보내고 0보다 작으면 0을 내보내요. tanh는 입력이 커지면 출력이 1에 붙어서 더 변하지 않아요. 논문은 이것을 saturating이라고 불러요. 기울기로 견주면 \( x = 3 \)에서 tanh는 0.0099이고 ReLU는 1이에요. backpropagation은 이 기울기를 층마다 곱해요. 그래서 tanh를 쓰면 앞쪽 층에 닿는 gradient가 금방 작아지고 학습이 느려져요.</p>
+</article>
+
+<article class="piece" id="arch">
+<p class="where">3쪽 3.2절, 4쪽 3.5절, 5쪽 Figure 2 <a href="text.html#fig2">원문에서 보기</a></p>
+<h2>Figure 2가 구조의 전부예요</h2>
+<figure class="plate">
+<img src="img/fig2.webp" alt="Figure 2. 224×224×3 입력에서 시작해 convolutional layer 다섯과 fully-connected layer 셋을 지나 1000개 출력으로 가는 구조. 위아래 두 줄이 GPU 한 장씩이다" width="1629" height="552" loading="lazy">
+<figcaption>같은 논문, Figure 2. 위쪽이 잘린 것은 논문에 실린 그대로예요.</figcaption>
+</figure>
+<dl class="axes">
+<dt>큰 상자</dt><dd>layer 하나의 출력이에요. 옆의 숫자가 한 변의 크기(224, 55, 27, 13), 아래 숫자가 kernel map의 수예요.</dd>
+<dt>작은 상자</dt><dd>다음 layer로 가는 kernel의 크기예요. 11, 5, 3으로 작아져요.</dd>
+<dt>위아래</dt><dd>윗줄과 아랫줄이 GPU 한 장씩이에요. 아래 숫자는 한 장 몫이라서 48은 둘을 합쳐 96이에요.</dd>
+<dt>볼 곳</dt><dd>점선이 위아래를 가로지르는 곳이에요. 둘째에서 셋째 layer로 갈 때와 오른쪽 끝의 dense에서만 두 줄이 만나요.</dd>
+</dl>
+<blockquote class="src" lang="en">
+<p>the net contains <u>eight layers with weights</u>; the first five are convolutional and the remaining three are fully-connected.</p>
+<p class="ko" lang="ko">이 net에는 weight가 있는 layer가 여덟 개 있다. 앞의 다섯은 convolutional이고 나머지 셋은 fully-connected다.</p>
+<p><u>the GPUs communicate only in certain layers</u>.</p>
+<p class="ko" lang="ko">GPU들은 정해진 layer에서만 서로 주고받는다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">eight layers with weights</i>pooling과 normalization은 배울 weight가 없어서 세지 않아요.</li>
+<li><i lang="en">the GPUs communicate only in certain layers</i>3.2절의 문장이에요. GTX 580 한 장의 메모리가 3GB라서 network를 반씩 나눠 두 장에 올렸어요. 모든 layer에서 서로의 출력을 받으면 주고받는 양이 너무 많아서 몇 군데로 줄였어요.</li>
+</ol>
+<p>3.5절의 글을 표로 옮기면 이래요. conv1, fc6 같은 이름은 여기서 붙인 줄임말이에요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">layer</th><th scope="col">kernel</th><th scope="col">출력</th><th scope="col">뒤에 붙는 것</th></tr></thead>
+<tbody>
+<tr><th scope="row">conv1</th><td>96개, 11×11×3, stride 4</td><td>55×55×96</td><td>normalization, max pooling</td></tr>
+<tr><th scope="row">conv2</th><td>256개, 5×5×48</td><td>27×27×256</td><td>normalization, max pooling</td></tr>
+<tr><th scope="row">conv3</th><td>384개, 3×3×256</td><td>13×13×384</td><td></td></tr>
+<tr><th scope="row">conv4</th><td>384개, 3×3×192</td><td>13×13×384</td><td></td></tr>
+<tr><th scope="row">conv5</th><td>256개, 3×3×192</td><td>13×13×256</td><td>max pooling</td></tr>
+<tr><th scope="row">fc6</th><td>neuron 4096개</td><td>4096</td><td>dropout</td></tr>
+<tr><th scope="row">fc7</th><td>neuron 4096개</td><td>4096</td><td>dropout</td></tr>
+<tr><th scope="row">fc8</th><td>neuron 1000개</td><td>1000</td><td>softmax</td></tr>
+</tbody>
+</table>
+</div>
+<p>kernel 크기의 셋째 숫자가 연결을 말해 줘요. conv2의 kernel은 5×5×48이에요. 앞 layer의 kernel map은 96개인데 같은 GPU에 있는 48개만 받아요. conv3은 3×3×256이라서 앞 layer의 256개를 다 받아요. 두 GPU가 만나는 곳이에요. conv4와 conv5는 다시 절반인 192개만 받아요.</p>
+<p>이렇게 두 장에 나눈 network는 kernel을 절반만 두고 GPU 한 장으로 학습한 것보다 top-1 오류가 1.7%, top-5 오류가 1.2% 낮았어요.</p>
+</article>
+
+<article class="piece" id="norm">
+<p class="where">4쪽, 3.3 Local Response Normalization과 3.4 Overlapping Pooling <a href="text.html#s33-p1">원문에서 보기</a></p>
+<h2>3.3절의 식은 이웃 kernel끼리 누르는 식이에요</h2>
+<blockquote class="src" lang="en">
+<p>However, we still find that the following local normalization scheme <u>aids generalization</u>.</p>
+<p class="ko" lang="ko">그래도 다음의 local normalization 방식이 generalization을 돕는다는 것을 확인했다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">aids generalization</i>바로 앞 문장이 ReLU는 입력을 normalize하지 않아도 saturate하지 않는다고 했어요. 그런데도 넣은 까닭은 test 오류가 줄어서예요. top-1이 1.4%, top-5가 1.2% 내려갔어요.</li>
+</ol>
+<div class="eq">$$ b^{i}_{x,y} = a^{i}_{x,y} \Big/ \Big( k + \alpha \sum_{j=\max(0,\, i-n/2)}^{\min(N-1,\, i+n/2)} \big(a^{j}_{x,y}\big)^2 \Big)^{\beta} $$</div>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">기호</th><th scope="col">뜻</th><th scope="col">논문이 쓴 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">\( a^{i}_{x,y} \)</th><td>\( (x, y) \) 자리에서 \( i \)번째 kernel이 낸 값. ReLU를 지난 뒤예요</td><td></td></tr>
+<tr><th scope="row">\( b^{i}_{x,y} \)</th><td>normalization을 거친 값</td><td></td></tr>
+<tr><th scope="row">\( \sum \)</th><td>같은 자리에서 번호가 이웃한 kernel map \( n \)개의 값을 제곱해 더해요</td><td>\( n = 5 \)</td></tr>
+<tr><th scope="row">\( N \)</th><td>그 layer의 kernel 수. 합이 끝 번호를 넘지 않게 막아요</td><td></td></tr>
+<tr><th scope="row">\( k, \alpha, \beta \)</th><td>validation set으로 고른 hyper-parameter</td><td>\( k = 2,\ \alpha = 10^{-4},\ \beta = 0.75 \)</td></tr>
+</tbody>
+</table>
+</div>
+<p>분모가 이웃의 크기예요. 이웃 kernel들이 같은 자리에서 큰 값을 냈으면 분모가 커져서 내 값이 더 많이 줄어요. 값이 100인 neuron을 넣어 보면 이웃 넷이 0일 때는 43.9가 되고 이웃 넷도 100일 때는 23.2가 돼요. 논문은 진짜 neuron의 lateral inhibition에서 따온 방법이라고 해요.</p>
+<p>3.4절은 pooling이에요. 3×3 칸의 최댓값을 뽑는데 칸을 2씩 옮겨서 이웃 칸과 한 줄이 겹쳐요. 논문의 기호로는 \( z = 3,\ s = 2 \)예요. 겹치지 않는 2×2보다 top-1 오류가 0.4%, top-5 오류가 0.3% 낮았어요.</p>
+</article>
+
+<article class="piece" id="overfit">
+<p class="where">5쪽 4 Reducing Overfitting, 6쪽 4.2 Dropout <a href="text.html#s42-p1">원문에서 보기</a></p>
+<h2>4절은 network가 사진을 외우지 못하게 막아요</h2>
+<p>parameter가 6000만 개인데 학습 사진은 120만 장이에요. 4절 첫 문단이 이대로는 overfitting이 심하다고 말하고 막는 방법을 내놓아요. data augmentation 두 가지와 dropout이에요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">방법</th><th scope="col">하는 일</th><th scope="col">논문이 적은 효과</th></tr></thead>
+<tbody>
+<tr><th scope="row">잘라 내기와 뒤집기</th><td>256×256 사진의 아무 데서나 224×224 조각을 잘라 내고 좌우로도 뒤집어요. 학습 데이터가 2048배가 돼요.</td><td>없으면 훨씬 작은 network를 써야 했다고 해요</td></tr>
+<tr><th scope="row">RGB 세기 바꾸기</th><td>학습 사진 전체의 RGB 값에 PCA를 하고, 사진마다 그 주성분 방향으로 색을 조금 옮겨요. 조명의 밝기와 색이 달라도 같은 물체라는 것을 가르쳐요.</td><td>top-1 오류가 1% 넘게 줄었어요</td></tr>
+<tr><th scope="row">dropout</th><td>fc6과 fc7에서 학습할 때 neuron을 확률 0.5로 꺼요.</td><td>없으면 overfitting이 심해요. 대신 수렴까지 iteration이 두 배쯤 들어요</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote class="src" lang="en">
+<p>So every time an input is presented, the neural network <u>samples a different architecture</u>, but all these architectures <u>share weights</u>.</p>
+<p class="ko" lang="ko">그래서 입력이 들어올 때마다 neural network는 다른 architecture를 뽑아 쓰지만, 이 architecture들은 모두 weight를 함께 쓴다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">samples a different architecture</i>꺼진 neuron은 forward pass에도 backpropagation에도 끼지 않아요. 사진이 들어올 때마다 켜진 neuron의 짝이 달라지니 매번 다른 network로 학습하는 셈이에요. neuron 하나가 특정한 다른 neuron에 기대지 못해요.</li>
+<li><i lang="en">share weights</i>모델 여러 개를 따로 학습해 예측을 평균하면 오류가 줄어요. 하지만 한 번에 며칠이 걸리는 network로는 너무 비싸요. dropout은 weight를 함께 쓰는 수많은 network를 한 번에 학습하는 값싼 방법이라고 4.2절은 설명해요.</li>
+</ol>
+<p>test 때는 neuron을 전부 켜고 출력에 0.5를 곱해요. 사진은 네 귀퉁이와 가운데에서 조각 다섯을 자르고 뒤집은 것까지 열 개를 넣어 예측을 평균해요.</p>
+</article>
+
+<article class="piece" id="results">
+<p class="where">7쪽, 6 Results의 Table 1과 Table 2 <a href="text.html#s6-p2">원문에서 보기</a></p>
+<h2>표에서 15.3%가 어느 줄인지 찾아요</h2>
+<p>Table 1은 ILSVRC-2010이에요. 앞선 두 방법의 top-5 오류가 28.2%, 25.7%였고 이 논문의 CNN은 17.0%예요. Table 2는 ILSVRC-2012이고 초록의 15.3%가 여기 있어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">Model</th><th scope="col">Top-1 (val)</th><th scope="col">Top-5 (val)</th><th scope="col">Top-5 (test)</th></tr></thead>
+<tbody>
+<tr class="dim"><th scope="row">SIFT + FVs</th><td></td><td></td><td>26.2%</td></tr>
+<tr><th scope="row">1 CNN</th><td>40.7%</td><td class="hue">18.2%</td><td></td></tr>
+<tr><th scope="row">5 CNNs</th><td>38.1%</td><td>16.4%</td><td>16.4%</td></tr>
+<tr><th scope="row">1 CNN*</th><td>39.0%</td><td>16.6%</td><td></td></tr>
+<tr><th scope="row">7 CNNs*</th><td>36.7%</td><td>15.4%</td><td class="hue">15.3%</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote class="src" lang="en">
+<p><u>The CNN described in this paper</u> achieves a top-5 error rate of 18.2%.</p>
+<p class="ko" lang="ko">이 논문에서 설명한 CNN은 top-5 error rate 18.2%를 낸다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">The CNN described in this paper</i>Figure 2의 network 하나는 18.2%예요. 비슷한 CNN 다섯 개의 예측을 평균하면 16.4%가 돼요. 별표는 ImageNet 2011 Fall 전체(사진 1500만 장, 2만 2천 종류)로 먼저 학습했다는 표시예요. 그렇게 학습한 둘을 앞의 다섯에 더해 일곱 개를 평균한 값이 15.3%예요.</li>
+</ol>
+<p>초록은 15.3%와 26.2%를 맞댔어요. 2등도 classifier 여러 개를 평균한 값이라서 평균끼리 견준 셈이에요. CNN 하나만으로도 2등보다 8.0%p 낮아요.</p>
+<p>표의 빈칸에도 까닭이 있어요. ILSVRC-2012는 test 정답이 공개되지 않아서 모든 모델의 test 오류를 잴 수 없었어요. 본문은 validation과 test의 차이가 0.1%를 넘지 않았다며 둘을 섞어 쓴다고 밝혀요.</p>
+</article>
+
+<article class="piece" id="look">
+<p class="where">6쪽 Figure 3, 7쪽 6.1 Qualitative Evaluations, 8쪽 Figure 4 <a href="text.html#fig3">원문에서 보기</a></p>
+<h2>Figure 3과 4는 network 안을 들여다봐요</h2>
+<p>두 그림은 원문 화면에서 띄워 놓고 읽어요.</p>
+<dl class="axes">
+<dt>Figure 3</dt><dd>conv1이 배운 kernel 96개를 그림으로 그렸어요. 위의 48개는 GPU 1에서, 아래 48개는 GPU 2에서 배웠어요.</dd>
+<dt>볼 곳</dt><dd>위쪽은 색이 없는 줄무늬이고 아래쪽은 색 덩어리가 많아요. 시키지 않았는데 두 GPU가 일을 나눠 맡았어요. 논문은 돌릴 때마다 이렇게 됐다고 써요.</dd>
+<dt>Figure 4 왼쪽</dt><dd>test 사진 여덟 장과 모델이 고른 label 다섯 개예요. 빨간 막대가 정답에 준 확률이에요.</dd>
+<dt>Figure 4 오른쪽</dt><dd>첫 열이 test 사진이고 나머지 여섯 열은 그 사진과 가장 가까운 학습 사진이에요.</dd>
+</dl>
+<blockquote class="src" lang="en">
+<p>If two images produce <u>feature activation vectors</u> with a small Euclidean separation, we can say that the higher levels of the neural network consider them to be similar.</p>
+<p class="ko" lang="ko">두 이미지가 Euclidean 거리가 가까운 feature activation vector를 낸다면, neural network의 높은 층이 둘을 비슷하게 본다고 말할 수 있다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">feature activation vectors</i>fc7의 출력 4096개예요. Figure 4 오른쪽의 코끼리들은 자세가 제각각이라 pixel로 견주면 서로 멀어요. 4096차원에서는 가까워요. 2014년의 <a href="https://arxiv.org/abs/1311.2524">R-CNN</a>이 이 벡터를 물체 찾기에 가져다 썼어요.</li>
+</ol>
+</article>
+
+<article class="piece skip" id="skip">
+<p class="where">6쪽, 5 Details of learning <a href="text.html#s5-p1">원문에서 보기</a></p>
+<h2>5절은 세 번째 읽기로 넘겨요</h2>
+<p>5절은 SGD의 설정값, weight를 처음에 두는 법, learning rate를 줄이는 때를 적은 절이에요. 다시 만들 때 쓰는 값이라서 3회독에서 봐요. 7쪽 6절 끝의 ImageNet 2009 Fall 실험 문단도 지나가요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">2회독을 마치면 답할 세 가지</h2>
+<p>이 논문을 안 읽은 친구에게 말한다고 생각하고 먼저 속으로 답해 보세요.</p>
+<ol>
+<li><p>이 논문을 세 문장으로 줄이면 무엇을 적나요?</p>
+<details><summary>답 보기</summary><p>무엇을 풀려고 했는지, 어떻게 했는지, 무엇으로 확인했는지를 한 문장씩 적어요. 사진 120만 장을 1000종류로 나누는 대회에서 앞선 방법보다 top-5 오류를 10%p쯤 낮췄어요. convolutional layer 다섯과 fully-connected layer 셋으로 된 CNN을 ReLU와 GPU 두 장으로 엿새 안에 학습했고 data augmentation과 dropout으로 overfitting을 줄였어요. CNN 하나로 18.2%, 일곱 개를 평균해 15.3%를 냈고 2등은 26.2%였어요.</p></details></li>
+<li><p>초록의 15.3%와 Table 2의 18.2%는 무엇이 다른가요?</p>
+<details><summary>답 보기</summary><p>18.2%는 논문이 설명한 CNN 하나의 값이에요. 15.3%는 CNN 일곱 개의 예측을 평균한 값이고 그 가운데 둘은 더 큰 데이터로 먼저 학습했어요. 초록에는 가장 좋은 숫자가 실려요. 표를 봐야 그 숫자가 어떤 조건에서 나왔는지 보여요.</p></details></li>
+<li><p>아직 모르는 채로 남긴 것은 무엇인가요?</p>
+<details><summary>답 보기</summary><p>5절의 학습 설정, 224×224 입력에서 55×55가 어떻게 나오는지, parameter 6000만 개가 어느 layer에 있는지예요. 3회독에서 직접 세어 봐요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="pass3.html">3회독으로</a><span>convolution과 pooling이 낯설면 공부 지도의 <a href="../../map/study/#e6">CNN 단원</a>부터 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

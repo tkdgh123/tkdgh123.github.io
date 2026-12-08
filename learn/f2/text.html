@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AlexNet 논문 원문 옆에 풀이</title>
+<meta name="description" content="AlexNet 논문을 문단마다 잘라 왼쪽에 두고, 그 문단이 하는 말을 한국어로 풀어 오른쪽에 적었어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/pair.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>AlexNet</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html" aria-current="page">원문</a>
+</nav>
+</header>
+
+<!-- 이 화면을 고치는 법은 ../f1/text.html 의 주석과 같아요. 이 논문에서 다른 점 둘:
+     1. NeurIPS 논문집은 다른 사이트에서 PDF를 불러오는 것을 막아 둬서 main에 data-pdf가 없어요. 읽는 사람이 PDF 파일을 한 번 고르면 그 브라우저에 넣어 둬요.
+     2. 쪽 크기가 레터(612 × 792pt)예요. 그림 옆에 선 문단은 canvas에 --x, --w를 따로 적어 한쪽 단만 잘랐어요 (main의 --col이 본문 단 너비). -->
+<main class="pair" id="f2" data-pages="9" style="--pw: 612; --ph: 792; --x: 16.6; --w: 66.8; --col: 66.8">
+
+<div class="rail">
+<fieldset class="view">
+<legend>보기</legend>
+<label><input type="radio" name="view" value="both" checked>나란히</label>
+<label><input type="radio" name="view" value="first">원문 먼저</label>
+<label><input type="radio" name="view" value="ko">풀이만</label>
+</fieldset>
+<nav class="toc" aria-label="차례">
+<ol>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#s1">1 Introduction</a></li>
+<li><a href="#s2">2 The Dataset</a></li>
+<li><a href="#s3">3 The Architecture</a></li>
+<li class="sub"><a href="#s3-1">3.1 ReLU</a></li>
+<li class="sub"><a href="#s3-2">3.2 Multiple GPUs</a></li>
+<li class="sub"><a href="#s3-3">3.3 Normalization</a></li>
+<li class="sub"><a href="#s3-4">3.4 Pooling</a></li>
+<li class="sub"><a href="#s3-5">3.5 Overall architecture</a></li>
+<li><a href="#s4">4 Reducing Overfitting</a></li>
+<li class="sub"><a href="#s4-1">4.1 Data augmentation</a></li>
+<li class="sub"><a href="#s4-2">4.2 Dropout</a></li>
+<li><a href="#s5">5 Details of learning</a></li>
+<li><a href="#s6">6 Results</a></li>
+<li class="sub"><a href="#s6-1">6.1 Qualitative evaluations</a></li>
+<li><a href="#s7">7 Discussion</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+</nav>
+</div>
+
+<div class="text">
+<header class="top">
+<p class="venue" lang="en">NeurIPS 2012</p>
+<h2 lang="en">ImageNet Classification with Deep Convolutional Neural Networks</h2>
+<p class="by" lang="en">Alex Krizhevsky, Ilya Sutskever, Geoffrey E. Hinton</p>
+<p class="from">왼쪽은 <a href="https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html">NeurIPS 2012 논문집</a>의 PDF를 문단마다 자른 그림이에요. 오른쪽은 그 문단이 하는 말을 한국어로 푼 글이에요.</p>
+</header>
+
+<div class="load" role="status">
+<p class="wait">넣어 둔 PDF를 열고 있어요.</p>
+<p class="wrong">쪽수가 다른 파일이에요. 이 논문은 9쪽이에요.</p>
+<p class="fail">왼쪽 그림은 논문 PDF가 있어야 그려져요. <a href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf">NeurIPS 논문집에서 받은 PDF 파일</a>을 고르면 이 브라우저에 넣어 두고 다음부터 바로 열어요.<br>
+<label class="file"><input type="file" accept="application/pdf">PDF 파일 고르기</label></p>
+</div>
+
+<section id="abstract">
+<h3><span lang="en">Abstract</span><small>초록</small></h3>
+<div class="row" id="abs">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 34.7; --h: 18.7" role="img" aria-label="논문 1쪽, Abstract"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫 두 문장이 한 일과 결과예요. 크고 깊은 CNN을 학습해서 ILSVRC-2010의 고해상도 이미지 120만 장을 1000 class로 분류했어요. test 데이터에서 top-1 오류 37.5%, top-5 오류 17.0%를 냈고 앞선 최고 기록보다 크게 좋아요.</p>
+<p>셋째 문장은 network의 크기예요. parameter 6000만 개, neuron 65만 개예요. convolutional layer 다섯(몇은 뒤에 max-pooling layer가 붙어요)과 fully-connected layer 셋이고 마지막은 1000-way softmax예요.</p>
+<p>이어서 방법 둘을 말해요. 학습을 빠르게 하려고 non-saturating neuron과 convolution의 GPU 구현을 썼어요. fully-connected layer의 overfitting은 dropout으로 줄였어요.</p>
+<p>마지막 문장은 ILSVRC-2012예요. 이 모델의 변형으로 나가서 top-5 test 오류 15.3%로 이겼고 2등은 26.2%였어요.</p>
+<p class="more"><a href="pass1.html#abstract">1회독 풀이</a>, <a href="pass3.html#params">3회독에서 parameter 세기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s1">
+<h3><span lang="en">1 Introduction</span><small>서론</small></h3>
+<div class="row" id="s1-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 59.6; --h: 18.7" role="img" aria-label="논문 1쪽, 1절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>object recognition의 성능을 올리는 길을 셋으로 꼽아요. 더 큰 데이터셋을 모으고, 더 강한 모델을 학습하고, overfitting을 더 잘 막아요.</p>
+<p>얼마 전까지 label이 붙은 이미지 데이터셋은 몇만 장 수준이었어요. NORB, Caltech-101/256, CIFAR-10/100이 그래요. 단순한 문제는 이 크기로도 잘 풀려요. MNIST 숫자 인식은 오류가 0.3% 아래라서 사람에 가까워요.</p>
+<p>실제 환경의 물체는 모습이 훨씬 제각각이라서 학습 데이터가 훨씬 커야 해요. 수백만 장짜리 데이터셋은 최근에야 모을 수 있게 됐어요. 수십만 장을 전부 segment한 LabelMe와, 2만 2천 종류에 1500만 장이 넘는 ImageNet이 그 예예요.</p>
+</details>
+</div>
+<div class="row" id="s1-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 78.3; --h: 14.6" role="img" aria-label="논문 1쪽, 1절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>수백만 장에서 수천 가지 물체를 배우려면 learning capacity가 큰 모델이 있어야 해요. 그런데 문제가 워낙 복잡해서 ImageNet만 한 데이터로도 다 정해지지 않아요. 모자란 데이터를 메울 prior knowledge가 모델 안에 있어야 해요.</p>
+<p>CNN이 그런 모델이에요. depth와 breadth로 capacity를 조절할 수 있어요. 이미지의 성질을 두 가지로 가정하는데 대체로 맞아요. 통계가 자리마다 같다는 것(stationarity of statistics)과 가까운 pixel끼리 얽혀 있다는 것(locality of pixel dependencies)이에요.</p>
+<p>그래서 layer 크기가 비슷한 보통의 feedforward neural network보다 connection과 parameter가 훨씬 적고 학습이 쉬워요. 이론으로 낼 수 있는 가장 좋은 성능은 조금 낮을 뿐이라고 봐요.</p>
+</details>
+</div>
+<div class="row" id="s1-p3">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 10.2; --h: 7.7" role="img" aria-label="논문 2쪽, 1절 셋째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>CNN이 좋은 줄 알면서도 고해상도 이미지에 크게 쓰기에는 계산이 너무 비쌌어요. 이제는 GPU와 잘 다듬은 2D convolution 구현이 있어서 꽤 큰 CNN을 학습할 만해요. ImageNet 같은 데이터셋에는 그런 모델이 심하게 overfit하지 않을 만큼 label 붙은 예가 많아요.</p>
+</details>
+</div>
+<div class="row" id="s1-p4">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 17.9; --h: 17.4" role="img" aria-label="논문 2쪽, 1절 넷째 문단"></canvas>
+<canvas class="crop" data-page="2" style="--y: 90.6; --h: 2.4" role="img" aria-label="논문 2쪽, 각주 1"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 논문이 한 일을 늘어놓는 문단이에요.</p>
+<ol>
+<li>ILSVRC-2010과 ILSVRC-2012에 쓰인 ImageNet 부분집합으로 지금까지 가장 큰 축에 드는 CNN을 학습했고, 이 데이터셋에서 보고된 가장 좋은 결과를 냈어요.</li>
+<li>2D convolution과 CNN 학습에 드는 연산들을 GPU용으로 짜서 공개했어요. 각주 1이 그 코드의 주소예요.</li>
+<li>성능을 올리고 학습 시간을 줄이는 새롭고 드문 기능들을 넣었어요. 3절에 있어요.</li>
+<li>network가 커서 120만 장으로도 overfitting이 큰 문제였어요. 막은 방법이 4절에 있어요.</li>
+<li>최종 network는 convolutional layer 다섯과 fully-connected layer 셋이에요. 이 깊이가 중요해 보인다고 해요. convolutional layer는 하나하나가 parameter의 1%를 넘지 않는데도 어느 것이든 빼면 성능이 떨어졌어요.</li>
+</ol>
+<p class="more"><a href="pass1.html#intro">1회독 풀이</a>, <a href="pass3.html#params">3회독에서 1% 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p5">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 35.3; --h: 6.2" role="img" aria-label="논문 2쪽, 1절 다섯째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>network의 크기를 정한 것은 GPU 메모리와 기다릴 수 있는 학습 시간이었어요. GTX 580 3GB 두 장으로 학습하는 데 닷새에서 엿새가 걸려요. 더 빠른 GPU와 더 큰 데이터셋이 나오면 그것만으로 결과가 좋아질 거라고 저자들은 봐요.</p>
+</details>
+</div>
+</section>
+
+<section id="s2">
+<h3><span lang="en">2 The Dataset</span><small>데이터</small></h3>
+<div class="row" id="s2-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 46.6; --h: 10.4" role="img" aria-label="논문 2쪽, 2절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>ImageNet은 약 2만 2천 종류에 1500만 장이 넘는 label 붙은 고해상도 이미지예요. 웹에서 모았고 Amazon Mechanical Turk로 사람이 label을 달았어요.</p>
+<p>2010년부터 해마다 ILSVRC라는 대회가 열려요. ImageNet 가운데 1000 종류를 골라 종류마다 1000장쯤 써요. 학습 이미지가 약 120만 장, validation이 5만 장, test가 15만 장이에요.</p>
+</details>
+</div>
+<div class="row" id="s2-p2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 57; --h: 9" role="img" aria-label="논문 2쪽, 2절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>test label이 공개된 해는 ILSVRC-2010뿐이라서 실험은 거의 다 그 데이터로 했어요. ILSVRC-2012에도 나갔으니 6절에 그 결과도 실어요. 그쪽은 test label이 없어요.</p>
+<p>ImageNet에서는 오류율을 둘 보고해요. top-1과 top-5예요. top-5 오류는 모델이 가장 그럴듯하다고 본 label 다섯 개 안에 정답이 없는 test 이미지의 비율이에요.</p>
+<p class="more"><a href="pass2.html#data">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s2-p3">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 66.1; --h: 9" role="img" aria-label="논문 2쪽, 2절 셋째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>ImageNet 이미지는 해상도가 제각각인데 이 시스템은 크기가 정해진 입력을 받아요. 그래서 전부 256×256으로 줄였어요. 직사각형 이미지는 짧은 변이 256이 되게 줄인 다음 가운데 256×256을 잘라 냈어요.</p>
+<p>다른 전처리는 하나뿐이에요. training set 전체에서 구한 평균을 pixel마다 뺐어요. 그래서 가운데가 0에 맞춰진 raw RGB 값으로 학습했어요.</p>
+<p class="more"><a href="pass3.html#count">3회독에서 입력 크기 따지기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s3">
+<h3><span lang="en">3 The Architecture</span><small>구조</small></h3>
+<div class="row" id="s3-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 80.1; --h: 6.3" role="img" aria-label="논문 2쪽, 3절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>구조는 Figure 2에 줄여 그렸어요. 배우는 layer가 여덟 개이고 convolutional 다섯에 fully-connected 셋이에요. 아래 작은 절들이 이 구조의 새롭거나 드문 기능을 설명해요. 3.1절부터 3.4절까지는 저자들이 중요하다고 본 순서예요.</p>
+</details>
+</div>
+
+<section id="s3-1">
+<h3 class="sub"><span lang="en">3.1 ReLU Nonlinearity</span></h3>
+<div class="row" id="s31-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 16.6; --w: 37.3; --y: 13.3; --h: 24.3" role="img" aria-label="논문 3쪽, 3.1절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>neuron의 출력 \(f\)를 입력 \(x\)의 함수로 두는 보통 방법은 \(f(x) = \tanh(x)\)나 \(f(x) = (1 + e^{-x})^{-1}\)이에요. gradient descent로 학습하는 시간으로 보면 이런 saturating nonlinearity는 non-saturating인 \(f(x) = \max(0, x)\)보다 훨씬 느려요.</p>
+<p>Nair와 Hinton을 따라 이 nonlinearity를 쓰는 neuron을 Rectified Linear Unit(ReLU)이라고 불러요. ReLU를 쓴 deep CNN은 tanh를 쓴 같은 구조보다 몇 배 빨리 학습돼요.</p>
+<p>Figure 1이 그 증거예요. 4층 CNN이 CIFAR-10에서 training error 25%에 닿기까지 든 iteration 수를 보여 줘요. 전통적인 saturating neuron을 썼다면 이만큼 큰 network로는 실험하지 못했을 거라고 해요.</p>
+<p class="more"><a href="pass2.html#relu">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="fig1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 53.6; --w: 29.8; --y: 14; --h: 37.4" role="img" aria-label="논문 3쪽, Figure 1"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1이에요. ReLU를 쓴 4층 CNN이 CIFAR-10에서 training error 25%에 닿는 속도가 tanh를 쓴 같은 network의 여섯 배예요.</p>
+<dl>
+<dt>실선</dt><dd>ReLU를 쓴 network예요.</dd>
+<dt>점선</dt><dd>tanh를 쓴 network예요.</dd>
+<dt>가로축</dt><dd>Epochs예요.</dd>
+<dt>세로축</dt><dd>Training error rate예요.</dd>
+</dl>
+<p>설명글이 조건도 밝혀요. learning rate는 network마다 가장 빨리 학습되는 값을 따로 골랐고 regularization은 쓰지 않았어요. 효과의 크기는 구조에 따라 달라지지만 ReLU 쪽이 한결같이 몇 배 빠르다고 써요.</p>
+<p class="more"><a href="pass2.html#relu">2회독 풀이</a>, <a href="pass3.html#doubt">3회독에서 따지기</a></p>
+</details>
+</div>
+<div class="row" id="s31-p2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 16.6; --w: 37.3; --y: 37.6; --h: 15.9" role="img" aria-label="논문 3쪽, 3.1절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>CNN에서 전통적인 neuron 모델 말고 다른 것을 써 본 사람은 앞에도 있었어요. Jarrett 외는 \(f(x) = |\tanh(x)|\)가 자기들의 contrast normalization, local average pooling과 함께 Caltech-101에서 특히 잘 듣는다고 했어요.</p>
+<p>그 데이터셋에서는 overfitting을 막는 것이 가장 큰 일이에요. 그래서 그들이 본 효과는 이 논문이 말하는 효과와 달라요. 여기서 말하는 것은 training set에 더 빨리 맞춰지는 능력이에요. 큰 데이터셋으로 큰 모델을 학습할 때는 빨리 배우는 것이 성능을 크게 좌우해요.</p>
+</details>
+</div>
+</section>
+
+<section id="s3-2">
+<h3 class="sub"><span lang="en">3.2 Training on Multiple GPUs</span></h3>
+<div class="row" id="s32-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 58.8; --h: 16" role="img" aria-label="논문 3쪽, 3.2절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>GTX 580 한 장은 메모리가 3GB라서 학습할 수 있는 network의 크기에 한계가 있어요. 학습 예 120만 개면 GPU 한 장에 들어가지 않는 큰 network도 학습할 만해요. 그래서 network를 GPU 두 장에 나눠 올렸어요. 요즘 GPU는 host의 메모리를 거치지 않고 서로의 메모리를 바로 읽고 쓸 수 있어서 이렇게 나누기에 좋아요.</p>
+<p>kernel(곧 neuron)을 절반씩 각 GPU에 두고 요령 하나를 더했어요. 두 GPU가 정해진 layer에서만 주고받아요. layer 3의 kernel은 layer 2의 모든 kernel map에서 입력을 받아요. layer 4의 kernel은 같은 GPU에 있는 layer 3의 kernel map에서만 받아요.</p>
+<p>어느 layer를 이을지는 cross-validation으로 정할 문제예요. 그래도 이 방식이면 주고받는 양을 계산량에 견줘 알맞은 비율이 될 때까지 맞출 수 있어요.</p>
+<p class="more"><a href="pass2.html#arch">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s32-p2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 74.8; --h: 7.6" role="img" aria-label="논문 3쪽, 3.2절 둘째 문단"></canvas>
+<canvas class="crop" data-page="3" style="--y: 84; --h: 8.9" role="img" aria-label="논문 3쪽, 각주 2"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이렇게 나온 구조는 Cireşan 외가 쓴 columnar CNN과 조금 닮았어요. 다만 여기서는 column끼리 서로 이어져 있어요. convolutional layer마다 kernel을 절반만 두고 GPU 한 장으로 학습한 net과 견주면 top-1 오류가 1.7%, top-5 오류가 1.2% 낮아요. 학습 시간도 두 장짜리가 조금 덜 걸려요.</p>
+<p>각주 2는 이 비교의 조건이에요. 한 장짜리 net도 마지막 convolutional layer의 kernel 수는 두 장짜리와 같게 뒀어요. parameter 대부분이 첫 fully-connected layer에 있고 그 layer가 마지막 convolutional layer를 입력으로 받아서, 두 net의 parameter 수를 비슷하게 맞추려면 그래야 했어요. 그래서 이 비교는 한 장짜리 쪽에 유리하다고 저자들이 밝혀요.</p>
+</details>
+</div>
+</section>
+
+<section id="s3-3">
+<h3 class="sub"><span lang="en">3.3 Local Response Normalization</span></h3>
+<div class="row" id="s33-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 12.8; --h: 24.2" role="img" aria-label="논문 4쪽, 3.3절 첫 문단과 식"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>ReLU는 saturate를 막으려고 입력을 normalize할 필요가 없어요. 학습 예 가운데 일부라도 양수 입력을 주면 그 neuron은 배워요. 그래도 아래의 local normalization이 generalization을 돕는다는 것을 저자들은 확인했어요.</p>
+<p>\(a^{i}_{x,y}\)는 kernel \(i\)를 \((x, y)\) 자리에 적용하고 ReLU를 거친 값이에요. normalize한 값 \(b^{i}_{x,y}\)는 이렇게 구해요.</p>
+<p>\(b^{i}_{x,y} = a^{i}_{x,y} \big/ \big(k + \alpha \sum_{j} (a^{j}_{x,y})^2\big)^{\beta}\)</p>
+<p>합은 같은 자리에서 번호가 이웃한 kernel map \(n\)개에 걸쳐 더해요. \(N\)은 그 layer의 kernel 수예요. kernel map의 순서는 학습 전에 임의로 정해져요.</p>
+<p>진짜 neuron의 lateral inhibition을 본떴어요. 서로 다른 kernel로 구한 출력끼리 큰 값을 두고 다투게 돼요. \(k, n, \alpha, \beta\)는 validation set으로 정한 hyper-parameter이고 \(k = 2\), \(n = 5\), \(\alpha = 10^{-4}\), \(\beta = 0.75\)를 썼어요. 몇몇 layer에서 ReLU 뒤에 적용했고 어느 layer인지는 3.5절에 있어요.</p>
+<p class="more"><a href="pass2.html#norm">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s33-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 37; --h: 7.7" role="img" aria-label="논문 4쪽, 3.3절 둘째 문단"></canvas>
+<canvas class="crop" data-page="4" style="--y: 89.4; --h: 3.5" role="img" aria-label="논문 4쪽, 각주 3"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Jarrett 외의 local contrast normalization과 닮았어요. 다만 평균을 빼지 않으니 brightness normalization이라고 부르는 쪽이 더 맞다고 해요.</p>
+<p>이 normalization으로 top-1 오류가 1.4%, top-5 오류가 1.2% 줄었어요. CIFAR-10에서도 확인했어요. 4층 CNN의 test 오류가 normalization 없이 13%, 있을 때 11%였어요. 각주 3은 그 network를 지면에 다 적지 못해 코드와 parameter 파일을 올려 뒀다는 말이에요.</p>
+</details>
+</div>
+</section>
+
+<section id="s3-4">
+<h3 class="sub"><span lang="en">3.4 Overlapping Pooling</span></h3>
+<div class="row" id="s34-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 48.2; --h: 14.6" role="img" aria-label="논문 4쪽, 3.4절"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>pooling layer는 같은 kernel map 안에서 이웃한 neuron들의 출력을 하나로 줄여요. 보통은 이웃한 pooling unit이 맡는 영역이 서로 겹치지 않아요.</p>
+<p>pooling unit이 \(s\) pixel 간격으로 놓이고 저마다 \(z \times z\) 영역을 줄인다고 봐요. \(s = z\)면 흔히 쓰는 pooling이고 \(s &lt; z\)면 overlapping pooling이에요. 이 network는 처음부터 끝까지 \(s = 2\), \(z = 3\)을 써요.</p>
+<p>출력 크기가 같은 \(s = 2\), \(z = 2\)와 견주면 top-1 오류가 0.4%, top-5 오류가 0.3% 낮아요. overlapping pooling을 쓴 모델이 overfit하기가 조금 더 어렵다는 것도 학습하면서 봤다고 해요.</p>
+<p class="more"><a href="pass2.html#norm">2회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="s3-5">
+<h3 class="sub"><span lang="en">3.5 Overall Architecture</span></h3>
+<div class="row" id="s35-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 66.4; --h: 9" role="img" aria-label="논문 4쪽, 3.5절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이제 전체 구조예요. weight가 있는 layer가 여덟 개이고 앞의 다섯은 convolutional, 나머지 셋은 fully-connected예요. 마지막 fully-connected layer의 출력은 1000-way softmax로 들어가서 class label 1000개의 분포가 돼요.</p>
+<p>network는 multinomial logistic regression objective를 최대화해요. 학습 예 전체에서 정답 label의 log-probability를 평균한 값을 최대화하는 것과 같아요.</p>
+</details>
+</div>
+<div class="row" id="fig2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 9.5; --h: 25" role="img" aria-label="논문 5쪽, Figure 2"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 2예요. 두 GPU가 맡은 몫을 나눠 그린 구조 그림이에요. 그림 위쪽의 layer 부분은 한 GPU가, 아래쪽은 다른 GPU가 돌려요. 두 GPU는 정해진 layer에서만 주고받아요.</p>
+<p>설명글 끝에 크기가 있어요. 입력은 150,528차원이고 나머지 layer의 neuron 수는 차례로 253,440, 186,624, 64,896, 64,896, 43,264, 4096, 4096, 1000이에요.</p>
+<p class="more"><a href="pass2.html#arch">2회독에서 그림 읽기</a>, <a href="pass3.html#count">3회독에서 숫자 다시 세기</a></p>
+</details>
+</div>
+<div class="row" id="s35-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 75.4; --h: 10.5" role="img" aria-label="논문 4쪽, 3.5절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>layer끼리 어떻게 이어지는지 적은 문단이에요.</p>
+<ol>
+<li>둘째, 넷째, 다섯째 convolutional layer의 kernel은 앞 layer에서 같은 GPU에 있는 kernel map에만 이어져요.</li>
+<li>셋째 convolutional layer의 kernel은 둘째 layer의 모든 kernel map에 이어져요.</li>
+<li>fully-connected layer의 neuron은 앞 layer의 모든 neuron에 이어져요.</li>
+<li>response-normalization layer는 첫째와 둘째 convolutional layer 뒤에 와요.</li>
+<li>3.4절의 max-pooling layer는 그 두 normalization layer 뒤와 다섯째 convolutional layer 뒤에 와요.</li>
+<li>ReLU는 convolutional layer와 fully-connected layer의 출력마다 붙어요.</li>
+</ol>
+</details>
+</div>
+<div class="row" id="s35-p3">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 85.8; --h: 3.6" role="img" aria-label="논문 4쪽, 3.5절 셋째 문단 앞부분"></canvas>
+<canvas class="crop" data-page="5" style="--y: 36.4; --h: 10.4" role="img" aria-label="논문 5쪽, 3.5절 셋째 문단 뒷부분"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=4">4쪽에서 5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>layer마다 kernel의 수와 크기를 적은 문단이에요.</p>
+<ol>
+<li>첫째 convolutional layer는 224×224×3 입력 이미지를 11×11×3 kernel 96개로 걸러요. stride는 4 pixel이에요. stride는 kernel map에서 이웃한 neuron의 receptive field 중심 사이의 거리예요.</li>
+<li>둘째는 첫째 layer의 출력을 normalize하고 pool한 것을 받아서 5×5×48 kernel 256개로 걸러요.</li>
+<li>셋째, 넷째, 다섯째는 사이에 pooling이나 normalization 없이 바로 이어져요.</li>
+<li>셋째는 3×3×256 kernel 384개예요. 둘째 layer의 출력을 normalize하고 pool한 것에 이어져요.</li>
+<li>넷째는 3×3×192 kernel 384개, 다섯째는 3×3×192 kernel 256개예요.</li>
+<li>fully-connected layer는 neuron이 4096개씩이에요.</li>
+</ol>
+<p class="more"><a href="pass2.html#arch">2회독의 표</a>, <a href="pass3.html#count">3회독에서 손으로 세기</a></p>
+</details>
+</div>
+</section>
+</section>
+
+<section id="s4">
+<h3><span lang="en">4 Reducing Overfitting</span><small>overfitting 줄이기</small></h3>
+<div class="row" id="s4-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 51.6; --h: 6.2" role="img" aria-label="논문 5쪽, 4절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 구조에는 parameter가 6000만 개 있어요. ILSVRC는 class가 1000개라서 학습 예 하나가 이미지에서 label로 가는 mapping에 10 bit의 제약을 줘요. \(\log_2 1000\)이 10쯤이라서 그래요. 그 정도로는 이렇게 많은 parameter를 큰 overfitting 없이 배우기에 모자라요. 아래 두 절이 overfitting과 싸운 주된 방법 둘이에요.</p>
+</details>
+</div>
+
+<section id="s4-1">
+<h3 class="sub"><span lang="en">4.1 Data Augmentation</span></h3>
+<div class="row" id="s41-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 61.7; --h: 10.4" role="img" aria-label="논문 5쪽, 4.1절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이미지 데이터에서 overfitting을 줄이는 가장 쉽고 흔한 방법은 label이 바뀌지 않는 변환으로 데이터셋을 늘리는 방법이에요. 이 논문은 두 가지 data augmentation을 써요.</p>
+<p>둘 다 계산이 거의 들지 않아서 변환한 이미지를 디스크에 저장해 둘 필요가 없어요. GPU가 앞 batch를 학습하는 동안 CPU에서 Python 코드가 다음 batch의 변환 이미지를 만들어요. 그래서 계산으로는 공짜나 다름없다고 해요.</p>
+</details>
+</div>
+<div class="row" id="s41-p2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 72.1; --h: 13.2" role="img" aria-label="논문 5쪽, 4.1절 둘째 문단"></canvas>
+<canvas class="crop" data-page="5" style="--y: 90.6; --h: 2.4" role="img" aria-label="논문 5쪽, 각주 4"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫째 방법은 옮기기와 좌우 뒤집기예요. 256×256 이미지에서 224×224 조각을 무작위로 뽑고 그 조각을 좌우로 뒤집은 것도 써서 학습해요. 각주 4가 Figure 2의 입력이 224×224×3인 까닭이 이것이라고 알려 줘요.</p>
+<p>training set이 2048배가 돼요. 물론 이렇게 만든 예들은 서로 많이 의존해요. 이 방법이 없으면 overfitting이 심해서 훨씬 작은 network를 써야 했을 거라고 해요.</p>
+<p>test 때는 224×224 조각 다섯을 뽑아요. 네 귀퉁이와 가운데예요. 좌우로 뒤집은 것까지 열 조각에서 softmax layer가 낸 예측을 평균해요.</p>
+<p class="more"><a href="pass2.html#overfit">2회독 풀이</a>, <a href="pass3.html#doubt">3회독에서 2048 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p3">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 85.3; --h: 4.9" role="img" aria-label="논문 5쪽, 4.1절 셋째 문단 앞부분"></canvas>
+<canvas class="crop" data-page="6" style="--y: 10.2; --h: 16.5" role="img" aria-label="논문 6쪽, 4.1절 셋째 문단 뒷부분"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=5">5쪽에서 6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>둘째 방법은 학습 이미지의 RGB channel 세기를 바꿔요. ImageNet training set 전체의 RGB pixel 값에 PCA를 해요. 그리고 학습 이미지마다 찾아 둔 principal component의 배수를 더해요.</p>
+<p>pixel \(I_{xy} = [I^R_{xy}, I^G_{xy}, I^B_{xy}]^T\)마다 더하는 값은 \([\mathbf{p}_1, \mathbf{p}_2, \mathbf{p}_3][\alpha_1\lambda_1, \alpha_2\lambda_2, \alpha_3\lambda_3]^T\)예요. \(\mathbf{p}_i\)와 \(\lambda_i\)는 RGB 값의 3×3 covariance matrix의 \(i\)번째 eigenvector와 eigenvalue예요. \(\alpha_i\)는 평균 0, 표준편차 0.1인 Gaussian에서 뽑은 수예요.</p>
+<p>\(\alpha_i\)는 이미지 한 장의 모든 pixel에 한 번만 뽑아요. 그 이미지가 다시 학습에 쓰일 때 새로 뽑아요.</p>
+<p>자연 이미지의 성질 하나를 어림해 담았어요. 조명의 세기와 색이 바뀌어도 물체가 무엇인지는 그대로예요. 이 방법으로 top-1 오류가 1% 넘게 줄었어요.</p>
+</details>
+</div>
+</section>
+
+<section id="s4-2">
+<h3 class="sub"><span lang="en">4.2 Dropout</span></h3>
+<div class="row" id="s42-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 30.3; --h: 18.8" role="img" aria-label="논문 6쪽, 4.2절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>여러 모델의 예측을 합치면 test 오류가 잘 줄어요. 하지만 학습에 며칠이 걸리는 큰 neural network에는 너무 비싼 방법이에요. 학습 비용이 두 배쯤만 드는 model combination이 있고 그것이 dropout이에요.</p>
+<p>hidden neuron마다 확률 0.5로 출력을 0으로 만들어요. 꺼진 neuron은 forward pass에 끼지 않고 backpropagation에도 끼지 않아요. 그래서 입력이 들어올 때마다 network는 다른 architecture를 뽑아 쓰는 셈이고 그 architecture들은 weight를 함께 써요.</p>
+<p>neuron이 특정한 다른 neuron이 있으리라 기댈 수 없으니 neuron끼리의 복잡한 co-adaptation이 줄어요. 다른 neuron들의 여러 무작위 조합과 함께 써도 쓸모 있는, 더 robust한 feature를 배우게 돼요.</p>
+<p>test 때는 neuron을 모두 쓰고 출력에 0.5를 곱해요. 수없이 많은 dropout network들이 낸 예측 분포의 geometric mean을 어림하는 방법이라고 설명해요.</p>
+<p class="more"><a href="pass2.html#overfit">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s42-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 49.1; --h: 3.5" role="img" aria-label="논문 6쪽, 4.2절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>dropout은 Figure 2의 앞쪽 fully-connected layer 둘에 썼어요. 없으면 overfitting이 심해요. 수렴까지 드는 iteration은 두 배쯤으로 늘어요.</p>
+</details>
+</div>
+</section>
+</section>
+
+<section id="s5">
+<h3><span lang="en">5 Details of learning</span><small>학습 설정</small></h3>
+<div class="row" id="s5-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 16.6; --w: 39.4; --y: 58.4; --h: 16.2" role="img" aria-label="논문 6쪽, 5절 첫 문단과 식"></canvas>
+<canvas class="crop" data-page="6" style="--y: 74.6; --h: 5.8" role="img" aria-label="논문 6쪽, 식 아래 설명"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>stochastic gradient descent로 학습했어요. batch는 128개, momentum은 0.9, weight decay는 0.0005예요. 이 작은 weight decay가 모델이 배우는 데 중요했다고 해요. regularizer 노릇에 더해 training error도 줄였어요.</p>
+<p>weight \(w\)를 고치는 규칙은 두 줄이에요.</p>
+<ol>
+<li><span class="math">\(v_{i+1} := 0.9 \cdot v_i - 0.0005 \cdot \epsilon \cdot w_i - \epsilon \cdot \langle \partial L / \partial w \,|_{w_i} \rangle_{D_i}\)</span>momentum variable \(v\)를 고쳐요. 지난 값의 0.9배에서 weight decay 몫과 gradient 몫을 빼요.</li>
+<li><span class="math">\(w_{i+1} := w_i + v_{i+1}\)</span>weight에 \(v\)를 더해요.</li>
+</ol>
+<p>\(i\)는 iteration 번호, \(\epsilon\)은 learning rate예요. 꺾쇠 안은 \(i\)번째 batch \(D_i\)에서 objective를 \(w\)로 미분해 \(w_i\)에서 잰 값의 평균이에요.</p>
+<p class="more"><a href="pass3.html#train">3회독에서 걸음 수 세기</a></p>
+</details>
+</div>
+<div class="row" id="s5-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 80.4; --h: 7.6" role="img" aria-label="논문 6쪽, 5절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>처음 값을 정하는 법이에요. 모든 layer의 weight는 평균 0, 표준편차 0.01인 Gaussian 분포에서 뽑았어요.</p>
+<p>둘째, 넷째, 다섯째 convolutional layer와 fully-connected hidden layer의 bias는 1로 뒀어요. ReLU에 양수 입력을 줘서 학습 초반을 빠르게 해요. 나머지 layer의 bias는 0이에요.</p>
+</details>
+</div>
+<div class="row" id="s5-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 88; --h: 4.9" role="img" aria-label="논문 6쪽, 5절 셋째 문단 앞부분"></canvas>
+<canvas class="crop" data-page="7" style="--y: 10.2; --h: 3.5" role="img" aria-label="논문 7쪽, 5절 셋째 문단 뒷부분"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=6">6쪽에서 7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>learning rate는 모든 layer에 같은 값을 쓰고 학습하는 동안 손으로 조절했어요. 지금 learning rate로 validation 오류가 더 좋아지지 않으면 10으로 나누는 요령을 따랐어요. 0.01에서 시작했고 끝날 때까지 세 번 줄였어요.</p>
+<p>training set 120만 장을 90바퀴쯤 돌았어요. NVIDIA GTX 580 3GB 두 장으로 닷새에서 엿새가 걸렸어요.</p>
+<p class="more"><a href="pass3.html#train">3회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="s6">
+<h3><span lang="en">6 Results</span><small>결과</small></h3>
+<div class="row" id="s6-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 19; --h: 9" role="img" aria-label="논문 7쪽, 6절 첫 문단"></canvas>
+<canvas class="crop" data-page="7" style="--y: 89.2; --h: 3.7" role="img" aria-label="논문 7쪽, 각주 5"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>ILSVRC-2010의 결과는 Table 1에 있어요. 이 network의 test 오류는 top-1 37.5%, top-5 17.0%예요.</p>
+<p>대회 때의 최고 기록은 47.1%와 28.2%였어요. 서로 다른 feature로 학습한 sparse-coding 모델 여섯 개의 예측을 평균한 방법이에요. 그 뒤에 발표된 최고는 45.7%와 25.7%예요. 촘촘히 뽑은 feature 두 종류에서 Fisher Vector(FV)를 계산하고 그것으로 학습한 classifier 둘을 평균했어요.</p>
+<p>각주 5는 4.1절의 조각 열 개 평균을 하지 않았을 때의 값이에요. 39.0%와 18.3%예요.</p>
+</details>
+</div>
+<div class="row" id="s6-p2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 29; --h: 23.3" role="img" aria-label="논문 7쪽, 6절 둘째 문단과 Table 1"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>오른쪽 위가 Table 1이에요. ILSVRC-2010 test set에서 견준 표이고 기울인 글씨가 남이 낸 최고 결과예요.</p>
+<p>문단은 ILSVRC-2012 이야기이고 결과는 Table 2에 있어요. test set의 label이 공개되지 않아서 시도한 모델 전부의 test 오류를 실을 수는 없어요. 이 문단에서는 validation 오류와 test 오류를 가리지 않고 써요. 저자들의 경험으로는 둘의 차이가 0.1%를 넘지 않았어요.</p>
+<ol>
+<li>이 논문이 설명한 CNN은 top-5 오류 18.2%예요.</li>
+<li>비슷한 CNN 다섯 개의 예측을 평균하면 16.4%예요.</li>
+<li>마지막 pooling layer 위에 여섯째 convolutional layer를 얹은 CNN을 ImageNet Fall 2011 전체(1500만 장, 2만 2천 종류)로 학습한 다음 ILSVRC-2012로 fine-tuning하면 16.6%예요.</li>
+<li>Fall 2011 전체로 pre-train한 CNN 둘과 앞의 다섯을 평균하면 15.3%예요.</li>
+</ol>
+<p>2등은 26.2%였어요. 촘촘히 뽑은 여러 종류의 feature에서 계산한 FV로 classifier 여럿을 학습해 평균한 방법이에요.</p>
+<p class="more"><a href="pass2.html#results">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s6-p3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 52.3; --h: 22.9" role="img" aria-label="논문 7쪽, 6절 셋째 문단과 Table 2"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>오른쪽이 Table 2예요. ILSVRC-2012의 validation set과 test set 오류를 견줬어요. 별표가 붙은 모델은 ImageNet 2011 Fall 전체로 pre-train했어요.</p>
+<p>문단은 ImageNet Fall 2009 판의 결과예요. 10,184 종류에 890만 장이에요. 이 데이터셋에서는 앞선 글들의 관례대로 절반으로 학습하고 절반으로 test했어요. 정해진 test set이 없어서 나눈 방식이 앞선 저자들과 다르지만 결과에 큰 영향은 없다고 해요.</p>
+<p>top-1 오류 67.4%, top-5 오류 40.9%를 냈어요. 위의 net에서 마지막 pooling layer 위에 여섯째 convolutional layer를 더한 net이에요. 이 데이터셋에서 발표된 최고는 78.1%와 60.9%였어요.</p>
+</details>
+</div>
+
+<section id="s6-1">
+<h3 class="sub"><span lang="en">6.1 Qualitative Evaluations</span></h3>
+<div class="row" id="fig3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 55.6; --w: 27.8; --y: 53.3; --h: 18.6" role="img" aria-label="논문 6쪽, Figure 3"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3이에요. 첫째 convolutional layer가 224×224×3 입력 이미지에서 배운 11×11×3 kernel 96개예요.</p>
+<dl>
+<dt>위</dt><dd>48개는 GPU 1에서 배웠어요.</dd>
+<dt>아래</dt><dd>48개는 GPU 2에서 배웠어요.</dd>
+</dl>
+<p>PDF에서는 6쪽 5절 옆에 놓여 있어요.</p>
+<p class="more"><a href="pass2.html#look">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s61-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 79.4; --h: 9.1" role="img" aria-label="논문 7쪽, 6.1절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3은 입력에 바로 이어진 layer 둘이 배운 convolutional kernel이에요. 주파수와 방향을 가려 반응하는 kernel이 여럿이고 색 덩어리 모양의 kernel도 있어요.</p>
+<p>두 GPU가 서로 다른 일을 맡았어요. 3.5절에서 연결을 제한한 결과예요. GPU 1의 kernel은 대체로 색을 가리지 않고 GPU 2의 kernel은 대체로 색에 반응해요. 이런 나뉨은 돌릴 때마다 생기고 weight의 처음 값과 상관없어요. GPU 번호만 바뀔 수 있어요.</p>
+</details>
+</div>
+<div class="row" id="fig4">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 9.8; --h: 28.2" role="img" aria-label="논문 8쪽, Figure 4"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4예요.</p>
+<dl>
+<dt>왼쪽</dt><dd>ILSVRC-2010 test 이미지 여덟 장과 모델이 가장 그럴듯하다고 본 label 다섯 개예요. 이미지 아래에 정답 label이 적혀 있어요. 정답이 다섯 안에 들었으면 정답에 준 확률이 빨간 막대예요.</dd>
+<dt>오른쪽</dt><dd>첫 열이 ILSVRC-2010 test 이미지 다섯 장이에요. 나머지 열은 마지막 hidden layer의 feature vector가 그 test 이미지와 Euclidean 거리로 가장 가까운 training 이미지 여섯 장이에요.</dd>
+</dl>
+<p class="more"><a href="pass2.html#look">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s61-p2">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 40.6; --h: 7.7" role="img" aria-label="논문 8쪽, 6.1절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4 왼쪽으로 network가 무엇을 배웠는지 눈으로 살펴요. 왼쪽 위의 mite처럼 가운데에서 벗어난 물체도 알아봐요. top-5 label은 대체로 그럴듯해요. leopard 사진에는 다른 고양잇과 동물만 후보로 올라와요. grille과 cherry 사진처럼 무엇을 찍으려던 사진인지 정말 애매한 경우도 있어요.</p>
+</details>
+</div>
+<div class="row" id="s61-p3">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 48.3; --h: 11.8" role="img" aria-label="논문 8쪽, 6.1절 셋째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>network가 무엇을 아는지 보는 다른 방법이에요. 이미지 한 장이 마지막 4096차원 hidden layer에 일으키는 feature activation을 봐요. 두 이미지의 벡터가 Euclidean 거리로 가까우면 network의 높은 층이 둘을 비슷하게 본다고 말할 수 있어요.</p>
+<p>Figure 4 오른쪽은 이 기준으로 test 이미지 다섯 장마다 가장 비슷한 training 이미지 여섯 장을 찾았어요. 찾아낸 이미지들은 pixel 수준의 L2 거리로는 첫 열의 이미지와 가깝지 않아요. 개와 코끼리가 여러 자세로 나와요. 더 많은 결과는 supplementary material에 있다고 해요.</p>
+<p class="more"><a href="pass2.html#look">2회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="s61-p4">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 60.1; --h: 7.7" role="img" aria-label="논문 8쪽, 6.1절 넷째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>4096차원 실수 벡터 둘의 Euclidean 거리로 비슷함을 재는 것은 느려요. auto-encoder를 학습해서 이 벡터를 짧은 binary code로 줄이면 빨라질 수 있어요.</p>
+<p>raw pixel에 auto-encoder를 쓰는 방법보다 훨씬 나은 image retrieval이 될 거라고 봐요. 그 방법은 이미지 label을 쓰지 않아서, 뜻이 비슷하든 아니든 edge 무늬가 비슷한 이미지를 찾아 오는 경향이 있어요.</p>
+</details>
+</div>
+</section>
+</section>
+
+<section id="s7">
+<h3><span lang="en">7 Discussion</span><small>맺음말</small></h3>
+<div class="row" id="s7-p1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 73.4; --h: 7.7" role="img" aria-label="논문 8쪽, 7절 첫 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>크고 깊은 CNN은 purely supervised learning만으로 아주 어려운 데이터셋에서 기록을 깨는 결과를 낼 수 있어요. 이 논문의 결과가 그것을 보여 줘요.</p>
+<p>convolutional layer를 하나만 빼도 성능이 떨어져요. 가운데 layer 가운데 어느 것을 빼든 top-1 성능이 2%쯤 내려가요. 그래서 이 결과를 내는 데 깊이가 정말로 중요하다고 맺어요.</p>
+<p class="more"><a href="pass1.html#discussion">1회독 풀이</a>, <a href="pass3.html#doubt">3회독에서 따지기</a></p>
+</details>
+</div>
+<div class="row" id="s7-p2">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 81.1; --h: 11.8" role="img" aria-label="논문 8쪽, 7절 둘째 문단"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>실험을 단순하게 하려고 unsupervised pre-training은 쓰지 않았어요. 그래도 도움이 될 거라고 봐요. label 붙은 데이터는 그만큼 늘리지 못한 채 network만 크게 키울 계산 능력이 생기면 특히 그럴 거라고 해요.</p>
+<p>지금까지는 network를 키우고 오래 학습할수록 결과가 좋아졌어요. 하지만 사람 시각 계통의 infero-temporal pathway에 견주려면 아직 자릿수로 여러 단계가 남았어요.</p>
+<p>마지막 바람은 video예요. 아주 크고 깊은 convolutional net을 video sequence에 쓰고 싶다고 해요. 정지 이미지에는 없거나 흐릿한 시간 구조가 큰 도움이 되기 때문이에요.</p>
+</details>
+</div>
+</section>
+
+<section id="refs">
+<h3><span lang="en">References</span><small>참고문헌</small></h3>
+<div class="row" id="refs-list">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 12.3; --h: 77.5" role="img" aria-label="논문 9쪽, 참고문헌"></canvas>
+<a class="pg" href="https://papers.nips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>스물여섯 편이에요. 본문에서 가장 여러 번 부른 글은 Jarrett 외 [11]이에요. 서론, 3.1절, 3.3절, 3.4절에 나와요.</p>
+<p class="more"><a href="pass1.html#refs">1회독에서 눈에 걸린 다섯 편</a></p>
+</details>
+</div>
+</section>
+
+</div>
+</main>
+
+<script src="../frame/pair.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
