@@ -1,5 +1,5 @@
 // 한 줄씩 따라가기 칸: .walk 안의 코드 줄(pre span)과 걸음(ol li)을 맞춰 한 걸음씩 넘긴다.
-// 글과 값은 전부 index.html에 있고 여기서는 지금 걸음 표시(now)만 옮긴다.
+// 글과 값은 전부 단원 HTML에 있고 여기서는 지금 걸음 표시(now)만 옮긴다.
 // 이 파일이 안 돌면 걸음이 위에서 아래로 다 보인다.
 document.querySelectorAll(".walk").forEach(walk => {
   const pre = walk.querySelector("pre"), lines = [...pre.querySelectorAll("span")], steps = [...walk.querySelectorAll("ol > li")];

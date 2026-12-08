@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>공부 칸 게임 루프와 틱</title>
+<meta name="description" content="게임이 1초에 60번 도는 한 바퀴를 따라가고, 페이지 안에서 코드를 고쳐 돌려 봐요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@400;700&display=swap">
+<link rel="stylesheet" href="learn.css">
+</head>
+<body>
+<header id="top"><a href="./">공부 칸</a><a href="../map/study/#g2">공부 지도</a></header>
+
+<!-- main의 id는 공부 지도의 단원 id와 같아요. 내 설명과 설명할 수 있어요 표시를 이 이름으로 남겨요. -->
+<main id="g2">
+<h1>게임 루프와 틱</h1>
+<p><a href="a1.html">한 줄씩 따라가기</a>에서 본 프로그램은 위에서 아래로 한 번 돌고 끝났어요. 게임은 창을 닫을 때까지 끝나지 않아요. 같은 몇 줄을 1초에 60번 되풀이하면서 그림을 조금씩 바꿔요. 이 단원에서는 그 한 바퀴를 한 줄씩 따라가요.</p>
+
+<h2>그림 60장을 넘기는 플립북</h2>
+<p>화면 속 네모가 움직여 보이는 건 조금씩 다른 그림을 빠르게 갈아 끼우기 때문이에요. 그림 한 장을 프레임이라고 불러요. 아래는 1초 동안 그린 60장 가운데 석 장이에요. 한 장마다 네모가 3픽셀씩 오른쪽으로 가요.</p>
+<figure>
+<svg viewBox="0 0 500 122" role="img" aria-label="가로 640, 세로 360 창을 줄여 그린 그림 석 장. 1번째 그림에서 네모의 x는 3, 30번째는 90, 60번째는 180이에요.">
+<path class="ink" d="M9 9L159 8L160 92L8 93Z"/>
+<rect class="sq" x="9.7" y="45.5" width="9.4" height="9.4"/>
+<text x="84" y="114" text-anchor="middle" font-size="20">1번째, x는 3</text>
+<path class="ink" d="M175 8L325 9L324 93L176 92Z"/>
+<rect class="sq" x="196.1" y="45.5" width="9.4" height="9.4"/>
+<text x="250" y="114" text-anchor="middle" font-size="20">30번째, x는 90</text>
+<path class="ink" d="M341 9L491 8L492 92L340 93Z"/>
+<rect class="sq" x="383.2" y="45.5" width="9.4" height="9.4"/>
+<text x="416" y="114" text-anchor="middle" font-size="20">60번째, x는 180</text>
+</svg>
+</figure>
+
+<h2>한 바퀴에 하는 일 넷</h2>
+<p>게임 루프는 while 문 하나예요. 한 바퀴를 돌 때마다 네 가지를 차례로 해요.</p>
+<figure>
+<svg viewBox="0 0 500 290" role="img" aria-label="게임 루프 한 바퀴. 입력, 갱신, 그리기, 기다리기 순서로 돌고 다시 입력으로 돌아가요. 1초에 60바퀴예요.">
+<path class="ink" d="M166 16L334 14L336 75L165 77Z"/>
+<text class="b" x="250" y="42" text-anchor="middle" font-size="23">입력</text>
+<text x="250" y="65" text-anchor="middle" font-size="19">들어온 일 확인</text>
+<path class="ink" d="M342 48Q402 52 414 106M416.5 97.4L414 106L408.1 99.2"/>
+<path class="ink" d="M325 115L493 114L494 176L324 175Z"/>
+<text class="b" x="409" y="142" text-anchor="middle" font-size="23">갱신</text>
+<text x="409" y="165" text-anchor="middle" font-size="19">x를 3 늘려요</text>
+<path class="ink" d="M414 182Q402 240 343 246M351.3 249.5L343 246L350.4 240.9"/>
+<path class="ink" d="M165 214L335 215L334 277L166 276Z"/>
+<text class="b" x="250" y="242" text-anchor="middle" font-size="23">그리기</text>
+<text x="250" y="265" text-anchor="middle" font-size="19">그림 한 장 내보내기</text>
+<path class="ink" d="M157 246Q98 240 86 184M83.4 192.6L86 184L91.9 190.8"/>
+<path class="ink" d="M7 114L175 115L176 175L6 176Z"/>
+<text class="b" x="91" y="142" text-anchor="middle" font-size="23">기다리기</text>
+<text x="91" y="165" text-anchor="middle" font-size="19">1/60초 채우기</text>
+<path class="ink" d="M86 108Q98 52 157 46M148.7 42.5L157 46L149.6 51.1"/>
+<text class="r b" x="250" y="153" text-anchor="middle" font-size="24">1초에 60바퀴</text>
+</svg>
+</figure>
+<p>입력에서는 키보드, 마우스, 창 닫기 단추처럼 그사이 들어온 일을 확인해요. 갱신에서는 변수 값을 고쳐요. 그리기에서는 고친 값대로 그림 한 장을 새로 그려 창에 내보내요. 기다리기에서는 한 바퀴가 1/60초보다 빨리 끝났을 때 남은 시간만큼 쉬어요.</p>
+<p>한 바퀴를 틱이라고도 불러요. 아래 코드의 <code>clock.tick(60)</code>은 1초에 60틱을 넘지 않게 박자를 맞추는 줄이에요.</p>
+
+<h2>한 바퀴 따라가기</h2>
+<p>코드는 Python이에요. C와 다른 곳은 셋이에요. 중괄호 대신 들여쓰기로 묶고, 줄 끝에 세미콜론이 없고, 변수를 만들 때 int 같은 자료형을 쓰지 않아요. 나머지는 C를 읽던 대로 읽으면 돼요.</p>
+
+<div class="walk">
+<pre><code><span>import pygame</span>
+<span></span>
+<span>WHITE = (255, 255, 255)</span>
+<span>RED = (232, 71, 63)</span>
+<span></span>
+<span>pygame.init()</span>
+<span>screen = pygame.display.set_mode((640, 360))</span>
+<span>clock = pygame.time.Clock()</span>
+<span></span>
+<span>x = 0</span>
+<span>running = True</span>
+<span>while running:</span>
+<span>    # 입력</span>
+<span>    for event in pygame.event.get():</span>
+<span>        if event.type == pygame.QUIT:</span>
+<span>            running = False</span>
+<span>    # 갱신</span>
+<span>    x = x + 3</span>
+<span>    if x &gt; 640:</span>
+<span>        x = -40</span>
+<span>    # 그리기</span>
+<span>    screen.fill(WHITE)</span>
+<span>    pygame.draw.rect(screen, RED, (x, 160, 40, 40))</span>
+<span>    pygame.display.flip()</span>
+<span>    # 기다리기</span>
+<span>    clock.tick(60)</span>
+<span></span>
+<span>pygame.quit()</span></code></pre>
+<ol aria-live="polite">
+<li data-line="6 7 8">
+<dl><div><dt>x</dt><dd class="no">아직 없음</dd></div><div><dt>running</dt><dd class="no">아직 없음</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd class="new">검은 빈 창</dd></div></dl>
+<p>pygame을 켜고 가로 640, 세로 360픽셀 창을 만들어요. clock은 박자를 맞출 시계예요. 3, 4번 줄은 색에 이름을 붙여 둔 줄이에요.</p>
+</li>
+<li data-line="10">
+<dl><div><dt>x</dt><dd class="new">0</dd></div><div><dt>running</dt><dd class="no">아직 없음</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>네모의 가로 위치를 담을 상자 x를 만들고 0을 넣어요. 0은 창의 왼쪽 끝이에요.</p>
+</li>
+<li data-line="11">
+<dl><div><dt>x</dt><dd>0</dd></div><div><dt>running</dt><dd class="new">True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>게임을 계속 돌릴지를 담는 상자예요. True는 참이라는 값이에요.</p>
+</li>
+<li data-line="12">
+<dl><div><dt>x</dt><dd>0</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>running이 True라서 while 안으로 들어가요. 첫 바퀴예요.</p>
+</li>
+<li data-line="14 15">
+<dl><div><dt>x</dt><dd>0</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>그사이 들어온 일을 하나씩 꺼내 봐요. 창 닫기(QUIT)가 없어서 16번 줄은 실행하지 않아요.</p>
+</li>
+<li data-line="18">
+<dl><div><dt>x</dt><dd class="new">3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>x에 3을 더해 다시 x에 넣어요. x는 3이 됐고 창은 아직 그대로예요.</p>
+</li>
+<li data-line="19">
+<dl><div><dt>x</dt><dd>3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>3 &gt; 640은 거짓이라 20번 줄을 건너뛰어요. 네모가 오른쪽 끝을 넘어갔을 때 왼쪽 바깥으로 되돌리는 줄이에요.</p>
+</li>
+<li data-line="22">
+<dl><div><dt>x</dt><dd>3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>screen은 창에 내보내기 전에 그려 두는 그림판이에요. 그림판 전체를 흰색으로 칠해요. 창에는 아직 안 보여요.</p>
+</li>
+<li data-line="23">
+<dl><div><dt>x</dt><dd>3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>검은 빈 창</dd></div></dl>
+<p>그림판의 가로 3, 세로 160 자리에 가로세로 40픽셀 빨간 네모를 그려요. 창에는 아직도 안 보여요.</p>
+</li>
+<li data-line="24">
+<dl><div><dt>x</dt><dd>3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd class="new">x 3 자리 네모</dd></div></dl>
+<p>그림판을 창에 내보내요. 이제 흰 바탕에 빨간 네모가 보여요.</p>
+</li>
+<li data-line="26">
+<dl><div><dt>x</dt><dd>3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 3 자리 네모</dd></div></dl>
+<p>이번 바퀴는 1/60초보다 빨리 끝났어요. 1/60초인 약 0.017초가 찰 때까지 쉬어요.</p>
+</li>
+<li data-line="12">
+<dl><div><dt>x</dt><dd>3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 3 자리 네모</dd></div></dl>
+<p>while 줄로 돌아와 running을 다시 물어요. True라서 둘째 바퀴를 돌아요.</p>
+</li>
+<li data-line="14 15">
+<dl><div><dt>x</dt><dd>3</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 3 자리 네모</dd></div></dl>
+<p>이번에도 창 닫기는 없어요.</p>
+</li>
+<li data-line="18">
+<dl><div><dt>x</dt><dd class="new">6</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 3 자리 네모</dd></div></dl>
+<p>x는 6이 됐어요. 창의 네모는 아직 3 자리에 있어요. 변수만 바뀌었고 그림은 바뀌지 않았어요.</p>
+</li>
+<li data-line="19">
+<dl><div><dt>x</dt><dd>6</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 3 자리 네모</dd></div></dl>
+<p>6 &gt; 640도 거짓이에요.</p>
+</li>
+<li data-line="22 23 24">
+<dl><div><dt>x</dt><dd>6</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd class="new">x 6 자리 네모</dd></div></dl>
+<p>그림판을 흰색으로 지우고 6 자리에 네모를 그려 창에 내보내요. 이제 창의 네모도 6 자리에 있어요.</p>
+</li>
+<li data-line="26">
+<dl><div><dt>x</dt><dd>6</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 6 자리 네모</dd></div></dl>
+<p>다시 쉬어요. 이렇게 60바퀴를 돌면 1초가 지나고 x는 180이 돼요.</p>
+</li>
+<li data-line="12">
+<dl><div><dt>x</dt><dd class="new">297</dd></div><div><dt>running</dt><dd>True</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd class="new">x 297 자리 네모</dd></div></dl>
+<p>바퀴를 건너뛰어서 100번째 바퀴 앞이에요. 방금 창의 X 단추를 눌렀다고 해 볼게요. running은 아직 True라서 안으로 들어가요.</p>
+</li>
+<li data-line="14 15 16">
+<dl><div><dt>x</dt><dd>297</dd></div><div><dt>running</dt><dd class="new">False</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 297 자리 네모</dd></div></dl>
+<p>꺼낸 일 가운데 창 닫기(QUIT)가 있어요. 15번 줄이 참이라 running에 False를 넣어요.</p>
+</li>
+<li data-line="18">
+<dl><div><dt>x</dt><dd class="new">300</dd></div><div><dt>running</dt><dd>False</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 297 자리 네모</dd></div></dl>
+<p>running이 False가 됐는데도 이 바퀴의 남은 줄은 그대로 실행해요. x는 300이에요.</p>
+</li>
+<li data-line="22 23 24 26">
+<dl><div><dt>x</dt><dd>300</dd></div><div><dt>running</dt><dd>False</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd class="new">x 300 자리 네모</dd></div></dl>
+<p>그리기와 기다리기도 마저 해요.</p>
+</li>
+<li data-line="12">
+<dl><div><dt>x</dt><dd>300</dd></div><div><dt>running</dt><dd>False</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd>x 300 자리 네모</dd></div></dl>
+<p>while 줄로 돌아와 running을 물어요. False라서 이번에는 안으로 들어가지 않고 while 문을 빠져나가요.</p>
+</li>
+<li data-line="28">
+<dl><div><dt>x</dt><dd>300</dd></div><div><dt>running</dt><dd>False</dd></div><div class="wide"><dt>창에 보이는 것</dt><dd class="new">창이 닫힘</dd></div></dl>
+<p>pygame을 끄면서 창이 닫히고 프로그램이 끝나요.</p>
+</li>
+</ol>
+<p class="walk-nav" hidden><button type="button">처음</button><button type="button">이전</button><output></output><button type="button" class="main">다음</button></p>
+</div>
+<p>열네 번째 걸음에서 x는 6인데 창의 네모는 3 자리에 있었어요. 변수를 고치는 일과 창에 그리는 일은 따로예요. 24번 줄을 지나야 창이 바뀌어요.</p>
+
+<h2>돌려 보고 바꿔 보기</h2>
+<p>이 칸의 코드는 위에서 따라간 코드와 같아요. 돌리기를 누르면 화면에서 빨간 네모가 지나가요. 창 닫기는 게임 창의 X 단추와 같아서 14번 줄이 꺼낼 QUIT를 넣어요.</p>
+
+<!-- 돌려 보기 칸. textarea 안이 처음 코드예요. 고칠 땐 위 따라가기 칸의 코드와 줄 번호가 같게 맞춰요. -->
+<div class="run">
+<div class="editor"><pre class="nums" aria-hidden="true"></pre><textarea rows="28" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="고칠 수 있는 Python 코드">import pygame
+
+WHITE = (255, 255, 255)
+RED = (232, 71, 63)
+
+pygame.init()
+screen = pygame.display.set_mode((640, 360))
+clock = pygame.time.Clock()
+
+x = 0
+running = True
+while running:
+    # 입력
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+    # 갱신
+    x = x + 3
+    if x > 640:
+        x = -40
+    # 그리기
+    screen.fill(WHITE)
+    pygame.draw.rect(screen, RED, (x, 160, 40, 40))
+    pygame.display.flip()
+    # 기다리기
+    clock.tick(60)
+
+pygame.quit()</textarea></div>
+<div class="side">
+<p class="run-nav"><button type="button" class="main">돌리기</button><button type="button" disabled>창 닫기</button><button type="button">처음 코드로</button><output aria-live="polite"></output></p>
+<canvas width="640" height="360" role="img" aria-label="게임 화면"></canvas>
+<pre class="out" aria-live="polite"></pre>
+</div>
+</div>
+
+<p>돌려 봤으면 코드를 한 곳씩 고치고 다시 돌려 보세요. 돌리기 전에 어떻게 될지 먼저 말해 보세요.</p>
+<ol>
+<li>26번 줄의 60을 10으로 바꿔요.</li>
+<li>60으로 되돌리고 18번 줄의 3을 9로 바꿔요.</li>
+<li>3으로 되돌리고 22번 줄 맨 앞에 #을 붙여요. #이 붙은 줄은 실행하지 않아요.</li>
+</ol>
+<details>
+<summary>답 보기</summary>
+<ol>
+<li>네모가 뚝뚝 끊기면서 느리게 가요. 1초에 10바퀴라 1초에 30픽셀을 가요.</li>
+<li>세 배 빨라져요. 한 바퀴에 9픽셀, 1초에 540픽셀을 가요.</li>
+<li>검은 바탕에 네모가 지나간 자리가 빨간 띠로 남아요. 지난 그림을 지우지 않고 그 위에 덧그렸기 때문이에요.</li>
+</ol>
+</details>
+
+<h2>속도는 두 숫자의 곱이에요</h2>
+<p>네모는 한 바퀴에 3픽셀을 가고 1초에 60바퀴를 도니까 1초에 180픽셀을 가요. 창 너비가 640픽셀이라 왼쪽 끝에서 오른쪽 끝까지 3.6초쯤 걸려요.</p>
+<p>느린 컴퓨터가 1초에 30바퀴밖에 못 돌면 같은 게임이 절반 속도로 가요. 그래서 실제 게임은 한 바퀴에 걸린 시간을 재서 속도에 곱해요. 이 시간을 delta time이라고 불러요.</p>
+
+<h2>곁들일 것</h2>
+<p><a href="https://gafferongames.com/post/fix_your_timestep/">Fix Your Timestep!</a> Glenn Fiedler, 영어, 10분쯤. delta time을 쓰는 방법 몇 가지를 견줘요. 지금은 앞의 두 절만 읽어도 돼요.</p>
+<p><a href="https://docs.godotengine.org/en/stable/tutorials/physics/interpolation/physics_interpolation_introduction.html">Godot 문서, Physics interpolation</a> 영어, 20분쯤. 초당 10틱과 60프레임 사이를 메우는 그림이 있어요.</p>
+
+<h2>말로 설명해 보기</h2>
+<!-- 질문마다 li 하나: 첫 p가 질문, textarea가 내 설명, details 안의 p가 기준 답(채점할 때도 이 답을 써요). -->
+<ol class="explain">
+<li>
+<p>게임 루프 한 바퀴에 하는 일 넷을 순서대로 말해 보세요.</p>
+<textarea rows="3" aria-label="내 설명"></textarea>
+<details><summary>답 보기</summary><p>입력, 갱신, 그리기, 기다리기예요.</p></details>
+</li>
+<li>
+<p>x는 바뀌었는데 창의 네모는 그대로인 때는 어느 줄부터 어느 줄까지인가요?</p>
+<textarea rows="3" aria-label="내 설명"></textarea>
+<details><summary>답 보기</summary><p>18번 줄을 지난 뒤부터 24번 줄을 지나기 전까지예요.</p></details>
+</li>
+<li>
+<p>창의 X 단추를 누르면 그 바퀴의 남은 줄은 실행되나요?</p>
+<textarea rows="3" aria-label="내 설명"></textarea>
+<details><summary>답 보기</summary><p>실행돼요. 16번 줄은 running을 False로 바꾸기만 해요. while 줄로 돌아와 running을 물었을 때 거짓이라서 빠져나가요.</p></details>
+</li>
+<li>
+<p>26번 줄은 그대로 두고 18번 줄에서 5씩 더하면 네모는 1초에 몇 픽셀을 가나요?</p>
+<textarea rows="3" aria-label="내 설명"></textarea>
+<details><summary>답 보기</summary><p>300픽셀이에요. 한 바퀴에 5픽셀, 1초에 60바퀴예요.</p></details>
+</li>
+</ol>
+<p class="grade" hidden><button type="button" class="main">채점받기</button><output aria-live="polite"></output></p>
+<p class="foot"><label><input type="checkbox"> 설명할 수 있어요</label> <a href="a1.html">짝 한 줄씩 따라가기</a></p>
+</main>
+
+<script src="walk.js" defer></script>
+<script src="run.js" defer></script>
+<script src="explain.js" defer></script>
+<script src="../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
