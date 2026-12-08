@@ -13,6 +13,9 @@ const TIMER_KEY = `${SAVE_NAME}-timer`;    // { left: 남은 초, endsAt: 돌아
 const MARKS_KEY = `${SAVE_NAME}-marks`;    // 표시한 채점 줄 이름들
 const KO_KEY = "ai-quiz-ko";               // 복습 노트 퀴즈와 같이 쓴다. "1"이면 해석을 보인다
 
+// 복습 노트의 모의고사 탭은 이 쪽을 틀(iframe)에 담아 보여 준다. 그때는 위쪽 띠의 '복습 노트로'를 숨긴다 (mock.css의 .framed)
+document.documentElement.classList.toggle("framed", window.top !== window);
+
 // 저장이 막힌 브라우저(사생활 보호 창 등)에서도 페이지는 돌아가게 한다
 function load(key, fallback) {
   try {

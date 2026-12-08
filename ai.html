@@ -41,7 +41,12 @@ html{overflow-anchor:none}
 .mq{margin-top:10px;background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:.93rem}
 .mq summary{cursor:pointer;font-weight:600;color:var(--ink)}.mq>div{margin-top:6px;color:var(--ink)}
 @media (max-width:540px){.mcard{padding:14px 14px 12px}}
-@media (max-width:540px){nav.tabs{overflow-x:auto;gap:2px}nav.tabs .tab{white-space:nowrap;padding:7px 7px;font-size:.82rem;gap:5px;flex:1 1 auto;justify-content:center}nav.tabs .tab .ic{display:none!important}nav.tabs .tab .lg{display:none}}
+/* 탭 여덟 개를 한 줄에: 글자가 쪼개지지 않게 하고, 좁아질수록 여백, 아이콘, 긴 이름 순으로 줄여요. 그래도 넘치면 띠만 옆으로 밀려요 */
+nav.tabs{overflow-x:auto;max-width:100%}nav.tabs .tab{white-space:nowrap}
+@media (max-width:960px){nav.tabs .tab{padding:8px 9px}}
+@media (max-width:820px){nav.tabs .tab{padding:6px 8px}}
+@media (max-width:800px){nav.tabs .tab .ic{display:none!important}}
+@media (max-width:600px){nav.tabs{gap:2px}nav.tabs .tab{padding:7px 4px;font-size:.82rem;gap:5px;flex:1 1 auto;justify-content:center}nav.tabs .tab .lg{display:none}}
 .slide.qz{border:2px solid var(--goal);border-left-width:6px}
 .qzb{font-size:.78rem;font-weight:700;background:var(--goal);color:#fff;border-radius:5px;padding:1px 8px}
 .shot.qzs{outline:3px solid var(--goal);outline-offset:2px;border-radius:6px}
@@ -544,7 +549,7 @@ body{background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);backgro
 }
 </style>
 <style>
-/* 원정, 시험길 탭: 머리띠 아래를 틀 하나로 꽉 채워요 (--frame-top은 openFrame이 머리띠 높이로 채움) */
+/* 모의고사, 원정, 시험길 탭: 머리띠 아래를 틀 하나로 꽉 채워요 (--frame-top은 openFrame이 머리띠 높이로 채움) */
 body.frame-on main.wrap{max-width:none;padding:0}
 .tab-frame{display:block;width:100%;height:calc(100dvh - var(--frame-top,120px));border:0}
 </style>
@@ -568,6 +573,7 @@ body.frame-on main.wrap{max-width:none;padding:0}
       <button class="tab" role="tab" id="tab-quiz" data-page="quiz"><span class="ic" data-icon="circle-question-mark" data-size="16"></span>퀴즈</button>
       <button class="tab" role="tab" id="tab-wrong" data-page="wrong"><span class="ic" data-icon="rotate-ccw" data-size="16"></span>오답노트<span class="badge" id="wbadge" hidden>0</span></button>
       <button class="tab" role="tab" id="tab-mid" data-page="mid"><span class="ic" data-icon="graduation-cap" data-size="16"></span>시험<span class="lg"> 정리</span></button>
+      <button class="tab" role="tab" id="tab-mock" data-page="mock"><span class="ic" data-icon="file-pen" data-size="16"></span><span>모의<span class="lg">고사</span></span></button>
       <button class="tab" role="tab" id="tab-road" data-page="road"><span class="ic" data-icon="route" data-size="16"></span>원정</button>
       <button class="tab" role="tab" id="tab-path" data-page="path"><span class="ic" data-icon="list-checks" data-size="16"></span>시험길</button>
     </nav>
@@ -609,6 +615,10 @@ body.frame-on main.wrap{max-width:none;padding:0}
 </section>
 <section id="page-wrong" data-pg="wrong" hidden>
   <div class="qwrap" id="wrong-root"></div>
+</section>
+<!-- ================= 모의고사 (기말 모의고사 1과 2, ai-mock/ 따로 열린 페이지를 틀에 담음. 처음엔 2가 열리고 표지의 링크로 1과 2를 오감) ================= -->
+<section id="page-mock" data-pg="mock" hidden>
+  <iframe class="tab-frame" id="mock-frame" title="기말 모의고사, 4장부터 7장까지" data-src="ai-mock/2/index.html"></iframe>
 </section>
 <!-- ================= 원정 (4~7장 마당 게임 2차판, road2/ 따로 열린 페이지를 틀에 담음. 1차판 파일은 road/에 그대로) ================= -->
 <section id="page-road" data-pg="road" hidden>
@@ -962,7 +972,8 @@ function stick(){document.querySelectorAll(".slide:not(.nofloat):not(.multi) .sh
   addEventListener("resize",()=>{rz=1;stick();requestAnimationFrame(()=>{if(anc&&anc.isConnected)window.scrollBy(0,anc.getBoundingClientRect().top-off);});clearTimeout(t);t=setTimeout(()=>{rz=0;pick();},400);});
   setTimeout(pick,500);
 })();
-// 원정, 시험길 탭은 처음 열 때만 틀에 페이지를 싣고, 틀 높이를 머리띠 아래 남은 화면에 맞춰요
+// 모의고사, 원정, 시험길 탭은 처음 열 때만 틀에 페이지를 싣고, 틀 높이를 머리띠 아래 남은 화면에 맞춰요
+const FRAMES={mock:"mock-frame",road:"road-frame",path:"path-frame"};   // 탭 이름: 그 탭의 틀 id
 function openFrame(id){const f=document.getElementById(id);if(!f.src){f.src=f.dataset.src;f.onload=()=>f.contentWindow.focus();}else f.contentWindow.focus();
   document.body.style.setProperty("--frame-top",document.querySelector("header").offsetHeight+"px");}
 function showPage(p,push=true){
@@ -974,8 +985,8 @@ function showPage(p,push=true){
   if(p==="wrong")renderWrong();
   if(p==="mid")renderMid();
   if(p==="orig")renderOrig();
-  document.body.classList.toggle("frame-on",p==="road"||p==="path");
-  if(p==="road")openFrame("road-frame");if(p==="path")openFrame("path-frame");
+  document.body.classList.toggle("frame-on",p in FRAMES);
+  if(p in FRAMES)openFrame(FRAMES[p]);
   window.scrollTo(0,0);
   fx(document.querySelector("[data-pg=\""+p+"\"]"));if(p==="notes")stick();
 }
@@ -1547,7 +1558,6 @@ function renderMid(){
   const cnt=t=>MID.filter(m=>(t==="all"||m.t===t)&&(midF.ch==="all"||m.ch===midF.ch)).length;
   const chs=[...new Set(MID.map(m=>m.ch))].sort((a,b)=>a-b),rng=chs.length>1&&chs.every((c,i)=>!i||c===chs[i-1]+1)?chs[0]+"~"+chs[chs.length-1]+"장":chs.join(", ")+"장";
   let h='<div class="panel midhead"><h2>시험 정리</h2><p class="sub">'+rng+'에서 <b>서로 헷갈리는 개념</b>, <b>꼭 외워야 하는 것</b>, <b>원리를 이해해야 하는 것</b>만 모았습니다. 카드의 <b>강의 보기 →</b>를 누르면 해당 소단원으로 이동하고, <b>스스로 확인</b>을 눌러 답을 떠올려 본 뒤 펼쳐 보세요. <b>English</b>는 번역이 아니라 강의안의 <b>원문 문장을 그대로</b> 옮긴 것이고, 쪽 번호를 누르면 그 슬라이드가 크게 열립니다.</p>'+
-   '<p class="sub">기말 모의고사(4~7장, 120분) <a href="ai-mock/">1 손으로 쓰는 문제 16개</a>, <a href="ai-mock/2/">2 객관식, 단답형, 주관식 34문제</a></p>'+
    '<div class="field"><span class="fl">종류</span>'+chipRow("t",[["all","전체 "+cnt("all")],["mix","헷갈림 "+cnt("mix")],["mem","암기 "+cnt("mem")],["why","원리 "+cnt("why")]],midF.t)+'</div>'+
    '<div class="field"><span class="fl">언어</span>'+chipRow("lang",[["ko","한국어"],["en","English (강의안 원문)"],["both","함께 보기"]],midF.lang)+'</div>'+
    '<div class="field"><span class="fl">단원</span>'+chipRow("ch",[["all",rng]].concat(chs.map(c=>[c,c+"장 · "+CHN[c]])),midF.ch)+'</div></div>';
@@ -1655,7 +1665,6 @@ function renderSetup(){
   $("#quiz-root").innerHTML=
   '<div class="panel setup">'+
    '<h2>퀴즈</h2><p class="sub">문제는 영어, 해설은 한국어입니다. 단원 안의 소단원 문제가 무작위로 섞여 나오고, 선택지 순서도 매번 바뀝니다.</p>'+
-   '<p class="sub">기말 모의고사(4~7장, 120분) <a href="ai-mock/">1 손으로 쓰는 문제 16개</a>, <a href="ai-mock/2/">2 객관식, 단답형, 주관식 34문제</a></p>'+
    '<div class="sprog"><div class="spbar"><i style="width:'+(all.length?nDone/all.length*100:0)+'%"></i></div><span>지금 조건에서 <b>'+nDone+'</b> / '+all.length+' 문제 풀었어요 · 마지막 채점 기준 정답 '+nOk+'</span></div>'+
    '<div class="field"><span class="fl">풀이 상태</span>'+chipRow("st",[["new","안 푼 문제 "+(all.length-nDone)],["done","푼 문제 "+nDone],["all","전체 "+all.length]],setup.st)+'</div>'+
    '<div class="field"><span class="fl">단원</span>'+chipRow("ch",[["all","전체"]].concat(qbChs().map(c=>[c,c+"장 · "+CHN[c]])),setup.ch)+'</div>'+
@@ -1844,7 +1853,16 @@ function renderWrong(){
 
 /* ---------------- boot ---------------- */
 Store.loadLocal();refreshBadge();showNotesCh(1);
-{const h=(location.hash||"").replace("#","");const nm=/^notes-(\d)$/.exec(h),om=/^orig-([2-7])$/.exec(h);if(om)origCh=+om[1];showPage(nm?"notes":om?"orig":["notes","quiz","wrong","mid","road","path"].includes(h)?h:"notes",false);if(nm){notesSec="";showNotesCh(+nm[1]);}}
+// 주소의 # 뒤를 읽어 그 탭을 연다. 모르는 글자면 처음 열 때만 강의내용을 연다
+function openFromHash(first){
+  const h=(location.hash||"").replace("#","");const nm=/^notes-(\d)$/.exec(h),om=/^orig-([2-7])$/.exec(h);
+  const p=nm?"notes":om?"orig":["notes","quiz","wrong","mid","mock","road","path"].includes(h)?h:first?"notes":"";
+  if(!p)return;
+  if(om)origCh=+om[1];showPage(p,false);if(nm){notesSec="";showNotesCh(+nm[1]);}
+}
+openFromHash(true);
+// 틀 안 모의고사에서 강의안 링크를 누르면 주소의 # 뒤만 바뀐다. 그때도 그 탭을 연다
+addEventListener("hashchange",()=>openFromHash(false));
 Store.connect();
 
 </script>
