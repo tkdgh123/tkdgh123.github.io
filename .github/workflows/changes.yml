@@ -1,0 +1,41 @@
+# main에 올라올 때마다 첫 화면 '지난번 뒤로 바뀐 곳' 목록(changes.enc)을 커밋 기록에서 새로 만든다.
+# 목록은 main이 아니라 feed 가지에 둔다. main에 커밋을 더하면 올릴 때마다 다음 푸시가 막히기 때문이다.
+# feed 가지는 늘 커밋 하나짜리다(기록을 쌓지 않고 덮어쓴다).
+name: 바뀐 곳 목록
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: changes
+  cancel-in-progress: true
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      # 커밋 기록은 전부, 파일은 목록을 만드는 데 쓰는 몇 개만 받는다(저장소가 700MB라서)
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /index.html
+            /lock/list.json
+            /lock/files.enc
+            /lock/hub.enc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q cryptography
+      - run: python .github/changes.py "$RUNNER_TEMP/changes.enc"
+        env:
+          LOCK_PASSWORD: ${{ secrets.LOCK_PASSWORD }}
+      - name: feed 가지에 올리기
+        run: |
+          blob=$(git hash-object -w "$RUNNER_TEMP/changes.enc")
+          tree=$(printf '100644 blob %s\tchanges.enc\n' "$blob" | git mktree)
+          commit=$(git -c user.name="바뀐 곳 목록" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$tree" -m "바뀐 곳 목록")
+          git push -q -f origin "$commit:refs/heads/feed"
