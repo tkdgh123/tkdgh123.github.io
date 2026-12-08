@@ -1,6 +1,13 @@
 // 퀴즈 탭: 한 화면에 문제와 보기가 다 보이는 배치, 채점 뒤 보기마다 해설
 const LETTERS = "ABCDEFGH";
 
+// 한글 해석을 켰을 때: 문장마다 영어 한 줄, 그 아래 한글 한 줄(문장 나누기는 ../ai-pairs.js의 sentencePairs)
+function koPairs(en, ko, enClass, koClass, tag) {
+  return sentencePairs([en, ko])
+    .map(([enLine, koLine]) => `<${tag} class="${enClass}">${enLine}</${tag}><${tag} class="${koClass}">${koLine}</${tag}>`)
+    .join("");
+}
+
 function renderQuiz(body) {
   if (!cur.quiz) cur.quiz = { ids: pickQuestions(cur.node), i: 0, ans: {}, finished: false };
   const z = cur.quiz;
@@ -27,7 +34,7 @@ function renderQuiz(body) {
       }
       return `<button type="button" class="${cls}" data-i="${i}" aria-pressed="${on}" ${a.done ? "disabled" : ""}>
         <span class="opt-l">${LETTERS[i]}</span>
-        <span class="opt-t"><span class="opt-en">${o[0]}</span>${ko ? `<span class="opt-ko">${o[1]}</span>` : ""}
+        <span class="opt-t">${ko ? koPairs(o[0], o[1], "opt-en", "opt-ko", "span") : `<span class="opt-en">${o[0]}</span>`}
         ${a.done ? `<span class="opt-why">${tag}${o[3]}</span>` : ""}</span></button>`;
     }).join("");
   } else {
@@ -46,8 +53,7 @@ function renderQuiz(body) {
     <div class="qbody${q.img ? " has-img" : ""}" id="qbody">
       <div class="qleft">
         <p class="qkind">${kind}</p>
-        <p class="qtext">${q.q}</p>
-        ${ko ? `<p class="qko">${q.k}</p>` : ""}
+        ${ko ? `<div class="qpairs">${koPairs(q.q, q.k, "qtext", "qko", "p")}</div>` : `<p class="qtext">${q.q}</p>`}
         ${q.img ? `<div class="qshots" style="--n: ${q.img.length}">${q.img.map((id, i) => `<button type="button" class="qshot" data-i="${i}" aria-label="슬라이드 ${id} 크게 보기"><img src="${imgSrc(id)}" alt="슬라이드 ${id}"></button>`).join("")}<small class="qshot-hint">그림을 누르면 크게 봐요</small></div>` : ""}
         ${q.im ? `<button type="button" class="btn btn-ghost qslide" id="q-slide">관련 슬라이드 보기</button>` : ""}
       </div>

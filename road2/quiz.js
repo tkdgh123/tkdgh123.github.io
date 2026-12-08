@@ -43,6 +43,8 @@ function ask(q, lead, scene = "", img = []) {
         : `<div class="qz-sa">${graded
             ? `<p class="qz-mine ${graded.correct ? "ok" : "bad"}">내 답 <b>${esc(graded.text || "(모르겠어요)")}</b></p><p class="qz-ans">정답 <b>${esc(q.show)}</b></p>`
             : `<input id="qz-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답 (영어나 한국어)" aria-label="답">`}</div>`;
+      // 한글 해석을 켰을 때: 문장마다 영어 한 줄, 그 아래 한글 한 줄(문장 나누기는 ../ai-pairs.js의 sentencePairs)
+      const stemLines = sentencePairs([q.q, q.k]).map(([en, ko]) => `<p class="qz-q">${en}</p><p class="qz-k">${ko}</p>`).join("");
       const verdict = graded ? `<div class="qz-verdict ${graded.correct ? "ok" : "bad"}"><b>${graded.correct ? "맞았어요" : "틀렸어요"}</b><span>${q.e}</span></div>` : "";
       openSheet("qz", `
         <p class="qz-lead">${lead}</p>
@@ -50,7 +52,7 @@ function ask(q, lead, scene = "", img = []) {
           <div class="qz-left">
             <div class="qz-top"><span class="qz-sec">${q.s} ${SEC_NAMES[q.s] || ""}</span>
               <button type="button" class="qz-ko" id="qz-ko" aria-pressed="${showKo}">한글 해석</button></div>
-            <p class="qz-q">${q.q}</p>${showKo ? `<p class="qz-k">${q.k}</p>` : ""}
+            ${showKo ? stemLines : `<p class="qz-q">${q.q}</p>`}
             ${q.fig ? `<div class="qz-fig">${q.fig}</div>` : ""}
             ${img.length ? `<div class="qz-imgs">${img.map(id => slideFig(id)).join("")}</div>` : ""}
             ${verdict}

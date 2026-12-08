@@ -4112,8 +4112,8 @@ window.DATA = {
    "id": "4-4-05",
    "s": "4-4",
    "t": "sa",
-   "q": "In the online DFS agent, which variable plays the role of the frontier (actions not yet tried in a state)? untried or result? (one word)",
-   "k": "온라인 DFS 에이전트에서 프런티어 역할(상태에서 아직 안 해 본 행동)을 하는 변수는? untried와 result 중 (한 단어)",
+   "q": "In the online DFS agent, which variable plays the role of the frontier (actions not yet tried in a state)? Is it untried or result? (one word)",
+   "k": "온라인 DFS 에이전트에서 프런티어 역할(상태에서 아직 안 해 본 행동)을 하는 변수는? untried와 result 중 어느 것인가? (한 단어)",
    "a": [
     "untried",
     "untried[s]",
@@ -5287,7 +5287,7 @@ window.DATA = {
    "s": "6-3",
    "t": "mc",
    "q": "The same tree is read two ways: left chance node with leaves 10 and 10, right chance node with leaves 9 and 100. Which statements are correct?",
-   "k": "같은 트리를 두 가지로 읽습니다. 왼쪽 노드의 잎은 10과 10, 오른쪽 노드의 잎은 9와 100입니다. 옳은 설명을 모두 고르시오.",
+   "k": "같은 트리를 두 가지로 읽습니다: 왼쪽 우연 노드의 잎은 10과 10, 오른쪽 우연 노드의 잎은 9와 100입니다. 옳은 설명을 모두 고르시오.",
    "o": [
     [
      "Reading the lower layer as a minimizer, left is worth 10 and right is worth 9, so MAX goes left.",
@@ -6006,8 +6006,8 @@ window.DATA = {
    "id": "7-1-09",
    "s": "7-1",
    "t": "sa",
-   "q": "Grid World: with what probability does the action North actually move the agent North (no wall)? (number or %)",
-   "k": "그리드 월드에서 북쪽 행동이 실제로 북쪽으로 갈 확률은? (벽 없음, 숫자 또는 %)",
+   "q": "In the lecture's Grid World example, with what probability does the action North actually move the agent North (no wall)? (number or %)",
+   "k": "강의의 그리드 월드 예에서 북쪽 행동이 실제로 북쪽으로 갈 확률은? (벽 없음, 숫자 또는 %)",
    "a": [
     "0.8",
     "80%",
@@ -6447,7 +6447,7 @@ window.DATA = {
    "o": [
     [
      "Values say which states are good. Q-values say which actions are good.",
-     "값은 어떤 상태가 좋은지, Q값은 어떤 행동이 좋은지 알려 준다.",
+     "값은 어떤 상태가 좋은지 알려 준다. Q값은 어떤 행동이 좋은지 알려 준다.",
      1,
      "맞습니다. V*는 상태마다 하나라서 어느 칸이 좋은지를 보여 주고, Q*는 행동마다 하나라서 그 칸에서 어느 방향이 좋은지를 보여 줍니다."
     ],
@@ -6483,7 +6483,7 @@ window.DATA = {
    "s": "7-2",
    "t": "mc",
    "q": "Racing value iteration with no discount (γ = 1). Which statements are correct?",
-   "k": "할인 없는(γ = 1) 레이싱 가치 반복에 대한 설명으로 옳은 것을 모두 고르시오.",
+   "k": "할인이 없는(γ = 1) 레이싱 가치 반복입니다. 옳은 설명을 모두 고르시오.",
    "o": [
     [
      "V₁ = (Cool 2, Warm 1, Overheated 0).",
@@ -6573,7 +6573,7 @@ window.DATA = {
    "s": "7-2",
    "t": "sa",
    "q": "Racing, no discount: run one more iteration. What is V₃(Cool)? (number)",
-   "k": "할인 없는 레이싱에서 한 번 더 반복한 V₃(Cool)은? (숫자)",
+   "k": "할인 없는 레이싱에서 한 번 더 반복합니다. V₃(Cool)은? (숫자)",
    "a": [
     "5",
     "5.0"

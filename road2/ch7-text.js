@@ -231,7 +231,7 @@ const QUESTIONS = {
   "s": "7-2",
   "t": "sa",
   "q": "Racing, no discount: run one more iteration. What is V₃(Cool)? (number)",
-  "k": "할인 없는 레이싱에서 한 번 더 반복한 V₃(Cool)은? (숫자)",
+  "k": "할인 없는 레이싱에서 한 번 더 반복합니다. V₃(Cool)은? (숫자)",
   "a": [
    "5",
    "5.0"

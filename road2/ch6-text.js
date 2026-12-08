@@ -445,7 +445,7 @@ const QUESTIONS = {
   "s": "6-3",
   "t": "mc",
   "q": "The same tree is read two ways: left chance node with leaves 10 and 10, right chance node with leaves 9 and 100. Which statements are correct?",
-  "k": "같은 트리를 두 가지로 읽습니다. 왼쪽 노드의 잎은 10과 10, 오른쪽 노드의 잎은 9와 100입니다. 옳은 설명을 모두 고르시오.",
+  "k": "같은 트리를 두 가지로 읽습니다: 왼쪽 우연 노드의 잎은 10과 10, 오른쪽 우연 노드의 잎은 9와 100입니다. 옳은 설명을 모두 고르시오.",
   "o": [
    [
     "Reading the lower layer as a minimizer, left is worth 10 and right is worth 9, so MAX goes left.",
