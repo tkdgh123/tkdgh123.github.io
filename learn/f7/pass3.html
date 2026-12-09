@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>YOLO 논문 3회독 다시 만들기</title>
+<meta name="description" content="YOLO 논문을 세 번에 나눠 읽는 세 번째. layer 24개의 크기와 weight를 세고 target, 식 (3), 식 (1), non-maximal suppression을 코드로 돌려서 논문의 값과 견줘요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>YOLO</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html" aria-current="page">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     pre.code의 코드는 위에서 아래로 이어 붙이면 파일 하나로 돌아가요. pre.code.out은 그 코드를 실제로 돌려서 옮긴 출력이에요.
+     코드를 고치면 다시 돌려서 출력과 본문의 숫자를 맞춰요. -->
+<main class="paper" id="f7">
+
+<nav class="sheets" style="--sheet: 612 / 792" aria-label="논문 축소판. 칠한 곳이 이번에 다시 보는 곳이에요">
+<p class="tally">칠한 곳을 직접 계산해 보고 따져요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="217">
+<a href="#numbers" aria-label="초록의 45, 155, 두 배" style="--x: 7.9; --y: 40.8; --w: 39.2; --h: 16.6"></a>
+<a href="#detect" aria-label="Figure 1" style="--x: 50.2; --y: 24.3; --w: 39.2; --h: 16.2"></a>
+<a href="#numbers" aria-label="서론의 25 millisecond" style="--x: 50.2; --y: 70.5; --w: 39.2; --h: 18.1"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="217">
+<a href="#target" aria-label="grid cell과 상자의 값 다섯" style="--x: 7.9; --y: 58; --w: 39.2; --h: 32.2"></a>
+<a href="#detect" aria-label="식 1" style="--x: 50.2; --y: 12.3; --w: 39.2; --h: 12.1"></a>
+<a href="#numbers" aria-label="7 × 7 × 30" style="--x: 50.2; --y: 55.4; --w: 39.2; --h: 4.5"></a>
+<a href="#shape" aria-label="2.1절" style="--x: 50.2; --y: 63.1; --w: 39.2; --h: 27.2"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="217">
+<a href="#shape" aria-label="Figure 3" style="--x: 7.9; --y: 8.6; --w: 81.5; --h: 26.5"></a>
+<a href="#shape" aria-label="pretraining과 더한 layer" style="--x: 7.9; --y: 43.9; --w: 39.2; --h: 25.7"></a>
+<a href="#target" aria-label="좌표를 0과 1 사이로" style="--x: 7.9; --y: 69.6; --w: 39.2; --h: 9.1"></a>
+<a href="#loss" aria-label="λ와 제곱근" style="--x: 50.2; --y: 37.6; --w: 39.2; --h: 52.6"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="217">
+<a href="#loss" aria-label="식 3" style="--x: 7.9; --y: 9.2; --w: 39.2; --h: 35.6"></a>
+<a href="#numbers" aria-label="135 epoch" style="--x: 7.9; --y: 44.8; --w: 39.2; --h: 16.6"></a>
+<a href="#detect" aria-label="2.3절" style="--x: 7.9; --y: 75.1; --w: 39.2; --h: 15.1"></a>
+<a href="#detect" aria-label="2.3절의 끝" style="--x: 50.2; --y: 9.3; --w: 39.2; --h: 7.5"></a>
+<a href="#target" aria-label="새 떼" style="--x: 50.2; --y: 20.6; --w: 39.2; --h: 9.1"></a>
+<a href="#loss" aria-label="loss function의 한계" style="--x: 50.2; --y: 38.9; --w: 39.2; --h: 9.1"></a>
+<a href="#doubt" aria-label="3절의 DPM 문단" style="--x: 50.2; --y: 69; --w: 39.2; --h: 18.1"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="217">
+<a href="#doubt" aria-label="4.1절" style="--x: 50.2; --y: 49.5; --w: 39.2; --h: 40.7"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="217">
+<a href="#numbers" aria-label="Table 1" style="--x: 7.9; --y: 8.8; --w: 39.2; --h: 30"></a>
+<a href="#numbers" aria-label="10 mAP, 6배, 2.5배" style="--x: 7.9; --y: 41.5; --w: 39.2; --h: 22.8"></a>
+<a href="#numbers" aria-label="Figure 4" style="--x: 50.2; --y: 8.6; --w: 39.2; --h: 23.2"></a>
+<a href="#numbers" aria-label="3배라는 문단" style="--x: 50.2; --y: 41.8; --w: 39.2; --h: 10.6"></a>
+<a href="#numbers" aria-label="Table 2" style="--x: 50.2; --y: 70.6; --w: 39.2; --h: 19.3"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="217">
+<a href="#table3" aria-label="Table 3" style="--x: 7.9; --y: 8.6; --w: 81.5; --h: 28.6"></a>
+<a href="#table3" aria-label="4.4절" style="--x: 7.9; --y: 64.5; --w: 39.2; --h: 18"></a>
+<a href="#doubt" aria-label="학습 data를 적은 문단" style="--x: 50.2; --y: 44.8; --w: 39.2; --h: 9.1"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="217">
+<a href="#doubt" aria-label="Figure 5" style="--x: 7.9; --y: 8.8; --w: 81.5; --h: 27.1"></a>
+<a href="#doubt" aria-label="맺음말의 loss 문장" style="--x: 50.2; --y: 71.1; --w: 39.2; --h: 6"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="217"></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="217"></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">세 번째 읽기는 이 논문을 내가 다시 만든다고 생각하고 읽어요. Figure 3의 layer를 따라가며 크기와 weight를 세고 물체 셋을 7×7 칸에 넣어 target을 만들어요. 식 (3)의 다섯 줄과 식 (1), non-maximal suppression을 코드로 돌려서 논문에 적힌 값과 견줘요. 그러면 맞는 곳과 어긋나는 곳, 논문이 보이지 않은 곳이 나와요.</p>
+
+<article class="piece" id="shape">
+<p class="where">2쪽 2.1절, 3쪽 Figure 3과 2.2절 첫머리 <a href="text.html#fig3">원문에서 보기</a></p>
+<h2>Figure 3의 layer 24개를 따라가며 크기와 weight를 세요</h2>
+<p>Figure 3 아래에 적힌 layer를 (kernel, filter 수, stride)의 줄로 옮기고 448×448×3 input을 넣어요. layer를 지날 때마다 feature map의 크기를 따라가면서 convolutional layer 수, weight 수, 곱셈 수를 세요.</p>
+<pre class="code"><code>def conv(kernel, filters, stride=1):
+    return ("conv", kernel, filters, stride)
+
+# Figure 3 아래에 적힌 layer를 왼쪽부터 그대로 옮겨요.
+pool = ("pool", 2, 0, 2)
+net = [conv(7, 64, 2), pool, conv(3, 192), pool]
+net += [conv(1, 128), conv(3, 256), conv(1, 256), conv(3, 512), pool]
+net += [conv(1, 256), conv(3, 512)] * 4 + [conv(1, 512), conv(3, 1024), pool]
+net += [conv(1, 512), conv(3, 1024)] * 2
+net += [conv(3, 1024), conv(3, 1024, 2), conv(3, 1024), conv(3, 1024)]
+
+def walk(net, size, depth=3):
+    # layer를 지날 때마다 feature map의 한 변과 channel 수를 따라가면서
+    # convolutional layer 수, weight 수, 곱셈 수를 세요. bias는 뺐어요.
+    convs = weights = mults = 0
+    shapes = []
+    for kind, kernel, filters, stride in net:
+        size //= stride
+        if kind == "conv":
+            convs += 1
+            weights += kernel * kernel * depth * filters
+            mults += kernel * kernel * depth * filters * size * size
+            depth = filters
+        if stride == 2:
+            shapes.append(f"{size}×{size}×{depth}")
+    return shapes, convs, weights, mults
+
+shapes, convs, weights, mults = walk(net, 448)
+print(" ".join(shapes))
+print(convs, f"{weights:,}", round(mults / 1e9, 1))
+
+fc1, fc2 = 7 * 7 * 1024 * 4096, 4096 * 7 * 7 * 30
+total = weights + fc1 + fc2
+print(f"{fc1:,} {fc2:,} {total:,}", round(100 * fc1 / total, 1))
+
+# ImageNet으로 먼저 학습시키는 앞쪽 convolutional layer 20개 (224×224 input)
+shapes20, convs20, weights20, mults20 = walk(net[:-4], 224)
+print(convs20, shapes20[-1], f"{weights20:,}", round(mults20 / 1e9, 1))
+print(round(100 * weights20 / total, 1), f"{total - weights20:,}")
+
+# 마지막 convolutional layer의 한 칸이 보는 input 너비와 total stride
+field, jump = 1, 1
+for kind, kernel, filters, stride in net:
+    field += (kernel - 1) * jump
+    jump *= stride
+print(field, jump)
+
+# 견줄 상대: VGG-16의 convolutional layer 13개를 448×448 input에 돌릴 때
+vgg = [conv(3, 64)] * 2 + [pool] + [conv(3, 128)] * 2 + [pool]
+vgg += [conv(3, 256)] * 3 + [pool] + [conv(3, 512)] * 3 + [pool]
+vgg += [conv(3, 512)] * 3
+print(round(walk(vgg, 448)[3] / 1e9, 1), round(walk(vgg, 448)[3] / mults, 1))</code></pre>
+<pre class="code out"><code>224×224×64 112×112×64 56×56×192 28×28×512 14×14×1024 7×7×1024
+24 60,142,784 20.1
+205,520,896 6,021,120 271,684,800 75.6
+20 7×7×1024 22,394,048 4.2
+8.2 249,290,752
+749 64
+61.4 3.1</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째</th><td>stride가 2인 layer를 지날 때마다의 feature map 크기예요.</td><td class="hue">한 변이 224, 112, 56, 28, 14, 7. 둘째와 셋째가 112×112×64와 56×56×192예요.</td></tr>
+<tr><th scope="row">둘째</th><td>convolutional layer 수, 그 weight 수, 그림 한 장에 드는 곱셈 수예요. 곱셈은 10억 번이 단위예요.</td><td>24개, 60,142,784개, 20.1</td></tr>
+<tr><th scope="row">셋째</th><td>fully connected layer 둘의 weight, 전체 weight, 첫 fully connected layer의 몫이에요.</td><td>205,520,896과 6,021,120, 전체 271,684,800, 75.6%</td></tr>
+<tr><th scope="row">넷째</th><td>224×224로 pretraining하는 앞쪽 layer의 수, 마지막 크기, weight 수, 곱셈 수예요.</td><td>20개, 7×7×1024, 22,394,048개, 4.2</td></tr>
+<tr><th scope="row">다섯째</th><td>그 20개가 전체 weight에서 차지하는 몫과 나머지 weight 수예요.</td><td>8.2%와 249,290,752개</td></tr>
+<tr><th scope="row">여섯째</th><td>마지막 convolutional layer의 한 칸이 보는 input 너비와 total stride예요.</td><td>749 pixel과 64</td></tr>
+<tr><th scope="row">일곱째</th><td>VGG-16의 convolutional layer 13개를 448×448에 돌릴 때의 곱셈 수와 그 수가 YOLO의 몇 배인지예요.</td><td>61.4와 3.1배</td></tr>
+</tbody>
+</table>
+</div>
+<p>convolutional layer 24개, 마지막 feature map 7×7×1024, pretraining에 쓰는 20개는 논문과 맞아요. 걸리는 곳은 Figure 3의 둘째와 셋째 상자예요. 그림에는 112×112×192와 56×56×256이라고 적혀 있어요. 상자를 그 아래 덩어리의 input으로 읽고 layer 목록대로 세면 112×112×64와 56×56×192가 나와요. 그림의 192와 256은 그 아래 덩어리의 3×3 convolution이 내는 channel 수와 같아요. 넷째 상자부터는 어느 쪽으로 세어도 같은 수예요. 공개된 설정 파일도 첫 두 convolutional layer의 filter가 64개와 192개예요.</p>
+<p>weight 수는 논문에 없는 값이에요. 전체 2억 7천만 개 가운데 75.6%가 첫 fully connected layer 하나에 있어요. 7×7×1024개의 값을 4096개로 잇는 layer예요. convolutional layer 24개를 다 합쳐도 6천만 개예요. ImageNet으로 미리 학습시킨 앞쪽 20개의 weight는 전체의 8.2%예요. 나머지 91.8%는 random 초기화에서 시작해 detection data로 배워요. 논문이 overfitting을 막으려고 dropout과 넉넉한 data augmentation을 쓴다고 적은 자리와 이어지는 숫자예요. 이어 읽은 쪽은 나예요.</p>
+<p>곱셈 수는 448×448 input에서 그림 한 장에 201억 번이에요. 224×224로 돌리는 pretraining network는 42억 번이에요. 해상도를 두 배로 올리고 layer 넷을 더한 값이 4.8배예요.</p>
+<p>마지막 convolutional layer의 한 칸은 input의 749 pixel을 봐요. 그림의 한 변 448보다 넓어요. fully connected layer에 가기 전에도 칸 하나가 그림 전체를 보고 있어요. total stride는 64라서 grid cell 하나가 64×64 pixel이에요.</p>
+<p>Table 1의 YOLO VGG-16은 21 FPS로 YOLO의 45 FPS보다 2.1배 느려요. VGG-16의 convolutional layer 13개를 448×448에 돌리면 곱셈이 614억 번으로 YOLO의 3.1배예요. 방향은 맞아요. YOLO VGG-16을 어떻게 짰는지는 논문에 없어서 더 맞춰 볼 수 없어요.</p>
+</article>
+
+<article class="piece" id="target">
+<p class="where">2쪽 2절, 3쪽 2.2절, 4쪽 2.4절 <a href="text.html#s2-p2">원문에서 보기</a></p>
+<h2>물체 셋을 7×7 칸에 넣어 target을 만들어요</h2>
+<p>Figure 2의 사진처럼 개, 자전거, 자동차가 있는 448×448 그림을 하나 정해요. 상자의 pixel 좌표는 내가 정한 값이에요. 물체마다 가운데가 떨어지는 칸을 찾고 2절의 규칙대로 x, y, w, h를 내요.</p>
+<pre class="code"><code>S, B, C = 7, 2, 20
+SIDE = 448
+CELL = SIDE / S        # grid cell 한 칸은 64 pixel
+
+def encode(box):
+    # (왼쪽, 위, 오른쪽, 아래) pixel 상자를 맡을 칸과 (x, y, w, h)로 바꿔요.
+    left, top, right, bottom = box
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    col, row = int(cx // CELL), int(cy // CELL)
+    x, y = cx / CELL - col, cy / CELL - row                  # 칸 안의 자리
+    w, h = (right - left) / SIDE, (bottom - top) / SIDE      # 그림을 1로 본 값
+    return (row, col), (x, y, w, h)
+
+objects = {"dog": (60, 200, 190, 400), "bicycle": (80, 90, 370, 340),
+           "car": (300, 50, 430, 110)}
+target = {}
+for name, box in objects.items():
+    cell, (x, y, w, h) = encode(box)
+    target[cell] = (name, x, y, w, h)
+    print(f"{name:8}{cell} {x:.2f} {y:.2f} {w:.3f} {h:.3f}",
+          f"{w ** 0.5:.3f} {h ** 0.5:.3f}")
+
+outputs, full = S * S * (B * 5 + C), len(target)
+print(outputs, S * S * B, full, S * S - full)
+# loss가 걸리는 출력: 물체가 있는 칸은 class 20 + 맡은 predictor의 5
+# + 안 맡은 predictor의 confidence 1, 빈 칸은 confidence 2
+used = full * (C + 5 + 1) + (S * S - full) * B
+print(used, outputs - used, round(100 * (outputs - used) / outputs))
+
+# 새 떼: 30 pixel 간격으로 선 새 열두 마리의 가운데가 몇 칸에 떨어지는지
+birds = [(200 + 30 * i, 100 + 30 * j) for j in range(3) for i in range(4)]
+cells = {(int(y // CELL), int(x // CELL)) for x, y in birds}
+print(len(birds), len(cells), len(cells) * B, len(birds) - len(cells))</code></pre>
+<pre class="code out"><code>dog     (4, 1) 0.95 0.69 0.290 0.446 0.539 0.668
+bicycle (3, 3) 0.52 0.36 0.647 0.558 0.805 0.747
+car     (1, 5) 0.70 0.25 0.290 0.134 0.539 0.366
+1470 98 3 46
+170 1300 88
+12 4 8 8</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째에서<br>셋째</th><td>물체마다 맡는 칸 (row, col), x, y, w, h, √w, √h예요.</td><td>개는 (4, 1) 칸이고 x 0.95, y 0.69, w 0.290, h 0.446이에요.</td></tr>
+<tr><th scope="row">넷째</th><td>출력 수, predictor 수, 물체가 있는 칸, 빈 칸이에요.</td><td>1,470개, 98개, 3칸, 46칸</td></tr>
+<tr><th scope="row">다섯째</th><td>loss가 걸리는 출력, 안 걸리는 출력, 안 걸리는 몫이에요.</td><td class="hue">170개와 1,300개, 88%</td></tr>
+<tr><th scope="row">여섯째</th><td>새 열두 마리, 그 가운데가 떨어진 칸, 그 칸들이 낼 수 있는 상자, target에 못 들어가는 새예요.</td><td>12마리, 4칸, 8개, 8마리</td></tr>
+</tbody>
+</table>
+</div>
+<p>개의 가운데는 (125, 300) pixel이에요. 칸 하나가 64 pixel이라 왼쪽에서 둘째, 위에서 다섯째 칸에 떨어져요. 코드는 0부터 세어서 (4, 1)이에요. x가 0.95라는 값은 칸의 오른쪽 끝 가까이라는 뜻이에요. 가운데가 3 pixel만 더 오른쪽이면 옆 칸이 맡아요.</p>
+<p>w와 h는 그림 전체를 1로 본 비율이에요. 자전거는 0.647과 0.558이에요. 칸 하나의 너비는 그림의 7분의 1인 0.143이라서 한 칸이 자기보다 네 배 넘게 넓은 상자를 내야 해요.</p>
+<p>출력 1,470개 가운데 이 그림에서 loss가 걸리는 값은 170개예요. 물체가 있는 세 칸에서 26개씩 78개이고 빈 46칸에서 confidence 둘씩 92개예요. 26개는 class probability 20개, 맡은 predictor의 값 5개, 안 맡은 predictor의 confidence 1개예요. 나머지 1,300개는 이 그림에서 무슨 값을 내도 loss가 없어요. 빈 칸의 좌표 8개와 class probability 20개가 그런 값이에요.</p>
+<p>2.4절의 새 떼를 숫자로 만들어 봤어요. 30 pixel 간격으로 선 새 열두 마리의 가운데는 네 칸에 떨어져요. 네 칸이 낼 수 있는 상자는 8개라서 열두 마리를 다 찾을 길이 없어요. 학습 쪽은 더 좁아요. 한 칸에 물체 둘의 가운데가 떨어질 때 어느 쪽을 정답으로 적는지는 논문에 없어요. 공개 코드는 칸마다 물체 하나만 적어요. 그대로면 열두 마리 가운데 네 마리만 target에 들어가요.</p>
+</article>
+
+<article class="piece" id="loss">
+<p class="where">3쪽과 4쪽, 2.2절과 식 (3), 4쪽 2.4절 <a href="text.html#s22-p9">원문에서 보기</a></p>
+<h2>식 (3)의 다섯 줄을 계산하고 λ와 제곱근이 하는 일을 재요</h2>
+<p>앞에서 만든 target에 식 (3)을 돌려요. 학습을 시작할 무렵을 흉내 내려고 predictor 98개가 모두 같은 값을 낸다고 둬요. x, y, √w, √h, confidence가 모두 0.5이고 class probability는 스무 개 모두 0.05예요. 내가 정한 값이에요. \(\mathbb{1}^{\text{noobj}}_{ij}\)는 맡은 물체가 없는 predictor 95개로 읽었어요.</p>
+<pre class="code"><code>def to_box(cell, x, y, w, h):
+    # 칸 번호와 (x, y, w, h)를 다시 pixel 상자로 돌려요.
+    row, col = cell
+    cx, cy = (col + x) * CELL, (row + y) * CELL
+    return (cx - w * SIDE / 2, cy - h * SIDE / 2,
+            cx + w * SIDE / 2, cy + h * SIDE / 2)
+
+def iou(a, b):
+    wide = min(a[2], b[2]) - max(a[0], b[0])
+    high = min(a[3], b[3]) - max(a[1], b[1])
+    both = max(0, wide) * max(0, high)
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    return both / (area_a + area_b - both)
+
+def loss(guess, coord, noobj):
+    # predictor 98개가 모두 같은 값 guess를 낼 때 식 (3)의 다섯 항이에요.
+    # guess = (x, y, √w, √h, confidence, class 확률 하나)
+    gx, gy, gw, gh, gc, gp = guess
+    xy = wh = obj = cls = 0.0
+    for cell, (name, x, y, w, h) in target.items():
+        xy += (x - gx) ** 2 + (y - gy) ** 2
+        wh += (w ** 0.5 - gw) ** 2 + (h ** 0.5 - gh) ** 2
+        truth = to_box(cell, x, y, w, h)
+        obj += (iou(truth, to_box(cell, gx, gy, gw ** 2, gh ** 2)) - gc) ** 2
+        cls += (1 - gp) ** 2 + (C - 1) * gp ** 2
+    empty = (S * S * B - len(target)) * gc ** 2      # 맡은 물체가 없는 95개
+    return [coord * xy, coord * wh, obj, noobj * empty, cls]
+
+guess = (0.5, 0.5, 0.5, 0.5, 0.5, 1 / C)
+for coord, noobj in ((1, 1), (5, 0.5)):
+    parts = loss(guess, coord, noobj)
+    print(f"{coord} {noobj:&lt;4}", " ".join(f"{p:5.2f}" for p in parts),
+          f"{sum(parts):6.2f} {100 * parts[3] / sum(parts):.0f}%")
+
+# 같은 10 pixel 오차를 큰 상자(300 pixel)와 작은 상자(30 pixel)에 줘요.
+for size in (300, 30):
+    truth = (0, 0, size, size)
+    plain = ((size + 10) / SIDE - size / SIDE) ** 2
+    root = (((size + 10) / SIDE) ** 0.5 - (size / SIDE) ** 0.5) ** 2
+    shift = (10 / CELL) ** 2
+    print(f"{size:3} {plain:.5f} {root:.5f} {shift:.5f}",
+          f"{iou(truth, (0, 0, size + 10, size)):.2f}",
+          f"{iou(truth, (10, 0, size + 10, size)):.2f}")</code></pre>
+<pre class="code out"><code>1 1     0.36  0.20  0.13 23.75  2.85  27.29 87%
+5 0.5   1.82  1.02  0.13 11.88  2.85  17.69 67%
+300 0.00050 0.00018 0.02441 0.97 0.94
+ 30 0.00050 0.00160 0.02441 0.75 0.50</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째</th><td>λ를 둘 다 1로 둔 다섯 줄, 그 합, 넷째 줄의 몫이에요.</td><td>0.36, 0.20, 0.13, 23.75, 2.85, 합 27.29, 87%</td></tr>
+<tr><th scope="row">둘째</th><td>논문의 λ인 5와 0.5로 계산한 같은 값이에요.</td><td class="hue">1.82, 1.02, 0.13, 11.88, 2.85, 합 17.69, 67%</td></tr>
+<tr><th scope="row">셋째</th><td>한 변이 300 pixel인 상자예요. width가 10 pixel 틀렸을 때 w를 그대로 쓴 loss와 제곱근을 쓴 loss, 가운데가 10 pixel 밀렸을 때의 loss, 두 경우의 IOU예요.</td><td>0.00050, 0.00018, 0.02441, 0.97, 0.94</td></tr>
+<tr><th scope="row">넷째</th><td>한 변이 30 pixel인 상자에 같은 오차를 줬어요.</td><td>0.00050, 0.00160, 0.02441, 0.75, 0.50</td></tr>
+</tbody>
+</table>
+</div>
+<p>λ가 둘 다 1이면 loss의 87%가 넷째 줄에서 나와요. 물체를 맡은 predictor는 셋이고 맡은 물체가 없는 predictor는 95개라서 그래요. 물체가 없는 칸의 confidence가 gradient를 누른다는 2.2절의 말이 이 숫자예요. 논문의 λ를 넣으면 넷째 줄이 절반이 되고 좌표의 두 줄이 다섯 배가 돼요. 좌표의 몫은 2%에서 16%로 올라요. 넷째 줄은 그래도 67%예요. 내가 정한 시작 값에서 나온 수라서 물체가 많은 그림이나 confidence가 0에 가까워진 뒤에는 달라져요.</p>
+<p>셋째와 넷째 줄은 같은 10 pixel 오차예요. w를 그대로 쓰면 큰 상자와 작은 상자의 loss가 0.00050으로 같아요. IOU는 0.97과 0.75로 달라요. 제곱근을 쓰면 작은 상자의 loss가 큰 상자의 9배쯤 돼요. 논문이 말한 방향대로예요.</p>
+<p>제곱근이 닿지 않는 곳도 보여요. 가운데가 10 pixel 밀리면 loss는 두 상자 모두 0.02441이에요. IOU는 0.94와 0.50이에요. x와 y에는 제곱근 같은 장치가 없어요. 2.4절이 한계로 다시 적은 문제가 이 줄에서 보여요.</p>
+<p>x와 y의 오차는 칸의 너비 64 pixel로 나누고 w와 h의 오차는 그림의 너비 448 pixel로 나눠요. 같은 10 pixel이 x에서는 0.156이고 w에서는 0.022예요. 제곱하면 49배 차이예요. 두 줄에 같은 \(\lambda_{\text{coord}}\)를 곱해도 실리는 무게는 같지 않아요. 논문에는 없는 계산이에요.</p>
+<p>식을 글자 그대로 읽으면 i는 0부터 S²까지, j는 0부터 B까지예요. 칸이 50개, predictor가 3개가 돼요. 코드는 49개와 2개로 돌렸어요. 공개 코드는 confidence의 정답으로 맡은 predictor의 IOU를 써요. 두 predictor의 IOU가 모두 0일 때는 좌표 오차가 작은 쪽에 맡기는데 이 규칙은 논문에 없어요.</p>
+</article>
+
+<article class="piece" id="detect">
+<p class="where">1쪽 Figure 1, 2쪽 식 (1), 4쪽 2.3절 <a href="text.html#s23-p1">원문에서 보기</a></p>
+<h2>식 (1)과 non-maximal suppression을 칸 넷으로 돌려 봐요</h2>
+<p>학습이 끝난 network가 낼 법한 값을 칸 넷에 넣었어요. 자전거는 커서 이웃한 두 칸이 함께 잡았다고 뒀어요. 나머지 45칸은 confidence가 0에 가깝다고 봐요. 값은 모두 내가 정했어요. threshold 0.2와 겹침 기준 0.4는 공개 코드가 그림 한 장을 시연할 때 쓰는 기본값이에요.</p>
+<pre class="code"><code>def nms(found, limit):
+    # 점수가 높은 것부터 보면서 같은 class의 남긴 상자와 많이 겹치면 버려요.
+    keep = []
+    for score, name, box in sorted(found, reverse=True):
+        if all(name != k[1] or iou(box, k[2]) &lt;= limit for k in keep):
+            keep.append((score, name, box))
+    return keep
+
+# 칸 넷이 낸 값이에요. (칸, 가장 높은 class, 그 확률, box 둘)
+# box = (x, y, w, h, confidence). 나머지 45칸은 confidence가 0에 가깝다고 둬요.
+cells = [
+    ((4, 1), "dog", 0.90, [(0.95, 0.70, 0.30, 0.44, 0.80),
+                           (0.60, 0.50, 0.10, 0.10, 0.10)]),
+    ((3, 3), "bicycle", 0.80, [(0.50, 0.35, 0.65, 0.55, 0.70),
+                               (0.40, 0.40, 0.30, 0.60, 0.20)]),
+    ((3, 2), "bicycle", 0.70, [(0.60, 0.40, 0.60, 0.58, 0.50),
+                               (0.50, 0.50, 0.20, 0.20, 0.05)]),
+    ((1, 5), "car", 0.85, [(0.70, 0.25, 0.29, 0.13, 0.60),
+                           (0.30, 0.60, 0.50, 0.30, 0.05)]),
+]
+found = []
+for cell, name, prob, boxes in cells:
+    for x, y, w, h, confidence in boxes:
+        score = prob * confidence                       # 식 (1)
+        found.append((score, name, to_box(cell, x, y, w, h)))
+    print(f"{name:8}{cell}", " ".join(f"{f[0]:.2f}" for f in found[-2:]))
+
+print(S * S * B, S * S * B * C)
+strong = [f for f in found if f[0] &gt; 0.2]
+final = nms(strong, 0.4)
+print(len(strong), len(final), [(n, round(s, 2)) for s, n, b in final])
+print(round(iou(found[2][2], found[4][2]), 2))</code></pre>
+<pre class="code out"><code>dog     (4, 1) 0.72 0.09
+bicycle (3, 3) 0.56 0.16
+bicycle (3, 2) 0.35 0.03
+car     (1, 5) 0.51 0.04
+98 1960
+4 3 [('dog', 0.72), ('bicycle', 0.56), ('car', 0.51)]
+0.63</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째에서<br>넷째</th><td>칸마다 상자 둘의 점수예요. 식 (1)대로 칸의 class probability에 상자의 confidence를 곱했어요.</td><td>개 0.72와 0.09, 자전거 0.56과 0.16, 0.35와 0.03, 자동차 0.51과 0.04</td></tr>
+<tr><th scope="row">다섯째</th><td>그림 한 장의 상자 수와 점수 수예요.</td><td>98개와 1,960개</td></tr>
+<tr><th scope="row">여섯째</th><td>threshold 0.2를 넘은 상자와 non-maximal suppression 뒤에 남은 상자예요.</td><td class="hue">4개에서 3개</td></tr>
+<tr><th scope="row">일곱째</th><td>지워진 자전거 상자와 남은 자전거 상자의 IOU예요.</td><td>0.63</td></tr>
+</tbody>
+</table>
+</div>
+<p>점수가 0.2를 넘은 상자는 넷이고 그 가운데 둘이 자전거예요. (3, 3) 칸의 상자와 (3, 2) 칸의 상자가 IOU 0.63으로 겹쳐서 점수가 낮은 0.35 쪽을 지워요. 2.3절이 말한 경우예요. 큰 물체를 여러 칸이 함께 잡았어요.</p>
+<p>non-maximal suppression이 지운 상자는 하나예요. Faster R-CNN의 RPN은 test 때 anchor 약 2만 개에서 NMS로 약 2,000개를 남겼어요. 지우는 수가 이만큼 달라요. non-maximal suppression이 R-CNN이나 DPM에서만큼 결정적이지는 않다는 2.3절의 말과 같은 방향이에요.</p>
+<p>threshold 0.2와 겹침 기준 0.4는 논문에 없는 값이에요. 공개 코드는 mAP를 잴 때 threshold를 0.001로, 겹침 기준을 0.5로 바꿔요. 점수가 낮은 상자까지 거의 다 넣고 재요. 코드로 보면 Figure 1의 그림 설명이 말한 threshold는 시연할 때의 단계예요.</p>
+</article>
+
+<article class="piece" id="table3">
+<p class="where">7쪽, Table 3과 4.4절 <a href="text.html#tab3">원문에서 보기</a></p>
+<h2>Table 3의 다섯 줄을 class마다 빼 봐요</h2>
+<p>Table 3에서 다섯 줄을 옮겼어요. Fast R-CNN + YOLO, Fast R-CNN, R-CNN VGG, YOLO, Feature Edit이에요. 줄마다 class 스무 개의 평균을 내서 mAP 열과 견주고 줄끼리 빼요.</p>
+<pre class="code"><code>names = ("aero bike bird boat bottle bus car cat chair cow table dog horse "
+         "mbike person plant sheep sofa train tv").split()
+table = {      # Table 3에서 다섯 줄을 옮겼어요. 맨 앞이 mAP, 뒤가 class 스무 개
+    "combined": [70.7, 83.4, 78.5, 73.5, 55.8, 43.4, 79.1, 73.1, 89.4, 49.4,
+                 75.5, 57.0, 87.5, 80.9, 81.0, 74.7, 41.8, 71.5, 68.5, 82.1,
+                 67.2],
+    "fast": [68.4, 82.3, 78.4, 70.8, 52.3, 38.7, 77.8, 71.6, 89.3, 44.2,
+             73.0, 55.0, 87.5, 80.5, 80.8, 72.0, 35.1, 68.3, 65.7, 80.4, 64.2],
+    "rcnn": [59.2, 76.8, 70.9, 56.6, 37.5, 36.9, 62.9, 63.6, 81.1, 35.7,
+             64.3, 43.9, 80.4, 71.6, 74.0, 60.0, 30.8, 63.4, 52.0, 63.5, 58.7],
+    "yolo": [57.9, 77.0, 67.2, 57.7, 38.3, 22.7, 68.3, 55.9, 81.4, 36.2,
+             60.8, 48.5, 77.2, 72.3, 71.3, 63.5, 28.9, 52.2, 54.8, 73.9, 50.8],
+    "edit": [56.3, 74.6, 69.1, 54.4, 39.1, 33.1, 65.2, 62.7, 69.7, 30.8,
+             56.0, 44.6, 70.0, 64.4, 71.1, 60.2, 33.3, 61.3, 46.4, 61.7, 57.8],
+}
+for key, row in table.items():
+    print(f"{key:9}{row[0]} {sum(row[1:]) / 20:.2f}")
+
+def gap(a, b):
+    # 줄 a에서 줄 b를 class마다 빼서 큰 것부터 늘어놓아요.
+    pairs = zip(names, table[a][1:], table[b][1:])
+    return sorted(((round(x - y, 1), n) for n, x, y in pairs), reverse=True)
+
+for other in ("rcnn", "edit"):       # R-CNN VGG, Feature Edit
+    diff = {n: d for d, n in gap("yolo", other)}
+    print(other, [diff[n] for n in ("bottle", "sheep", "tv", "cat", "train")])
+
+gain = gap("combined", "fast")       # Fast R-CNN에 YOLO를 더해 오른 값
+print(gain[:3])
+print(gain[-3:])
+print(sorted(zip(table["yolo"][1:], names))[:3])</code></pre>
+<pre class="code out"><code>combined 70.7 70.66
+fast     68.4 68.40
+rcnn     59.2 59.23
+yolo     57.9 57.95
+edit     56.3 56.27
+rcnn [-14.2, -11.2, -7.9, 0.3, 10.4]
+edit [-10.4, -9.1, -7.0, 11.7, 12.2]
+[(6.7, 'plant'), (5.2, 'chair'), (4.7, 'bottle')]
+[(0.1, 'cat'), (0.1, 'bike'), (0.0, 'dog')]
+[(22.7, 'bottle'), (28.9, 'plant'), (36.2, 'chair')]</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째에서<br>다섯째</th><td>표의 mAP와 class 스무 개의 평균이에요.</td><td>다섯 줄 모두 0.05 안에서 같아요. YOLO는 평균이 57.95이고 표는 57.9예요.</td></tr>
+<tr><th scope="row">여섯째,<br>일곱째</th><td>YOLO에서 R-CNN VGG와 Feature Edit을 뺀 값이에요. bottle, sheep, tv, cat, train 차례예요.</td><td class="hue">−14.2, −11.2, −7.9, 0.3, 10.4와 −10.4, −9.1, −7.0, 11.7, 12.2</td></tr>
+<tr><th scope="row">여덟째,<br>아홉째</th><td>Fast R-CNN에 YOLO를 더해 가장 많이 오른 class 셋과 가장 적게 오른 셋이에요.</td><td>plant 6.7, chair 5.2, bottle 4.7과 cat 0.1, bike 0.1, dog 0.0</td></tr>
+<tr><th scope="row">열째</th><td>YOLO 혼자 가장 낮은 class 셋이에요.</td><td>bottle 22.7, plant 28.9, chair 36.2</td></tr>
+</tbody>
+</table>
+</div>
+<p>mAP 열은 맞아요. Table 3의 스무 줄 전부를 같은 방법으로 세어도 0.05 안에서 같아요.</p>
+<p>본문의 8-10%를 확인해요. Feature Edit과는 bottle 10.4, sheep 9.1, tv 7.0 차이예요. R-CNN VGG와는 14.2, 11.2, 7.9 차이예요. 8-10%는 Feature Edit 쪽에 가까운 말이고 R-CNN VGG와는 더 벌어져요. cat과 train에서 YOLO가 높다는 말은 두 상대 모두에 맞아요. R-CNN VGG와의 cat 차이는 0.3이에요.</p>
+<p>합쳤을 때 가장 많이 오른 class는 plant, chair, bottle이에요. YOLO 혼자 가장 낮은 class 셋도 bottle, plant, chair예요. 이 셋은 Fast R-CNN 혼자의 AP도 가장 낮은 셋이에요. plant 35.1, bottle 38.7, chair 44.2예요. 가장 적게 오른 셋은 dog, cat, bike예요. dog와 cat은 Fast R-CNN의 AP가 가장 높은 두 class이고 87.5와 89.3이에요. bike는 78.4로 스무 class 가운데 일곱째예요. 두 model이 모두 어려워하는 class에서 가장 많이 올랐어요. 논문은 class별로는 이 결과를 말하지 않았어요.</p>
+</article>
+
+<article class="piece" id="numbers">
+<p class="where">1쪽 Abstract와 서론, 4쪽 2.2절, 6쪽 Table 1과 2, Figure 4, 8쪽 Figure 5 <a href="text.html#tab1">원문에서 보기</a></p>
+<h2>본문의 숫자를 표에서 다시 계산해요</h2>
+<blockquote class="src" lang="en">
+<p>This means we can process streaming video in real-time with <u>less than 25 milliseconds of latency</u>.</p>
+<p class="ko" lang="ko">이는 streaming video를 25 millisecond가 안 되는 latency로 real-time에 처리할 수 있다는 뜻이다.</p>
+<p>The VGG-16 version of Faster R-CNN is <u>10 mAP higher</u> but is also <u>6 times slower</u> than YOLO.</p>
+<p class="ko" lang="ko">Faster R-CNN의 VGG-16 판은 YOLO보다 mAP가 10 높지만 6배 느리기도 하다.</p>
+</blockquote>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">논문의 말</th><th scope="col">계산</th><th scope="col">어느 값끼리</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">less than 25 milliseconds</th><td>1000 ÷ 45 = 22.2</td><td>서론의 45 fps예요. 맞아요. Fast YOLO의 155 fps는 6.5 millisecond예요.</td></tr>
+<tr><th scope="row" lang="en">double the mAP,<br>more than twice</th><td>52.7 ÷ 26.1 = 2.02</td><td>Table 1의 Fast YOLO와 30Hz DPM이에요. 맞아요. 100Hz DPM의 16.0과는 3.3배예요.</td></tr>
+<tr><th scope="row" lang="en">10 mAP more accurate<br>than the fast version</th><td class="hue">63.4 − 52.7 = 10.7</td><td>Table 1의 설명글이에요. YOLO와 Fast YOLO예요.</td></tr>
+<tr><th scope="row" lang="en">10 mAP higher,<br>6 times slower</th><td class="hue">73.2 − 63.4 = 9.8<br>45 ÷ 7 = 6.4</td><td>Faster R-CNN VGG-16과 YOLO예요.</td></tr>
+<tr><th scope="row" lang="en">only 2.5 times slower</th><td>45 ÷ 18 = 2.5</td><td>Faster R-CNN ZF예요. 맞아요. mAP는 YOLO가 1.3 높아요.</td></tr>
+<tr><th scope="row" lang="en">by a factor of 2</th><td>30 ÷ 15 = 2</td><td>real-time의 기준 30과 Fastest DPM의 15 FPS예요. 맞아요.</td></tr>
+<tr><th scope="row">Figure 4의 합</th><td>71.6 + 8.6 + 4.3 + 1.9 + 13.6 = 100.0<br>65.5 + 19.0 + 6.75 + 4.0 + 4.75 = 100.0</td><td>두 원그래프 모두 100이에요.</td></tr>
+<tr><th scope="row" lang="en">more than all other<br>sources combined</th><td>6.75 + 4.0 + 4.75 = 15.5</td><td>YOLO의 Loc 19.0과 견줘요. 맞아요.</td></tr>
+<tr><th scope="row" lang="en">almost 3x</th><td>13.6 ÷ 4.75 = 2.86</td><td>Figure 4의 Background예요. 맞아요.</td></tr>
+<tr><th scope="row" lang="en">less than half</th><td>4.75 ÷ 13.6 = 0.35</td><td>서론의 말이에요. 절반보다 더 적어요.</td></tr>
+<tr><th scope="row">Table 2의 Gain</th><td>72.4 − 71.8 = 0.6<br>72.1 − 71.8 = 0.3<br>75.0 − 71.8 = 3.2</td><td>네 줄 모두 맞아요.</td></tr>
+<tr><th scope="row" lang="en">2.3% boost,<br>5 spots up</th><td>70.7 − 68.4 = 2.3</td><td>Table 3의 9째에서 4째예요. 맞아요. 5째인 MR CNN S CNN과 mAP가 70.7로 같아요.</td></tr>
+<tr><th scope="row" lang="en">about 135 epochs</th><td>75 + 30 + 30 = 135</td><td>learning rate 일정의 세 구간이에요. 처음에 올리는 epoch은 이 합에 없어요.</td></tr>
+<tr><th scope="row" lang="en">7 × 7 × 30 tensor</th><td>7 × 7 × (2 × 5 + 20) = 1,470</td><td>맞아요. 상자는 7 × 7 × 2 = 98개예요.</td></tr>
+<tr><th scope="row">Figure 5 (b)</th><td class="hue">10.4 ÷ 54.2 = 19%<br>37.8 ÷ 43.2 = 87.5%<br>53.3 ÷ 59.2 = 90%</td><td>VOC 2007의 AP에서 Picasso의 AP로 갈 때 남는 몫이에요. R-CNN, DPM, YOLO 차례예요.</td></tr>
+</tbody>
+</table>
+</div>
+<ol class="gloss">
+<li><i lang="en">less than 25 milliseconds of latency</i>45 fps를 그림 한 장에 걸리는 시간으로 바꾼 값이에요. batch 없이 한 장씩 처리할 때의 속도라고 바로 앞 문장이 적었어요.</li>
+<li><i lang="en">10 mAP higher</i>9.8을 올려 적었어요.</li>
+<li><i lang="en">6 times slower</i>6.4배를 내려 적었어요.</li>
+</ol>
+<p>틀린 계산은 없어요. 눈여겨볼 줄은 둘이에요. 10 mAP라는 말이 두 번 나오는데 하나는 10.7이고 하나는 9.8이에요. Figure 5 (b)를 나눠 보면 DPM도 87.5%가 남아서 YOLO의 90%와 가까워요. artwork에서 크게 떨어지는 쪽은 R-CNN 하나예요.</p>
+</article>
+
+<article class="piece" id="doubt">
+<p class="where">4쪽 3절, 5쪽 4.1절, 7쪽 4.5절, 8쪽 Figure 5와 맺음말 <a href="text.html#s3-p2">원문에서 보기</a></p>
+<h2>network 하나가 다 한다는 말과 일반화가 좋다는 말을 따로 따져요</h2>
+<p>Keshav는 세 번째 읽기에서 문장마다 깔린 가정을 찾아 따져 보라고 해요. 빠르다는 주장은 Table 1이 받치고 틀리는 방식이 다르다는 주장은 Figure 4와 Table 2가 받쳐요. 남은 둘을 문장에서 읽어요. network 하나가 detection의 일을 다 한다는 말과 새 domain으로 일반화가 좋다는 말이에요.</p>
+<blockquote class="src" lang="en">
+<p>The network performs feature extraction, bounding box prediction, <u>non-maximal suppression</u>, and contextual reasoning all concurrently.</p>
+<p class="ko" lang="ko">network는 feature extraction, bounding box prediction, non-maximal suppression, contextual reasoning을 모두 동시에 한다.</p>
+<p>On Picasso models are trained on VOC 2012 while on People-Art they are trained on <u>VOC 2010</u>.</p>
+<p class="ko" lang="ko">Picasso에서는 model을 VOC 2012로 학습시키고 People-Art에서는 VOC 2010으로 학습시킨다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">non-maximal suppression</i>3절의 문장이에요. 2.3절은 non-maximal suppression을 따로 써서 mAP를 2-3% 올린다고 적었어요. 앞에서 돌린 코드에서도 network의 출력 뒤에 오는 계산이었어요. network 안에서 되는 일은 grid가 상자를 흩어 놓아 겹침을 줄이는 데까지예요.</li>
+<li><i lang="en">VOC 2010</i>Figure 5 (b)의 세 열은 학습 data가 달라요. VOC 2007 열은 2007로만, Picasso 열은 2012로, People-Art 열은 2010으로 학습시킨 model이에요. 한 줄의 세 값이 서로 다른 model에서 나왔어요. YOLO가 59.2에서 53.3이 됐다고 읽으면 학습 data가 바뀐 효과가 섞여요.</li>
+</ol>
+<p>일반화 실험은 사람 class 하나를 재요. YOLO가 artwork에서 덜 떨어지는 까닭으로 논문은 물체의 크기와 모양을 배운다는 풀이를 적었고 그 풀이를 확인한 실험은 없어요.</p>
+<p>세어 보고 견줘 보면서 걸린 곳을 모았어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">걸린 곳</th><th scope="col">내용</th></tr></thead>
+<tbody>
+<tr><th scope="row">Figure 1의 3단계</th><td>그림 안에는 Non-max suppression, 그림 설명에는 confidence로 threshold한다고 적혀 있어요. 둘은 다른 일이에요. threshold 값과 겹침 기준이 논문에 없어요.</td></tr>
+<tr><th scope="row">Figure 3의 192와 256</th><td>상자를 아래 덩어리의 input으로 읽고 세면 64와 192예요. 그림의 수는 아래 덩어리의 3×3 convolution이 내는 channel 수예요.</td></tr>
+<tr><th scope="row">식 (3)의 합 기호</th><td>i가 0부터 S²까지, j가 0부터 B까지라서 글자 그대로는 칸 50개, predictor 3개예요. \(\mathbb{1}^{\text{noobj}}_{ij}\)의 뜻과 hat이 붙은 쪽이 무엇인지가 본문에 없어요.</td></tr>
+<tr><th scope="row" lang="en">class probabilities<br>for each box</th><td>2.3절의 말이에요. class probability는 칸마다 한 벌이라 49벌이에요.</td></tr>
+<tr><th scope="row" lang="en">any ground truth box</th><td>confidence의 정답을 어느 ground truth와 견주는지 2절의 두 문단이 다르게 적었어요. 공개 코드는 그 칸에 적힌 물체 하나와 견줘요.</td></tr>
+<tr><th scope="row">하나씩 바꿔 본 실험</th><td>λ 5와 0.5, 제곱근, S = 7, B = 2, leaky activation, 더한 layer 넷을 하나씩 바꿔 본 표가 없어요. non-maximal suppression의 2-3%도 표가 없어요.</td></tr>
+<tr><th scope="row">Fast YOLO</th><td>convolutional layer가 9개라는 말뿐이고 layer 목록이 없어요. 지금 공개 저장소에 있는 yolov1-tiny.cfg는 convolutional layer가 8개예요.</td></tr>
+<tr><th scope="row">논문과 공개 설정 파일</th><td>지금 공개 저장소의 yolov1.cfg는 convolutional layer 24개에 batch normalization을 쓰고 4096 fully connected layer 자리에 local layer를 두고 칸마다 상자를 셋 내요. 논문의 구조와 달라요. λ 둘, 제곱근, momentum 0.9, decay 0.0005는 논문과 같아요.</td></tr>
+<tr><th scope="row">Table 1의 학습 data</th><td>DPM 세 줄과 R-CNN Minus R은 2007로만 학습시켰고 YOLO는 2007+2012예요. 두 배 넘게 정확하다는 말의 상대인 30Hz DPM이 그 줄에 있어요.</td></tr>
+<tr><th scope="row" lang="en">In our tests</th><td>Faster R-CNN의 7 fps와 18 fps는 이 논문이 잰 값이에요. 그 논문은 5 fps와 17 fps를 적었어요. 무슨 GPU로 쟀는지는 없어요.</td></tr>
+<tr><th scope="row">70.0과 71.8</th><td>Table 1의 Fast R-CNN은 70.0이고 Table 2의 가장 좋은 Fast R-CNN은 71.8이에요. 둘 다 VOC 2007 test예요. 두 model이 어떻게 다른지 설명이 없어요.</td></tr>
+<tr><th scope="row">4.3절의 점수 올리기</th><td>YOLO의 확률과 두 상자의 겹침으로 점수를 올린다는 문장뿐이에요. 식이 없어서 Table 2를 다시 만들 수 없어요.</td></tr>
+<tr><th scope="row" lang="en">8-10% lower</th><td>Feature Edit과는 7.0에서 10.4, R-CNN VGG와는 7.9에서 14.2 차이예요.</td></tr>
+<tr><th scope="row">맺음말의 loss</th><td>loss가 detection 성능에 바로 대응한다고 적었어요. 2.2절은 average precision을 최대로 하는 목표와 완전히 맞지는 않는다고 적었어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>이 논문 앞에는 R-CNN, Fast R-CNN, Faster R-CNN이 있어요. 뒤에 나온 논문들은 2.4절의 한계를 하나씩 다시 다뤘어요.</p>
+<div class="grid">
+<table>
+<tbody>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1311.2524" lang="en">Rich feature hierarchies<br>(R-CNN)</a><br>Girshick 외, 2013</th><td>이 논문의 [13]이에요. region proposal마다 CNN을 돌려요. 3절이 test 때 그림 한 장에 40초 넘게 걸린다고 적은 system이에요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1504.08083" lang="en">Fast R-CNN</a><br>Girshick, 2015</th><td>이 논문의 [14]예요. Figure 4와 Table 2에서 견주고 합친 상대예요. 저자 Girshick이 이 논문의 셋째 저자예요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1506.01497" lang="en">Faster R-CNN</a><br>Ren 외, 2015</th><td>이 논문의 [28]이고 <a href="../f6/pass1.html">논문 칸의 여섯째 논문</a>이에요. 나흘 먼저 arXiv에 올라왔어요. 그 논문의 Table 10은 one-stage를 Fast R-CNN으로 흉내 냈고 two-stage보다 4.8 낮았어요. YOLO는 one-stage를 처음부터 그렇게 설계한 system이에요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1512.02325" lang="en">SSD: Single Shot<br>MultiBox Detector</a><br>Liu 외, 2015</th><td>feature map 자리마다 aspect ratio와 scale이 다른 default box를 두고 해상도가 다른 여러 feature map의 예측을 모아요. proposal 단계가 없는 one-stage예요. arXiv 초록은 300×300 input으로 VOC 2007 test에서 72.1% mAP와 58 FPS를 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1612.08242" lang="en">YOLO9000: Better,<br>Faster, Stronger</a><br>Redmon, Farhadi, 2016</th><td>같은 첫 저자의 다음 판이에요. 이 논문의 YOLO가 localization error가 많고 recall이 낮다고 적고 고쳐요. fully connected layer를 빼고 anchor box로 상자를 예측해요. 그림 한 장에 98개이던 상자가 천 개를 넘어요. batch normalization도 넣어요. 초록은 VOC 2007에서 67 FPS에 76.8 mAP를 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1804.02767" lang="en">YOLOv3: An Incremental<br>Improvement</a><br>Redmon, Farhadi, 2018</th><td>같은 저자의 셋째 판이에요. 초록은 320×320 input에서 22 ms에 28.2 mAP가 나온다고 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1708.02002" lang="en">Focal Loss for<br>Dense Object Detection</a><br>Lin 외, 2017</th><td>one-stage detector가 two-stage보다 정확도가 낮았던 까닭을 물어요. 학습 때 foreground와 background의 class 불균형이 극심해서라고 답해요. 이 논문이 \(\lambda_{\text{noobj}} = 0.5\)로 누른 문제와 같은 종류예요. loss를 바꿔서 풀어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/2005.12872" lang="en">End-to-End Object Detection<br>with Transformers</a><br>Carion 외, 2020</th><td>DETR예요. detection을 집합 예측 문제로 놓고 non-maximum suppression과 anchor generation 같은 손으로 짠 부품을 없앴어요. 이 논문이 network 밖에 남겨 둔 단계가 여기서 없어져요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>칸마다 상자 둘이라는 제약은 YOLO9000이 anchor box로 풀었어요. anchor는 Faster R-CNN에서 읽은 그 장치예요. 물체 없는 자리가 loss를 누르는 문제는 Focal Loss 논문이 다시 다뤘어요. network 밖에 남은 non-maximal suppression은 DETR가 없앴어요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">3회독을 마치면 답할 세 가지</h2>
+<ol>
+<li><p>출력 1,470개는 어떻게 나뉘고 물체가 셋인 그림에서 몇 개에 loss가 걸리나요?</p>
+<details><summary>답 보기</summary><p>7×7 칸마다 30개예요. 상자 둘의 x, y, w, h, confidence가 10개이고 class probability가 20개예요. 물체가 셋인 그림에서는 170개에 loss가 걸려요. 물체가 있는 세 칸에서 26개씩이고 빈 46칸에서 confidence 둘씩이에요. 나머지 1,300개는 그 그림에서 loss가 없어요.</p></details></li>
+<li><p>직접 세어 보니 맞은 곳과 어긋난 곳은 어디인가요?</p>
+<details><summary>답 보기</summary><p>convolutional layer 24개, 7×7×30, 상자 98개, 135 epoch, Table 1의 2배와 2.5배, Figure 4의 합과 3배, Table 2의 Gain, Table 3의 2.3과 다섯 계단, class 평균이 맞았어요. 어긋나거나 느슨한 곳은 넷이에요. Figure 3의 192와 256은 layer 목록대로 세면 64와 192예요. 식 (3)의 합 기호는 글자 그대로면 칸 50개예요. 2.3절은 class probability가 상자마다 있다고 적었어요. 8-10%는 R-CNN VGG와 견주면 14.2까지 벌어져요.</p></details></li>
+<li><p>이 논문의 약한 곳 하나를 말해 보세요.</p>
+<details><summary>답 보기</summary><p>설계의 값들을 고른 근거가 실험으로 없어요. λ 5와 0.5, 제곱근, 7×7 grid, 칸마다 상자 둘을 하나씩 바꿔 본 표가 없고 non-maximal suppression의 2-3%도 표가 없어요. 내가 정한 시작 값으로 계산하면 λ를 넣은 뒤에도 loss의 67%가 맡은 물체가 없는 predictor에서 나와요. 제곱근은 w와 h에서 작은 상자의 loss를 9배쯤 키워 주는데 x와 y에는 닿지 않아요. 저자들도 2.4절에서 localization이 가장 큰 error라고 적었어요. 속도 쪽 주장은 Table 1의 나눗셈이 모두 맞아요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="../papers/">논문 칸으로</a><span>다음 논문은 DQN이에요. 제곱 오차의 gradient가 막히면 공부 지도의 <a href="../../map/study/#e3">backpropagation 단원</a>을 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

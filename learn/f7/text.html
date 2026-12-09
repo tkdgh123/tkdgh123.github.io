@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>YOLO 논문 원문 옆에 풀이</title>
+<meta name="description" content="YOLO 논문을 문단마다 잘라 왼쪽에 두고 그 문단이 하는 말을 한국어로 풀어 오른쪽에 적었어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/pair.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>YOLO</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html" aria-current="page">원문</a>
+</nav>
+</header>
+
+<!-- 이 화면을 고치는 법은 ../f1/text.html 의 주석과 같아요. 2단 논문을 다루는 법은 ../f3/text.html 의 주석에 있어요.
+     main의 --x, --w, --col이 왼쪽 단(7.7%에서 39.6% 너비)이고 오른쪽 단의 조각은 canvas에 --x: 50을 따로 적어요.
+     두 단에 걸친 그림과 표(Figure 3, 5, 6과 Table 3)는 class="row wide"예요. Figure 1, 2, 4와 Table 1, 2는 한 단 안에 있어요. -->
+<main class="pair two" id="f7" data-pdf="https://arxiv.org/pdf/1506.02640v5" data-pages="10" style="--pw: 612; --ph: 792; --x: 7.7; --w: 39.6; --col: 39.6">
+
+<div class="rail">
+<fieldset class="view">
+<legend>보기</legend>
+<label><input type="radio" name="view" value="both" checked>나란히</label>
+<label><input type="radio" name="view" value="first">원문 먼저</label>
+<label><input type="radio" name="view" value="ko">풀이만</label>
+</fieldset>
+<nav class="toc" aria-label="차례">
+<ol>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#s1">1 Introduction</a></li>
+<li><a href="#s2">2 Unified Detection</a></li>
+<li class="sub"><a href="#s2-1">2.1 Network Design</a></li>
+<li class="sub"><a href="#s2-2">2.2 Training</a></li>
+<li class="sub"><a href="#s2-3">2.3 Inference</a></li>
+<li class="sub"><a href="#s2-4">2.4 Limitations of YOLO</a></li>
+<li><a href="#s3">3 Comparison to Other Systems</a></li>
+<li><a href="#s4">4 Experiments</a></li>
+<li class="sub"><a href="#s4-1">4.1 Other Real-Time Systems</a></li>
+<li class="sub"><a href="#s4-2">4.2 VOC 2007 Error Analysis</a></li>
+<li class="sub"><a href="#s4-3">4.3 Combining with Fast R-CNN</a></li>
+<li class="sub"><a href="#s4-4">4.4 VOC 2012 Results</a></li>
+<li class="sub"><a href="#s4-5">4.5 Generalizability</a></li>
+<li><a href="#s5">5 Detection In The Wild</a></li>
+<li><a href="#s6">6 Conclusion</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+</nav>
+</div>
+
+<div class="text">
+<header class="top">
+<p class="venue" lang="en">CVPR 2016</p>
+<h2 lang="en">You Only Look Once: Unified, Real-Time Object Detection</h2>
+<p class="by" lang="en">Joseph Redmon, Santosh Divvala, Ross Girshick, Ali Farhadi</p>
+<p class="from">왼쪽은 <a href="https://arxiv.org/abs/1506.02640">arXiv:1506.02640v5</a>의 PDF를 이 자리에서 불러와 문단마다 자른 그림이에요. 오른쪽은 그 문단이 하는 말을 한국어로 푼 글이에요.</p>
+</header>
+
+<div class="load" role="status">
+<p class="wait">arXiv에서 논문 PDF를 불러오고 있어요.</p>
+<p class="wrong">쪽수가 다른 파일이에요. 이 논문은 10쪽이에요.</p>
+<p class="fail">논문 PDF를 불러오지 못했어요. <a href="https://arxiv.org/pdf/1506.02640v5">arXiv에서 받은 PDF 파일</a>을 고르면 이 브라우저에 넣어 두고 다음부터 바로 열어요.<br>
+<label class="file"><input type="file" accept="application/pdf">PDF 파일 고르기</label></p>
+</div>
+
+<section id="abstract">
+<h3><span lang="en">Abstract</span><small>초록</small></h3>
+<div class="row" id="abs-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 27.2; --h: 13.5" role="img" aria-label="논문 1쪽, Abstract 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫 문단은 접근이에요. 앞선 연구는 classifier를 가져다 detection에 다시 썼어요. YOLO는 object detection을 regression 문제로 놓아요. 공간에서 서로 떨어진 bounding box와 거기에 딸린 class probability를 맞히는 문제예요.</p>
+<p>neural network 하나가 그림 전체를 한 번 평가해서 bounding box와 class probability를 바로 내요. detection pipeline 전체가 network 하나라서 detection 성능을 놓고 end-to-end로 optimize할 수 있어요.</p>
+<p class="more"><a href="pass1.html#abstract">1회독 풀이</a></p>
+</details>
+</div>
+<div class="row" id="abs-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 40.8; --h: 16.6" role="img" aria-label="논문 1쪽, Abstract 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>둘째 문단은 결과 넷이에요. 기본 YOLO model은 1초에 45 frame을 처리해요. 더 작은 Fast YOLO는 1초에 155 frame을 처리하면서 다른 real-time detector의 두 배 mAP를 내요.</p>
+<p>그 무렵 가장 좋은 detection system에 견주면 localization error는 더 많고 background를 물체로 잘못 잡는 false positive는 더 적어요. 물체의 일반적인 representation을 배워서 자연 사진으로 학습한 뒤 artwork 같은 다른 domain에 쓸 때 DPM과 R-CNN을 앞서요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 두 배 다시 나누기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s1">
+<h3><span lang="en">1 Introduction</span><small>서론</small></h3>
+<div class="row" id="s1-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 64.5; --h: 13.6" role="img" aria-label="논문 1쪽, 1절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>사람은 그림을 흘끗 보고도 어떤 물체가 어디에 있고 서로 어떻게 얽혀 있는지 바로 알아요. 사람의 시각은 빠르고 정확해서 운전 같은 복잡한 일을 거의 의식 없이 해요.</p>
+<p>object detection algorithm이 그만큼 빠르고 정확해지면 생기는 일 셋을 들어요. 컴퓨터가 특수한 sensor 없이 차를 몰아요. 보조 기기가 주변 장면을 실시간으로 알려 줘요. 사람에게 바로 반응하는 범용 로봇의 길이 열려요. 논문이 속도를 앞세우는 까닭이 여기 있어요.</p>
+</details>
+</div>
+<div class="row" id="s1-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 78.1; --h: 10.6" role="img" aria-label="논문 1쪽, classifier를 다시 쓰는 detection system"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>그 무렵의 detection system은 classifier를 다시 써요. 어떤 물체를 찾으려면 그 물체의 classifier를 가져와 test image의 여러 자리와 여러 scale에서 돌려요.</p>
+<p>deformable parts models(DPM)[10]는 sliding window 방식이에요. 그림 전체에 고른 간격으로 classifier를 돌려요.</p>
+</details>
+</div>
+<div class="row" id="s1-p3">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 88.7; --h: 1.5" role="img" aria-label="논문 1쪽, R-CNN 문단의 첫 줄"></canvas>
+<canvas class="crop" data-page="1" style="--x: 50; --y: 43.2; --h: 10.6" role="img" aria-label="논문 1쪽 오른쪽 단, R-CNN 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>R-CNN 같은 더 새로운 방법은 region proposal method로 물체가 있을 만한 bounding box를 먼저 만들고 그 상자마다 classifier를 돌려요. classification 뒤에는 post-processing이 이어져요. bounding box를 다듬고 겹친 detection을 지우고 장면 안의 다른 물체를 보고 점수를 다시 매겨요[13].</p>
+<p>이런 pipeline은 느리고 optimize하기 어려워요. 부품마다 따로 학습시켜야 하기 때문이에요.</p>
+<p class="more">region proposal을 network 안으로 넣은 논문이 앞에서 읽은 <a href="../f6/pass1.html">Faster R-CNN</a>이에요.</p>
+</details>
+</div>
+<div class="row" id="s1-p4">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 53.8; --h: 7.5" role="img" aria-label="논문 1쪽 오른쪽 단, regression 문제로 다시 짜기"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 논문은 object detection을 regression 문제 하나로 다시 짜요. 그림의 pixel에서 bounding box 좌표와 class probability로 곧바로 가요.</p>
+<p>그림을 한 번만 보면(you only look once) 어떤 물체가 어디에 있는지 나와요. 이름 YOLO가 여기서 왔어요.</p>
+</details>
+</div>
+<div class="row" id="s1-p5">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 61.4; --h: 9.1" role="img" aria-label="논문 1쪽 오른쪽 단, unified model"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>convolutional network 하나가 bounding box 여러 개와 그 상자들의 class probability를 한꺼번에 내요. YOLO는 그림 전체로 학습하고 detection 성능을 바로 optimize해요.</p>
+<p>이 unified model이 예전 방법보다 나은 점을 이어서 셋 들어요.</p>
+</details>
+</div>
+<div class="row" id="fig1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 24.3; --h: 16.2" role="img" aria-label="논문 1쪽 오른쪽 단, Figure 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1은 YOLO가 하는 일 셋이에요. (1) 그림을 448×448로 바꾸고 (2) convolutional network 하나를 돌리고 (3) 나온 detection을 model의 confidence로 걸러요. 오른쪽 사진의 상자에는 Person 0.64, Dog 0.30, Horse 0.28이 붙어 있어요.</p>
+<p>그림 안의 글은 셋째 단계를 Non-max suppression이라고 적었어요. 그림 설명의 thresholding과 다른 말이에요. 2.3절을 보면 둘 다 해요.</p>
+<p class="more"><a href="pass2.html#fig1">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p6">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 70.5; --h: 18.1" role="img" aria-label="논문 1쪽 오른쪽 단, 첫째 이점 속도"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫째는 속도예요. detection을 regression 문제로 놓아서 복잡한 pipeline이 필요 없어요. test 때 새 그림에 network를 한 번 돌리면 끝이에요.</p>
+<p>기본 network는 Titan X GPU에서 batch 처리 없이 1초에 45 frame이고 빠른 판은 150 fps를 넘어요. streaming video를 25 millisecond보다 짧은 지연으로 처리한다는 뜻이에요. 다른 real-time system보다 mean average precision이 두 배 넘게 높아요. webcam으로 돌리는 demo는 project 웹페이지에 있어요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 25 millisecond 다시 나누기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p7">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 88.7; --h: 1.5" role="img" aria-label="논문 1쪽 오른쪽 단, 둘째 이점의 첫 줄"></canvas>
+<canvas class="crop" data-page="2" style="--y: 9.3; --h: 12.1" role="img" aria-label="논문 2쪽, 둘째 이점의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=1">1쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>둘째는 그림 전체를 놓고 판단한다는 점이에요. sliding window나 region proposal 기반 방법은 그림의 한 조각만 봐요. YOLO는 학습 때도 test 때도 그림 전체를 봐요. 그래서 class의 생김새와 함께 주변 맥락(contextual information)도 저절로 담아요.</p>
+<p>Fast R-CNN[14]은 더 넓은 맥락을 못 봐서 background 조각을 물체로 잘못 잡아요. YOLO의 background error 수는 Fast R-CNN의 절반이 안 돼요.</p>
+<p class="more"><a href="pass2.html#error">2회독에서 Figure 4로 확인하기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p8">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 21.5; --h: 9.1" role="img" aria-label="논문 2쪽, 셋째 이점 일반화"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>셋째는 일반화예요. 자연 사진으로 학습시키고 artwork로 시험하면 YOLO가 DPM과 R-CNN을 큰 차이로 앞서요.</p>
+<p>저자들은 YOLO가 새 domain이나 예상 못 한 input을 만나도 덜 무너진다고 봐요.</p>
+<p class="more"><a href="pass2.html#art">2회독에서 Figure 5의 숫자 보기</a></p>
+</details>
+</div>
+<div class="row" id="s1-p9">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 30.7; --h: 7.5" role="img" aria-label="논문 2쪽, 정확도가 뒤진다는 고백"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>뒤지는 곳도 서론에서 밝혀요. 정확도는 그 무렵 가장 좋은 detection system에 못 미쳐요. 물체를 빨리 찾아내는데 자리를 정확히 맞히는 데 약하고 작은 물체에서 더 그래요.</p>
+<p>이 tradeoff는 실험에서 더 따져요.</p>
+</details>
+</div>
+<div class="row" id="s1-p10">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 38.4; --h: 3" role="img" aria-label="논문 2쪽, 코드 공개"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>학습과 test 코드는 모두 open source예요. 미리 학습시킨 model도 여러 개 받을 수 있어요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 공개 코드와 논문 견주기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s2">
+<h3><span lang="en">2 Unified Detection</span><small>방법</small></h3>
+<div class="row" id="s2-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 45.9; --h: 12.1" role="img" aria-label="논문 2쪽, 2절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>2절의 첫 문단은 설계의 요약이에요. object detection의 따로 놀던 부품을 neural network 하나로 합쳐요. network는 그림 전체의 feature를 써서 bounding box 하나하나를 예측하고 모든 class의 모든 bounding box를 한꺼번에 내요.</p>
+<p>그래서 network가 그림 전체와 그 안의 모든 물체를 놓고 판단해요. 이 설계로 end-to-end training과 real-time 속도를 얻고 average precision도 높게 지켜요.</p>
+</details>
+</div>
+<div class="row" id="s2-p2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 58; --h: 4.6" role="img" aria-label="논문 2쪽, S×S grid"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>input image를 S×S grid로 나눠요. 물체의 가운데가 어느 grid cell에 떨어지면 그 grid cell이 그 물체를 찾을 책임을 져요(responsible).</p>
+<p>뒤에 나오는 학습 규칙과 한계가 이 문장에서 시작해요.</p>
+<p class="more"><a href="pass3.html#target">3회독에서 물체 셋을 칸에 넣어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s2-p3">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 62.8; --h: 13.5" role="img" aria-label="논문 2쪽, confidence의 뜻"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>grid cell마다 bounding box B개와 그 상자의 confidence score를 예측해요. confidence는 두 가지를 함께 담아요. 상자 안에 물체가 있다고 model이 얼마나 믿는지와 그 상자가 얼마나 정확하다고 보는지예요.</p>
+<p>식으로는 \(\Pr(\text{Object}) \times \text{IOU}^{\text{truth}}_{\text{pred}}\)예요. 그 칸에 물체가 없으면 confidence는 0이어야 해요. 물체가 있으면 예측한 상자와 ground truth의 intersection over union(IOU)과 같아야 해요.</p>
+<p class="more"><a href="pass2.html#tensor">2회독에서 값 다섯 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s2-p4">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 76.5; --h: 9.1" role="img" aria-label="논문 2쪽, bounding box의 값 다섯"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>bounding box 하나는 값 다섯이에요. x, y, w, h와 confidence예요. (x, y)는 상자의 가운데이고 grid cell의 경계를 기준으로 잰 값이에요. width와 height는 그림 전체를 기준으로 잰 값이에요.</p>
+<p>confidence는 예측한 상자와 ground truth box 사이의 IOU를 나타내요. 논문은 어느 ground truth box인지를 any라고만 적어요.</p>
+<p class="more"><a href="pass3.html#target">3회독에서 pixel 상자를 값 넷으로 바꾸기</a></p>
+</details>
+</div>
+<div class="row" id="s2-p5">
+<div class="src">
+<canvas class="crop" data-page="2" style="--y: 85.7; --h: 4.5" role="img" aria-label="논문 2쪽, conditional class probability"></canvas>
+<canvas class="crop" data-page="2" style="--x: 50; --y: 9.3; --h: 3" role="img" aria-label="논문 2쪽 오른쪽 단, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>grid cell마다 conditional class probability도 C개 예측해요. \(\Pr(\text{Class}_i \mid \text{Object})\)이고 그 칸에 물체가 있다는 조건 아래의 확률이에요.</p>
+<p>상자 수 B가 몇이든 class probability는 칸마다 한 벌만 예측해요. 한 칸의 상자들이 같은 class probability를 나눠 쓴다는 뜻이에요.</p>
+<p class="more"><a href="pass2.html#limits">2회독에서 이 규칙이 만드는 한계 보기</a></p>
+</details>
+</div>
+<div class="row" id="s2-p6">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50; --y: 12.3; --h: 12.1" role="img" aria-label="논문 2쪽 오른쪽 단, 식 (1)"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>test 때는 conditional class probability와 상자마다의 confidence를 곱해요. 식 (1)이에요. 조건부 확률에 조건의 확률 \(\Pr(\text{Object})\)를 곱하니까 \(\Pr(\text{Class}_i) \times \text{IOU}\)가 남아요.</p>
+<p>이 곱이 상자마다의 class-specific confidence score예요. 그 class가 상자 안에 있을 확률과 상자가 물체에 얼마나 잘 맞는지를 한 숫자에 담아요.</p>
+<p class="more"><a href="pass2.html#score">2회독에서 식 (1) 읽기</a>, <a href="pass3.html#detect">3회독에서 곱해 보기</a></p>
+</details>
+</div>
+<div class="row" id="fig2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50; --y: 25.2; --h: 28.7" role="img" aria-label="논문 2쪽 오른쪽 단, Figure 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 2는 model의 그림이에요. 왼쪽에서 input 위에 S×S grid를 놓아요. 가운데 위는 칸마다 낸 bounding box와 confidence예요. 가운데 아래는 칸을 class별 색으로 칠한 class probability map이에요. 오른쪽이 둘을 합친 final detection이에요.</p>
+<p>그림 설명의 끝 문장이 출력의 모양이에요. 예측은 \(S \times S \times (B \times 5 + C)\) tensor예요.</p>
+<p class="more"><a href="pass2.html#fig2">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s2-p7">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50; --y: 55.4; --h: 4.5" role="img" aria-label="논문 2쪽 오른쪽 단, PASCAL VOC에서 쓴 S, B, C"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>PASCAL VOC 실험에서는 S = 7, B = 2예요. PASCAL VOC의 class가 20개라서 C = 20이에요.</p>
+<p>마지막 예측은 7×7×30 tensor예요. 숫자 1,470개예요.</p>
+<p class="more"><a href="pass3.html#target">3회독에서 1,470개 가운데 몇 개에 loss가 걸리는지 세기</a></p>
+</details>
+</div>
+
+<section id="s2-1">
+<h3 class="sub"><span lang="en">2.1 Network Design</span></h3>
+<div class="row" id="s21-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50; --y: 63.1; --h: 7.5" role="img" aria-label="논문 2쪽 오른쪽 단, 2.1절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>model을 convolutional neural network로 만들고 PASCAL VOC detection dataset[9]으로 평가해요.</p>
+<p>앞쪽의 convolutional layer들이 그림에서 feature를 뽑고 fully connected layer들이 확률과 좌표를 예측해요.</p>
+</details>
+</div>
+<div class="row" id="s21-p2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50; --y: 70.6; --h: 10.6" role="img" aria-label="논문 2쪽 오른쪽 단, GoogLeNet에서 온 구조"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>구조는 image classification model인 GoogLeNet[34]에서 착안했어요. convolutional layer 24개 뒤에 fully connected layer 2개가 와요.</p>
+<p>GoogLeNet의 inception module 자리에는 1×1 reduction layer와 3×3 convolutional layer를 이어 놓았어요. Lin 등[22]과 비슷한 방식이에요. 전체는 Figure 3에 있어요.</p>
+<p class="more"><a href="pass3.html#shape">3회독에서 24개 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s21-p3">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50; --y: 81.2; --h: 9.1" role="img" aria-label="논문 2쪽 오른쪽 단, Fast YOLO"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>빠른 판 Fast YOLO도 학습시켜요. convolutional layer가 24개에서 9개로 줄고 layer의 filter 수도 적어요.</p>
+<p>network의 크기 말고는 학습과 test의 parameter가 YOLO와 모두 같아요. Fast YOLO의 layer 표는 논문에 없어요.</p>
+</details>
+</div>
+<div class="row wide" id="fig3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 7.7; --w: 81.9; --y: 8.6; --h: 26.5" role="img" aria-label="논문 3쪽, Figure 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3은 전체 구조예요. 448×448×3 input이 convolutional layer 24개와 maxpool layer를 지나 7×7×1024가 되고 fully connected layer 둘을 지나 7×7×30이 돼요. 사이사이의 1×1 convolutional layer는 앞 layer에서 온 feature 공간을 줄여요.</p>
+<p>그림 설명의 끝 문장은 학습 순서예요. convolutional layer를 ImageNet classification으로 먼저 학습시킬 때는 해상도가 절반인 224×224 input을 쓰고 detection에서는 해상도를 두 배로 올려요.</p>
+<p>둘째와 셋째 상자에 적힌 channel 수 192와 256은 그 아래 덩어리의 3×3 convolution이 내는 수예요. 상자를 덩어리의 input으로 읽고 layer 목록대로 세면 64와 192가 나와요.</p>
+<p class="more"><a href="pass2.html#fig3">2회독에서 그림 읽기</a>, <a href="pass3.html#shape">3회독에서 크기 따라가기</a></p>
+</details>
+</div>
+<div class="row" id="s21-p4">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 37.6; --h: 3.1" role="img" aria-label="논문 3쪽, 마지막 출력"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>network의 마지막 출력은 예측을 담은 7×7×30 tensor예요.</p>
+</details>
+</div>
+</section>
+
+<section id="s2-2">
+<h3 class="sub"><span lang="en">2.2 Training</span></h3>
+<div class="row" id="s22-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 43.9; --h: 13.6" role="img" aria-label="논문 3쪽, ImageNet pretraining"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>convolutional layer를 ImageNet 1000-class competition dataset[30]으로 먼저 학습시켜요(pretrain). Figure 3의 앞쪽 convolutional layer 20개 뒤에 average-pooling layer와 fully connected layer를 붙인 network를 써요.</p>
+<p>일주일쯤 학습시켜서 ImageNet 2012 validation set에서 single crop top-5 accuracy 88%가 나왔어요. Caffe의 Model Zoo에 있는 GoogLeNet model과 비슷한 값이에요[24]. 학습과 inference는 모두 Darknet framework[26]로 했어요.</p>
+<p class="more"><a href="pass3.html#shape">3회독에서 이 20개가 전체 weight의 몇 %인지 보기</a></p>
+</details>
+</div>
+<div class="row" id="s22-p2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 57.5; --h: 12.1" role="img" aria-label="논문 3쪽, detection용으로 바꾸기"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>그다음 model을 detection용으로 바꿔요. Ren 등[29]은 미리 학습시킨 network에 convolutional layer와 connected layer를 함께 더하면 성능이 오를 수 있다고 보였어요. 그 예를 따라 convolutional layer 넷과 fully connected layer 둘을 더하고 weight는 random하게 초기화해요.</p>
+<p>detection에는 세밀한 시각 정보가 자주 필요해서 input 해상도를 224×224에서 448×448로 올려요.</p>
+</details>
+</div>
+<div class="row" id="s22-p3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 69.6; --h: 9.1" role="img" aria-label="논문 3쪽, 좌표를 0과 1 사이로"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>마지막 layer가 class probability와 bounding box 좌표를 함께 내요. bounding box의 width와 height는 그림의 width와 height로 나눠서 0과 1 사이에 들게 해요.</p>
+<p>x와 y는 그 grid cell 자리에서의 offset으로 잡아서 마찬가지로 0과 1 사이예요.</p>
+</details>
+</div>
+<div class="row" id="s22-p4">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 78.6; --h: 9.6" role="img" aria-label="논문 3쪽, 식 (2)"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>마지막 layer는 linear activation function을 써요. 나머지 layer는 모두 leaky rectified linear activation이에요.</p>
+<p>식 (2)예요. x가 0보다 크면 x를 그대로 내고 그렇지 않으면 0.1x를 내요.</p>
+<p class="more"><a href="pass2.html#act">2회독에서 식 (2) 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s22-p5">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 88.7; --h: 1.5" role="img" aria-label="논문 3쪽, sum-squared error 문단의 첫 줄"></canvas>
+<canvas class="crop" data-page="3" style="--x: 50; --y: 37.6; --h: 13.6" role="img" aria-label="논문 3쪽 오른쪽 단, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>output의 sum-squared error를 줄이도록 optimize해요. optimize하기 쉬워서 골랐어요. 그런데 average precision을 최대로 하는 목표와 딱 맞지는 않아요.</p>
+<p>걸리는 곳 둘을 적어요. 하나는 localization error와 classification error에 같은 무게를 준다는 점이에요. 다른 하나는 물체가 없는 grid cell이에요. 그림마다 그런 칸이 많아서 그 칸들의 confidence를 0으로 미는 힘이 물체가 있는 칸에서 오는 gradient를 자주 눌러요. 학습 초기에 model이 불안정해지고 diverge할 수 있어요.</p>
+<p class="more"><a href="pass3.html#loss">3회독에서 누르는 힘을 숫자로 보기</a></p>
+</details>
+</div>
+<div class="row" id="s22-p6">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50; --y: 53.2; --h: 7.7" role="img" aria-label="논문 3쪽 오른쪽 단, 두 λ"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>고치는 법이에요. bounding box 좌표 예측의 loss는 키우고 물체가 없는 상자의 confidence 예측의 loss는 줄여요.</p>
+<p>parameter 둘을 써요. \(\lambda_{\text{coord}} = 5\)와 \(\lambda_{\text{noobj}} = 0.5\)예요.</p>
+</details>
+</div>
+<div class="row" id="s22-p7">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50; --y: 62.7; --h: 9.1" role="img" aria-label="논문 3쪽 오른쪽 단, 제곱근을 예측하는 까닭"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>sum-squared error는 큰 상자의 오차와 작은 상자의 오차에도 같은 무게를 줘요. 같은 크기의 어긋남이라도 큰 상자에서는 작은 상자에서보다 덜 문제가 돼야 해요.</p>
+<p>이 점을 얼마쯤(partially) 다루려고 bounding box의 width와 height의 제곱근을 예측해요.</p>
+<p class="more"><a href="pass3.html#loss">3회독에서 제곱근이 얼마나 메우는지 재기</a></p>
+</details>
+</div>
+<div class="row" id="s22-p8">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50; --y: 73.7; --h: 13.6" role="img" aria-label="논문 3쪽 오른쪽 단, 물체를 맡는 predictor"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO는 grid cell마다 bounding box를 여럿 예측해요. 학습 때는 물체 하나에 bounding box predictor 하나만 책임지게 해요. 그때 ground truth와의 IOU가 가장 높은 예측을 낸 predictor가 그 물체를 맡아요.</p>
+<p>이렇게 하면 predictor들이 갈라져요. 저마다 어떤 크기나 aspect ratio나 class의 물체를 더 잘 맞히게 되고 전체 recall이 올라요.</p>
+</details>
+</div>
+<div class="row" id="s22-p9">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50; --y: 88.7; --h: 1.5" role="img" aria-label="논문 3쪽 오른쪽 단, loss function을 꺼내는 줄"></canvas>
+<canvas class="crop" data-page="4" style="--y: 9.2; --h: 26.5" role="img" aria-label="논문 4쪽, 식 (3)과 기호 설명"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=3">3쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>학습 때 줄이는 loss function이 식 (3)이에요. 다섯 줄이에요. 첫 줄은 상자 가운데 (x, y)의 오차이고 둘째 줄은 width와 height의 제곱근의 오차예요. 둘 다 \(\lambda_{\text{coord}}\)가 곱해져요.</p>
+<p>셋째 줄은 물체를 맡은 predictor의 confidence 오차예요. 넷째 줄은 맡은 물체가 없는 predictor의 confidence 오차이고 \(\lambda_{\text{noobj}}\)가 곱해져요. 다섯째 줄은 물체가 있는 칸의 class probability 오차예요.</p>
+<p>\(\mathbb{1}^{\text{obj}}_{i}\)는 칸 i에 물체가 있을 때 1이에요. \(\mathbb{1}^{\text{obj}}_{ij}\)는 칸 i의 j번째 bounding box predictor가 그 예측을 맡았을 때 1이에요.</p>
+<p class="more"><a href="pass2.html#loss">2회독에서 식 (3) 한 줄씩 읽기</a>, <a href="pass3.html#loss">3회독에서 다섯 항 계산하기</a></p>
+</details>
+</div>
+<div class="row" id="s22-p10">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 35.7; --h: 9.1" role="img" aria-label="논문 4쪽, loss가 걸리는 조건"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>loss function을 읽는 법 둘을 덧붙여요. classification error는 그 grid cell에 물체가 있을 때만 벌을 받아요. 앞에서 class probability를 conditional이라고 한 까닭이에요.</p>
+<p>bounding box 좌표의 오차는 그 predictor가 ground truth box를 맡았을 때만 벌을 받아요. 그 칸의 predictor 가운데 IOU가 가장 높은 predictor예요.</p>
+</details>
+</div>
+<div class="row" id="s22-p11">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 44.8; --h: 7.5" role="img" aria-label="논문 4쪽, 학습 data와 설정"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>PASCAL VOC 2007과 2012의 training, validation data로 135 epoch쯤 학습시켜요. 2012로 test할 때는 VOC 2007의 test data도 학습에 넣어요.</p>
+<p>batch size 64, momentum 0.9, decay 0.0005를 처음부터 끝까지 써요.</p>
+<p class="more"><a href="pass2.html#train">2회독에서 설정 표로 보기</a></p>
+</details>
+</div>
+<div class="row" id="s22-p12">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 52.3; --h: 9" role="img" aria-label="논문 4쪽, learning rate 일정"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>learning rate 일정이에요. 첫 epoch들에서는 \(10^{-3}\)에서 \(10^{-2}\)까지 천천히 올려요. 높은 learning rate로 시작하면 gradient가 불안정해서 model이 자주 diverge하기 때문이에요.</p>
+<p>그 뒤 \(10^{-2}\)로 75 epoch, \(10^{-3}\)으로 30 epoch, \(10^{-4}\)으로 30 epoch 학습시켜요.</p>
+<p class="more"><a href="pass3.html#numbers">3회독에서 epoch 더해 보기</a></p>
+</details>
+</div>
+<div class="row" id="s22-p13">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 61.4; --h: 10.6" role="img" aria-label="논문 4쪽, dropout과 data augmentation"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>overfitting을 막으려고 dropout과 넉넉한 data augmentation을 써요. 첫 connected layer 뒤에 rate 0.5인 dropout layer를 둬서 layer 사이의 co-adaptation을 막아요[18].</p>
+<p>data augmentation으로는 원래 그림 크기의 20%까지 random scaling과 translation을 해요. HSV color space에서 exposure와 saturation도 1.5배까지 random하게 바꿔요.</p>
+</details>
+</div>
+</section>
+
+<section id="s2-3">
+<h3 class="sub"><span lang="en">2.3 Inference</span></h3>
+<div class="row" id="s23-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 75.1; --h: 9.1" role="img" aria-label="논문 4쪽, 2.3절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>test image에서 detection을 예측할 때도 학습 때처럼 network를 한 번만 평가해요. PASCAL VOC에서는 그림 한 장에 bounding box 98개와 상자마다의 class probability를 예측해요.</p>
+<p>network 평가가 한 번뿐이라서 test 때 아주 빨라요. classifier 기반 방법은 여러 번 평가해요.</p>
+<p class="more"><a href="pass3.html#detect">3회독에서 98개를 점수 1,960개로 펴기</a></p>
+</details>
+</div>
+<div class="row" id="s23-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--y: 84.2; --h: 6" role="img" aria-label="논문 4쪽, non-maximal suppression 문단의 앞"></canvas>
+<canvas class="crop" data-page="4" style="--x: 50; --y: 9.3; --h: 7.5" role="img" aria-label="논문 4쪽 오른쪽 단, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>grid 설계 덕분에 bounding box 예측이 공간에 고루 퍼져요. 물체가 어느 grid cell에 드는지는 대개 분명해서 network는 물체마다 상자 하나만 예측해요. 그런데 큰 물체나 여러 칸의 경계 가까이에 있는 물체는 여러 칸이 함께 잘 잡을 수 있어요.</p>
+<p>이렇게 겹친 detection은 non-maximal suppression으로 정리해요. R-CNN이나 DPM에서만큼 성능에 결정적이지는 않아요. 그래도 mAP가 2~3% 올라요.</p>
+<p class="more"><a href="pass2.html#infer">2회독에서 inference 순서 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s2-4">
+<h3 class="sub"><span lang="en">2.4 Limitations of YOLO</span></h3>
+<div class="row" id="s24-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 20.6; --h: 9.1" role="img" aria-label="논문 4쪽 오른쪽 단, 공간 제약"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO는 bounding box 예측에 강한 공간 제약을 걸어요. grid cell 하나가 상자 둘만 예측하고 class는 하나만 가져요.</p>
+<p>이 제약 때문에 가까이 붙어 있는 물체를 몇 개까지 예측할 수 있는지가 정해져요. 새 떼처럼 작은 물체가 무리 지어 나오면 잘 못 잡아요.</p>
+<p class="more"><a href="pass3.html#target">3회독에서 새 열두 마리로 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="s24-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 29.7; --h: 9.1" role="img" aria-label="논문 4쪽 오른쪽 단, 새 aspect ratio와 거친 feature"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>bounding box 예측을 data에서 배우기 때문에 처음 보는 aspect ratio나 배치의 물체로 일반화하는 데 약해요.</p>
+<p>구조에 downsampling layer가 여럿 있어서 bounding box를 예측하는 데 쓰는 feature도 비교적 거칠어요.</p>
+</details>
+</div>
+<div class="row" id="s24-p3">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 38.9; --h: 9.1" role="img" aria-label="논문 4쪽 오른쪽 단, loss function의 한계"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>loss function도 한계예요. detection 성능을 어림하는 loss로 학습시키는데 작은 bounding box의 오차와 큰 bounding box의 오차를 똑같이 다뤄요.</p>
+<p>큰 상자의 작은 오차는 대체로 문제가 없어요. 작은 상자의 작은 오차는 IOU에 훨씬 크게 미쳐요. YOLO의 오차는 주로 잘못된 localization에서 와요.</p>
+<p class="more"><a href="pass3.html#loss">3회독에서 같은 10 pixel 오차로 견주기</a></p>
+</details>
+</div>
+</section>
+
+</section>
+
+<section id="s3">
+<h3><span lang="en">3 Comparison to Other Detection Systems</span><small>다른 방법과 견주기</small></h3>
+<div class="row" id="s3-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 52.3; --h: 16.6" role="img" aria-label="논문 4쪽 오른쪽 단, 3절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>3절은 다른 detection system과 견줘요. detection pipeline은 보통 input image에서 튼튼한 feature를 뽑는 일로 시작해요. Haar[25], SIFT[23], HOG[4], convolutional feature[6]가 그 예예요. 그다음 classifier[36, 21, 13, 10]나 localizer[1, 32]로 feature 공간에서 물체를 찾아요.</p>
+<p>classifier나 localizer는 sliding window 방식으로 그림 전체에 돌리거나 그림의 일부 region에만 돌려요[35, 15, 39]. 아래에서 주요 detection framework 몇과 YOLO의 닮은 점과 다른 점을 짚어요.</p>
+</details>
+</div>
+<div class="row" id="s3-p2">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 69; --h: 18.1" role="img" aria-label="논문 4쪽 오른쪽 단, Deformable parts models"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>DPM[10]은 sliding window 방식이에요. 고정된 feature를 뽑고 region을 분류하고 점수가 높은 region의 bounding box를 예측하는 일을 따로따로 이어 붙인 pipeline이에요.</p>
+<p>YOLO는 이 부품들을 convolutional neural network 하나로 바꿔요. network가 feature extraction, bounding box prediction, non-maximal suppression, contextual reasoning을 한꺼번에 해요. feature도 detection에 맞게 함께 학습시켜요. 저자들은 이 구조가 DPM보다 빠르고 정확하다고 적어요.</p>
+<p>network가 non-maximal suppression까지 한다는 말은 2.3절과 어긋나요. 2.3절은 non-maximal suppression을 따로 더해 mAP 2~3%를 얻는다고 적었어요.</p>
+</details>
+</div>
+<div class="row" id="s3-p3">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 87.2; --h: 3" role="img" aria-label="논문 4쪽 오른쪽 단, R-CNN 문단의 앞"></canvas>
+<canvas class="crop" data-page="5" style="--y: 9.3; --h: 10.6" role="img" aria-label="논문 5쪽, R-CNN 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=4">4쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>R-CNN과 그 변형들은 sliding window 대신 region proposal로 물체를 찾아요. Selective Search[35]가 bounding box 후보를 만들고 convolutional network가 feature를 뽑고 SVM이 상자에 점수를 매기고 linear model이 상자를 조정하고 non-max suppression이 겹친 detection을 지워요.</p>
+<p>단계마다 따로 정밀하게 맞춰야 하고 system이 아주 느려요. test 때 그림 한 장에 40초가 넘게 걸려요[14].</p>
+</details>
+</div>
+<div class="row" id="s3-p4">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 20; --h: 13.6" role="img" aria-label="논문 5쪽, YOLO와 R-CNN의 닮은 점"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO는 R-CNN과 닮은 데가 있어요. grid cell마다 bounding box 후보를 내고 convolutional feature로 점수를 매겨요.</p>
+<p>다른 점은 셋이에요. grid cell의 후보에 공간 제약을 걸어서 같은 물체를 여러 번 잡는 일이 줄어요. 후보 수가 훨씬 적어요. Selective Search는 2000개쯤이고 YOLO는 그림 한 장에 98개예요. 그리고 따로 있던 부품들을 함께 optimize되는 model 하나로 합쳐요.</p>
+</details>
+</div>
+<div class="row" id="s3-p5">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 33.7; --h: 9.1" role="img" aria-label="논문 5쪽, Fast R-CNN과 Faster R-CNN"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Fast R-CNN과 Faster R-CNN은 계산을 같이 쓰고 Selective Search 대신 neural network로 region을 제안해서 R-CNN을 빠르게 만들어요[14][28].</p>
+<p>R-CNN보다 빠르고 정확해졌지만 둘 다 real-time에는 못 미쳐요.</p>
+<p class="more"><a href="../f6/pass2.html#time">Faster R-CNN 2회독에서 5 fps가 나온 표 보기</a></p>
+</details>
+</div>
+<div class="row" id="s3-p6">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 42.9; --h: 16.8" role="img" aria-label="논문 5쪽, 빠른 DPM과 한 class 전용 detector"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>짧은 문단 셋이에요. DPM pipeline을 빠르게 만든 연구가 많아요[31][38][5]. HOG 계산을 빠르게 하고 cascade를 쓰고 계산을 GPU로 옮겨요. 그 가운데 real-time으로 도는 system은 30Hz DPM[31]뿐이에요.</p>
+<p>YOLO는 큰 detection pipeline의 부품을 하나씩 optimize하는 길을 버리고 pipeline을 통째로 없애요. 설계부터 빨라요.</p>
+<p>얼굴이나 사람처럼 한 class만 찾는 detector는 다뤄야 할 변화가 훨씬 적어서 크게 optimize할 수 있어요[37]. YOLO는 여러 물체를 함께 찾도록 배우는 범용 detector예요.</p>
+</details>
+</div>
+<div class="row" id="s3-p7">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 59.8; --h: 15.1" role="img" aria-label="논문 5쪽, Deep MultiBox"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Szegedy 등은 Selective Search 대신 convolutional neural network가 region of interest를 예측하게 학습시켰어요[8]. MultiBox는 confidence 예측을 class 하나의 예측으로 바꾸면 single object detection도 해요.</p>
+<p>그래도 일반 object detection은 못 하고 더 큰 detection pipeline의 한 조각이에요. image patch를 다시 분류하는 단계가 뒤에 있어야 해요. YOLO와 MultiBox는 둘 다 convolutional network로 bounding box를 예측하는데 YOLO는 그것만으로 완결된 detection system이에요.</p>
+<p class="more"><a href="../f6/pass2.html#anchor">Faster R-CNN 2회독에서 MultiBox와 견준 곳 보기</a></p>
+</details>
+</div>
+<div class="row" id="s3-p8">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 75; --h: 13.6" role="img" aria-label="논문 5쪽, OverFeat"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Sermanet 등은 convolutional neural network를 localization용으로 학습시키고 그 localizer를 detection에 맞게 고쳤어요[32]. OverFeat은 sliding window detection을 효율적으로 하지만 여전히 따로 노는 system이에요. localization 성능을 optimize하고 detection 성능은 optimize하지 않아요.</p>
+<p>DPM처럼 localizer는 예측할 때 가까운 정보만 봐요. 그림 전체의 맥락을 따질 수 없어서 일관된 detection을 내려면 post-processing이 많이 필요해요.</p>
+</details>
+</div>
+<div class="row" id="s3-p9">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 88.7; --h: 1.5" role="img" aria-label="논문 5쪽, MultiGrasp 문단의 첫 줄"></canvas>
+<canvas class="crop" data-page="5" style="--x: 50; --y: 9.3; --h: 15.1" role="img" aria-label="논문 5쪽 오른쪽 단, MultiGrasp 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>설계가 가장 닮은 것은 Redmon 등의 grasp detection 연구[27]예요. 이 논문 첫 저자의 앞선 연구예요. grid로 bounding box를 예측하는 방식은 MultiGrasp system의 grasp regression에서 왔어요.</p>
+<p>다만 grasp detection은 object detection보다 훨씬 쉬운 일이에요. MultiGrasp는 물체 하나가 있는 그림에서 잡을 만한 region 하나만 예측하면 돼요. 물체의 크기, 자리, 경계를 어림하거나 class를 맞힐 필요가 없어요. YOLO는 한 그림 안에 있는 여러 class의 여러 물체에 bounding box와 class probability를 모두 예측해요.</p>
+</details>
+</div>
+</section>
+
+<section id="s4">
+<h3><span lang="en">4 Experiments</span><small>실험</small></h3>
+<div class="row" id="s4-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50; --y: 28.2; --h: 18.1" role="img" aria-label="논문 5쪽 오른쪽 단, 실험의 차례"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>실험의 차례예요. 먼저 PASCAL VOC 2007에서 다른 real-time detection system과 견줘요. 그다음 YOLO와 Fast R-CNN[14]이 VOC 2007에서 내는 error를 갈라 봐요.</p>
+<p>error의 생김새가 달라서 YOLO로 Fast R-CNN의 detection에 점수를 다시 매기면 background false positive가 줄고 성능이 크게 올라요. VOC 2012 결과도 내고 그 무렵 가장 좋은 방법들과 mAP를 견줘요. 끝으로 artwork dataset 둘에서 YOLO가 다른 detector보다 새 domain에 잘 일반화한다는 점을 보여요.</p>
+</details>
+</div>
+
+<section id="s4-1">
+<h3 class="sub"><span lang="en">4.1 Comparison to Other Real-Time Systems</span></h3>
+<div class="row" id="s41-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50; --y: 49.5; --h: 15.1" role="img" aria-label="논문 5쪽 오른쪽 단, 4.1절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>object detection 연구 여럿이 표준 detection pipeline을 빠르게 만드는 데 힘써요[5][38][31][14][17][28]. 그 가운데 real-time(1초에 30 frame 이상)으로 도는 detection system을 실제로 낸 것은 Sadeghi 등[31]뿐이에요. 30Hz나 100Hz로 도는 그 GPU판 DPM과 YOLO를 견줘요.</p>
+<p>real-time에 못 미치는 나머지 연구도 mAP와 속도를 함께 견줘서 object detection에서 고를 수 있는 정확도와 속도의 tradeoff를 봐요.</p>
+</details>
+</div>
+<div class="row" id="s41-p2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50; --y: 64.6; --h: 15.1" role="img" aria-label="논문 5쪽 오른쪽 단, Fast YOLO와 YOLO VGG-16"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Fast YOLO는 PASCAL에서 가장 빠른 object detection 방법이에요. 저자들이 아는 한 지금 있는 object detector 가운데 가장 빨라요. mAP는 52.7%이고 앞선 real-time detection 연구의 두 배가 넘어요. YOLO는 real-time을 지키면서 mAP를 63.4%로 올려요.</p>
+<p>VGG-16으로도 YOLO를 학습시켜요. 더 정확한데 훨씬 느려요. VGG-16에 기대는 다른 detection system과 견줄 때는 쓸모가 있어요. real-time보다 느려서 논문의 나머지는 더 빠른 model에 집중해요.</p>
+<p class="more"><a href="pass3.html#shape">3회독에서 VGG-16의 계산량과 견주기</a></p>
+</details>
+</div>
+<div class="row" id="tab1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 8.8; --h: 30" role="img" aria-label="논문 6쪽, Table 1"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 1은 PASCAL VOC 2007에서 잰 mAP와 FPS예요. 위 네 줄이 real-time detector이고 아래 여섯 줄은 real-time보다 느려요. Train 열은 학습에 쓴 data의 연도예요.</p>
+<p>100Hz DPM은 16.0에 100 fps, 30Hz DPM은 26.1에 30 fps예요. Fast YOLO는 52.7에 155 fps, YOLO는 63.4에 45 fps예요. 느린 쪽에서는 Fast R-CNN이 70.0에 0.5 fps, Faster R-CNN VGG-16이 73.2에 7 fps, Faster R-CNN ZF가 62.1에 18 fps, YOLO VGG-16이 66.4에 21 fps예요.</p>
+<p>DPM 세 줄과 R-CNN Minus R은 2007만으로 학습했고 나머지는 2007+2012예요.</p>
+<p class="more"><a href="pass2.html#speed">2회독에서 표 읽기</a>, <a href="pass3.html#numbers">3회독에서 다시 나누기</a></p>
+</details>
+</div>
+<div class="row" id="s41-p3">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50; --y: 79.7; --h: 7.5" role="img" aria-label="논문 5쪽 오른쪽 단, Fastest DPM"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Fastest DPM[38]은 mAP를 거의 지키면서 DPM을 빠르게 만들지만 real-time의 절반 속도예요.</p>
+<p>neural network 방식에 견줘 DPM의 detection 정확도가 낮다는 한계도 그대로 안고 있어요.</p>
+</details>
+</div>
+<div class="row" id="s41-p4">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50; --y: 87.2; --h: 3" role="img" aria-label="논문 5쪽 오른쪽 단, R-CNN minus R 문단의 앞"></canvas>
+<canvas class="crop" data-page="6" style="--y: 41.5; --h: 3" role="img" aria-label="논문 6쪽, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=5">5쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>R-CNN minus R[20]은 Selective Search를 고정된 bounding box proposal로 바꿔요.</p>
+<p>R-CNN보다 훨씬 빠르지만 real-time에는 못 미치고 좋은 proposal이 없어서 정확도를 꽤 잃어요.</p>
+</details>
+</div>
+<div class="row" id="s41-p5">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 44.6; --h: 7.5" role="img" aria-label="논문 6쪽, Fast R-CNN의 속도"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Fast R-CNN은 R-CNN의 classification 단계를 빠르게 하지만 bounding box proposal은 여전히 selective search에 맡겨요. 거기에 그림 한 장에 2초쯤 걸려요.</p>
+<p>그래서 mAP는 높아도 0.5 fps라서 real-time과는 거리가 멀어요.</p>
+</details>
+</div>
+<div class="row" id="s41-p6">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 52.2; --h: 12.1" role="img" aria-label="논문 6쪽, Faster R-CNN과 견주기"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Faster R-CNN은 selective search를 neural network로 바꿔서 bounding box를 제안해요. Szegedy 등[8]과 비슷해요. 저자들이 직접 재 보니 가장 정확한 model이 7 fps이고 더 작고 덜 정확한 model이 18 fps였어요.</p>
+<p>VGG-16판 Faster R-CNN은 YOLO보다 mAP가 10 높고 6배 느려요. Zeiler-Fergus판은 YOLO보다 2.5배만 느린데 정확도도 낮아요.</p>
+<p class="more">Faster R-CNN 논문은 같은 두 model을 5 fps와 17 fps로 적었어요(<a href="../f6/pass2.html#time">그 논문의 Table 5</a>). <a href="pass3.html#numbers">3회독에서 10, 6배, 2.5배 다시 나누기</a></p>
+</details>
+</div>
+</section>
+
+<section id="s4-2">
+<h3 class="sub"><span lang="en">4.2 VOC 2007 Error Analysis</span></h3>
+<div class="row" id="s42-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 67.8; --h: 9.1" role="img" aria-label="논문 6쪽, 4.2절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO와 그 무렵 가장 좋은 detector의 차이를 더 보려고 VOC 2007 결과를 잘게 갈라요.</p>
+<p>견줄 상대는 Fast R-CNN이에요. PASCAL에서 성능이 가장 높은 detector 가운데 하나이고 detection 결과가 공개돼 있어서예요.</p>
+</details>
+</div>
+<div class="row" id="s42-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--y: 76.9; --h: 13.4" role="img" aria-label="논문 6쪽, error를 가르는 기준의 앞 셋"></canvas>
+<canvas class="crop" data-page="6" style="--x: 50; --y: 33.9; --h: 4" role="img" aria-label="논문 6쪽 오른쪽 단, 기준의 나머지 둘"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Hoiem 등[19]의 방법과 도구를 써요. category마다 test 때 점수가 높은 예측 N개를 봐요. 예측 하나하나는 맞았거나 error의 종류에 따라 갈려요.</p>
+<p>Correct는 class가 맞고 IOU가 0.5보다 커요. Localization은 class가 맞고 IOU가 0.1과 0.5 사이예요. Similar는 비슷한 class이고 IOU가 0.1보다 커요. Other는 class가 틀리고 IOU가 0.1보다 커요. Background는 어느 물체와도 IOU가 0.1보다 작아요.</p>
+</details>
+</div>
+<div class="row" id="fig4">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 8.6; --h: 23.2" role="img" aria-label="논문 6쪽 오른쪽 단, Figure 4"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4는 두 detector의 원그래프예요. category마다 점수가 높은 N개(N은 그 category의 물체 수)를 다섯 가지로 가른 비율이에요.</p>
+<p>Fast R-CNN은 Correct 71.6%, Loc 8.6%, Sim 4.3%, Other 1.9%, Background 13.6%예요. YOLO는 Correct 65.5%, Loc 19.0%, Sim 6.75%, Other 4.0%, Background 4.75%예요.</p>
+<p class="more"><a href="pass2.html#error">2회독에서 그림 읽기</a>, <a href="pass3.html#numbers">3회독에서 더하고 나누기</a></p>
+</details>
+</div>
+<div class="row" id="s42-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 38.7; --h: 13.7" role="img" aria-label="논문 6쪽 오른쪽 단, Figure 4에서 읽은 것"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4의 값은 20개 class의 평균이에요. YOLO는 물체의 자리를 정확히 맞히는 데 약해요. localization error가 YOLO의 나머지 error를 다 합친 것보다 많아요.</p>
+<p>Fast R-CNN은 localization error가 훨씬 적고 background error가 훨씬 많아요. 점수가 높은 detection의 13.6%가 물체가 하나도 없는 false positive예요. background를 detection으로 내는 일이 YOLO의 3배 가까이 돼요.</p>
+</details>
+</div>
+</section>
+
+<section id="s4-3">
+<h3 class="sub"><span lang="en">4.3 Combining Fast R-CNN and YOLO</span></h3>
+<div class="row" id="s43-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 55.5; --h: 10.6" role="img" aria-label="논문 6쪽 오른쪽 단, 4.3절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO는 Fast R-CNN보다 background 실수가 훨씬 적어요. 그래서 YOLO로 Fast R-CNN의 background detection을 걸러 내면 성능이 크게 올라요.</p>
+<p>R-CNN이 예측한 bounding box마다 YOLO가 비슷한 상자를 예측했는지 봐요. 예측했으면 YOLO가 낸 확률과 두 상자가 겹친 정도에 따라 그 예측의 점수를 올려 줘요. 점수를 얼마나 올리는지 식은 논문에 없어요.</p>
+</details>
+</div>
+<div class="row" id="s43-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 66.1; --h: 3" role="img" aria-label="논문 6쪽 오른쪽 단, 71.8%에서 시작"></canvas>
+<canvas class="crop" data-page="7" style="--y: 38.7; --h: 6" role="img" aria-label="논문 7쪽, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>가장 좋은 Fast R-CNN model은 VOC 2007 test set에서 mAP 71.8%예요. YOLO와 합치면 3.2% 올라 75.0%가 돼요.</p>
+<p>가장 좋은 Fast R-CNN model을 Fast R-CNN의 다른 판 몇과도 합쳐 봤어요. 그 ensemble들은 mAP가 0.3에서 0.6%밖에 안 올랐어요. 자세한 값은 Table 2에 있어요.</p>
+</details>
+</div>
+<div class="row" id="tab2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 70.6; --h: 19.3" role="img" aria-label="논문 6쪽 오른쪽 단, Table 2"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 2는 VOC 2007에서 한 model combination 실험이에요. 첫 줄이 가장 좋은 Fast R-CNN(71.8)이고 아래 네 줄은 거기에 합친 상대예요. mAP 열은 그 상대 혼자의 값, Combined는 합친 값, Gain은 오른 값이에요.</p>
+<p>Fast R-CNN (2007 data)는 66.9이고 합치면 72.4(+0.6)예요. Fast R-CNN (VGG-M)은 59.2이고 72.4(+0.6), Fast R-CNN (CaffeNet)은 57.1이고 72.1(+0.3)이에요. YOLO는 63.4이고 합치면 75.0(+3.2)이에요.</p>
+<p class="more"><a href="pass2.html#combine">2회독에서 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="s43-p3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 44.7; --h: 9.1" role="img" aria-label="논문 7쪽, ensemble의 덤인지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>저자들은 YOLO가 준 이득을 model ensembling에 그냥 딸려 오는 덤으로 보지 않아요. Fast R-CNN의 다른 판끼리 합쳐서는 이득이 거의 없었기 때문이에요.</p>
+<p>YOLO가 test 때 다른 종류의 실수를 해서 Fast R-CNN의 성능을 올리는 데 잘 듣는다고 설명해요.</p>
+<p class="more"><a href="pass3.html#table3">3회독에서 어느 class가 많이 올랐는지 보기</a></p>
+</details>
+</div>
+<div class="row" id="s43-p4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 53.8; --h: 7.5" role="img" aria-label="논문 7쪽, 속도는 못 살린다"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>아쉽게도 이 조합은 YOLO의 속도를 살리지 못해요. 두 model을 따로 돌린 뒤 결과를 합치기 때문이에요.</p>
+<p>다만 YOLO가 워낙 빨라서 Fast R-CNN에 견줘 더 드는 계산 시간은 거의 없어요.</p>
+</details>
+</div>
+</section>
+
+<section id="s4-4">
+<h3 class="sub"><span lang="en">4.4 VOC 2012 Results</span></h3>
+<div class="row" id="s44-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 64.5; --h: 12.1" role="img" aria-label="논문 7쪽, 4.4절 첫 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>VOC 2012 test set에서 YOLO의 mAP는 57.9%예요. 그 무렵 가장 좋은 값보다 낮고 VGG-16을 쓴 처음의 R-CNN에 가까워요(Table 3). 가장 가까운 경쟁 상대에 견줘 작은 물체에 약해요.</p>
+<p>bottle, sheep, tv/monitor 같은 category에서 YOLO는 R-CNN이나 Feature Edit보다 8~10% 낮아요. cat과 train 같은 category에서는 YOLO가 더 높아요.</p>
+<p class="more"><a href="pass3.html#table3">3회독에서 class마다 빼 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="tab3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 7.7; --w: 81.9; --y: 8.6; --h: 28.6" role="img" aria-label="논문 7쪽, Table 3"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Table 3은 2015년 11월 6일의 PASCAL VOC 2012 공개 leaderboard(comp4, 바깥 data 허용)예요. 스무 줄이고 줄마다 mAP와 class 스무 개의 average precision이 있어요.</p>
+<p>맨 위는 MR CNN MORE DATA[11]의 73.9예요. Fast R-CNN + YOLO는 70.7로 넷째예요. Fast R-CNN[14]은 68.4예요. YOLO는 57.9이고 R-CNN VGG[13]의 59.2와 Feature Edit[33]의 56.3 사이에 있어요. real-time detector는 YOLO뿐이에요.</p>
+<p class="more"><a href="pass2.html#voc12">2회독에서 표 읽기</a>, <a href="pass3.html#table3">3회독에서 줄마다 평균 내 보기</a></p>
+</details>
+</div>
+<div class="row" id="s44-p2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 76.5; --h: 6" role="img" aria-label="논문 7쪽, Fast R-CNN + YOLO의 순위"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Fast R-CNN + YOLO를 합친 model은 성능이 가장 높은 detection 방법 가운데 하나예요.</p>
+<p>Fast R-CNN은 YOLO와 합쳐서 2.3% 오르고 공개 leaderboard에서 다섯 계단 올라가요.</p>
+</details>
+</div>
+</section>
+
+<section id="s4-5">
+<h3 class="sub"><span lang="en">4.5 Generalizability: Person Detection in Artwork</span></h3>
+<div class="row" id="s45-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 85.7; --h: 4.5" role="img" aria-label="논문 7쪽, 4.5절 첫 문단의 앞"></canvas>
+<canvas class="crop" data-page="7" style="--x: 50; --y: 38.7; --h: 6" role="img" aria-label="논문 7쪽 오른쪽 단, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>학계의 object detection dataset은 training data와 test data를 같은 분포에서 뽑아요. 실제로 쓸 때는 모든 쓰임새를 미리 알기 어렵고 test data가 system이 전에 본 것과 달라질 수 있어요[3].</p>
+<p>그래서 artwork에서 사람을 찾는 dataset 둘로 YOLO와 다른 detection system을 견줘요. Picasso Dataset[12]과 People-Art Dataset[3]이에요.</p>
+</details>
+</div>
+<div class="row" id="s45-p2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 44.8; --h: 9.1" role="img" aria-label="논문 7쪽 오른쪽 단, 어느 data로 학습시켰는지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 5가 YOLO와 다른 detection 방법의 성능을 견줘요. 기준으로 삼으려고 VOC 2007의 person AP도 함께 실었어요. 그 값을 낼 때는 모든 model을 VOC 2007 data만으로 학습시켰어요.</p>
+<p>Picasso에서는 VOC 2012로 학습시킨 model을 쓰고 People-Art에서는 VOC 2010으로 학습시킨 model을 써요. 열마다 학습 data가 달라요.</p>
+</details>
+</div>
+<div class="row wide" id="fig5">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 7.7; --w: 81.9; --y: 8.8; --h: 27.1" role="img" aria-label="논문 8쪽, Figure 5"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 5의 왼쪽 (a)는 Picasso Dataset의 precision-recall 곡선이에요. YOLO, DPM, Poselets, RCNN, D&amp;T의 곡선과 Humans 점 하나가 있어요.</p>
+<p>오른쪽 (b)는 표예요. VOC 2007의 AP, Picasso의 AP와 best F1, People-Art의 AP예요. YOLO는 59.2, 53.3, 0.590, 45예요. R-CNN은 54.2, 10.4, 0.226, 26이고 DPM은 43.2, 37.8, 0.458, 32예요. Poselets[2]는 36.5, 17.8, 0.271이고 D&amp;T[4]는 Picasso에서 1.9와 0.051이에요.</p>
+<p class="more"><a href="pass2.html#art">2회독에서 그림 읽기</a>, <a href="pass3.html#numbers">3회독에서 얼마나 떨어졌는지 나누기</a></p>
+</details>
+</div>
+<div class="row" id="s45-p3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 54; --h: 7.5" role="img" aria-label="논문 7쪽 오른쪽 단, R-CNN이 떨어지는 까닭"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>R-CNN은 VOC 2007에서 AP가 높아요. 그런데 artwork에서는 크게 떨어져요.</p>
+<p>R-CNN이 bounding box proposal에 쓰는 Selective Search는 자연 사진에 맞춰져 있어요. R-CNN의 classifier 단계는 작은 region만 보기 때문에 좋은 proposal이 있어야 해요.</p>
+</details>
+</div>
+<div class="row" id="s45-p4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 61.7; --h: 7.5" role="img" aria-label="논문 7쪽 오른쪽 단, DPM"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>DPM은 artwork에서도 AP를 잘 지켜요. 앞선 연구는 DPM이 물체의 모양과 배치를 다루는 강한 spatial model을 가져서 그렇다고 봐요.</p>
+<p>DPM은 R-CNN만큼 떨어지지는 않아요. 다만 시작하는 AP가 낮아요.</p>
+</details>
+</div>
+<div class="row" id="s45-p5">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 69.3; --h: 12.1" role="img" aria-label="논문 7쪽 오른쪽 단, YOLO가 덜 떨어지는 까닭"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO는 VOC 2007에서 성능이 좋고 artwork에서 AP가 다른 방법보다 덜 떨어져요. DPM처럼 YOLO도 물체의 크기와 모양을 model에 담고 물체 사이의 관계와 물체가 흔히 나오는 자리까지 담아요.</p>
+<p>artwork와 자연 사진은 pixel 수준에서는 아주 달라요. 물체의 크기와 모양에서는 비슷해요. 그래서 YOLO가 여전히 좋은 bounding box와 detection을 낼 수 있다고 저자들은 설명해요.</p>
+</details>
+</div>
+<div class="row wide" id="fig6">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 7.7; --w: 81.9; --y: 37.2; --h: 31.3" role="img" aria-label="논문 8쪽, Figure 6"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 6은 internet에서 가져온 artwork와 자연 사진에 YOLO를 돌린 결과예요.</p>
+<p>그림 설명은 대체로 정확하다고 적고 사람 하나를 airplane으로 봤다는 실수도 적어요.</p>
+</details>
+</div>
+</section>
+
+</section>
+
+<section id="s5">
+<h3><span lang="en">5 Real-Time Detection In The Wild</span><small>webcam에 이어 보기</small></h3>
+<div class="row" id="s5-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 85.7; --h: 4.5" role="img" aria-label="논문 7쪽 오른쪽 단, 5절 첫 문단의 앞"></canvas>
+<canvas class="crop" data-page="8" style="--y: 71.1; --h: 3" role="img" aria-label="논문 8쪽, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=7">7쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO를 webcam에 이어서 real-time 성능이 지켜지는지 확인해요.</p>
+<p>camera에서 그림을 가져오는 시간과 detection을 화면에 띄우는 시간까지 넣어서 쟀어요.</p>
+</details>
+</div>
+<div class="row" id="s5-p2">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 74.2; --h: 9.1" role="img" aria-label="논문 8쪽, tracking system처럼"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>그렇게 만든 system은 바로바로 반응해요. YOLO는 그림을 한 장씩 따로 처리하는데 webcam에 이으면 tracking system처럼 움직여요. 물체가 돌아다니고 모습이 바뀌어도 따라가며 찾아요.</p>
+<p>demo와 source code는 project 웹사이트에 있어요.</p>
+</details>
+</div>
+</section>
+
+<section id="s6">
+<h3><span lang="en">6 Conclusion</span><small>맺음말</small></h3>
+<div class="row" id="s6-p1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--y: 87.2; --h: 3" role="img" aria-label="논문 8쪽, 6절 첫 문단의 앞"></canvas>
+<canvas class="crop" data-page="8" style="--x: 50; --y: 71.1; --h: 6" role="img" aria-label="논문 8쪽 오른쪽 단, 문단의 나머지"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>YOLO는 object detection의 unified model이에요. 만들기 단순하고 그림 전체로 바로 학습시킬 수 있어요.</p>
+<p>detection 성능에 바로 대응하는 loss function으로 학습하고 model 전체를 함께 학습시켜요. classifier 기반 방식과 다른 점이에요.</p>
+<p class="more"><a href="pass1.html#conclusion">1회독에서 초록과 견주기</a></p>
+</details>
+</div>
+<div class="row" id="s6-p2">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50; --y: 77.7; --h: 7.5" role="img" aria-label="논문 8쪽 오른쪽 단, 6절 둘째 문단"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Fast YOLO는 문헌에 나온 범용 object detector 가운데 가장 빨라요. YOLO는 real-time object detection의 가장 좋은 기록을 밀어 올려요.</p>
+<p>새 domain에도 잘 일반화해서 빠르고 튼튼한 object detection이 필요한 곳에 알맞다고 맺어요.</p>
+</details>
+</div>
+<div class="row" id="s6-ack">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50; --y: 85.7; --h: 4.5" role="img" aria-label="논문 8쪽 오른쪽 단, Acknowledgements"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Acknowledgements는 연구비 출처예요. ONR과 NSF의 과제, The Allen Distinguished Investigator Award를 적었어요.</p>
+</details>
+</div>
+</section>
+
+<section id="refs">
+<h3><span lang="en">References</span><small>참고문헌</small></h3>
+<div class="row" id="refs-list">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 11.6; --h: 78.8" role="img" aria-label="논문 9쪽 왼쪽 단, 참고문헌 [1]에서 [15]"></canvas>
+<canvas class="crop" data-page="9" style="--x: 50; --y: 9.2; --h: 81.1" role="img" aria-label="논문 9쪽 오른쪽 단, 참고문헌 [16]에서 [32]"></canvas>
+<canvas class="crop" data-page="10" style="--y: 9.2; --h: 33" role="img" aria-label="논문 10쪽 왼쪽 단, 참고문헌 [33]에서 [39]"></canvas>
+<a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=9">9쪽</a> <a class="pg" href="https://arxiv.org/pdf/1506.02640v5#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>서른아홉 편이에요. 첫 저자 성의 알파벳 차례로 번호가 붙어 있어요.</p>
+<p>본문이 번호로 가장 여러 번 부른 글은 Fast R-CNN[14]이고 일곱 번이에요. 그다음이 R-CNN[13]과 30Hz DPM[31]의 여섯 번, Faster R-CNN[28]의 다섯 번이에요. 견준 상대가 그대로 드러나요.</p>
+<p class="more"><a href="pass1.html#refs">1회독에서 눈에 걸린 글들</a></p>
+</details>
+</div>
+</section>
+
+</div>
+</main>
+
+<script src="../frame/pair.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
