@@ -1,0 +1,183 @@
+/* 자격증 칸의 화면: 요점(notes), 단원 퀴즈(quiz), 모의시험(exam), 첫 화면(index).
+   색과 글꼴은 strip.css 것을 그대로 써요. 문제와 해설은 HTML에 적혀 있고 움직임은 quiz.js, exam.js예요.
+   파랑은 지금 고른 보기, 초록은 맞음, 빨강은 틀림이에요. */
+:root { --ok: #17703f; --ok-row: #e8f4ec; --bad: #b3261e; --bad-row: #fbeceb; --code: #f5f6f8 }
+
+.page { width: min(760px, 100% - 32px); margin: 24px auto 96px }
+.page > h2 { margin: 40px 0 12px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em }
+.page > h2:first-child { margin-top: 0 }
+.page p { margin: 0 0 12px; font-size: 15px; line-height: 26px }
+.page a { text-underline-offset: 3px }
+code, pre { font-family: var(--mono); font-variant-ligatures: none }
+:not(pre) > code { padding: 1px 3px; border-radius: 4px; background: var(--code); font-size: .92em }
+pre { margin: 0 0 14px; padding: 12px 14px; overflow-x: auto; border-radius: 6px; background: var(--code); font-size: 13px; line-height: 21px; word-break: normal; tab-size: 4 }
+pre code { font-size: inherit }
+pre .out { color: var(--muted) }
+
+/* 요점 */
+.notes { display: grid; grid-template-columns: 220px minmax(0, 720px); column-gap: 48px; justify-content: center; width: min(1020px, 100% - 32px); margin: 24px auto 96px }
+.notes .toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 14px; line-height: 20px }
+.notes .toc h2 { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600 }
+.notes .toc ol { margin: 0; padding: 0; list-style: none }
+.notes .toc a { display: block; padding: 6px 8px; margin-left: -8px; border-radius: 6px; color: inherit; text-decoration: none }
+.notes .toc a:hover { background: var(--raised) }
+.notes .toc .tail { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule) }
+.notes section { margin-bottom: 44px; scroll-margin-top: 16px }
+.notes h2 { margin: 0 0 4px; font-size: 22px; line-height: 32px; font-weight: 600; letter-spacing: -.01em }
+.notes .where { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 20px }
+.notes h3 { margin: 26px 0 8px; font-size: 16px; line-height: 24px; font-weight: 600 }
+.notes p, .notes li { font-size: 15px; line-height: 26px }
+.notes p { margin: 0 0 10px }
+.notes ul { margin: 0 0 12px; padding-left: 1.2em }
+.notes li + li { margin-top: 2px }
+.notes .tbl { margin: 0 0 16px; overflow-x: auto }
+.notes table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); font-size: 14px; line-height: 22px }
+.notes th, .notes td { padding: 7px 10px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top }
+.notes thead th { background: var(--ground); color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap }
+.notes tbody th { font-weight: 600; white-space: nowrap }
+.notes tr:last-child > * { border-bottom: 0 }
+.notes .mix { margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--hue); background: var(--hue-row); border-radius: 0 6px 6px 0 }
+.notes .mix > :last-child { margin-bottom: 0 }
+.notes .mix h4 { margin: 0 0 4px; color: var(--hue); font-size: 12px; line-height: 18px; font-weight: 600 }
+.notes .mix p, .notes .mix li { font-size: 14px; line-height: 24px }
+.notes .mix ul { margin-bottom: 0 }
+
+/* 퀴즈와 시험 공통: 문제 카드 */
+.q { margin: 0 0 16px; padding: 20px 22px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; scroll-margin-top: 64px }
+.q h3 { display: grid; grid-template-columns: 30px minmax(0, 1fr); margin: 0 0 10px; font-size: 16px; line-height: 26px; font-weight: 600 }
+.q h3 .no { color: var(--muted); font: 500 13px/26px var(--mono); font-variant-numeric: tabular-nums }
+.q pre { margin-left: 30px; background: var(--code) }
+.q .given { margin: 0 0 12px 30px; font-size: 14px; line-height: 24px }
+.opts { margin: 0; padding: 0; list-style: none; counter-reset: o }
+.opts li { counter-increment: o }
+.opts li + li { margin-top: 6px }
+.opts button { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; width: 100%; min-height: 48px; padding: 10px 12px 10px 4px; border: 1px solid var(--control); border-radius: 6px; background: #fff; font-size: 15px; line-height: 26px; text-align: left; cursor: pointer; word-break: keep-all }
+.opts button::before { content: counter(o); color: var(--muted); font: 500 13px/26px var(--mono); text-align: center }
+.opts button:hover:not(:disabled) { border-color: var(--text) }
+.opts button code { word-break: break-all }
+.opts .picked { border-color: var(--hue); background: var(--hue-row) }
+.opts .right { border-color: var(--ok); background: var(--ok-row) }
+.opts .right::before { color: var(--ok); font-weight: 700 }
+.opts .wrong { border-color: var(--bad); background: var(--bad-row) }
+.opts .wrong::before { color: var(--bad); font-weight: 700 }
+.opts button:disabled { cursor: default; color: inherit }
+.why { margin: 12px 0 0; padding: 12px 14px; border-radius: 6px; background: var(--ground); font-size: 14px; line-height: 24px }
+.why[hidden] { display: none }
+.why p { margin: 0 0 6px; font-size: 14px; line-height: 24px }
+.why p:last-child { margin-bottom: 0 }
+.why .verdict { font-weight: 700 }
+.q.is-right .verdict { color: var(--ok) }
+.q.is-wrong .verdict { color: var(--bad) }
+
+/* 단원 퀴즈 */
+.deck { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 20px; padding: 10px 0; background: var(--ground); border-bottom: 1px solid var(--border); font-size: 14px; line-height: 20px }
+.deck output { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums }
+.deck .tally { color: var(--muted) }
+.deck .acts { display: flex; gap: 6px; margin-left: auto }
+.act { height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--raised); font-size: 14px; font-weight: 500; cursor: pointer }
+.act:hover:not(:disabled) { background: #d9dde3 }
+.act:disabled { color: var(--muted); cursor: default }
+.act.first { background: var(--primary); color: #fff }
+.act.first:hover:not(:disabled) { background: #000 }
+.units { margin: 0 0 24px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; line-height: 24px }
+.units a { color: inherit }
+.units .n { color: var(--muted); font-variant-numeric: tabular-nums }
+.unit { margin-bottom: 36px }
+.unit > h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; font-size: 18px; line-height: 28px; font-weight: 600; scroll-margin-top: 64px }
+.unit > h2 .score { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums }
+.retry .q.skip, .retry .unit.skip { display: none }
+
+/* 모의시험 */
+.intro { margin: 0 0 24px; padding: 22px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
+.intro h2 { margin: 0 0 12px; font-size: 18px; line-height: 28px; font-weight: 600 }
+.intro dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0 0 16px; font-size: 14px; line-height: 22px }
+.intro dt { color: var(--muted) }
+.intro dd { margin: 0 }
+.intro .past { margin: 0 0 16px; padding: 10px 14px; background: var(--ground); border-radius: 6px; font-size: 14px; line-height: 22px }
+.intro .past:empty { display: none }
+.bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 16px; margin: 0 0 20px; padding: 10px 0; background: var(--ground); border-bottom: 1px solid var(--border); font-size: 14px; line-height: 20px }
+.bar[hidden], .paper[hidden], .intro[hidden], .result[hidden] { display: none }
+.bar .clock { font: 600 22px/28px var(--mono); font-variant-numeric: tabular-nums }
+.bar .clock.low { color: var(--bad) }
+.bar .count { color: var(--muted); font-variant-numeric: tabular-nums }
+.bar .act { margin-left: auto }
+.jump { margin: 0 0 20px; font-size: 14px }
+.jump summary { cursor: pointer; color: var(--muted) }
+.jump ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; margin: 10px 0 0; padding: 0; list-style: none }
+.jump a { display: block; padding: 8px 0; border: 1px solid var(--control); border-radius: 6px; background: #fff; color: inherit; text-align: center; text-decoration: none; font-variant-numeric: tabular-nums }
+.jump a.got { background: var(--primary); border-color: var(--primary); color: #fff }
+.jump a.ok { background: var(--ok-row); border-color: var(--ok); color: var(--ok) }
+.jump a.no { background: var(--bad-row); border-color: var(--bad); color: var(--bad) }
+.paper > h2 { margin: 32px 0 12px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--muted) }
+.paper > h2:first-child { margin-top: 0 }
+.result { margin: 0 0 28px; padding: 22px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
+.result .big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 14px }
+.result .big .score { font: 600 40px/48px var(--mono); font-variant-numeric: tabular-nums }
+.result .big .verdict { font-size: 20px; line-height: 28px; font-weight: 700 }
+.result.passed .verdict { color: var(--ok) }
+.result.failed .verdict { color: var(--bad) }
+.result .why-fail { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 22px }
+.result table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 14px; line-height: 22px; font-variant-numeric: tabular-nums }
+.result th, .result td { padding: 7px 8px; border-bottom: 1px solid var(--rule); text-align: left }
+.result td:nth-child(n+2) { text-align: right; white-space: nowrap }
+.result thead th { color: var(--muted); font-size: 12px; font-weight: 600 }
+.result thead th:nth-child(n+2) { text-align: right }
+.result .low { color: var(--bad); font-weight: 600 }
+.result .acts { display: flex; flex-wrap: wrap; gap: 6px }
+.result .act[aria-pressed="true"] { background: var(--primary); color: #fff }
+.paper.review .q.is-right.hide-right { display: none }
+.mark { margin: 0 0 8px 30px; font-size: 13px; line-height: 20px; color: var(--muted) }
+.q.is-wrong .mark { color: var(--bad); font-weight: 600 }
+.q.is-blank .mark { color: var(--muted) }
+
+/* 첫 화면 */
+.certs > section { margin: 0 0 20px; padding: 20px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
+.certs h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-size: 18px; line-height: 28px; font-weight: 600 }
+.certs h2 small { color: var(--muted); font-size: 13px; font-weight: 400 }
+.certs dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; line-height: 22px }
+.certs dt { color: var(--muted) }
+.certs dd { margin: 0 }
+.certs .study { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 15px; font-weight: 600 }
+.certs .study a { color: inherit }
+.certs .src { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 20px }
+.certs .src a { color: inherit }
+.page .lead { margin: 0 0 24px; color: var(--muted); font-size: 14px; line-height: 24px }
+.certs h3 { margin: 32px 0 12px; color: var(--muted); font-size: 13px; line-height: 20px; font-weight: 600 }
+
+@media (max-width: 960px) {
+  .notes { display: block; width: min(720px, 100% - 32px) }
+  .notes .toc { position: static; max-height: none; margin-bottom: 28px; padding-bottom: 14px; border-bottom: 1px solid var(--border) }
+  .notes .toc ol { display: flex; flex-wrap: wrap; gap: 0 12px }
+  .notes .toc .tail { margin-top: 0; padding-top: 0; border-top: 0 }
+}
+@media (max-width: 640px) {
+  .q { padding: 16px 14px 12px }
+  .q pre, .q .given, .mark { margin-left: 0 }
+  .q h3 { grid-template-columns: 26px minmax(0, 1fr) }
+  .opts button { min-height: 52px; padding-left: 0; font-size: 15px }
+  .intro, .result, .certs > section { padding: 16px 14px }
+  .intro dl { grid-template-columns: 80px minmax(0, 1fr) }
+  .certs dl { grid-template-columns: 84px minmax(0, 1fr) }
+  .deck .acts { margin-left: 0; width: 100% }
+  .deck .act { flex: 1 }
+  .bar { gap: 10px }
+  .bar .clock { font-size: 20px }
+  .result .big .score { font-size: 34px }
+}
+
+/* 필답형: 칸마다 쓰는 입력 */
+.blanks { display: grid; gap: 8px; margin: 0 0 4px 30px }
+.blanks label { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 14px; line-height: 20px }
+.blanks label span { color: var(--muted) }
+.blanks input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--control); border-radius: 6px; background: #fff; font: 400 15px var(--mono); font-variant-ligatures: none }
+.blanks input:focus { outline: 2px solid var(--hue); outline-offset: -1px; border-color: var(--hue) }
+.blanks input.right { border-color: var(--ok); background: var(--ok-row) }
+.blanks input.wrong { border-color: var(--bad); background: var(--bad-row) }
+.blanks input:disabled { color: inherit; -webkit-text-fill-color: currentcolor }
+.blanks .key { margin: -2px 0 2px 104px; color: var(--ok); font: 500 13px/20px var(--mono); font-variant-ligatures: none; white-space: pre-wrap }
+.blanks .key[hidden] { display: none }
+@media (max-width: 640px) {
+  .blanks { margin-left: 0 }
+  .blanks label { grid-template-columns: minmax(0, 1fr) }
+  .blanks .key { margin-left: 0 }
+}
