@@ -19,11 +19,12 @@
 <header class="strip">
 <a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
 <h1>U-Net</h1>
-<nav aria-label="세 번 읽기와 원문">
+<nav aria-label="세 번 읽기와 원문, 질문 연습">
 <a href="pass1.html">1<span>훑기</span></a>
 <a href="pass2.html" aria-current="page">2<span>그림과 식</span></a>
 <a href="pass3.html">3<span>다시 만들기</span></a>
 <a href="text.html">원문</a>
+<a href="ask.html">질문</a>
 </nav>
 </header>
 
@@ -72,22 +73,80 @@
 </nav>
 
 <div class="pass">
+<svg class="defs" aria-hidden="true"><defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59606a"/></marker>
+<marker id="arr-hue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d5fbf"/></marker>
+</defs></svg>
 <p class="lead">두 번째 읽기는 길어야 한 시간이에요. 그림과 식과 표를 꼼꼼히 보고 세부 계산은 건너뛰어요. 끝나면 이 논문을 안 읽은 사람에게 요점을 근거와 함께 말할 수 있어야 해요.</p>
 
 <article class="piece" id="fig1">
 <p class="where">2쪽 Figure 1, 4쪽 2절 <a href="text.html#fig1">원문에서 보기</a></p>
 <h2>Figure 1의 상자와 화살표를 읽어요</h2>
 <figure class="plate">
+<div class="pins">
 <img src="img/fig1.webp" alt="Figure 1. 왼쪽에서 파란 상자들이 아래로 내려가며 작아지고 오른쪽에서 다시 위로 올라가며 커지는 U 모양 그림. 같은 높이의 왼쪽 상자에서 오른쪽 상자로 회색 화살표가 가로로 이어진다" width="1408" height="914" loading="lazy">
+<b style="--x: 4.5; --y: 36">1</b>
+<b style="--x: 17; --y: 12">2</b>
+<b style="--x: 42.5; --y: 82">3</b>
+<b style="--x: 57.5; --y: 94">4</b>
+<b style="--x: 82.5; --y: 40">5</b>
+</div>
 <figcaption>Ronneberger, Fischer, Brox, U-Net: Convolutional Networks for Biomedical Image Segmentation, arXiv:1505.04597v1, Figure 1</figcaption>
 </figure>
 <dl class="axes">
 <dt>파란 상자</dt><dd>feature map 한 묶음이에요. 상자 위의 숫자가 channel 수, 왼쪽 아래에 세로로 적힌 숫자가 가로세로 크기예요.</dd>
 <dt>흰 상자</dt><dd>왼쪽에서 복사해 온 feature map이에요. 오른쪽 길에서 파란 상자와 나란히 붙어 있어요.</dd>
 <dt>화살표</dt><dd>남색이 3×3 convolution과 ReLU, 빨강이 2×2 max pooling, 초록이 2×2 up-convolution, 회색이 copy and crop, 청록이 1×1 convolution이에요.</dd>
-<dt>볼 곳</dt><dd>남색 화살표를 지날 때마다 크기가 2씩 줄어요. 맨 위 왼쪽이 572, 570, 568이에요.</dd>
 </dl>
-<p>크기가 2씩 주는 까닭은 padding이 없기 때문이에요. 3×3 filter의 가운데가 그림 맨 가장자리 pixel에 놓이지 못해서 한 변의 양쪽에서 pixel 하나씩이 빠져요.</p>
+<ol class="pinned">
+<li>맨 왼쪽 가는 상자가 input tile이에요. 위의 1이 channel 수, 아래의 572 x 572가 크기예요. 남색 화살표를 지날 때마다 570, 568로 2씩 줄어요.</li>
+<li>568 상자의 점선 테두리가 오른쪽으로 건너갈 부분이에요. 점선은 상자의 가운데만 둘렀어요.</li>
+<li>회색 화살표가 copy and crop이에요. 64² 상자의 점선 부분이 오른쪽 56² 옆의 흰 상자로 가요.</li>
+<li>맨 아래 단계예요. 32²로 들어와 30², 28²가 돼요. 설명글의 32x32가 이 자리예요.</li>
+<li>청록 화살표가 1x1 convolution이에요. 64 channel이 2 channel이 되고 크기 388 x 388은 그대로예요.</li>
+</ol>
+<p>크기가 2씩 주는 까닭은 padding이 없기 때문이에요. 3×3 filter의 가운데가 그림 맨 가장자리 pixel에 놓이지 못해서 한 변의 양쪽에서 pixel 하나씩이 빠져요. 작은 그림으로 한 칸씩 봐요.</p>
+<figure class="build">
+<div class="canvas">
+<svg viewBox="0 0 640 236" style="--min: 560px" role="img" aria-label="6×6 칸 위에서 3×3 filter가 움직여요. filter의 가운데는 테두리 칸에 놓일 수 없어서 output이 4×4가 돼요. 한 변이 2 줄어요">
+<g data-step="1">
+<rect class="fill" x="40" y="40" width="24" height="24"/><rect class="fill" x="64" y="40" width="24" height="24"/><rect class="fill" x="88" y="40" width="24" height="24"/><rect class="fill" x="112" y="40" width="24" height="24"/><rect class="fill" x="136" y="40" width="24" height="24"/><rect class="fill" x="160" y="40" width="24" height="24"/>
+<rect class="fill" x="40" y="64" width="24" height="24"/><rect class="fill" x="64" y="64" width="24" height="24"/><rect class="fill" x="88" y="64" width="24" height="24"/><rect class="fill" x="112" y="64" width="24" height="24"/><rect class="fill" x="136" y="64" width="24" height="24"/><rect class="fill" x="160" y="64" width="24" height="24"/>
+<rect class="fill" x="40" y="88" width="24" height="24"/><rect class="fill" x="64" y="88" width="24" height="24"/><rect class="fill" x="88" y="88" width="24" height="24"/><rect class="fill" x="112" y="88" width="24" height="24"/><rect class="fill" x="136" y="88" width="24" height="24"/><rect class="fill" x="160" y="88" width="24" height="24"/>
+<rect class="fill" x="40" y="112" width="24" height="24"/><rect class="fill" x="64" y="112" width="24" height="24"/><rect class="fill" x="88" y="112" width="24" height="24"/><rect class="fill" x="112" y="112" width="24" height="24"/><rect class="fill" x="136" y="112" width="24" height="24"/><rect class="fill" x="160" y="112" width="24" height="24"/>
+<rect class="fill" x="40" y="136" width="24" height="24"/><rect class="fill" x="64" y="136" width="24" height="24"/><rect class="fill" x="88" y="136" width="24" height="24"/><rect class="fill" x="112" y="136" width="24" height="24"/><rect class="fill" x="136" y="136" width="24" height="24"/><rect class="fill" x="160" y="136" width="24" height="24"/>
+<rect class="fill" x="40" y="160" width="24" height="24"/><rect class="fill" x="64" y="160" width="24" height="24"/><rect class="fill" x="88" y="160" width="24" height="24"/><rect class="fill" x="112" y="160" width="24" height="24"/><rect class="fill" x="136" y="160" width="24" height="24"/><rect class="fill" x="160" y="160" width="24" height="24"/>
+<rect class="box" x="300" y="64" width="24" height="24"/><rect class="box" x="324" y="64" width="24" height="24"/><rect class="box" x="348" y="64" width="24" height="24"/><rect class="box" x="372" y="64" width="24" height="24"/>
+<rect class="box" x="300" y="88" width="24" height="24"/><rect class="box" x="324" y="88" width="24" height="24"/><rect class="box" x="348" y="88" width="24" height="24"/><rect class="box" x="372" y="88" width="24" height="24"/>
+<rect class="box" x="300" y="112" width="24" height="24"/><rect class="box" x="324" y="112" width="24" height="24"/><rect class="box" x="348" y="112" width="24" height="24"/><rect class="box" x="372" y="112" width="24" height="24"/>
+<rect class="box" x="300" y="136" width="24" height="24"/><rect class="box" x="324" y="136" width="24" height="24"/><rect class="box" x="348" y="136" width="24" height="24"/><rect class="box" x="372" y="136" width="24" height="24"/>
+<text class="sm mid" x="112" y="208">input 6 × 6</text>
+</g>
+<text data-only="1" class="sm mid" x="348" y="184">output</text>
+<text data-only="2" class="sm mid" x="348" y="184">output</text>
+<g data-only="1"><rect class="ln hue" x="40" y="40" width="72" height="72"/><circle class="solid" cx="76" cy="76" r="4"/><path class="ln hue thin dash" d="M80 76 L310 76"/></g>
+<rect data-step="1" class="solid" x="301" y="65" width="22" height="22"/>
+<g data-only="2"><rect class="ln hue" x="112" y="40" width="72" height="72"/><circle class="solid" cx="148" cy="76" r="4"/><path class="ln hue thin dash" d="M152 76 L382 76"/></g>
+<rect data-step="2" class="solid" x="373" y="65" width="22" height="22"/>
+<g data-step="3">
+<rect class="solid" x="325" y="65" width="22" height="22"/><rect class="solid" x="349" y="65" width="22" height="22"/><rect class="solid" x="301" y="89" width="22" height="22"/><rect class="solid" x="325" y="89" width="22" height="22"/><rect class="solid" x="349" y="89" width="22" height="22"/><rect class="solid" x="373" y="89" width="22" height="22"/><rect class="solid" x="301" y="113" width="22" height="22"/><rect class="solid" x="325" y="113" width="22" height="22"/><rect class="solid" x="349" y="113" width="22" height="22"/><rect class="solid" x="373" y="113" width="22" height="22"/><rect class="solid" x="301" y="137" width="22" height="22"/><rect class="solid" x="325" y="137" width="22" height="22"/><rect class="solid" x="349" y="137" width="22" height="22"/><rect class="solid" x="373" y="137" width="22" height="22"/>
+<rect class="ln hue dash" x="64" y="64" width="96" height="96"/>
+<text class="sm hue" x="196" y="116">filter 가운데가</text>
+<text class="sm hue" x="196" y="132">놓일 수 있는 칸</text>
+<text class="sm mid" x="348" y="202">output 4 × 4</text>
+<text class="sm b" x="452" y="88">Figure 1의 맨 위 왼쪽</text>
+<text class="mono" x="452" y="114">572, 570, 568</text>
+<text class="sm mute" x="452" y="138">3×3을 지날 때마다 2씩</text>
+</g>
+</svg>
+</div>
+<ol class="steps">
+<li>input이 6×6이에요. 3×3 filter를 왼쪽 위 끝에 대면 filter의 가운데는 둘째 줄 둘째 칸에 놓여요. 이 자리의 값이 output의 첫 칸이에요.</li>
+<li>오른쪽으로 끝까지 밀면 filter 가운데가 다섯째 칸에 놓여요. filter가 그림 밖으로 나가지 않는 자리는 한 줄에 네 군데예요.</li>
+<li>세로도 같아서 output은 4×4예요. 바깥 한 줄의 칸에는 filter 가운데가 놓이지 못해서 한 변이 양쪽에서 1씩, 모두 2 줄어요. padding으로 0을 둘러 주면 6×6이 그대로 나오지만 테두리 칸은 지어낸 0을 보고 답해요.</li>
+</ol>
+<p class="keys" hidden><button type="button">이전</button><output>1 / 3</output><button type="button" class="go">다음</button></p>
+</figure>
 <p>왼쪽 길을 단계마다 따라가면 아래 표예요. 숫자는 feature map의 한 변이에요.</p>
 <div class="grid">
 <table class="num">
@@ -117,6 +176,59 @@
 <li><i lang="en">concatenation</i>왼쪽에서 온 512 channel을 channel 방향으로 이어 붙여요. 512 + 512 = 1024예요. Figure 1에서 흰 상자와 파란 상자가 붙은 자리 위에 1024가 적혀 있어요.</li>
 <li><i lang="en">cropped</i>왼쪽 4단계의 feature map은 한 변이 64이고 오른쪽은 56이에요. 크기가 같아야 붙일 수 있어서 큰 쪽의 가운데 56만 남기고 테두리를 한쪽에 4 pixel씩 잘라요.</li>
 </ol>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 200" style="--min: 560px" role="img" aria-label="2×2 input에 2×2 kernel을 stride 2로 펼쳐서 4×4 output을 만들어요. input 값 3이 kernel에 곱해져 output 왼쪽 아래 2×2 칸을 3, 6, 0, 3으로 채워요">
+<rect class="box" x="30" y="64" width="36" height="36"/><text class="mono mid" x="48" y="87">1</text><rect class="box" x="66" y="64" width="36" height="36"/><text class="mono mid" x="84" y="87">2</text>
+<rect class="hot" x="30" y="100" width="36" height="36"/><text class="mono mid" x="48" y="123">3</text><rect class="box" x="66" y="100" width="36" height="36"/><text class="mono mid" x="84" y="123">4</text>
+<text class="sm mid" x="66" y="162">input 2 × 2</text>
+<text class="lg mid" x="126" y="106">×</text>
+<rect class="box" x="150" y="64" width="36" height="36"/><text class="mono mid" x="168" y="87">1</text><rect class="box" x="186" y="64" width="36" height="36"/><text class="mono mid" x="204" y="87">2</text>
+<rect class="box" x="150" y="100" width="36" height="36"/><text class="mono mid" x="168" y="123">0</text><rect class="box" x="186" y="100" width="36" height="36"/><text class="mono mid" x="204" y="123">1</text>
+<text class="sm mid" x="186" y="162">kernel 2 × 2</text>
+<text class="lg mid" x="250" y="106">=</text>
+<rect class="box" x="280" y="40" width="30" height="30"/><text class="mono mid" x="295" y="60">1</text><rect class="box" x="310" y="40" width="30" height="30"/><text class="mono mid" x="325" y="60">2</text><rect class="box" x="340" y="40" width="30" height="30"/><text class="mono mid" x="355" y="60">2</text><rect class="box" x="370" y="40" width="30" height="30"/><text class="mono mid" x="385" y="60">4</text>
+<rect class="box" x="280" y="70" width="30" height="30"/><text class="mono mid" x="295" y="90">0</text><rect class="box" x="310" y="70" width="30" height="30"/><text class="mono mid" x="325" y="90">1</text><rect class="box" x="340" y="70" width="30" height="30"/><text class="mono mid" x="355" y="90">0</text><rect class="box" x="370" y="70" width="30" height="30"/><text class="mono mid" x="385" y="90">2</text>
+<rect class="hot" x="280" y="100" width="30" height="30"/><text class="mono mid" x="295" y="120">3</text><rect class="hot" x="310" y="100" width="30" height="30"/><text class="mono mid" x="325" y="120">6</text><rect class="box" x="340" y="100" width="30" height="30"/><text class="mono mid" x="355" y="120">4</text><rect class="box" x="370" y="100" width="30" height="30"/><text class="mono mid" x="385" y="120">8</text>
+<rect class="hot" x="280" y="130" width="30" height="30"/><text class="mono mid" x="295" y="150">0</text><rect class="hot" x="310" y="130" width="30" height="30"/><text class="mono mid" x="325" y="150">3</text><rect class="box" x="340" y="130" width="30" height="30"/><text class="mono mid" x="355" y="150">0</text><rect class="box" x="370" y="130" width="30" height="30"/><text class="mono mid" x="385" y="150">4</text>
+<text class="sm mid" x="340" y="182">output 4 × 4</text>
+<text class="sm" x="430" y="70">input 값 하나가</text>
+<text class="sm" x="430" y="88">kernel 크기의 칸 하나를 칠해요</text>
+<text class="sm hue" x="430" y="124">3 × kernel</text>
+<text class="mono hue" x="430" y="146">3 6</text>
+<text class="mono hue" x="430" y="166">0 3</text>
+</svg>
+</div>
+<figcaption>2×2 kernel을 stride 2로 펼친 계산이에요. 흔히 transposed convolution이라고 불러요. 논문은 upsampling 뒤 2x2 convolution이라고만 적었어요. 실제 layer는 input channel 1024개에서 이렇게 펼친 값을 모두 더해 output channel 하나를 만들고 그런 kernel 묶음이 512개예요.</figcaption>
+</figure>
+<p>한 step을 크기에 맞춰 차례로 쌓아요.</p>
+<figure class="build">
+<div class="canvas">
+<svg viewBox="0 0 680 236" style="--min: 600px" role="img" aria-label="expansive path의 첫 step을 크기에 맞춰 그린 그림. 28×28 1024 channel이 up-convolution으로 56×56 512 channel이 돼요. 왼쪽에서 온 64×64 512 channel의 가운데 56×56을 잘라 이어 붙이면 1024 channel이고 3×3 convolution 둘을 지나 52×52 512 channel이 돼요">
+<g data-step="1"><rect class="box" x="20" y="140.2" width="44.8" height="44.8"/>
+<text class="sm mid" x="42" y="204">28 × 28</text><text class="sm mute mid" x="42" y="222">1024</text></g>
+<g data-step="2"><path class="ln arr" d="M68 160 L96 160"/><rect class="box" x="100" y="95.4" width="89.6" height="89.6"/>
+<text class="sm mid" x="145" y="204">56 × 56</text><text class="sm mute mid" x="145" y="222">512</text></g>
+<g data-step="3"><text class="lg mid" x="211" y="146">+</text><rect class="fill" x="232" y="82.6" width="102.4" height="102.4"/>
+<rect class="ln hue dash" x="238.4" y="88.8" width="89.6" height="89.6"/>
+<text class="sm mid" x="283" y="204">64 × 64</text><text class="sm mute mid" x="283" y="222">512, 왼쪽 4단계에서</text>
+<text class="sm hue mid" x="283" y="70">가운데 56만, 사방 4씩 잘라요</text></g>
+<g data-step="4"><text class="lg mid" x="357" y="146">=</text>
+<rect class="fill" x="390" y="85.4" width="89.6" height="89.6"/><rect class="hot" x="380" y="95.4" width="89.6" height="89.6"/>
+<text class="sm mid" x="430" y="204">56 × 56</text><text class="sm mute mid" x="430" y="222">512 + 512 = 1024</text></g>
+<g data-step="5"><path class="ln arr" d="M486 150 L554 150"/><text class="sm mute mid" x="520" y="140">3×3 둘</text><rect class="box" x="560" y="101.8" width="83.2" height="83.2"/>
+<text class="sm mid" x="602" y="204">52 × 52</text><text class="sm mute mid" x="602" y="222">512</text></g>
+</svg>
+</div>
+<ol class="steps">
+<li>맨 아래 단계를 나온 feature map이에요. 한 변 28, channel 1024예요. 네모의 크기는 한 변의 pixel 수에 맞췄어요.</li>
+<li>up-convolution이 한 변을 두 배인 56으로 키우고 channel을 절반인 512로 줄여요.</li>
+<li>왼쪽 4단계의 feature map을 가져와요. 한 변이 64라서 56과 맞지 않아요. 가운데 56×56만 남기고 사방 4 pixel을 잘라요.</li>
+<li>둘을 channel 방향으로 포개요. 크기는 56×56 그대로이고 channel이 512 + 512 = 1024예요. Figure 1에서 흰 상자와 파란 상자가 붙은 모양이 이 단계예요.</li>
+<li>3×3 convolution 둘이 한 변을 4 줄이고 channel을 512로 줄여요. 이 52×52가 다음 step의 입력이에요.</li>
+</ol>
+<p class="keys" hidden><button type="button">이전</button><output>1 / 5</output><button type="button" class="go">다음</button></p>
+</figure>
 <div class="grid">
 <table class="num">
 <thead><tr><th scope="col">step</th><th scope="col">up-conv 뒤</th><th scope="col">왼쪽 크기</th><th scope="col">한쪽 crop</th><th scope="col">붙인 channel</th><th scope="col">3×3 둘 뒤</th></tr></thead>
@@ -131,6 +243,27 @@
 <p>step은 아래에서 위로 센 차례예요. 한쪽 crop은 왼쪽에서 온 feature map의 한쪽 끝에서 자르는 pixel 수예요. 이 수는 논문에 없고 Figure 1의 크기에서 뺀 값이에요. 위로 갈수록 많이 잘라요. 맨 위에서는 568 가운데 392만 써요.</p>
 <p>이어 붙이는 까닭은 두 길이 가진 것이 다르기 때문이에요. 아래에서 올라온 feature map은 넓은 자리를 봤지만 pooling을 네 번 지나서 자리가 흐려요. 왼쪽에서 건너온 feature map은 pooling을 덜 지나서 자리가 또렷해요. 붙인 뒤의 3×3 convolution 둘이 이 둘을 섞는 법을 배워요.</p>
 <p>ResNet의 shortcut은 입력을 출력에 더했어요. 그래서 channel 수가 그대로였어요. 여기서는 옆에 이어 붙여서 channel 수가 두 배가 돼요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 170" style="--min: 560px" role="img" aria-label="두 줄 그림. ResNet은 channel 3개짜리 두 값을 더해서 channel 3개가 남아요. U-Net은 두 값을 이어 붙여서 channel 6개가 돼요">
+<text class="sm b" x="20" y="58">ResNet</text>
+<rect class="box" x="110" y="38" width="28" height="28"/><text class="mono mid" x="124" y="57">1</text><rect class="box" x="138" y="38" width="28" height="28"/><text class="mono mid" x="152" y="57">2</text><rect class="box" x="166" y="38" width="28" height="28"/><text class="mono mid" x="180" y="57">0</text>
+<text class="lg mid" x="214" y="58">+</text>
+<rect class="fill" x="228" y="38" width="28" height="28"/><text class="mono mid" x="242" y="57">3</text><rect class="fill" x="256" y="38" width="28" height="28"/><text class="mono mid" x="270" y="57">1</text><rect class="fill" x="284" y="38" width="28" height="28"/><text class="mono mid" x="298" y="57">2</text>
+<text class="lg mid" x="332" y="58">=</text>
+<rect class="hot" x="346" y="38" width="28" height="28"/><text class="mono mid" x="360" y="57">4</text><rect class="hot" x="374" y="38" width="28" height="28"/><text class="mono mid" x="388" y="57">3</text><rect class="hot" x="402" y="38" width="28" height="28"/><text class="mono mid" x="416" y="57">2</text>
+<text class="sm mute" x="450" y="58">channel 3 그대로</text>
+<text class="sm b" x="20" y="128">U-Net</text>
+<rect class="box" x="110" y="108" width="28" height="28"/><text class="mono mid" x="124" y="127">1</text><rect class="box" x="138" y="108" width="28" height="28"/><text class="mono mid" x="152" y="127">2</text><rect class="box" x="166" y="108" width="28" height="28"/><text class="mono mid" x="180" y="127">0</text>
+<rect class="fill" x="228" y="108" width="28" height="28"/><text class="mono mid" x="242" y="127">3</text><rect class="fill" x="256" y="108" width="28" height="28"/><text class="mono mid" x="270" y="127">1</text><rect class="fill" x="284" y="108" width="28" height="28"/><text class="mono mid" x="298" y="127">2</text>
+<text class="lg mid" x="332" y="128">=</text>
+<rect class="box" x="346" y="108" width="28" height="28"/><text class="mono mid" x="360" y="127">1</text><rect class="box" x="374" y="108" width="28" height="28"/><text class="mono mid" x="388" y="127">2</text><rect class="box" x="402" y="108" width="28" height="28"/><text class="mono mid" x="416" y="127">0</text><rect class="fill" x="430" y="108" width="28" height="28"/><text class="mono mid" x="444" y="127">3</text><rect class="fill" x="458" y="108" width="28" height="28"/><text class="mono mid" x="472" y="127">1</text><rect class="fill" x="486" y="108" width="28" height="28"/><text class="mono mid" x="500" y="127">2</text>
+<text class="sm mute" x="530" y="128">channel 6</text>
+<text class="sm mute mid" x="214" y="160">옆에 붙여요</text>
+</svg>
+</div>
+<figcaption>한 자리에서 channel 셋짜리 값 둘을 합치는 두 방법이에요. 흰 칸과 회색 칸은 서로 다른 길에서 온 값이에요. 더하면 두 값이 섞여 한 칸에 들어가고 이어 붙이면 둘이 따로 남아서 다음 3×3 convolution이 어느 쪽을 얼마나 쓸지 배워요.</figcaption>
+</figure>
 <p>마지막 step 뒤에 1×1 convolution이 64 channel을 class 수만큼으로 옮겨요. 2절은 convolutional layer가 모두 23개라고 적어요. 3회독에서 세어 봐요.</p>
 </article>
 
@@ -165,7 +298,56 @@
 </table>
 </div>
 <p>넣은 pixel의 46%에만 답이 나와요. 내가 나눈 값이에요. 큰 그림은 output 네모들이 빈틈없이 이어지게 tile을 겹쳐 가며 넣어요. 이것이 overlap-tile strategy예요. 그림 가장자리의 tile은 바깥 92 pixel이 없어서 input image를 mirroring해서 채워요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 300" style="--min: 560px" role="img" aria-label="776×776 그림을 388×388 output tile 넷으로 나눈 그림. 왼쪽 위 output tile을 얻으려면 사방으로 92 pixel 더 큰 572×572 input tile이 있어야 하고 그림 밖으로 나간 부분은 거울로 채워요. 오른쪽 위 tile의 input과는 184 pixel 겹쳐요">
+<defs><pattern id="mirror" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="ln thin" d="M0 0 L0 6"/></pattern></defs>
+<rect class="fill" x="70" y="40" width="232.8" height="232.8"/>
+<rect class="hot" x="70" y="40" width="116.4" height="116.4"/>
+<path class="ln thin" d="M186.4 40 L186.4 272.8 M70 156.4 L302.8 156.4"/>
+<rect fill="url(#mirror)" x="42.4" y="12.4" width="27.6" height="171.6"/>
+<rect fill="url(#mirror)" x="70" y="12.4" width="144" height="27.6"/>
+<rect class="ln dash" x="158.8" y="12.4" width="171.6" height="171.6"/>
+<rect class="ln hue dash" x="42.4" y="12.4" width="171.6" height="171.6"/>
+<path class="ln thin" d="M158.8 196 L158.8 204 L214 204 L214 196"/>
+<text class="sm" x="220" y="208">184 겹쳐요</text>
+<path class="ln thin" d="M42.4 192 L42.4 200 L70 200 L70 192"/>
+<text class="sm mid" x="56" y="216">92</text>
+<rect class="hot" x="370" y="40" width="16" height="16"/><text class="sm" x="396" y="53">output tile, 388 × 388</text>
+<rect class="ln hue dash" x="370" y="76" width="16" height="16"/><text class="sm" x="396" y="89">그 tile을 얻는 input, 572 × 572</text>
+<rect class="ln dash" x="370" y="112" width="16" height="16"/><text class="sm" x="396" y="125">오른쪽 tile을 얻는 input</text>
+<rect fill="url(#mirror)" x="370" y="148" width="16" height="16"/><rect class="ln thin" x="370" y="148" width="16" height="16"/><text class="sm" x="396" y="161">그림 밖이라 거울로 채운 곳</text>
+<text class="sm mute" x="370" y="206">output tile은 빈틈없이 이어지고</text>
+<text class="sm mute" x="370" y="224">input tile은 서로 184씩 겹쳐요</text>
+</svg>
+</div>
+<figcaption>776×776 그림을 572 tile로 다 덮는 그림이에요. 크기는 pixel 수에 맞췄어요. 회색 네모가 원래 그림이고 가로세로 줄이 output tile 넷의 경계예요. Figure 2의 노란 네모가 이 그림의 칠한 칸, 파란 네모가 파란 점선이에요.</figcaption>
+</figure>
 <p>2절의 마지막 문장은 tile 크기에 조건을 달아요. 2×2 max pooling이 걸리는 layer는 가로세로가 모두 짝수여야 해요. 572로 시작하면 pooling 앞의 크기가 568, 280, 136, 64로 모두 짝수예요. 어떤 크기가 되고 어떤 크기가 안 되는지는 3회독에서 찾아요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 210" style="--min: 560px" role="img" aria-label="두 줄 그림. 위는 그림 한 줄의 왼쪽 끝 7을 축으로 3, 9, 4를 뒤집어 그림 밖에 붙여요. 아래는 2×2 max pooling에서 6칸은 세 짝으로 나뉘고 5칸은 마지막 한 칸이 짝이 없어요">
+<text class="sm b" x="20" y="24">그림 밖을 거울로 채우기</text>
+<rect class="fill2" x="40" y="40" width="28" height="28"/><text class="mono mid" x="54" y="59">4</text><rect class="fill2" x="68" y="40" width="28" height="28"/><text class="mono mid" x="82" y="59">9</text><rect class="fill2" x="96" y="40" width="28" height="28"/><text class="mono mid" x="110" y="59">3</text>
+<rect class="box" x="124" y="40" width="28" height="28"/><text class="mono mid" x="138" y="59">7</text><rect class="box" x="152" y="40" width="28" height="28"/><text class="mono mid" x="166" y="59">3</text><rect class="box" x="180" y="40" width="28" height="28"/><text class="mono mid" x="194" y="59">9</text><rect class="box" x="208" y="40" width="28" height="28"/><text class="mono mid" x="222" y="59">4</text><rect class="box" x="236" y="40" width="28" height="28"/><text class="mono mid" x="250" y="59">6</text>
+<path class="ln hue dash" d="M138 28 L138 38 M138 70 L138 80"/>
+<text class="sm hue mid" x="82" y="92">그림 밖</text>
+<text class="sm mute mid" x="194" y="92">그림 안</text>
+<text class="sm" x="290" y="52">가장자리 7을 축으로</text>
+<text class="sm" x="290" y="70">3, 9, 4를 뒤집어 붙여요</text>
+<text class="sm b" x="20" y="124">2×2 max pooling은 짝수 칸에만</text>
+<rect class="box" x="40" y="138" width="28" height="28"/><rect class="box" x="68" y="138" width="28" height="28"/><rect class="box" x="96" y="138" width="28" height="28"/><rect class="box" x="124" y="138" width="28" height="28"/><rect class="box" x="152" y="138" width="28" height="28"/><rect class="box" x="180" y="138" width="28" height="28"/>
+<path class="ln thin" d="M42 172 L42 178 L94 178 L94 172 M98 172 L98 178 L150 178 L150 172 M154 172 L154 178 L206 178 L206 172"/>
+<text class="sm mute mid" x="124" y="198">6칸은 짝 셋</text>
+<rect class="box" x="290" y="138" width="28" height="28"/><rect class="box" x="318" y="138" width="28" height="28"/><rect class="box" x="346" y="138" width="28" height="28"/><rect class="box" x="374" y="138" width="28" height="28"/><rect class="hot" x="402" y="138" width="28" height="28"/>
+<path class="ln thin" d="M292 172 L292 178 L344 178 L344 172 M348 172 L348 178 L400 178 L400 172"/>
+<text class="sm hue mid" x="416" y="198">짝이 없어요</text>
+<text class="sm mute" x="460" y="158">pooling 넷 앞이 모두</text>
+<text class="sm mute" x="460" y="176">짝수여야 해요</text>
+</svg>
+</div>
+<figcaption>위는 가장자리 값을 축으로 뒤집는 방식이에요. 가장자리 값을 한 번 더 넣고 뒤집는 방식도 있어요. 논문은 mirroring이라고만 적고 어느 쪽인지 밝히지 않았어요. 아래가 2절 마지막 문장의 조건이에요.</figcaption>
+</figure>
 </article>
 
 <article class="piece" id="train">
@@ -178,7 +360,7 @@
 <p class="ko" lang="ko">이에 맞춰 높은 momentum(0.99)을 써서 앞서 본 많은 training sample이 지금 optimization step의 update를 정하게 한다.</p>
 </blockquote>
 <ol class="gloss">
-<li><i lang="en">large input tiles over a large batch size</i>overhead는 테두리예요. tile이 크든 작든 사방 92 pixel은 버려져요. tile이 작을수록 버리는 몫이 커요. 그래서 memory를 tile 여러 장에 쓰지 않고 큰 tile 한 장에 다 써요.</li>
+<li><i lang="en">large input tiles over a large batch size</i>overhead는 테두리예요. tile이 크든 작든 사방 92 pixel은 버려져요. tile이 작을수록 버리는 몫이 커요. 그래서 memory를 큰 tile 한 장에 다 써요.</li>
 <li><i lang="en">high momentum (0.99)</i>batch가 한 장이면 gradient가 그 한 장에 휘둘려요. momentum은 지난 step들의 gradient를 조금씩 섞어 주는 값이에요. AlexNet과 ResNet은 0.9를 썼어요. 0.99가 얼마나 긴 기억인지는 3회독에서 계산해요.</li>
 </ol>
 <div class="grid">
@@ -231,13 +413,44 @@
 <ol class="gloss">
 <li><i lang="en">penalizes</i>벌은 클수록 나쁜 값이에요. 그런데 식 (1)에 적힌 대로 넣으면 맞힌 pixel이 −0.049, 틀린 pixel이 −3.049라서 틀린 쪽이 더 작아요. 벌이 되려면 앞에 마이너스가 붙어야 해요. 식 (1)에는 그 부호가 없어요. 3회독에서 숫자로 확인해요.</li>
 </ol>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 262" style="--min: 560px" role="img" aria-label="정답 class에 준 값 p를 가로축에 두고 −log p는 파란 곡선, log p는 회색 점선으로 그렸어요. 틀린 pixel은 p 0.047에서 −log p가 3.05이고 log p는 −3.05예요. 맞힌 pixel은 p 0.953에서 둘 다 0에 가까워요">
+<path class="ln thin faint" d="M60 130 L580 130"/>
+<path class="ln thin" d="M60 236 L560 236 M60 236 L60 242 M310 236 L310 242 M560 236 L560 242"/>
+<text class="sm mono mid" x="60" y="256">0</text><text class="sm mono mid" x="310" y="256">0.5</text><text class="sm mono mid" x="560" y="256">1</text>
+<text class="sm mute end" x="556" y="226">정답 class에 준 p</text>
+<text class="sm mono mute end" x="52" y="134">0</text>
+<path class="ln hue" d="M80.0 49.5 L86.0 56.1 L92.0 61.3 L98.0 65.6 L104.0 69.2 L110.0 72.4 L116.0 75.3 L122.0 77.8 L128.0 80.1 L134.0 82.2 L140.0 84.2 L146.0 86.0 L152.0 87.7 L158.0 89.3 L164.0 90.7 L170.0 92.1 L176.0 93.5 L182.0 94.7 L188.0 95.9 L194.0 97.1 L200.0 98.2 L206.0 99.2 L212.0 100.2 L218.0 101.2 L224.0 102.1 L230.0 103.0 L236.0 103.9 L242.0 104.7 L248.0 105.5 L254.0 106.3 L260.0 107.1 L266.0 107.8 L272.0 108.5 L278.0 109.2 L284.0 109.9 L290.0 110.6 L296.0 111.2 L302.0 111.9 L308.0 112.5 L314.0 113.1 L320.0 113.7 L326.0 114.2 L332.0 114.8 L338.0 115.3 L344.0 115.9 L350.0 116.4 L356.0 116.9 L362.0 117.4 L368.0 117.9 L374.0 118.4 L380.0 118.8 L386.0 119.3 L392.0 119.8 L398.0 120.2 L404.0 120.7 L410.0 121.1 L416.0 121.5 L422.0 121.9 L428.0 122.3 L434.0 122.7 L440.0 123.1 L446.0 123.5 L452.0 123.9 L458.0 124.3 L464.0 124.7 L470.0 125.0 L476.0 125.4 L482.0 125.8 L488.0 126.1 L494.0 126.5 L500.0 126.8 L506.0 127.1 L512.0 127.5 L518.0 127.8 L524.0 128.1 L530.0 128.5 L536.0 128.8 L542.0 129.1 L548.0 129.4 L554.0 129.7 L560.0 130.0"/>
+<path class="ln dash" d="M80.0 210.5 L86.0 203.9 L92.0 198.7 L98.0 194.4 L104.0 190.8 L110.0 187.6 L116.0 184.7 L122.0 182.2 L128.0 179.9 L134.0 177.8 L140.0 175.8 L146.0 174.0 L152.0 172.3 L158.0 170.7 L164.0 169.3 L170.0 167.9 L176.0 166.5 L182.0 165.3 L188.0 164.1 L194.0 162.9 L200.0 161.8 L206.0 160.8 L212.0 159.8 L218.0 158.8 L224.0 157.9 L230.0 157.0 L236.0 156.1 L242.0 155.3 L248.0 154.5 L254.0 153.7 L260.0 152.9 L266.0 152.2 L272.0 151.5 L278.0 150.8 L284.0 150.1 L290.0 149.4 L296.0 148.8 L302.0 148.1 L308.0 147.5 L314.0 146.9 L320.0 146.3 L326.0 145.8 L332.0 145.2 L338.0 144.7 L344.0 144.1 L350.0 143.6 L356.0 143.1 L362.0 142.6 L368.0 142.1 L374.0 141.6 L380.0 141.2 L386.0 140.7 L392.0 140.2 L398.0 139.8 L404.0 139.3 L410.0 138.9 L416.0 138.5 L422.0 138.1 L428.0 137.7 L434.0 137.3 L440.0 136.9 L446.0 136.5 L452.0 136.1 L458.0 135.7 L464.0 135.3 L470.0 135.0 L476.0 134.6 L482.0 134.2 L488.0 133.9 L494.0 133.5 L500.0 133.2 L506.0 132.9 L512.0 132.5 L518.0 132.2 L524.0 131.9 L530.0 131.5 L536.0 131.2 L542.0 130.9 L548.0 130.6 L554.0 130.3 L560.0 130.0"/>
+<circle class="solid" cx="83.5" cy="53.6" r="5"/>
+<circle class="ink" cx="83.5" cy="206.4" r="5"/>
+<circle class="solid" cx="536.5" cy="128.8" r="5"/>
+<text class="sm hue" x="96" y="44">틀린 pixel, p = 0.047</text>
+<text class="sm hue" x="96" y="62">−log p = 3.05, 벌이 커요</text>
+<text class="sm" x="96" y="204">식 (1) 그대로 log p = −3.05</text>
+<text class="sm mute" x="96" y="222">틀린 쪽이 더 작아져요</text>
+<text class="sm hue end" x="560" y="96">맞힌 pixel, p = 0.953</text>
+<text class="sm hue end" x="560" y="112">−log p = 0.049</text>
+<text class="sm hue" x="236" y="90">−log p</text>
+<text class="sm mute" x="236" y="178">log p</text>
+</svg>
+</div>
+<figcaption>위의 표와 같은 pixel 둘이에요. 파란 곡선은 p가 1에서 멀어질수록 올라가서 벌이 돼요. 식 (1)에 적힌 log p는 회색 점선처럼 아래로 내려가요. 줄이는 쪽으로 학습하면 회색 점선은 틀리는 쪽으로 끌어요.</figcaption>
+</figure>
 </article>
 
 <article class="piece" id="weight">
 <p class="where">3쪽 1절, 5쪽 Figure 3과 식 (2) <a href="text.html#s3-p4">원문에서 보기</a></p>
 <h2>Figure 3과 식 (2)로 맞닿은 cell 사이의 weight를 읽어요</h2>
 <figure class="plate">
+<div class="pins">
 <img src="img/fig3.webp" alt="Figure 3. 네 칸 그림. a는 회색 현미경 사진, b는 cell마다 다른 색을 칠한 그림, c는 cell이 흰색이고 바탕이 검은 그림으로 맞닿은 cell 사이에 가는 검은 선이 있다. d는 파란 바탕에 그 가는 선 자리만 빨갛게 칠한 그림이고 오른쪽에 1에서 10을 넘는 색 눈금이 있다" width="1408" height="315" loading="lazy">
+<b style="--x: 30.5; --y: 12">1</b>
+<b style="--x: 57; --y: 22">2</b>
+<b style="--x: 88.5; --y: 30">3</b>
+<b style="--x: 82; --y: 58">4</b>
+</div>
 <figcaption>같은 논문, Figure 3</figcaption>
 </figure>
 <dl class="axes">
@@ -245,8 +458,14 @@
 <dt>(b)</dt><dd>ground truth segmentation을 겹친 그림이에요. 색 하나가 cell 하나예요.</dd>
 <dt>(c)</dt><dd>학습에 쓰는 mask예요. 흰색이 foreground, 검정이 background예요. 맞닿은 cell 사이에 가는 검은 선을 넣었어요.</dd>
 <dt>(d)</dt><dd>pixel마다의 weight \(w(x)\)예요. 색 눈금은 1에서 10을 조금 넘는 데까지예요.</dd>
-<dt>볼 곳</dt><dd>(c)의 가는 검은 선이 (d)에서 빨간 선이에요. cell 안쪽이 가장 어두운 남색이고 넓은 background는 그보다 조금 밝은 파랑이에요.</dd>
 </dl>
+<ol class="pinned">
+<li>(b)는 색 하나가 cell 하나예요. 맞닿은 cell끼리도 색이 달라요. 사람이 cell을 하나씩 따로 그렸어요.</li>
+<li>(c)에는 cell이 흰색 한 가지예요. 맞닿은 cell 사이에 가는 검은 선을 넣어서 둘을 떼어 놓았어요.</li>
+<li>(c)의 검은 선이 (d)에서 빨간 선이에요. 색 눈금으로 10쯤이에요.</li>
+<li>하늘색과 노란 점은 cell 둘이 조금 떨어진 사이의 background예요. 두 거리의 합이 빨간 선보다 커서 값이 4에서 8쯤이에요. 눈으로 읽은 풀이예요.</li>
+</ol>
+<p>cell 안쪽이 가장 어두운 남색이고 넓은 background는 그보다 조금 밝은 파랑이에요. 이 두 색의 차이가 \(w_c\)예요.</p>
 <p>(c)에서 맞닿은 cell 사이의 선은 pixel 몇 개 너비예요. 그 pixel들을 다 틀려도 전체 pixel 수에 견주면 아주 적어서 loss가 거의 안 변해요. 그런데 그 선이 없으면 두 cell이 한 덩어리로 나와요. 그래서 그 자리의 pixel에 큰 weight를 줘요.</p>
 <div class="eq">$$ w(x) = w_c(x) + w_0 \cdot \exp\!\left( -\frac{(d_1(x) + d_2(x))^2}{2\sigma^2} \right) $$</div>
 <dl class="axes">
@@ -265,6 +484,40 @@
 </table>
 </div>
 <p>두 거리의 합이 pixel 두셋이면 8에서 9쯤이 더해지고 20 pixel이면 더해지는 값이 없어요. \(w_c\)가 1 근처라면 가장 큰 weight가 10을 조금 넘어요. (d)의 색 눈금 끝과 맞아요. 색 눈금은 눈으로 읽은 값이에요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 660 252" style="--min: 580px" role="img" aria-label="왼쪽은 cell A와 cell B 사이 3 pixel 틈의 pixel 하나가 A까지 1, B까지 2 떨어져 있어 8.35를 더 받아요. B 오른쪽 바깥의 pixel은 B까지 2, A까지 10이라 0.56을 받아요. 오른쪽은 d₁ + d₂에 따라 더해지는 값의 곡선이에요">
+<rect class="fill2" x="20" y="60" width="100" height="120" rx="18"/>
+<rect class="fill2" x="180" y="60" width="100" height="120" rx="18"/>
+<text class="sm mid" x="70" y="126">cell A</text>
+<text class="sm mid" x="230" y="126">cell B</text>
+<circle class="solid" cx="140" cy="120" r="5"/>
+<path class="ln hue arr" d="M136 100 L122 100"/>
+<path class="ln hue arr" d="M144 140 L178 140"/>
+<text class="sm hue mid" x="130" y="88">d₁ = 1</text>
+<text class="sm hue mid" x="160" y="158">d₂ = 2</text>
+<circle class="ink" cx="320" cy="120" r="5"/>
+<path class="ln arr" d="M316 108 L282 108"/>
+<text class="sm mid" x="300" y="100">d₁ = 2</text>
+<path class="ln dash arr" d="M320 126 L320 200 L120 200 L120 182"/>
+<text class="sm mid" x="220" y="216">d₂ = 10</text>
+<text class="sm mute mid" x="150" y="40">틈 3 pixel</text>
+<path class="ln thin" d="M120 48 L120 54 L180 54 L180 48"/>
+<path class="ln thin" d="M380 210 L630 210"/>
+<path class="ln thin" d="M380 50 L380 210"/>
+<text class="sm mono mid" x="380" y="226">0</text><text class="sm mono mid" x="430" y="226">5</text><text class="sm mono mid" x="480" y="226">10</text><text class="sm mono mid" x="530" y="226">15</text><text class="sm mono mid" x="580" y="226">20</text><text class="sm mono mid" x="630" y="226">25</text>
+<text class="sm mute mid" x="505" y="246">d₁ + d₂ (pixel)</text>
+<text class="sm mono mute end" x="372" y="54">10</text><text class="sm mono mute end" x="372" y="214">0</text>
+<path class="ln hue" d="M380.0 50.0 L385.0 50.8 L390.0 53.2 L395.0 57.0 L400.0 62.3 L405.0 68.8 L410.0 76.4 L415.0 84.8 L420.0 93.8 L425.0 103.3 L430.0 113.0 L435.0 122.6 L440.0 132.1 L445.0 141.3 L450.0 150.0 L455.0 158.1 L460.0 165.5 L465.0 172.3 L470.0 178.3 L475.0 183.7 L480.0 188.3 L485.0 192.4 L490.0 195.8 L495.0 198.6 L500.0 201.0 L505.0 203.0 L510.0 204.6 L515.0 205.8 L520.0 206.8 L525.0 207.6 L530.0 208.2 L535.0 208.7 L540.0 209.0 L545.0 209.3 L550.0 209.5 L555.0 209.7 L560.0 209.8 L565.0 209.8 L570.0 209.9 L575.0 209.9 L580.0 209.9 L585.0 210.0 L590.0 210.0 L595.0 210.0 L600.0 210.0 L605.0 210.0 L610.0 210.0 L615.0 210.0 L620.0 210.0 L625.0 210.0 L630.0 210.0"/>
+<circle class="solid" cx="410" cy="76.4" r="5"/>
+<circle class="ink" cx="500" cy="201.0" r="5"/>
+<text class="sm hue" x="420" y="72">3에서 8.35</text>
+<text class="sm" x="508" y="186">12에서 0.56</text>
+<text class="sm mute" x="400" y="40">더해지는 값, w₀ = 10, σ = 5</text>
+</svg>
+</div>
+<figcaption>왼쪽의 cell 크기와 거리는 보기 좋게 고른 값이에요. 틈 안의 pixel은 cell 둘이 다 가까워서 8.35를 더 받아요. 바깥의 pixel은 한쪽 cell만 가까워서 거의 못 받아요. 그래서 뒤쪽 항은 맞닿은 cell 사이의 좁은 틈에만 몰려요.</figcaption>
+</figure>
 <p>weight map은 학습 전에 ground truth마다 한 번 계산해 둬요. network의 구조와는 상관없고 loss에만 들어가요.</p>
 </article>
 
@@ -294,6 +547,28 @@
 <p>분자가 2인 까닭은 논문에 없고 인용 [5]에 있어요. 줄이면 이래요. ReLU가 값의 절반쯤을 0으로 만들어서 다음 layer로 가는 값의 제곱 평균이 절반이 돼요. weight의 variance를 두 배로 잡아서 그 절반을 메워요.</p>
 <div class="eq">$$ \begin{aligned} \mathrm{Var}(y) &= N \cdot \mathrm{Var}(w) \cdot E[x^2] \\ &= N \cdot \frac{2}{N} \cdot \frac{\mathrm{Var}(y_{\text{prev}})}{2} = \mathrm{Var}(y_{\text{prev}}) \end{aligned} $$</div>
 <p>\(y\)는 ReLU 앞의 값, \(x\)는 앞 layer에서 ReLU를 지나온 값이에요. 3회독에서 layer 스무 개를 실제로 지나며 재 봐요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 214" style="--min: 560px" role="img" aria-label="왼쪽은 ReLU 앞 값 y의 종 모양 분포로 0을 가운데로 양쪽이 같아요. 오른쪽은 ReLU를 지난 x로 음수 절반이 모두 0 한 점에 모이고 양수 절반만 남아요. 그래서 x의 제곱 평균이 y variance의 절반이에요">
+<text class="sm b mid" x="160" y="24">ReLU 앞 y</text>
+<path class="fill" d="M40.0 158.9 L40.0 158.9 L44.0 158.5 L48.0 158.0 L52.0 157.4 L56.0 156.6 L60.0 155.6 L64.0 154.4 L68.0 152.9 L72.0 151.1 L76.0 149.0 L80.0 146.5 L84.0 143.6 L88.0 140.3 L92.0 136.5 L96.0 132.3 L100.0 127.6 L104.0 122.6 L108.0 117.2 L112.0 111.5 L116.0 105.5 L120.0 99.5 L124.0 93.5 L128.0 87.6 L132.0 81.9 L136.0 76.7 L140.0 72.0 L144.0 67.9 L148.0 64.7 L152.0 62.2 L156.0 60.8 L160.0 60.3 L160 160 Z"/>
+<path class="ln hue" d="M40.0 158.9 L44.0 158.5 L48.0 158.0 L52.0 157.4 L56.0 156.6 L60.0 155.6 L64.0 154.4 L68.0 152.9 L72.0 151.1 L76.0 149.0 L80.0 146.5 L84.0 143.6 L88.0 140.3 L92.0 136.5 L96.0 132.3 L100.0 127.6 L104.0 122.6 L108.0 117.2 L112.0 111.5 L116.0 105.5 L120.0 99.5 L124.0 93.5 L128.0 87.6 L132.0 81.9 L136.0 76.7 L140.0 72.0 L144.0 67.9 L148.0 64.7 L152.0 62.2 L156.0 60.8 L160.0 60.3 L164.0 60.8 L168.0 62.2 L172.0 64.7 L176.0 67.9 L180.0 72.0 L184.0 76.7 L188.0 81.9 L192.0 87.6 L196.0 93.5 L200.0 99.5 L204.0 105.5 L208.0 111.5 L212.0 117.2 L216.0 122.6 L220.0 127.6 L224.0 132.3 L228.0 136.5 L232.0 140.3 L236.0 143.6 L240.0 146.5 L244.0 149.0 L248.0 151.1 L252.0 152.9 L256.0 154.4 L260.0 155.6 L264.0 156.6 L268.0 157.4 L272.0 158.0 L276.0 158.5 L280.0 158.9"/>
+<path class="ln thin" d="M30 160 L290 160"/>
+<text class="sm mono mid" x="160" y="178">0</text>
+<text class="sm mono mid" x="160" y="202">E[y²] = Var(y)</text>
+<path class="ln arr" d="M300 110 L340 110"/><text class="sm mute mid" x="320" y="100">ReLU</text>
+<text class="sm b mid" x="480" y="24">ReLU 뒤 x</text>
+<path class="ln hue" d="M480.0 60.3 L482.0 60.4 L484.0 60.8 L486.0 61.4 L488.0 62.2 L490.0 63.3 L492.0 64.7 L494.0 66.2 L496.0 67.9 L498.0 69.9 L500.0 72.0 L502.0 74.3 L504.0 76.7 L506.0 79.3 L508.0 81.9 L510.0 84.7 L512.0 87.6 L514.0 90.5 L516.0 93.5 L518.0 96.5 L520.0 99.5 L522.0 102.5 L524.0 105.5 L526.0 108.5 L528.0 111.5 L530.0 114.3 L532.0 117.2 L534.0 119.9 L536.0 122.6 L538.0 125.1 L540.0 127.6 L542.0 130.0 L544.0 132.3 L546.0 134.4 L548.0 136.5 L550.0 138.4 L552.0 140.3 L554.0 142.0 L556.0 143.6 L558.0 145.1 L560.0 146.5 L562.0 147.8 L564.0 149.0 L566.0 150.1 L568.0 151.1 L570.0 152.1 L572.0 152.9 L574.0 153.7 L576.0 154.4 L578.0 155.0 L580.0 155.6 L582.0 156.1 L584.0 156.6 L586.0 157.0 L588.0 157.4 L590.0 157.7 L592.0 158.0 L594.0 158.3 L596.0 158.5 L598.0 158.7 L600.0 158.9"/>
+<path class="ln thin" d="M350 160 L610 160"/>
+<path class="ln hue" d="M480 160 L480 40" style="stroke-width: 4"/>
+<text class="sm hue" x="400" y="52">음수 절반이</text>
+<text class="sm hue" x="400" y="68">모두 0으로</text>
+<text class="sm mono mid" x="480" y="178">0</text>
+<text class="sm mono mid" x="480" y="202">E[x²] = Var(y) ÷ 2</text>
+</svg>
+</div>
+<figcaption>왼쪽의 회색 절반이 ReLU에서 0이 돼요. 0은 제곱해도 0이라 제곱 평균에 보태지 못해요. 남는 오른쪽 절반의 제곱 평균은 전체의 절반이에요. weight의 variance를 두 배인 \(2/N\)으로 잡아 이 절반을 메워요.</figcaption>
+</figure>
 </article>
 
 <article class="piece" id="augment">
@@ -321,6 +596,34 @@
 </table>
 </div>
 <p>grid의 점 아홉 개에서만 얼마나 밀지를 뽑고 그 사이의 pixel은 매끈하게 이어서 채워요. 그래서 이웃한 pixel끼리 비슷하게 밀려요. 논문은 이렇게 만든 변형을 smooth deformation이라고 불러요.</p>
+<figure class="build">
+<div class="canvas">
+<svg viewBox="0 0 680 270" style="--min: 600px" role="img" aria-label="elastic deformation을 세 단계로 만드는 그림. 512×512 그림 위 3×3 격자의 점 아홉 개마다 밀 방향과 거리를 뽑고, 그 사이 pixel의 밀림은 매끈하게 이어서 바둑판 줄이 부드럽게 휘고, 그림 속 cell 모양이 같은 변형으로 찌그러져요">
+<g data-step="1">
+<text class="sm b mid" x="120" y="24">점 아홉 개에서 뽑아요</text>
+<path class="ln thin faint" d="M30.0 44 L30.0 224 M30 44.0 L210 44.0 M52.5 44 L52.5 224 M30 66.5 L210 66.5 M75.0 44 L75.0 224 M30 89.0 L210 89.0 M97.5 44 L97.5 224 M30 111.5 L210 111.5 M120.0 44 L120.0 224 M30 134.0 L210 134.0 M142.5 44 L142.5 224 M30 156.5 L210 156.5 M165.0 44 L165.0 224 M30 179.0 L210 179.0 M187.5 44 L187.5 224 M30 201.5 L210 201.5 M210.0 44 L210.0 224 M30 224.0 L210 224.0"/>
+<rect class="ln thin" x="30" y="44" width="180" height="180"/>
+<circle class="ink" cx="30.0" cy="44.0" r="3.5"/><path class="ln hue arr" d="M30.0 44.0 L29.9 54.5"/><circle class="ink" cx="120.0" cy="44.0" r="3.5"/><path class="ln hue arr" d="M120.0 44.0 L131.0 43.8"/><circle class="ink" cx="210.0" cy="44.0" r="3.5"/><path class="ln hue arr" d="M210.0 44.0 L217.8 49.2"/><circle class="ink" cx="30.0" cy="134.0" r="3.5"/><path class="ln hue arr" d="M30.0 134.0 L37.6 113.8"/><circle class="ink" cx="120.0" cy="134.0" r="3.5"/><path class="ln hue arr" d="M120.0 134.0 L137.1 135.6"/><circle class="ink" cx="210.0" cy="134.0" r="3.5"/><path class="ln hue arr" d="M210.0 134.0 L197.3 124.4"/><circle class="ink" cx="30.0" cy="224.0" r="3.5"/><path class="ln hue arr" d="M30.0 224.0 L23.4 242.7"/><circle class="ink" cx="120.0" cy="224.0" r="3.5"/><path class="ln hue arr" d="M120.0 224.0 L106.1 233.4"/><circle class="ink" cx="210.0" cy="224.0" r="3.5"/><path class="ln hue arr" d="M210.0 224.0 L208.9 234.0"/>
+</g>
+<g data-step="2">
+<text class="sm b mid" x="340" y="24">사이는 매끈하게 이어요</text>
+<path class="ln thin" d="M249.9 54.5 L251.0 61.9 L252.4 68.3 L253.8 74.3 L255.2 80.3 L256.4 86.8 L257.4 94.2 L257.8 103.1 L257.6 113.8 L256.8 126.9 L255.3 141.8 L253.4 158.0 L251.3 175.2 L249.0 192.8 L246.9 210.2 L244.9 227.0 L243.4 242.7 M249.9 54.5 L262.3 53.4 L275.0 51.9 L287.9 50.3 L300.8 48.6 L313.7 47.0 L326.5 45.6 L338.9 44.4 L351.0 43.8 L362.7 43.6 L373.9 43.9 L384.8 44.5 L395.5 45.4 L406.1 46.4 L416.6 47.5 L427.2 48.4 L437.8 49.2 M275.0 51.9 L276.3 60.2 L278.0 67.8 L279.7 75.1 L281.4 82.4 L282.8 90.0 L283.8 98.5 L284.2 108.1 L283.8 119.1 L282.4 131.9 L280.3 146.2 L277.6 161.6 L274.6 177.6 L271.5 193.9 L268.4 210.1 L265.8 225.9 L263.6 240.7 M252.4 68.3 L265.0 68.1 L278.0 67.8 L291.1 67.5 L304.3 67.2 L317.3 66.8 L330.1 66.6 L342.3 66.4 L354.0 66.2 L364.9 66.2 L375.2 66.3 L385.0 66.5 L394.6 66.7 L403.9 66.9 L413.3 67.1 L422.9 67.3 L432.8 67.5 M300.8 48.6 L302.4 58.1 L304.3 67.2 L306.3 76.0 L308.3 85.0 L309.9 94.2 L310.9 103.9 L311.1 114.4 L310.3 125.8 L308.4 138.4 L305.5 151.9 L301.9 166.0 L297.9 180.6 L293.7 195.4 L289.8 210.0 L286.2 224.3 L283.4 238.0 M255.2 80.3 L268.1 81.2 L281.4 82.4 L294.9 83.6 L308.3 85.0 L321.4 86.3 L334.1 87.4 L346.1 88.3 L357.2 88.9 L367.2 89.0 L376.3 88.8 L384.9 88.4 L393.0 87.7 L400.9 87.0 L409.0 86.2 L417.4 85.5 L426.4 84.9 M326.5 45.6 L328.1 56.1 L330.1 66.6 L332.2 77.0 L334.1 87.4 L335.7 98.0 L336.6 108.9 L336.6 120.2 L335.4 131.9 L333.0 144.2 L329.5 157.0 L325.3 170.0 L320.6 183.3 L315.8 196.5 L311.2 209.7 L307.1 222.7 L303.9 235.3 M257.4 94.2 L270.4 96.1 L283.8 98.5 L297.4 101.2 L310.9 103.9 L324.0 106.6 L336.6 108.9 L348.2 110.8 L358.8 111.9 L368.1 112.2 L376.3 111.8 L383.8 110.7 L390.8 109.3 L397.7 107.7 L404.8 106.0 L412.3 104.5 L420.6 103.2 M351.0 43.8 L352.4 55.0 L354.0 66.2 L355.7 77.5 L357.2 88.9 L358.3 100.3 L358.8 111.9 L358.5 123.6 L357.1 135.6 L354.5 147.7 L351.0 159.9 L346.8 172.3 L342.2 184.6 L337.5 197.0 L333.1 209.3 L329.2 221.4 L326.1 233.4 M257.6 113.8 L270.5 116.2 L283.8 119.1 L297.1 122.4 L310.3 125.8 L323.2 129.1 L335.4 131.9 L346.8 134.2 L357.1 135.6 L366.1 135.9 L374.1 135.3 L381.3 134.0 L388.1 132.2 L394.8 130.1 L401.7 128.0 L409.1 126.0 L417.3 124.4 M373.9 43.9 L374.5 55.1 L375.2 66.3 L375.9 77.5 L376.3 88.8 L376.5 100.2 L376.3 111.8 L375.5 123.4 L374.1 135.3 L371.8 147.3 L369.0 159.5 L365.8 171.7 L362.4 184.1 L358.9 196.4 L355.7 208.6 L352.9 220.7 L350.6 232.6 M255.3 141.8 L267.7 143.7 L280.3 146.2 L292.9 149.0 L305.5 151.9 L317.7 154.6 L329.5 157.0 L340.6 158.8 L351.0 159.9 L360.4 160.1 L369.0 159.5 L377.1 158.3 L384.9 156.6 L392.7 154.8 L400.6 152.9 L408.9 151.1 L417.8 149.7 M395.5 45.4 L395.1 56.1 L394.6 66.7 L393.8 77.2 L393.0 87.7 L392.0 98.4 L390.8 109.3 L389.5 120.6 L388.1 132.2 L386.6 144.2 L384.9 156.6 L383.3 169.3 L381.7 182.1 L380.2 195.0 L378.8 207.8 L377.6 220.4 L376.7 232.7 M251.3 175.2 L262.9 176.3 L274.6 177.6 L286.3 179.1 L297.9 180.6 L309.3 182.0 L320.6 183.3 L331.5 184.2 L342.2 184.6 L352.4 184.6 L362.4 184.1 L372.1 183.2 L381.7 182.1 L391.3 180.9 L401.0 179.7 L410.8 178.6 L421.0 177.7 M416.6 47.5 L415.2 57.4 L413.3 67.1 L411.2 76.6 L409.0 86.2 L406.8 95.9 L404.8 106.0 L403.0 116.7 L401.7 128.0 L400.9 140.1 L400.6 152.9 L400.6 166.2 L401.0 179.7 L401.5 193.4 L402.1 207.0 L402.7 220.4 L403.2 233.4 M246.9 210.2 L257.7 210.2 L268.4 210.1 L279.1 210.1 L289.8 210.0 L300.4 209.9 L311.2 209.7 L322.1 209.5 L333.1 209.3 L344.3 208.9 L355.7 208.6 L367.2 208.2 L378.8 207.8 L390.4 207.4 L402.1 207.0 L413.7 206.7 L425.3 206.5 M437.8 49.2 L435.6 58.6 L432.8 67.5 L429.6 76.2 L426.4 84.9 L423.3 93.8 L420.6 103.2 L418.5 113.4 L417.3 124.4 L417.1 136.6 L417.8 149.7 L419.2 163.5 L421.0 177.7 L423.1 192.1 L425.3 206.5 L427.3 220.5 L428.9 234.0 M243.4 242.7 L253.6 241.8 L263.6 240.7 L273.5 239.4 L283.4 238.0 L293.5 236.6 L303.9 235.3 L314.7 234.2 L326.1 233.4 L338.1 232.8 L350.6 232.6 L363.6 232.6 L376.7 232.7 L390.0 233.0 L403.2 233.4 L416.2 233.7 L428.9 234.0"/>
+</g>
+<g data-step="3">
+<text class="sm b mid" x="560" y="24">그림과 정답을 같이 밀어요</text>
+<path class="ln faint dash" d="M621.2 114.3 L620.4 120.1 L618.0 125.7 L614.1 130.9 L608.8 135.4 L602.4 139.2 L595.1 141.9 L587.2 143.6 L579.0 144.2 L570.8 143.6 L562.8 141.9 L555.5 139.2 L549.2 135.4 L543.9 130.9 L540.0 125.7 L537.6 120.1 L536.8 114.3 L537.6 108.5 L540.0 102.9 L543.9 97.7 L549.2 93.2 L555.5 89.5 L562.8 86.7 L570.8 85.0 L579.0 84.4 L587.2 85.0 L595.1 86.7 L602.4 89.5 L608.8 93.2 L614.1 97.7 L618.0 102.9 L620.4 108.5 L621.2 114.3 Z M552.6 181.1 L552.0 185.6 L550.3 189.9 L547.6 193.8 L543.9 197.3 L539.3 200.1 L534.2 202.2 L528.6 203.5 L522.7 204.0 L516.9 203.5 L511.3 202.2 L506.1 200.1 L501.6 197.3 L497.9 193.8 L495.1 189.9 L493.4 185.6 L492.9 181.1 L493.4 176.7 L495.1 172.4 L497.9 168.4 L501.6 165.0 L506.1 162.1 L511.3 160.0 L516.9 158.7 L522.7 158.3 L528.6 158.7 L534.2 160.0 L539.3 162.1 L543.9 165.0 L547.6 168.4 L550.3 172.4 L552.0 176.7 L552.6 181.1 Z"/>
+<path class="hot" d="M620.4 109.6 L619.0 115.4 L616.8 121.3 L613.9 127.3 L610.2 133.0 L605.9 138.1 L600.9 142.2 L595.4 145.1 L589.6 146.4 L583.7 146.2 L577.8 144.2 L572.1 140.7 L566.9 135.8 L562.5 130.0 L559.0 123.8 L556.8 117.6 L555.9 111.6 L556.5 106.0 L558.6 100.9 L562.2 96.4 L567.1 92.5 L573.0 89.2 L579.5 86.6 L586.4 85.0 L593.3 84.3 L599.9 84.7 L605.9 86.1 L611.1 88.3 L615.2 91.4 L618.2 95.1 L620.1 99.4 L620.7 104.3 L620.4 109.6 Z M554.3 186.7 L551.9 191.7 L548.4 196.5 L544.1 200.9 L539.0 204.8 L533.5 208.1 L527.7 210.6 L521.9 212.3 L516.2 213.0 L510.9 212.6 L506.0 211.0 L501.8 208.2 L498.3 204.3 L495.8 199.3 L494.2 193.5 L493.7 187.2 L494.4 180.7 L496.2 174.4 L499.2 168.5 L503.2 163.5 L508.3 159.6 L514.0 156.8 L520.4 155.3 L526.9 155.0 L533.4 155.9 L539.4 157.7 L544.8 160.4 L549.3 163.8 L552.7 167.7 L554.9 172.1 L555.9 176.8 L555.7 181.7 L554.3 186.7 Z"/>
+<text class="sm mute mid" x="560" y="262">점선이 원래 cell</text>
+</g>
+</svg>
+</div>
+<ol class="steps">
+<li>512×512 그림 위에 성긴 3 by 3 grid를 놓아요. 점 아홉 개마다 가로와 세로로 얼마나 밀지를 Gaussian distribution에서 뽑아요. 파란 화살표가 뽑은 displacement vector예요.</li>
+<li>나머지 pixel은 이웃한 점들의 화살표를 bicubic interpolation으로 매끈하게 이어서 얼마나 밀지 정해요. 바둑판 줄이 꺾이지 않고 부드럽게 휘어요. 이웃 pixel끼리 비슷하게 밀리는 까닭이에요.</li>
+<li>현미경 사진과 그 segmentation map을 같은 변형으로 밀어요. cell 모양이 찌그러진 새 학습 쌍이 생겨요. 뽑을 때마다 화살표가 달라서 그림 한 장에서 쌍이 끝없이 나와요.</li>
+</ol>
+<p class="keys" hidden><button type="button">이전</button><output>1 / 3</output><button type="button" class="go">다음</button></p>
+</figure>
 <p>3.1절의 첫머리는 현미경 그림에 shift와 rotation invariance, deformation과 gray value 변화에 견디는 robustness가 필요하다고 적어요. 만드는 법이 적힌 것은 deformation뿐이에요.</p>
 <p>3쪽은 이 방법이 biomedical 그림에 맞는 까닭을 적어요. 조직에서 가장 흔한 변화가 deformation이에요. 그래서 찌그러뜨린 그림이 실제로 찍힐 법한 그림이에요.</p>
 </article>
@@ -351,7 +654,22 @@
 </table>
 </div>
 <p>Table 1을 옮긴 표예요. 2015년 3월 6일의 순위이고 5위에서 9위는 논문이 생략했어요. 세 error 모두 작을수록 좋아요. 칠한 칸이 열마다 가장 좋은 값이에요.</p>
-<p>논문은 세 error의 뜻을 적지 않고 대회 웹 페이지 [14]로 넘겨요. 대회를 연 사람들이 뒤에 쓴 글(<a href="https://doi.org/10.3389/fnana.2015.00142">Arganda-Carreras 외, 2015</a>)에서 한 줄씩 가져오면 이래요. pixel error는 pixel마다 boundary인지 아닌지를 맞혔는지만 봐요. warping error는 digital topology에 바탕을 둔 값이에요. Rand error는 pixel 둘을 아무렇게나 골랐을 때 그 둘이 같은 segment에 드는지를 정답과 견줘요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 236" style="--min: 560px" role="img" aria-label="Table 1의 다섯 팀이 세 error에서 몇 위인지 이은 선 그림. u-net은 warping error에서 1위, rand error와 pixel error에서 3위예요. IDSIA-SCI는 rand error에서 1위, DIVE는 pixel error에서 1위예요">
+<text class="sm b mid" x="220" y="36">warping error</text>
+<text class="sm b mid" x="340" y="36">rand error</text>
+<text class="sm b mid" x="460" y="36">pixel error</text>
+<text class="sm mono mute" x="20" y="74">1위</text><text class="sm mono mute" x="20" y="109">2위</text><text class="sm mono mute" x="20" y="144">3위</text><text class="sm mono mute" x="20" y="179">4위</text><text class="sm mono mute" x="20" y="214">5위</text>
+<path class="ln hue" d="M220 70 L340 140 L460 140"/><path class="ln thin" d="M220 105 L340 105 L460 105"/><path class="ln thin" d="M220 140 L340 175 L460 175"/><path class="ln thin" d="M220 175 L340 210 L460 70"/><path class="ln thin" d="M220 210 L340 70 L460 210"/>
+<circle class="solid" cx="220" cy="70" r="5"/><circle class="solid" cx="340" cy="140" r="5"/><circle class="solid" cx="460" cy="140" r="5"/><circle class="ink" cx="220" cy="105" r="5"/><circle class="ink" cx="340" cy="105" r="5"/><circle class="ink" cx="460" cy="105" r="5"/><circle class="ink" cx="220" cy="140" r="5"/><circle class="ink" cx="340" cy="175" r="5"/><circle class="ink" cx="460" cy="175" r="5"/><circle class="ink" cx="220" cy="175" r="5"/><circle class="ink" cx="340" cy="210" r="5"/><circle class="ink" cx="460" cy="70" r="5"/><circle class="ink" cx="220" cy="210" r="5"/><circle class="ink" cx="340" cy="70" r="5"/><circle class="ink" cx="460" cy="210" r="5"/>
+<text class="sm hue end" x="206" y="74">u-net</text><text class="sm end" x="206" y="109">DIVE-SCI</text><text class="sm end" x="206" y="144">IDSIA</text><text class="sm end" x="206" y="179">DIVE</text><text class="sm end" x="206" y="214">IDSIA-SCI</text>
+<text class="sm" x="474" y="74">DIVE</text><text class="sm" x="474" y="109">DIVE-SCI</text><text class="sm hue" x="474" y="144">u-net</text><text class="sm" x="474" y="179">IDSIA</text><text class="sm" x="474" y="214">IDSIA-SCI</text>
+</svg>
+</div>
+<figcaption>Table 1에 실린 다섯 팀 안에서 다시 매긴 순위예요. 사람 값과 생략된 5위에서 9위는 뺐어요. 세 열에서 1위가 모두 달라요. 어느 error로 줄을 세우느냐에 따라 1등이 바뀌어요.</figcaption>
+</figure>
+<p>논문은 세 error의 뜻을 대회 웹 페이지 [14]에 맡겨요. 대회를 연 사람들이 뒤에 쓴 글(<a href="https://doi.org/10.3389/fnana.2015.00142">Arganda-Carreras 외, 2015</a>)에서 한 줄씩 가져오면 이래요. pixel error는 pixel마다 boundary인지 아닌지를 맞혔는지만 봐요. warping error는 digital topology에 바탕을 둔 값이에요. Rand error는 pixel 둘을 아무렇게나 골랐을 때 그 둘이 같은 segment에 드는지를 정답과 견줘요.</p>
 <p>표가 warping error 순서로 줄을 섰다고 설명글이 밝혀요. u-net은 이 열에서만 1위예요. rand error와 pixel error는 표에 실린 다섯 팀 가운데 둘 다 셋째예요. 본문은 rand error가 더 좋은 알고리즘들이 이 dataset에만 맞춘 post-processing을 썼다고 적어요.</p>
 </article>
 
@@ -384,6 +702,31 @@
 </table>
 </div>
 <p>차이는 내가 뺀 값이에요. DIC-HeLa에서 차이가 훨씬 커요. Figure 3의 그림이 바로 이 dataset이에요. cell이 서로 붙어 있어서 식 (2)의 weight가 일하는 곳이에요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 220" style="--min: 560px" role="img" aria-label="왼쪽은 예측 100 pixel과 정답 100 pixel이 90 pixel 겹쳐서 합친 곳이 110이고 IOU가 0.82예요. 오른쪽은 Table 2의 IOU 막대로 PhC-U373에서 u-net 0.92와 2위 0.83, DIC-HeLa에서 u-net 0.78과 2위 0.46이에요">
+<text class="sm" x="40" y="52">예측 A, 100 pixel</text>
+<rect class="fill2" x="40" y="60" width="200" height="18"/>
+<text class="sm" x="66" y="124">정답 B, 100 pixel</text>
+<rect class="hot" x="60" y="88" width="200" height="18"/>
+<path class="ln thin dash" d="M60 60 L60 140 M240 60 L240 140"/>
+<path class="ln thin" d="M60 140 L60 146 L240 146 L240 140"/>
+<text class="sm mid" x="150" y="162">겹친 곳 90</text>
+<path class="ln thin" d="M40 172 L40 178 L260 178 L260 172"/>
+<text class="sm mid" x="150" y="194">합친 곳 110</text>
+<text class="sm b mid" x="150" y="214">IOU = 90 ÷ 110 = 0.82</text>
+<path class="ln thin faint" d="M310 30 L310 210"/>
+<text class="sm b" x="330" y="40">PhC-U373</text>
+<text class="sm end" x="374" y="61">u-net</text><rect class="solid" x="380" y="50" width="230.1" height="14"/><text class="sm mono" x="616.1" y="61">0.92</text>
+<text class="sm end" x="374" y="81">2위</text><rect class="fill2" x="380" y="70" width="207.5" height="14"/><text class="sm mono" x="593.5" y="81">0.83</text>
+<text class="sm b" x="330" y="120">DIC-HeLa</text>
+<text class="sm end" x="374" y="141">u-net</text><rect class="solid" x="380" y="130" width="193.9" height="14"/><text class="sm mono" x="579.9" y="141">0.78</text>
+<text class="sm end" x="374" y="161">2위</text><rect class="fill2" x="380" y="150" width="115.0" height="14"/><text class="sm mono" x="501.0" y="161">0.46</text>
+<text class="sm mute" x="380" y="196">막대가 1이면 예측과 정답이 똑같아요</text>
+</svg>
+</div>
+<figcaption>왼쪽은 위 문단의 예예요. 열에 아홉을 맞혀도 빗나간 10 pixel씩이 합친 곳을 넓혀서 0.82예요. 오른쪽에서 두 dataset의 2위끼리는 0.83과 0.46으로 크게 달라요. DIC-HeLa가 훨씬 어려운 dataset이라는 뜻이고 u-net은 거기서 더 크게 앞섰어요.</figcaption>
+</figure>
 <p>두 dataset의 training image는 본문 말로 partially annotated예요. 그림 속 cell을 전부 표시한 그림이 아니에요. 표시 안 된 cell이 있는 그림으로 어떻게 학습시켰는지는 적혀 있지 않아요.</p>
 <p>Figure 4는 두 dataset의 input과 결과를 나란히 놓은 그림이에요. 예측한 mask와 사람이 그린 노란 테두리가 거의 겹쳐요. 원문 화면에서 봐요.</p>
 </article>
