@@ -45,8 +45,8 @@
 /* 인용문 바로 아래의 번역 줄 */
 .src p.ko { margin-top: 4px; color: var(--muted); font: 400 15px/25px var(--sans) }
 .gloss { margin: 0 0 20px; padding: 0; list-style: none; counter-reset: line }
-.gloss li { position: relative; counter-increment: line; padding: 8px 0 8px 34px }
-.gloss li::before { content: counter(line); position: absolute; left: 0; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--hue); color: #fff; font: 600 11px/20px var(--sans); text-align: center }
+.gloss li, .pinned li { position: relative; counter-increment: line; padding: 8px 0 8px 34px }
+.gloss li::before, .pinned li::before { content: counter(line); position: absolute; left: 0; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--hue); color: #fff; font: 600 11px/20px var(--sans); text-align: center }
 .gloss i { display: block; font: 400 16px/26px var(--serif) }
 
 /* 논문에서 잘라 온 그림 */
@@ -58,6 +58,69 @@
 .axes { display: grid; grid-template-columns: 72px 1fr; gap: 6px 16px; margin: 0 0 20px }
 .axes dt { color: var(--muted); font-size: 14px }
 .axes dd { margin: 0 }
+
+/* 원문 그림에 번호 핀. b의 자리는 그림 왼쪽 위에서 잰 퍼센트(--x, --y)이고 아래 ol.pinned의 같은 번호가 풀이예요 */
+.pins { position: relative }
+.pins b { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: var(--hue); box-shadow: 0 0 0 2px #fff; color: #fff; font: 600 12px/22px var(--sans); text-align: center }
+.pinned { margin: 0 0 20px; padding: 0; list-style: none; counter-reset: line }
+
+/* 직접 그린 그림. figure.dia는 한 장 그대로, figure.build는 다음을 누를 때마다 조각이 하나씩 쌓여요.
+   build 안에서 data-step="3"은 셋째 걸음부터 보이는 조각, data-only="2 3"은 그 걸음에만 보이는 조각이에요.
+   지금 걸음에 새로 나온 조각은 파랗게 칠해져요(.now). 스크립트가 꺼져 있으면 조각과 설명이 다 보여요.
+   좁은 화면에서 글자가 너무 작아지지 않게 svg에 --min(최소 너비)을 주면 틀 안에서 옆으로 밀려요 */
+.dia, .build { margin: 0 0 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
+.dia .canvas, .build .canvas { padding: 16px 16px 4px; overflow-x: auto }
+.dia svg, .build svg { display: block; width: 100%; min-width: var(--min, 0); height: auto; overflow: visible; font-family: var(--sans) }
+.dia figcaption { padding: 4px 16px 14px; color: var(--muted); font-size: 13px; line-height: 20px }
+.dia > p, .build > p.note { margin: 0; padding: 0 16px 14px; font-size: 15px; line-height: 25px }
+.paper svg text { fill: var(--text); font-size: 14px }
+.paper svg .sm { font-size: 12px }
+.paper svg .lg { font-size: 17px }
+.paper svg .mute { fill: var(--muted) }
+.paper svg .b { font-weight: 600 }
+.paper svg .mono { font-family: var(--mono); font-variant-ligatures: none }
+.paper svg .mid { text-anchor: middle }
+.paper svg .end { text-anchor: end }
+.paper svg text.hue, .paper svg .hue text { fill: var(--hue) }
+.paper svg .box { fill: #fff; stroke: #8b929c; stroke-width: 1.25 }
+.paper svg .fill { fill: #e4e7ec }
+.paper svg .fill2 { fill: #c5cad2 }
+.paper svg .hot { fill: var(--hue-row); stroke: var(--hue); stroke-width: 1.5 }
+.paper svg .solid { fill: var(--hue) }
+.paper svg .ink { fill: #59606a }
+.paper svg .ln { fill: none; stroke: #59606a; stroke-width: 1.5 }
+.paper svg .ln.hue { stroke: var(--hue); stroke-width: 2 }
+.paper svg .ln.thin { stroke-width: 1 }
+.paper svg .ln.faint { stroke: #c5cad2 }
+.paper svg .dash { stroke-dasharray: 5 4 }
+.paper svg .arr { marker-end: url(#arr) }
+.paper svg .arr.hue { marker-end: url(#arr-hue) }
+.paper svg.defs { position: absolute; width: 0; height: 0 }
+/* 단계 그림의 움직임 */
+.build .gone { visibility: hidden }
+.paper svg .box.pool { fill: #e4e7ec }
+.paper .build.live .now .box, .paper .build.live .now.box { fill: var(--hue-row); stroke: var(--hue); stroke-width: 1.75 }
+.paper .build.live .now .ln, .paper .build.live .now.ln { stroke: var(--hue) }
+.paper .build.live .now .lab, .paper .build.live .now.lab { fill: var(--hue) }
+.build.live td.now { background: var(--hue-row); color: var(--hue); font-weight: 600 }
+.build .steps { margin: 0; padding: 0 16px 4px 50px; list-style: none; counter-reset: step }
+.build .steps li { position: relative; counter-increment: step; padding: 6px 0; font-size: 15px; line-height: 25px }
+.build .steps li::before { content: counter(step); position: absolute; left: -34px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--raised); color: var(--muted); font: 600 12px/22px var(--sans); text-align: center }
+.build.live .steps { padding-left: 16px }
+.build.live .steps li:not(.on) { display: none }
+.build.live .steps li::before { display: none }      /* 몇 번째인지는 아래 단추 줄이 보여 줘요 */
+.build .keys { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 16px 14px 16px; font-size: 14px; font-variant-numeric: tabular-nums }
+.build .keys button { height: 32px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--raised); font-weight: 500; cursor: pointer }
+.build .keys button:hover:not(:disabled) { background: #d9dde3 }
+.build .keys button.go { background: var(--primary); color: #fff }
+.build .keys button.go:hover:not(:disabled) { background: #2c3036 }
+.build .keys button:disabled { opacity: .4; cursor: default }
+.build .keys output { min-width: 40px; color: var(--muted); text-align: center }
+/* 작은 숫자 예를 칸으로 보여 주는 표 */
+.cells { border-collapse: collapse; font: 14px/20px var(--mono); font-variant-numeric: tabular-nums }
+.cells td { min-width: 40px; padding: 6px 8px; border: 1px solid var(--border); text-align: right }
+.cells td.on { background: var(--hue-row); color: var(--hue); font-weight: 600 }
+.cells caption { padding-bottom: 6px; color: var(--muted); font: 13px/20px var(--sans); text-align: left }
 
 /* 식 */
 .eq { margin: 0 0 16px; padding: 14px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto }

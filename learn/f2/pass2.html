@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AlexNet 논문 2회독 그림과 식</title>
-<meta name="description" content="AlexNet 논문을 세 번에 나눠 읽는 두 번째. Figure 1의 ReLU, Figure 2의 구조, normalization 식, overfitting을 막은 방법, 결과 표를 읽고 세 문장으로 줄여요.">
+<meta name="description" content="AlexNet 논문을 세 번에 나눠 읽는 두 번째. top-5 오류, ReLU, convolution 한 번, Figure 2의 구조와 두 GPU, normalization 식, 겹치는 pooling, data augmentation과 dropout, 결과 표를 그림과 작은 숫자 예로 읽어요.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,17 +19,19 @@
 <header class="strip">
 <a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
 <h1>AlexNet</h1>
-<nav aria-label="세 번 읽기와 원문">
+<nav aria-label="세 번 읽기와 원문, 질문 연습">
 <a href="pass1.html">1<span>훑기</span></a>
 <a href="pass2.html" aria-current="page">2<span>그림과 식</span></a>
 <a href="pass3.html">3<span>다시 만들기</span></a>
 <a href="text.html">원문</a>
+<a href="ask.html">질문</a>
 </nav>
 </header>
 
 <!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
      식은 \( \) 사이(글 속)나 $$ $$ 사이(한 줄 통째)에 LaTeX로 쓰면 KaTeX가 그려요.
-     그림 조각은 Figure 1과 2만 실었어요. 나머지 그림은 원문 화면에서 봐요. -->
+     논문 그림 조각(img/fig1~4)은 원문 PDF에서 잘랐고 b 핀의 자리는 그림 왼쪽 위에서 잰 퍼센트예요.
+     직접 그린 그림은 svg에 손으로 적었어요. 쓰는 class는 ../frame/paper.css 의 "직접 그린 그림" 칸에 있어요. -->
 <main class="paper" id="f2">
 
 <nav class="sheets" style="--sheet: 612 / 792" aria-label="논문 축소판. 칠한 곳이 이번에 읽는 곳이에요">
@@ -59,16 +61,22 @@
 <a class="skip" href="#skip" aria-label="ImageNet 2009 Fall 문단, 건너뛰는 곳" style="--x: 17.2; --y: 52.8; --w: 22.5; --h: 18"></a>
 <a href="#look" aria-label="6.1절" style="--x: 17.2; --y: 79.4; --w: 65.7; --h: 9.1"></a></li>
 <li><img src="img/p08.webp" alt="8쪽" width="168" height="217">
-<a href="#look" aria-label="Figure 4와 6.1절" style="--x: 17.2; --y: 9.8; --w: 65.7; --h: 58"></a></li>
+<a href="#data" aria-label="Figure 4 왼쪽" style="--x: 17.9; --y: 10.1; --w: 29.9; --h: 19.1"></a>
+<a href="#look" aria-label="Figure 4 오른쪽과 6.1절" style="--x: 47.9; --y: 9.8; --w: 35; --h: 58"></a></li>
 <li><img src="img/p09.webp" alt="9쪽" width="168" height="217"></li>
 </ol>
 </nav>
 
 <div class="pass">
-<p class="lead">두 번째 읽기는 길어야 한 시간이에요. 그림과 식과 표를 꼼꼼히 보고 학습 설정값은 건너뛰어요. 끝나면 이 논문을 안 읽은 사람에게 요점을 근거와 함께 말할 수 있어야 해요.</p>
+<svg class="defs" aria-hidden="true"><defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59606a"/></marker>
+<marker id="arr-hue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d5fbf"/></marker>
+</defs></svg>
+
+<p class="lead">두 번째 읽기는 한 시간에서 한 시간 반이에요. 그림과 식과 표를 꼼꼼히 보고 학습 설정값은 건너뛰어요. 글로만 쓰인 곳은 직접 그린 그림과 작은 숫자 예로 옮겨 놨어요. 끝나면 이 논문을 안 읽은 사람에게 요점을 근거와 함께 말할 수 있어야 해요.</p>
 
 <article class="piece" id="data">
-<p class="where">2쪽, 2 The Dataset <a href="text.html#s2-p2">원문에서 보기</a></p>
+<p class="where">2쪽 2 The Dataset, 8쪽 Figure 4 왼쪽 <a href="text.html#s2-p2">원문에서 보기</a></p>
 <h2>top-1과 top-5 오류부터 알아 둬요</h2>
 <p>1회독에서 적어 둔 숫자는 전부 오류율이에요. 무엇을 틀렸다고 세는지 2절이 정해 줘요.</p>
 <blockquote class="src" lang="en">
@@ -78,7 +86,25 @@
 <ol class="gloss">
 <li><i lang="en">not among the five labels considered most probable</i>모델은 사진 한 장에 class 1000개의 확률을 내요. 확률이 높은 순서로 다섯 개를 골랐는데 정답이 그 안에 없으면 틀린 것으로 세요. top-1은 첫째 하나만 봐요.</li>
 </ol>
-<p>1000개 가운데 아무거나 다섯 개를 찍으면 top-5 오류가 99.5%예요. 초록의 17.0%는 사진 여섯 장 가운데 다섯 장을 다섯 번 안에 맞혔다는 뜻이에요. 뒤에 나오는 "오류가 1.7% 줄었다" 같은 말은 전부 뺄셈이에요. 40%가 38.3%가 됐다는 뜻이라서 %p로 읽어요.</p>
+<p>논문 8쪽 Figure 4 왼쪽이 이 세는 법을 사진으로 보여 줘요. 사진 아래 굵은 글자가 정답이고 그 아래 막대 다섯 개가 모델이 고른 후보예요. 막대 길이가 확률이고 빨간 막대가 정답에 준 확률이에요.</p>
+<figure class="plate">
+<div class="pins">
+<img src="img/fig4l.webp" alt="Figure 4 왼쪽. test 사진 여덟 장과 모델이 고른 label 다섯 개. mite, container ship, motor scooter, leopard는 정답이 첫째이고 grille은 둘째, mushroom은 둘째, cherry와 Madagascar cat은 다섯 안에 없다" width="733" height="607" loading="lazy">
+<b style="--x: 8; --y: 32.6">1</b>
+<b style="--x: 80; --y: 32.6">2</b>
+<b style="--x: 4.6; --y: 81.6">3</b>
+<b style="--x: 53.8; --y: 81.6">4</b>
+</div>
+<figcaption>Krizhevsky, Sutskever, Hinton, ImageNet Classification with Deep Convolutional Neural Networks, NeurIPS 2012, Figure 4 왼쪽</figcaption>
+</figure>
+<ol class="pinned">
+<li>mite(진드기). 첫째 후보가 정답이라서 top-1으로도 맞고 top-5로도 맞아요. 진드기가 사진 귀퉁이에 작게 있는데도 찾았다고 6.1절이 짚어요.</li>
+<li>leopard(표범). 정답이 첫째이고 나머지 넷도 jaguar, cheetah처럼 고양이 무리예요. 틀린 후보도 엉뚱하지 않아요.</li>
+<li>grille(자동차 앞 그릴). 첫째는 convertible이고 정답은 둘째예요. top-1으로는 틀리고 top-5로는 맞아요. 사진이 차 전체라 무엇을 찍은 사진인지 애매하다고 논문이 써요.</li>
+<li>cherry(체리). 첫째가 dalmatian이고 다섯 안에 cherry가 없어요. top-1으로도 top-5로도 틀려요. 앞에 체리가 있고 뒤에 개가 있는 사진이에요.</li>
+</ol>
+<p>그림의 여덟 장을 세어 보면 첫째가 정답인 사진이 넷이에요. top-1 오류로는 8장 가운데 4장, top-5 오류로는 8장 가운데 2장(cherry, Madagascar cat)이 틀려요. 1000종류 가운데 아무거나 다섯 개를 찍으면 top-5 오류가 99.5%예요. 초록의 17.0%는 사진 여섯 장 가운데 다섯 장을 다섯 번 안에 맞혔다는 뜻이에요.</p>
+<p>뒤에 나오는 "오류가 1.7% 줄었다" 같은 말은 전부 뺄셈이에요. 40%가 38.3%가 됐다는 뜻이라서 %p로 읽어요.</p>
 <p>대회 데이터는 학습 120만 장, validation 5만 장, test 15만 장이에요. 사진 크기가 제각각이라 짧은 변을 256으로 줄이고 가운데 256×256을 잘라 썼어요. 그 밖의 손질은 학습 사진 전체의 평균을 pixel마다 빼는 것 하나예요.</p>
 </article>
 
@@ -88,7 +114,7 @@
 <p>그림은 문장보다 먼저 봐요. 축과 선을 읽고 내가 본 것을 한 줄로 적은 다음, 저자가 쓴 문장과 맞대 봐요.</p>
 <figure class="plate">
 <img src="img/fig1.webp" alt="Figure 1. CIFAR-10을 학습하는 4층 CNN의 training error rate. ReLU를 쓴 실선이 tanh를 쓴 점선보다 훨씬 빨리 0.25로 내려간다" width="711" height="603" loading="lazy">
-<figcaption>Krizhevsky, Sutskever, Hinton, ImageNet Classification with Deep Convolutional Neural Networks, NeurIPS 2012, Figure 1</figcaption>
+<figcaption>같은 논문, Figure 1</figcaption>
 </figure>
 <dl class="axes">
 <dt>가로축</dt><dd>Epochs. 학습 데이터 전체를 몇 번 돌았는지예요.</dd>
@@ -103,22 +129,156 @@
 <ol class="gloss">
 <li><i lang="en">several times faster</i>그림에서는 36 ÷ 6으로 여섯 배예요. 그림 설명글도 six times faster라고 적었어요.</li>
 </ol>
-<div class="eq">$$ f(x) = \max(0, x) $$</div>
-<p>ReLU는 입력이 0보다 크면 그대로 내보내고 0보다 작으면 0을 내보내요. tanh는 입력이 커지면 출력이 1에 붙어서 더 변하지 않아요. 논문은 이것을 saturating이라고 불러요. 기울기로 견주면 \( x = 3 \)에서 tanh는 0.0099이고 ReLU는 1이에요. backpropagation은 이 기울기를 층마다 곱해요. 그래서 tanh를 쓰면 앞쪽 층에 닿는 gradient가 금방 작아지고 학습이 느려져요.</p>
+<p>왜 빨라지는지는 두 함수를 겹쳐 그리면 보여요. 다음을 누르면서 따라가 보세요.</p>
+<figure class="build">
+<div class="canvas">
+<svg viewBox="0 0 640 256" style="--min: 520px" role="img" aria-label="tanh와 ReLU 그래프. x가 1일 때 기울기는 tanh 0.42, ReLU 1이고 x가 3일 때는 tanh 0.0099, ReLU 1이다">
+<g data-step="1">
+<line class="ln thin" x1="60" y1="180" x2="600" y2="180"/>
+<line class="ln thin" x1="330" y1="16" x2="330" y2="250"/>
+<text class="sm mute mid" x="127.5" y="198">−3</text><text class="sm mute mid" x="262.5" y="198">−1</text><text class="sm mute mid" x="397.5" y="198">1</text><text class="sm mute mid" x="532.5" y="198">3</text>
+<text class="sm mute end" x="324" y="131">1</text><text class="sm mute end" x="324" y="77">2</text><text class="sm mute end" x="324" y="24">3</text><text class="sm mute end" x="324" y="237">−1</text>
+<text class="sm mute end" x="600" y="214">입력 x</text>
+<text class="sm mute" x="340" y="12">출력 f(x)</text>
+<path class="ln" d="M60.0 233.3 L73.5 233.3 L87.0 233.3 L100.5 233.2 L114.0 233.2 L127.5 233.1 L141.0 232.9 L154.5 232.7 L168.0 232.5 L181.5 232.0 L195.0 231.4 L208.5 230.5 L222.0 229.2 L235.5 227.2 L249.0 224.5 L262.5 220.6 L276.0 215.4 L289.5 208.6 L303.0 200.3 L316.5 190.5 L330.0 180.0 L343.5 169.5 L357.0 159.7 L370.5 151.4 L384.0 144.6 L397.5 139.4 L411.0 135.5 L424.5 132.8 L438.0 130.8 L451.5 129.5 L465.0 128.6 L478.5 128.0 L492.0 127.5 L505.5 127.3 L519.0 127.1 L532.5 126.9 L546.0 126.8 L559.5 126.8 L573.0 126.7 L586.5 126.7 L600.0 126.7"/>
+<text class="b" x="560" y="146">tanh</text>
+</g>
+<g data-step="2">
+<path class="ln hue" d="M60 180 L330 180 L532.5 20"/>
+<text class="b hue" x="508" y="74">ReLU</text>
+</g>
+<g data-step="3">
+<path class="ln dash" d="M336.8 159.5 L458.2 119.2"/>
+<circle class="solid" cx="397.5" cy="139.4" r="4"/>
+<circle class="solid" cx="397.5" cy="126.7" r="4"/>
+</g>
+<g data-only="3">
+<text x="70" y="40">x = 1에서 기울기</text>
+<text class="mono" x="70" y="64">tanh 0.42</text>
+<text class="mono hue" x="70" y="86">ReLU 1</text>
+</g>
+<g data-step="4">
+<path class="ln dash" d="M471.8 127.4 L593.2 126.5"/>
+<circle class="solid" cx="532.5" cy="126.9" r="4"/>
+<circle class="solid" cx="532.5" cy="20" r="4"/>
+</g>
+<g data-only="4">
+<text x="70" y="40">x = 3에서 기울기</text>
+<text class="mono" x="70" y="64">tanh 0.0099</text>
+<text class="mono hue" x="70" y="86">ReLU 1</text>
+</g>
+<g data-only="5">
+<text x="70" y="40">x = 1의 기울기를 층 다섯 번 곱하면</text>
+<text class="mono" x="70" y="64">tanh 0.42⁵ ≈ 0.013</text>
+<text class="mono hue" x="70" y="86">ReLU 1⁵ = 1</text>
+</g>
+</svg>
+</div>
+<ol class="steps">
+<li>tanh는 입력이 커지면 출력이 1에 붙고 작아지면 −1에 붙어요. 그래프 양 끝이 평평해요. 논문은 이렇게 한 값에 눌어붙는 것을 saturating이라고 불러요.</li>
+<li>ReLU는 \( f(x) = \max(0, x) \)예요. 0보다 작으면 0을 내고 0보다 크면 받은 값을 그대로 내요. 오른쪽으로 끝없이 올라가서 눌어붙지 않아요. 논문이 non-saturating이라고 부르는 까닭이에요.</li>
+<li>gradient는 이 그래프의 기울기를 타고 거꾸로 흘러요. 입력이 1이면 tanh의 기울기는 0.42이고 ReLU의 기울기는 1이에요. 점선이 tanh의 접선이에요.</li>
+<li>입력이 3이면 tanh의 접선이 거의 누워서 기울기가 0.0099예요. 이 neuron을 지나는 gradient가 100분의 1로 줄어요. ReLU는 여전히 1이에요.</li>
+<li>backpropagation은 이 기울기를 층마다 곱해요. activation의 기울기만 놓고 보면 tanh는 층을 다섯 번 지나면 0.013배가 되고 ReLU는 1배 그대로예요. 앞쪽 층의 weight가 받는 gradient가 작으면 그만큼 조금씩 고쳐져서 학습이 느려요.</li>
+</ol>
+<p class="keys" hidden><button type="button">이전</button><output>1 / 5</output><button type="button" class="go">다음</button></p>
+</figure>
+<p>ReLU에도 약점이 있어요. 입력이 0보다 작으면 기울기가 0이라서 그 neuron은 그 사진에서 아무것도 배우지 않아요. 3회독에서 볼 5절은 몇 layer의 bias를 1로 두고 시작해요. ReLU에 처음부터 양수를 넣어 주면 학습 초반이 빨라진다고 해요.</p>
+</article>
+
+<article class="piece" id="conv">
+<p class="where">논문은 convolution을 따로 설명하지 않아요. 3.5절과 Figure 2를 읽기 전에 한 번 봐 둬요</p>
+<h2>convolution 한 번이 하는 일을 숫자로 봐요</h2>
+<p>Figure 2의 상자와 숫자는 convolution을 알아야 읽혀요. 가장 작은 예로 5×5 그림에 3×3 kernel을 한 칸씩 옮겨 가며 대 봐요. kernel은 학습으로 정해지는 weight 아홉 개예요. 여기서는 세로 경계를 찾는 값을 미리 넣었어요.</p>
+<figure class="build">
+<div class="canvas">
+<svg viewBox="0 0 640 230" style="--min: 520px" role="img" aria-label="5×5 입력 위로 3×3 kernel을 옮기며 곱해 더해서 3×3 출력을 만드는 그림">
+<g data-step="1">
+<text class="sm mute" x="20" y="28">입력 5×5 (0은 어두움, 1은 밝음)</text>
+<rect class="box" x="20" y="40" width="34" height="34"/><rect class="box" x="54" y="40" width="34" height="34"/><rect class="box fill" x="88" y="40" width="34" height="34"/><rect class="box fill" x="122" y="40" width="34" height="34"/><rect class="box fill" x="156" y="40" width="34" height="34"/>
+<rect class="box" x="20" y="74" width="34" height="34"/><rect class="box" x="54" y="74" width="34" height="34"/><rect class="box fill" x="88" y="74" width="34" height="34"/><rect class="box fill" x="122" y="74" width="34" height="34"/><rect class="box fill" x="156" y="74" width="34" height="34"/>
+<rect class="box" x="20" y="108" width="34" height="34"/><rect class="box" x="54" y="108" width="34" height="34"/><rect class="box fill" x="88" y="108" width="34" height="34"/><rect class="box fill" x="122" y="108" width="34" height="34"/><rect class="box fill" x="156" y="108" width="34" height="34"/>
+<rect class="box" x="20" y="142" width="34" height="34"/><rect class="box" x="54" y="142" width="34" height="34"/><rect class="box fill" x="88" y="142" width="34" height="34"/><rect class="box fill" x="122" y="142" width="34" height="34"/><rect class="box fill" x="156" y="142" width="34" height="34"/>
+<rect class="box" x="20" y="176" width="34" height="34"/><rect class="box" x="54" y="176" width="34" height="34"/><rect class="box fill" x="88" y="176" width="34" height="34"/><rect class="box fill" x="122" y="176" width="34" height="34"/><rect class="box fill" x="156" y="176" width="34" height="34"/>
+<g class="mono mid">
+<text x="37" y="62">0</text><text x="71" y="62">0</text><text x="105" y="62">1</text><text x="139" y="62">1</text><text x="173" y="62">1</text>
+<text x="37" y="96">0</text><text x="71" y="96">0</text><text x="105" y="96">1</text><text x="139" y="96">1</text><text x="173" y="96">1</text>
+<text x="37" y="130">0</text><text x="71" y="130">0</text><text x="105" y="130">1</text><text x="139" y="130">1</text><text x="173" y="130">1</text>
+<text x="37" y="164">0</text><text x="71" y="164">0</text><text x="105" y="164">1</text><text x="139" y="164">1</text><text x="173" y="164">1</text>
+<text x="37" y="198">0</text><text x="71" y="198">0</text><text x="105" y="198">1</text><text x="139" y="198">1</text><text x="173" y="198">1</text>
+</g>
+<text class="sm mute" x="250" y="62">kernel 3×3</text>
+<rect class="box" x="250" y="74" width="34" height="34"/><rect class="box" x="284" y="74" width="34" height="34"/><rect class="box" x="318" y="74" width="34" height="34"/>
+<rect class="box" x="250" y="108" width="34" height="34"/><rect class="box" x="284" y="108" width="34" height="34"/><rect class="box" x="318" y="108" width="34" height="34"/>
+<rect class="box" x="250" y="142" width="34" height="34"/><rect class="box" x="284" y="142" width="34" height="34"/><rect class="box" x="318" y="142" width="34" height="34"/>
+<g class="mono mid">
+<text x="267" y="96">−1</text><text x="301" y="96">0</text><text x="335" y="96">1</text>
+<text x="267" y="130">−1</text><text x="301" y="130">0</text><text x="335" y="130">1</text>
+<text x="267" y="164">−1</text><text x="301" y="164">0</text><text x="335" y="164">1</text>
+</g>
+<text class="sm mute" x="440" y="62">출력 3×3</text>
+<rect class="box" x="440" y="74" width="34" height="34"/><rect class="box" x="474" y="74" width="34" height="34"/><rect class="box" x="508" y="74" width="34" height="34"/>
+<rect class="box" x="440" y="108" width="34" height="34"/><rect class="box" x="474" y="108" width="34" height="34"/><rect class="box" x="508" y="108" width="34" height="34"/>
+<rect class="box" x="440" y="142" width="34" height="34"/><rect class="box" x="474" y="142" width="34" height="34"/><rect class="box" x="508" y="142" width="34" height="34"/>
+</g>
+<rect class="ln hue" data-only="2" x="20" y="40" width="102" height="102"/>
+<rect class="ln hue" data-only="3" x="54" y="40" width="102" height="102"/>
+<rect class="ln hue" data-only="4" x="88" y="40" width="102" height="102"/>
+<text class="mono mid lab" data-step="2" x="457" y="96">3</text>
+<text class="mono mid lab" data-step="3" x="491" y="96">3</text>
+<text class="mono mid lab" data-step="4" x="525" y="96">0</text>
+<g class="mono mid lab" data-step="5">
+<text x="457" y="130">3</text><text x="491" y="130">3</text><text x="525" y="130">0</text>
+<text x="457" y="164">3</text><text x="491" y="164">3</text><text x="525" y="164">0</text>
+</g>
+<g data-step="6">
+<rect class="box" x="556" y="62" width="70" height="114" rx="2"/>
+<rect class="box" x="550" y="68" width="70" height="114" rx="2"/>
+<rect class="box" x="544" y="74" width="70" height="114" rx="2"/>
+<text class="mono mid" x="579" y="138">× 96</text>
+<text class="sm mute mid" x="580" y="206">kernel마다 한 장</text>
+</g>
+</svg>
+</div>
+<ol class="steps">
+<li>왼쪽 두 줄은 0(어두움), 오른쪽 세 줄은 1(밝음)이에요. 둘째 줄과 셋째 줄 사이에 세로 경계가 있어요. kernel은 왼쪽 열이 −1, 오른쪽 열이 1이에요.</li>
+<li>kernel을 왼쪽 위에 겹치고 같은 자리끼리 곱해 모두 더해요. 한 줄마다 0×(−1) + 0×0 + 1×1 = 1이고 세 줄이라 3이에요. 이 3이 출력의 첫 칸이에요.</li>
+<li>한 칸 오른쪽으로 옮겨요. 이 한 칸이 stride 1이에요. 한 줄마다 0×(−1) + 1×0 + 1×1 = 1이라서 또 3이에요.</li>
+<li>한 칸 더 옮기면 세 열이 모두 1이에요. 1×(−1) + 1×0 + 1×1 = 0이에요. 밝기가 고른 곳에서는 0이 나와요.</li>
+<li>아래로도 옮겨서 출력 3×3을 다 채워요. 5칸 위에 3칸짜리를 한 칸씩 옮기면 놓을 자리가 (5 − 3) ÷ 1 + 1 = 3개라서 3×3이에요. 경계가 걸친 왼쪽 두 열에서만 큰 값이 나와요. 이 출력 한 장을 kernel map 또는 feature map이라고 불러요.</li>
+<li>kernel 하나가 출력 한 장을 만들어요. AlexNet의 첫 layer는 11×11×3 크기의 kernel 96개를 224×224×3 사진 위로 4칸씩 건너뛰며 옮겨서 55×55 출력 96장을 만들어요. 셋째 숫자 3은 kernel이 RGB 세 장을 한꺼번에 덮는다는 뜻이에요.</li>
+</ol>
+<p class="keys" hidden><button type="button">이전</button><output>1 / 6</output><button type="button" class="go">다음</button></p>
+</figure>
+<p>kernel의 weight는 처음에 아무렇게나 두고 학습이 고쳐 가요. 같은 kernel을 그림 전체에 옮겨 쓰니 weight 수가 그림 크기와 상관없어요. 11×11×3 kernel 하나는 weight가 363개이고 bias를 더해 364개예요. 그림이 224×224든 1000×1000이든 그대로예요.</p>
 </article>
 
 <article class="piece" id="arch">
 <p class="where">3쪽 3.2절, 4쪽 3.5절, 5쪽 Figure 2 <a href="text.html#fig2">원문에서 보기</a></p>
 <h2>Figure 2가 구조의 전부예요</h2>
+<p>원문 그림은 처음 보면 상자와 점선이 엉켜 보여요. 번호 다섯 곳부터 짚어요.</p>
 <figure class="plate">
+<div class="pins">
 <img src="img/fig2.webp" alt="Figure 2. 224×224×3 입력에서 시작해 convolutional layer 다섯과 fully-connected layer 셋을 지나 1000개 출력으로 가는 구조. 위아래 두 줄이 GPU 한 장씩이다" width="1629" height="552" loading="lazy">
+<b style="--x: 2; --y: 92">1</b>
+<b style="--x: 20.3; --y: 60">2</b>
+<b style="--x: 46.7; --y: 31.7">3</b>
+<b style="--x: 88.1; --y: 39">4</b>
+<b style="--x: 99; --y: 51">5</b>
+</div>
 <figcaption>같은 논문, Figure 2. 위쪽이 잘린 것은 논문에 실린 그대로예요.</figcaption>
 </figure>
+<ol class="pinned">
+<li>입력이에요. 224×224 크기에 RGB 세 장이라 맨 아래 3이 붙었어요. 안쪽의 11×11 작은 상자가 첫 layer의 kernel이고 Stride of 4는 4칸씩 건너뛴다는 뜻이에요.</li>
+<li>첫 layer의 출력이에요. 한 변이 55이고 아래 숫자 48은 GPU 한 장 몫이라 둘을 합쳐 kernel 96개예요. 바로 뒤에 Max pooling이 붙어요.</li>
+<li>점선이 위아래 줄을 가로질러요. 셋째 layer가 두 GPU의 출력을 모두 받는 곳이에요.</li>
+<li>fully-connected layer예요. 화살표가 엇갈려서 두 GPU가 서로의 출력을 다 받아요. 2048은 한 장 몫이라 합쳐서 4096이에요.</li>
+<li>마지막 출력 1000개예요. softmax를 지나면 class 1000개의 확률이 돼요.</li>
+</ol>
 <dl class="axes">
 <dt>큰 상자</dt><dd>layer 하나의 출력이에요. 옆의 숫자가 한 변의 크기(224, 55, 27, 13), 아래 숫자가 kernel map의 수예요.</dd>
 <dt>작은 상자</dt><dd>다음 layer로 가는 kernel의 크기예요. 11, 5, 3으로 작아져요.</dd>
-<dt>위아래</dt><dd>윗줄과 아랫줄이 GPU 한 장씩이에요. 아래 숫자는 한 장 몫이라서 48은 둘을 합쳐 96이에요.</dd>
-<dt>볼 곳</dt><dd>점선이 위아래를 가로지르는 곳이에요. 둘째에서 셋째 layer로 갈 때와 오른쪽 끝의 dense에서만 두 줄이 만나요.</dd>
+<dt>위아래</dt><dd>윗줄과 아랫줄이 GPU 한 장씩이에요. 아래 숫자는 한 장 몫이에요.</dd>
 </dl>
 <blockquote class="src" lang="en">
 <p>the net contains <u>eight layers with weights</u>; the first five are convolutional and the remaining three are fully-connected.</p>
@@ -130,6 +290,36 @@
 <li><i lang="en">eight layers with weights</i>pooling과 normalization은 배울 weight가 없어서 세지 않아요.</li>
 <li><i lang="en">the GPUs communicate only in certain layers</i>3.2절의 문장이에요. GTX 580 한 장의 메모리가 3GB라서 network를 반씩 나눠 두 장에 올렸어요. 모든 layer에서 서로의 출력을 받으면 주고받는 양이 너무 많아서 몇 군데로 줄였어요.</li>
 </ol>
+<p>원문 그림은 3D 상자를 비스듬히 그려서 크기가 줄어드는 모습이 잘 안 보여요. 한 줄로 펴서 다시 그리면 이래요. 상자의 높이는 한 변의 크기, 너비는 kernel map의 수를 따랐어요.</p>
+<figure class="build">
+<div class="canvas">
+<svg viewBox="0 0 652 228" style="--min: 560px" role="img" aria-label="AlexNet의 layer별 출력 크기. 224×224×3에서 55×55×96, 27×27×256, 13×13×384를 지나 6×6×256, 4096, 4096, 1000으로 줄어든다">
+<line class="ln faint" x1="40" y1="105" x2="612" y2="105"/>
+<g data-step="1"><rect class="box" x="35.5" y="25.5" width="9" height="159"/><text class="sm mid" x="40" y="204">입력</text><text class="sm mute mid" x="40" y="220">224²×3</text></g>
+<g data-step="2"><rect class="box" x="81" y="78" width="22" height="54"/><text class="sm mid" x="92" y="204">conv1</text><text class="sm mute mid" x="92" y="220">55²×96</text></g>
+<g data-step="3"><rect class="box pool" x="133" y="86.5" width="22" height="37"/><text class="sm mid" x="144" y="204">pool</text><text class="sm mute mid" x="144" y="220">27²×96</text>
+<rect class="box" x="180" y="86.5" width="32" height="37"/><text class="sm mid" x="196" y="204">conv2</text><text class="sm mute mid" x="196" y="220">27²×256</text></g>
+<g data-step="4"><rect class="box pool" x="232" y="91" width="32" height="28"/><text class="sm mid" x="248" y="204">pool</text><text class="sm mute mid" x="248" y="220">13²×256</text>
+<rect class="box" x="281.5" y="91" width="37" height="28"/><text class="sm mid" x="300" y="204">conv3</text><text class="sm mute mid" x="300" y="220">13²×384</text>
+<rect class="box" x="333.5" y="91" width="37" height="28"/><text class="sm mid" x="352" y="204">conv4</text><text class="sm mute mid" x="352" y="220">13²×384</text>
+<rect class="box" x="388" y="91" width="32" height="28"/><text class="sm mid" x="404" y="204">conv5</text><text class="sm mute mid" x="404" y="220">13²×256</text></g>
+<g data-step="5"><rect class="box pool" x="440" y="93" width="32" height="24"/><text class="sm mid" x="456" y="204">pool</text><text class="sm mute mid" x="456" y="220">6²×256</text>
+<text class="sm mono mid lab" x="456" y="80">9,216</text></g>
+<g data-step="6"><rect class="box" x="503" y="30" width="10" height="150"/><text class="sm mid" x="508" y="204">fc6</text><text class="sm mute mid" x="508" y="220">4096</text>
+<rect class="box" x="555" y="30" width="10" height="150"/><text class="sm mid" x="560" y="204">fc7</text><text class="sm mute mid" x="560" y="220">4096</text>
+<rect class="box" x="607" y="75" width="10" height="60"/><text class="sm mid" x="612" y="204">fc8</text><text class="sm mute mid" x="612" y="220">1000</text></g>
+</svg>
+</div>
+<ol class="steps">
+<li>입력은 224×224 사진의 RGB 세 장이에요. 아래 글자의 224²는 224×224를 줄여 쓴 거예요.</li>
+<li>conv1이 11×11×3 kernel 96개를 4칸씩 건너뛰며 대요. 한 변이 55로 확 줄고 장 수는 96으로 늘어요.</li>
+<li>회색 상자는 max pooling의 출력이에요. 3×3 칸에서 가장 큰 값만 남겨 한 변을 27로 줄여요. 그 위에서 conv2가 5×5 kernel 256개를 대요.</li>
+<li>다시 pooling으로 13이 되고 conv3, conv4, conv5가 3×3 kernel로 크기를 13에 둔 채 장 수만 384, 384, 256으로 바꿔요.</li>
+<li>마지막 pooling으로 6×6×256이 돼요. 이 값 9,216개를 한 줄로 펴서 다음 layer에 넣어요.</li>
+<li>fc6과 fc7은 neuron 4096개가 앞 layer의 값을 하나도 빠짐없이 받아요. fc8의 1000개가 class 1000개의 점수이고 softmax가 확률로 바꿔요.</li>
+</ol>
+<p class="keys" hidden><button type="button">이전</button><output>1 / 6</output><button type="button" class="go">다음</button></p>
+</figure>
 <p>3.5절의 글을 표로 옮기면 이래요. conv1, fc6 같은 이름은 여기서 붙인 줄임말이에요.</p>
 <div class="grid">
 <table>
@@ -146,8 +336,66 @@
 </tbody>
 </table>
 </div>
-<p>kernel 크기의 셋째 숫자가 연결을 말해 줘요. conv2의 kernel은 5×5×48이에요. 앞 layer의 kernel map은 96개인데 같은 GPU에 있는 48개만 받아요. conv3은 3×3×256이라서 앞 layer의 256개를 다 받아요. 두 GPU가 만나는 곳이에요. conv4와 conv5는 다시 절반인 192개만 받아요.</p>
-<p>이렇게 두 장에 나눈 network는 kernel을 절반만 두고 GPU 한 장으로 학습한 것보다 top-1 오류가 1.7%, top-5 오류가 1.2% 낮았어요.</p>
+<p>kernel 크기의 셋째 숫자가 연결을 말해 줘요. 앞 layer의 kernel map을 몇 장 덮는지가 셋째 숫자예요. conv2의 kernel은 5×5×48이에요. 앞 layer의 kernel map은 96장인데 같은 GPU에 있는 48장만 덮어요. conv3은 3×3×256이라서 앞 layer의 256장을 다 덮어요. 두 GPU가 만나는 곳이에요. conv4와 conv5는 다시 절반인 192장만 덮어요. 그림으로 그리면 이래요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 186" style="--min: 540px" role="img" aria-label="두 GPU의 연결. conv2에서 conv3으로 갈 때와 conv5에서 fc6, fc6에서 fc7로 갈 때만 두 줄이 엇갈려 이어진다">
+<text class="sm mute" x="4" y="60">GPU 1</text>
+<text class="sm mute" x="4" y="140">GPU 2</text>
+<line class="ln" x1="104" y1="55" x2="140" y2="55"/><line class="ln" x1="104" y1="135" x2="140" y2="135"/>
+<line class="ln" x1="184" y1="55" x2="220" y2="55"/><line class="ln" x1="184" y1="135" x2="220" y2="135"/>
+<line class="ln hue" x1="184" y1="62" x2="220" y2="128"/><line class="ln hue" x1="184" y1="128" x2="220" y2="62"/>
+<line class="ln" x1="264" y1="55" x2="300" y2="55"/><line class="ln" x1="264" y1="135" x2="300" y2="135"/>
+<line class="ln" x1="344" y1="55" x2="380" y2="55"/><line class="ln" x1="344" y1="135" x2="380" y2="135"/>
+<line class="ln" x1="424" y1="55" x2="460" y2="55"/><line class="ln" x1="424" y1="135" x2="460" y2="135"/>
+<line class="ln hue" x1="424" y1="62" x2="460" y2="128"/><line class="ln hue" x1="424" y1="128" x2="460" y2="62"/>
+<line class="ln" x1="504" y1="55" x2="530" y2="55"/><line class="ln" x1="504" y1="135" x2="530" y2="135"/>
+<line class="ln hue" x1="504" y1="62" x2="530" y2="128"/><line class="ln hue" x1="504" y1="128" x2="530" y2="62"/>
+<line class="ln" x1="574" y1="55" x2="597" y2="88"/><line class="ln" x1="574" y1="135" x2="597" y2="102"/>
+<g class="sm mono mid">
+<rect class="box" x="60" y="40" width="44" height="30"/><text x="82" y="60">48</text>
+<rect class="box" x="60" y="120" width="44" height="30"/><text x="82" y="140">48</text>
+<rect class="box" x="140" y="40" width="44" height="30"/><text x="162" y="60">128</text>
+<rect class="box" x="140" y="120" width="44" height="30"/><text x="162" y="140">128</text>
+<rect class="box" x="220" y="40" width="44" height="30"/><text x="242" y="60">192</text>
+<rect class="box" x="220" y="120" width="44" height="30"/><text x="242" y="140">192</text>
+<rect class="box" x="300" y="40" width="44" height="30"/><text x="322" y="60">192</text>
+<rect class="box" x="300" y="120" width="44" height="30"/><text x="322" y="140">192</text>
+<rect class="box" x="380" y="40" width="44" height="30"/><text x="402" y="60">128</text>
+<rect class="box" x="380" y="120" width="44" height="30"/><text x="402" y="140">128</text>
+<rect class="box" x="460" y="40" width="44" height="30"/><text x="482" y="60">2048</text>
+<rect class="box" x="460" y="120" width="44" height="30"/><text x="482" y="140">2048</text>
+<rect class="box" x="530" y="40" width="44" height="30"/><text x="552" y="60">2048</text>
+<rect class="box" x="530" y="120" width="44" height="30"/><text x="552" y="140">2048</text>
+<rect class="box" x="597" y="80" width="40" height="30"/><text x="617" y="100">1000</text>
+</g>
+<g class="sm mid">
+<text x="82" y="24">conv1</text><text x="162" y="24">conv2</text><text x="242" y="24">conv3</text><text x="322" y="24">conv4</text><text x="402" y="24">conv5</text><text x="482" y="24">fc6</text><text x="552" y="24">fc7</text><text x="617" y="24">fc8</text>
+</g>
+<g class="sm mono mute mid">
+<text x="82" y="176">11×11×3</text><text x="162" y="176">5×5×48</text><text class="hue" x="242" y="176">3×3×256</text><text x="322" y="176">3×3×192</text><text x="402" y="176">3×3×192</text>
+</g>
+</svg>
+</div>
+<figcaption>상자 안 숫자는 GPU 한 장이 맡은 kernel map 수, 아래 줄은 그 layer kernel의 크기예요. 파란 선이 두 GPU가 서로의 출력을 받는 곳이에요.</figcaption>
+</figure>
+<p>이렇게 두 장에 나눈 network는 convolutional layer마다 kernel을 절반만 두고 GPU 한 장으로 학습한 것보다 top-1 오류가 1.7%, top-5 오류가 1.2% 낮았어요. 3.2절 각주가 이 비교의 조건을 밝혀요. 한 장짜리도 마지막 convolutional layer와 그 뒤 fully-connected layer는 줄이지 않아서 parameter 수가 두 장짜리와 비슷해요. parameter 대부분이 fc6에 있어서 그래요. 그래서 이 비교는 한 장짜리 쪽에 유리하게 기울어 있다고 저자가 직접 적었어요. 학습 시간은 두 장짜리가 조금 짧았어요.</p>
+<p>앞선 CNN과 나란히 놓으면 이 논문이 얼마나 키웠는지 보여요. 참고문헌 [15]는 LeCun 외의 1990년 손글씨 숫자 CNN이고 같은 연구진이 1998년에 정리한 LeNet-5와 견줬어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">LeNet-5 (1998)</th><th scope="col">AlexNet (2012)</th></tr></thead>
+<tbody>
+<tr><th scope="row">입력</th><td>32×32 흑백 손글씨</td><td>224×224 컬러 사진</td></tr>
+<tr><th scope="row">맞히는 class</th><td>10</td><td>1000</td></tr>
+<tr><th scope="row">convolutional layer</th><td>3</td><td>5</td></tr>
+<tr><th scope="row">parameter</th><td>약 6만 개</td><td>약 6000만 개</td></tr>
+<tr><th scope="row">activation</th><td>tanh 꼴 squashing function</td><td>ReLU</td></tr>
+<tr><th scope="row">pooling</th><td>2×2 평균(subsampling)</td><td>3×3 최댓값, 2칸씩 겹침</td></tr>
+<tr><th scope="row">overfitting 막기</th><td>없음</td><td>data augmentation, dropout</td></tr>
+</tbody>
+</table>
+</div>
+<p>LeNet-5의 숫자는 <a href="http://yann.lecun.com/exdb/publis/pdf/lecun-98.pdf">Gradient-Based Learning Applied to Document Recognition</a>(LeCun, Bottou, Bengio, Haffner, 1998) 2장에서 왔어요. 뼈대는 같아요. convolution과 pooling을 번갈아 쌓고 끝에 fully-connected layer를 붙였어요. 바뀐 것은 크기와 학습을 되게 만든 손질이에요.</p>
 </article>
 
 <article class="piece" id="norm">
@@ -167,20 +415,73 @@
 <tbody>
 <tr><th scope="row">\( a^{i}_{x,y} \)</th><td>\( (x, y) \) 자리에서 \( i \)번째 kernel이 낸 값. ReLU를 지난 뒤예요</td><td></td></tr>
 <tr><th scope="row">\( b^{i}_{x,y} \)</th><td>normalization을 거친 값</td><td></td></tr>
-<tr><th scope="row">\( \sum \)</th><td>같은 자리에서 번호가 이웃한 kernel map \( n \)개의 값을 제곱해 더해요</td><td>\( n = 5 \)</td></tr>
+<tr><th scope="row">\( \sum \)</th><td>같은 자리에서 번호가 이웃한 kernel map \( n \)개의 값을 제곱해 더해요. 나 자신도 들어가요</td><td>\( n = 5 \)</td></tr>
 <tr><th scope="row">\( N \)</th><td>그 layer의 kernel 수. 합이 끝 번호를 넘지 않게 막아요</td><td></td></tr>
 <tr><th scope="row">\( k, \alpha, \beta \)</th><td>validation set으로 고른 hyper-parameter</td><td>\( k = 2,\ \alpha = 10^{-4},\ \beta = 0.75 \)</td></tr>
 </tbody>
 </table>
 </div>
-<p>분모가 이웃의 크기예요. 이웃 kernel들이 같은 자리에서 큰 값을 냈으면 분모가 커져서 내 값이 더 많이 줄어요. 값이 100인 neuron을 넣어 보면 이웃 넷이 0일 때는 43.9가 되고 이웃 넷도 100일 때는 23.2가 돼요. 논문은 진짜 neuron의 lateral inhibition에서 따온 방법이라고 해요.</p>
-<p>3.4절은 pooling이에요. 3×3 칸의 최댓값을 뽑는데 칸을 2씩 옮겨서 이웃 칸과 한 줄이 겹쳐요. 논문의 기호로는 \( z = 3,\ s = 2 \)예요. 겹치지 않는 2×2보다 top-1 오류가 0.4%, top-5 오류가 0.3% 낮았어요.</p>
+<p>식이 길지만 하는 일은 한 가지예요. 같은 pixel 자리에서 번호가 앞뒤로 두 칸 안인 kernel map 다섯 장의 값을 보고 이웃이 크면 내 값을 더 많이 나눠요. 값이 100인 neuron에 이웃 넷의 값을 바꿔 가며 넣어 보면 이래요.</p>
+<div class="grid">
+<table class="num sums">
+<thead><tr><th scope="col"></th><th scope="col">이웃 넷이 0</th><th scope="col">이웃 넷이 50</th><th scope="col">이웃 넷이 100</th></tr></thead>
+<tbody>
+<tr><th scope="row">제곱의 합 \( \sum \)</th><td>10,000</td><td>20,000</td><td>50,000</td></tr>
+<tr><th scope="row">\( k + \alpha \sum \)</th><td>2 + 1 = 3</td><td>2 + 2 = 4</td><td>2 + 5 = 7</td></tr>
+<tr><th scope="row">0.75제곱</th><td>2.28</td><td>2.83</td><td>4.30</td></tr>
+<tr><th scope="row">\( b = 100 \div \) 위 값</th><td>43.9</td><td>35.4</td><td class="hue">23.2</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 190" style="--min: 480px" role="img" aria-label="넣은 값 100이 이웃 넷이 0이면 43.9, 50이면 35.4, 100이면 23.2가 된다">
+<line class="ln thin" x1="70" y1="150" x2="600" y2="150"/>
+<text class="sm mute" x="70" y="16">세로는 neuron 값이에요</text>
+<rect class="fill2" x="430" y="6" width="12" height="12"/><text class="sm" x="448" y="16">a, 넣은 값</text>
+<rect class="solid" x="520" y="6" width="12" height="12"/><text class="sm" x="538" y="16">b, 나온 값</text>
+<rect class="fill2" x="120" y="30" width="36" height="120"/><text class="sm mono mid" x="138" y="26">100</text>
+<rect class="solid" x="164" y="97.4" width="36" height="52.6"/><text class="sm mono mid" x="182" y="92">43.9</text>
+<rect class="fill2" x="300" y="30" width="36" height="120"/><text class="sm mono mid" x="318" y="26">100</text>
+<rect class="solid" x="344" y="107.6" width="36" height="42.4"/><text class="sm mono mid" x="362" y="102">35.4</text>
+<rect class="fill2" x="480" y="30" width="36" height="120"/><text class="sm mono mid" x="498" y="26">100</text>
+<rect class="solid" x="524" y="122.1" width="36" height="27.9"/><text class="sm mono mid" x="542" y="117">23.2</text>
+<text class="sm mid" x="160" y="172">이웃 넷이 0</text><text class="sm mid" x="340" y="172">이웃 넷이 50</text><text class="sm mid" x="520" y="172">이웃 넷이 100</text>
+</svg>
+</div>
+<figcaption>같은 100이라도 이웃 kernel이 같은 자리에서 크게 반응하면 덜 남아요.</figcaption>
+</figure>
+<p>이웃이 모두 0이어도 100이 43.9가 되는 까닭은 \( k = 2 \) 때문이에요. \( 2^{0.75} \approx 1.68 \)이라서 모든 값이 먼저 1.68로 나뉘어요. 논문은 진짜 neuron의 lateral inhibition, 곧 옆 neuron이 세게 반응하면 내 반응을 누르는 현상에서 따온 방법이라고 해요. 여러 kernel이 한 자리에서 같이 크게 반응하면 그중 아주 큰 것만 두드러지게 돼요.</p>
+<p>3.4절은 pooling이에요. 3×3 칸의 최댓값을 뽑는데 칸을 2씩 옮겨서 이웃 칸과 한 줄이 겹쳐요. 논문의 기호로는 \( z = 3,\ s = 2 \)예요. 겹치지 않는 \( z = 2,\ s = 2 \)와 한 줄로 그려 견주면 이래요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 200" style="--min: 520px" role="img" aria-label="칸 아홉 개 위에서 2칸짜리 창을 2칸씩 옮기면 겹치지 않고, 3칸짜리 창을 2칸씩 옮기면 셋째, 다섯째, 일곱째 칸이 두 창에 같이 들어간다. 둘 다 출력이 네 개다">
+<text class="sm b" x="10" y="62">2×2, 2칸씩</text>
+<text class="sm mute" x="10" y="80">겹치지 않음</text>
+<g>
+<rect class="box" x="150" y="50" width="40" height="30"/><rect class="box" x="190" y="50" width="40" height="30"/><rect class="box" x="230" y="50" width="40" height="30"/><rect class="box" x="270" y="50" width="40" height="30"/><rect class="box" x="310" y="50" width="40" height="30"/><rect class="box" x="350" y="50" width="40" height="30"/><rect class="box" x="390" y="50" width="40" height="30"/><rect class="box" x="430" y="50" width="40" height="30"/><rect class="box fill" x="470" y="50" width="40" height="30"/>
+<rect class="ln" x="152" y="40" width="76" height="50" rx="3"/><rect class="ln" x="232" y="40" width="76" height="50" rx="3"/><rect class="ln" x="312" y="40" width="76" height="50" rx="3"/><rect class="ln" x="392" y="40" width="76" height="50" rx="3"/>
+<text class="sm mute mid" x="490" y="104">남는 칸</text>
+<text class="sm" x="530" y="70">출력 4개</text>
+</g>
+<text class="sm b" x="10" y="152">3×3, 2칸씩</text>
+<text class="sm mute" x="10" y="170">이 논문</text>
+<g>
+<rect class="box" x="150" y="140" width="40" height="30"/><rect class="box" x="190" y="140" width="40" height="30"/><rect class="hot" x="230" y="140" width="40" height="30"/><rect class="box" x="270" y="140" width="40" height="30"/><rect class="hot" x="310" y="140" width="40" height="30"/><rect class="box" x="350" y="140" width="40" height="30"/><rect class="hot" x="390" y="140" width="40" height="30"/><rect class="box" x="430" y="140" width="40" height="30"/><rect class="box" x="470" y="140" width="40" height="30"/>
+<rect class="ln" x="152" y="130" width="116" height="50" rx="3"/><rect class="ln" x="232" y="124" width="116" height="62" rx="3"/><rect class="ln" x="312" y="130" width="116" height="50" rx="3"/><rect class="ln" x="392" y="124" width="116" height="62" rx="3"/>
+<text class="sm" x="530" y="160">출력 4개</text>
+</g>
+</svg>
+</div>
+<figcaption>한 줄만 그렸어요. 실제로는 가로와 세로 둘 다 이렇게 옮겨요. 파란 칸은 창 두 개에 같이 들어가는 칸이에요.</figcaption>
+</figure>
+<p>출력 수는 같아요. AlexNet에서도 55칸에 \( z = 3,\ s = 2 \)를 대면 27칸이고 \( z = 2,\ s = 2 \)를 대도 27칸이에요. 다른 점은 출력 하나가 보는 범위예요. 3칸을 보니 경계에 걸친 값도 두 창에서 한 번씩 고려돼요. 이렇게 바꾸니 top-1 오류가 0.4%, top-5 오류가 0.3% 낮아졌고 학습할 때 overfitting이 조금 덜했다고 논문은 써요.</p>
 </article>
 
 <article class="piece" id="overfit">
 <p class="where">5쪽 4 Reducing Overfitting, 6쪽 4.2 Dropout <a href="text.html#s42-p1">원문에서 보기</a></p>
 <h2>4절은 network가 사진을 외우지 못하게 막아요</h2>
-<p>parameter가 6000만 개인데 학습 사진은 120만 장이에요. 4절 첫 문단이 이대로는 overfitting이 심하다고 말하고 막는 방법을 내놓아요. data augmentation 두 가지와 dropout이에요.</p>
+<p>parameter가 6000만 개인데 학습 사진은 120만 장이에요. 4절 첫 문단이 이대로는 overfitting이 심하다고 말해요. overfitting은 학습 사진은 거의 다 맞히는데 처음 보는 사진은 잘 못 맞히는 상태예요. 사진마다 정답을 외워 버리면 그렇게 돼요. 막는 방법은 data augmentation 두 가지와 dropout이에요.</p>
 <div class="grid">
 <table>
 <thead><tr><th scope="col">방법</th><th scope="col">하는 일</th><th scope="col">논문이 적은 효과</th></tr></thead>
@@ -191,6 +492,48 @@
 </tbody>
 </table>
 </div>
+<p>2048배가 어떻게 나오는지 세어 봐요.</p>
+<figure class="build">
+<div class="canvas">
+<svg viewBox="0 0 640 250" style="--min: 520px" role="img" aria-label="256×256 사진에서 224×224 조각을 가로 32칸, 세로 32칸 옮기며 자르고 좌우로 뒤집어서 2048가지를 만드는 그림">
+<g data-step="1">
+<rect class="box" x="30" y="30" width="200" height="200"/>
+<path class="ln" d="M100 170 L100 80 M100 80 L150 100 L100 120"/>
+<text class="sm mute" x="30" y="22">256 × 256 사진</text>
+<rect class="ln hue" x="30" y="30" width="175" height="175"/>
+<text class="sm hue" x="36" y="47">224 × 224 조각</text>
+</g>
+<g data-step="2">
+<rect class="ln hue dash" x="55" y="55" width="175" height="175"/>
+<line class="ln arr" x1="30" y1="242" x2="55" y2="242"/>
+<text class="sm" x="62" y="246">256 − 224 = 32칸</text>
+</g>
+<g data-step="3">
+<text class="lg mono" x="280" y="80">32 × 32 = 1,024</text>
+<text class="sm mute" x="280" y="102">조각을 자를 수 있는 왼쪽 위 자리</text>
+</g>
+<g data-step="4">
+<rect class="box" x="470" y="40" width="120" height="100"/>
+<path class="ln" d="M550 115 L550 60 M550 60 L520 72 L550 84"/>
+<text class="sm mute" x="470" y="32">좌우로 뒤집은 조각</text>
+<text class="lg mono lab" x="280" y="150">× 2 = 2,048</text>
+</g>
+<g data-step="5">
+<text class="sm" x="280" y="200">test 때는 네 귀퉁이와 가운데 다섯 조각</text>
+<text class="sm" x="280" y="220">× 뒤집기 2 = 10장의 예측을 평균해요</text>
+</g>
+</svg>
+</div>
+<ol class="steps">
+<li>학습 사진은 256×256으로 맞춰 둬요. 여기서 224×224 조각을 잘라 network에 넣어요. 파란 네모가 그 조각이에요.</li>
+<li>조각은 사진 안에서 옮길 수 있어요. 가로로 256 − 224 = 32칸, 세로로도 32칸 옮길 수 있어요. 점선이 오른쪽 아래 끝까지 옮긴 조각이에요.</li>
+<li>왼쪽 위 꼭짓점을 놓을 자리가 가로 32 × 세로 32 = 1,024가지예요.</li>
+<li>조각마다 좌우로 뒤집은 것도 써서 두 배가 돼요. 1,024 × 2 = 2,048이 논문의 a factor of 2048이에요.</li>
+<li>test 사진은 아무 데서나 자르지 않고 정해진 다섯 자리에서 잘라요. 뒤집은 것까지 열 장을 넣고 softmax 출력을 평균해요.</li>
+</ol>
+<p class="keys" hidden><button type="button">이전</button><output>1 / 5</output><button type="button" class="go">다음</button></p>
+</figure>
+<p>2,048장은 거의 같은 사진이에요. 저자도 서로 크게 의존한다고 덧붙였어요. 새 사진 2,048배만큼의 효과로 읽으면 안 돼요. 다만 network가 물체의 정확한 pixel 자리를 외우기는 어려워져요. 같은 고양이가 몇 칸 옆에 있어도 고양이라고 답해야 점수를 받으니까요.</p>
 <blockquote class="src" lang="en">
 <p>So every time an input is presented, the neural network <u>samples a different architecture</u>, but all these architectures <u>share weights</u>.</p>
 <p class="ko" lang="ko">그래서 입력이 들어올 때마다 neural network는 다른 architecture를 뽑아 쓰지만 이 architecture들은 모두 weight를 함께 쓴다.</p>
@@ -199,7 +542,114 @@
 <li><i lang="en">samples a different architecture</i>꺼진 neuron은 forward pass에도 backpropagation에도 끼지 않아요. 사진이 들어올 때마다 켜진 neuron의 짝이 달라지니 매번 다른 network로 학습하는 셈이에요. neuron 하나가 특정한 다른 neuron에 기대지 못해요.</li>
 <li><i lang="en">share weights</i>모델 여러 개를 따로 학습해 예측을 평균하면 오류가 줄어요. 하지만 한 번에 며칠이 걸리는 network로는 너무 비싸요. dropout은 weight를 함께 쓰는 수많은 network를 한 번에 학습하는 값싼 방법이라고 4.2절은 설명해요.</li>
 </ol>
-<p>test 때는 neuron을 전부 켜고 출력에 0.5를 곱해요. 사진은 네 귀퉁이와 가운데에서 조각 다섯을 자르고 뒤집은 것까지 열 개를 넣어 예측을 평균해요.</p>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 228" style="--min: 520px" role="img" aria-label="dropout. 사진마다 neuron 절반쯤이 꺼진 다른 network가 되고, test 때는 모두 켜고 출력에 0.5를 곱한다">
+<g aria-label="사진 1">
+<line class="ln thin" x1="54" y1="40" x2="116" y2="75"/>
+<line class="ln thin" x1="54" y1="40" x2="116" y2="145"/>
+<line class="ln thin" x1="54" y1="40" x2="116" y2="180"/>
+<line class="ln thin" x1="54" y1="110" x2="116" y2="75"/>
+<line class="ln thin" x1="54" y1="110" x2="116" y2="145"/>
+<line class="ln thin" x1="54" y1="110" x2="116" y2="180"/>
+<line class="ln thin" x1="54" y1="145" x2="116" y2="75"/>
+<line class="ln thin" x1="54" y1="145" x2="116" y2="145"/>
+<line class="ln thin" x1="54" y1="145" x2="116" y2="180"/>
+<circle class="ink" cx="45" cy="40" r="9"/>
+<circle class="ln faint dash" cx="45" cy="75" r="9"/>
+<circle class="ink" cx="45" cy="110" r="9"/>
+<circle class="ink" cx="45" cy="145" r="9"/>
+<circle class="ln faint dash" cx="45" cy="180" r="9"/>
+<circle class="ln faint dash" cx="125" cy="40" r="9"/>
+<circle class="ink" cx="125" cy="75" r="9"/>
+<circle class="ln faint dash" cx="125" cy="110" r="9"/>
+<circle class="ink" cx="125" cy="145" r="9"/>
+<circle class="ink" cx="125" cy="180" r="9"/>
+<text class="mid" x="85" y="216">사진 1</text>
+</g>
+<g aria-label="사진 2">
+<line class="ln thin" x1="209" y1="75" x2="271" y2="40"/>
+<line class="ln thin" x1="209" y1="75" x2="271" y2="110"/>
+<line class="ln thin" x1="209" y1="75" x2="271" y2="145"/>
+<line class="ln thin" x1="209" y1="180" x2="271" y2="40"/>
+<line class="ln thin" x1="209" y1="180" x2="271" y2="110"/>
+<line class="ln thin" x1="209" y1="180" x2="271" y2="145"/>
+<circle class="ln faint dash" cx="200" cy="40" r="9"/>
+<circle class="ink" cx="200" cy="75" r="9"/>
+<circle class="ln faint dash" cx="200" cy="110" r="9"/>
+<circle class="ln faint dash" cx="200" cy="145" r="9"/>
+<circle class="ink" cx="200" cy="180" r="9"/>
+<circle class="ink" cx="280" cy="40" r="9"/>
+<circle class="ln faint dash" cx="280" cy="75" r="9"/>
+<circle class="ink" cx="280" cy="110" r="9"/>
+<circle class="ink" cx="280" cy="145" r="9"/>
+<circle class="ln faint dash" cx="280" cy="180" r="9"/>
+<text class="mid" x="240" y="216">사진 2</text>
+</g>
+<g aria-label="사진 3">
+<line class="ln thin" x1="364" y1="40" x2="426" y2="75"/>
+<line class="ln thin" x1="364" y1="40" x2="426" y2="110"/>
+<line class="ln thin" x1="364" y1="75" x2="426" y2="75"/>
+<line class="ln thin" x1="364" y1="75" x2="426" y2="110"/>
+<line class="ln thin" x1="364" y1="145" x2="426" y2="75"/>
+<line class="ln thin" x1="364" y1="145" x2="426" y2="110"/>
+<line class="ln thin" x1="364" y1="180" x2="426" y2="75"/>
+<line class="ln thin" x1="364" y1="180" x2="426" y2="110"/>
+<circle class="ink" cx="355" cy="40" r="9"/>
+<circle class="ink" cx="355" cy="75" r="9"/>
+<circle class="ln faint dash" cx="355" cy="110" r="9"/>
+<circle class="ink" cx="355" cy="145" r="9"/>
+<circle class="ink" cx="355" cy="180" r="9"/>
+<circle class="ln faint dash" cx="435" cy="40" r="9"/>
+<circle class="ink" cx="435" cy="75" r="9"/>
+<circle class="ink" cx="435" cy="110" r="9"/>
+<circle class="ln faint dash" cx="435" cy="145" r="9"/>
+<circle class="ln faint dash" cx="435" cy="180" r="9"/>
+<text class="mid" x="395" y="216">사진 3</text>
+</g>
+<g aria-label="test">
+<line class="ln thin faint" x1="519" y1="40" x2="581" y2="40"/>
+<line class="ln thin faint" x1="519" y1="40" x2="581" y2="75"/>
+<line class="ln thin faint" x1="519" y1="40" x2="581" y2="110"/>
+<line class="ln thin faint" x1="519" y1="40" x2="581" y2="145"/>
+<line class="ln thin faint" x1="519" y1="40" x2="581" y2="180"/>
+<line class="ln thin faint" x1="519" y1="75" x2="581" y2="40"/>
+<line class="ln thin faint" x1="519" y1="75" x2="581" y2="75"/>
+<line class="ln thin faint" x1="519" y1="75" x2="581" y2="110"/>
+<line class="ln thin faint" x1="519" y1="75" x2="581" y2="145"/>
+<line class="ln thin faint" x1="519" y1="75" x2="581" y2="180"/>
+<line class="ln thin faint" x1="519" y1="110" x2="581" y2="40"/>
+<line class="ln thin faint" x1="519" y1="110" x2="581" y2="75"/>
+<line class="ln thin faint" x1="519" y1="110" x2="581" y2="110"/>
+<line class="ln thin faint" x1="519" y1="110" x2="581" y2="145"/>
+<line class="ln thin faint" x1="519" y1="110" x2="581" y2="180"/>
+<line class="ln thin faint" x1="519" y1="145" x2="581" y2="40"/>
+<line class="ln thin faint" x1="519" y1="145" x2="581" y2="75"/>
+<line class="ln thin faint" x1="519" y1="145" x2="581" y2="110"/>
+<line class="ln thin faint" x1="519" y1="145" x2="581" y2="145"/>
+<line class="ln thin faint" x1="519" y1="145" x2="581" y2="180"/>
+<line class="ln thin faint" x1="519" y1="180" x2="581" y2="40"/>
+<line class="ln thin faint" x1="519" y1="180" x2="581" y2="75"/>
+<line class="ln thin faint" x1="519" y1="180" x2="581" y2="110"/>
+<line class="ln thin faint" x1="519" y1="180" x2="581" y2="145"/>
+<line class="ln thin faint" x1="519" y1="180" x2="581" y2="180"/>
+<circle class="ink" cx="510" cy="40" r="9"/>
+<circle class="ink" cx="510" cy="75" r="9"/>
+<circle class="ink" cx="510" cy="110" r="9"/>
+<circle class="ink" cx="510" cy="145" r="9"/>
+<circle class="ink" cx="510" cy="180" r="9"/>
+<circle class="ink" cx="590" cy="40" r="9"/>
+<circle class="ink" cx="590" cy="75" r="9"/>
+<circle class="ink" cx="590" cy="110" r="9"/>
+<circle class="ink" cx="590" cy="145" r="9"/>
+<circle class="ink" cx="590" cy="180" r="9"/>
+<text class="mid" x="550" y="216">test, 출력 × 0.5</text>
+</g>
+</svg>
+</div>
+<figcaption>fc6과 fc7을 다섯 개씩만 그렸어요. 점선 동그라미가 그 사진에서 꺼진 neuron이고 이어진 선도 같이 빠져요. test 때는 모두 켜는 대신 출력에 0.5를 곱해요.</figcaption>
+</figure>
+<p>test 때 0.5를 곱하는 까닭은 크기를 맞추려고서예요. 학습 때는 neuron이 절반쯤만 켜져 있었으니 다음 layer가 받는 합도 절반 크기에 익숙해요. test 때 모두 켜면 합이 두 배가 되니 0.5를 곱해 되돌려요. 논문은 이것을 수많은 dropout network의 예측을 기하평균한 값에 가깝다고 설명해요.</p>
 </article>
 
 <article class="piece" id="results">
@@ -225,27 +675,72 @@
 <ol class="gloss">
 <li><i lang="en">The CNN described in this paper</i>Figure 2의 network 하나는 18.2%예요. 비슷한 CNN 다섯 개의 예측을 평균하면 16.4%가 돼요. 별표는 ImageNet 2011 Fall 전체(사진 1500만 장, 2만 2천 종류)로 먼저 학습했다는 표시예요. 그렇게 학습한 둘을 앞의 다섯에 더해 일곱 개를 평균한 값이 15.3%예요.</li>
 </ol>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 214" style="--min: 480px" role="img" aria-label="ILSVRC-2012 top-5 오류율. 2등 SIFT와 FV 26.2%, CNN 하나 18.2%, CNN 다섯 평균 16.4%, CNN 일곱 평균 15.3%">
+<g class="sm end">
+<text x="190" y="36">2등, SIFT + FVs (test)</text>
+<text x="190" y="76">CNN 하나 (val)</text>
+<text x="190" y="116">CNN 다섯 평균 (val)</text>
+<text x="190" y="156">CNN 일곱 평균 (test)</text>
+</g>
+<rect class="fill2" x="200" y="20" width="349.3" height="24" rx="2"><title>26.2%</title></rect>
+<rect class="fill" x="200" y="60" width="242.7" height="24" rx="2"><title>18.2%</title></rect>
+<rect class="fill" x="200" y="100" width="218.7" height="24" rx="2"><title>16.4%</title></rect>
+<rect class="solid" x="200" y="140" width="204" height="24" rx="2"><title>15.3%</title></rect>
+<g class="sm mono">
+<text x="556" y="36">26.2</text><text x="450" y="76">18.2</text><text x="426" y="116">16.4</text><text class="hue" x="411" y="156">15.3</text>
+</g>
+<line class="ln thin" x1="200" y1="172" x2="600" y2="172"/>
+<g class="sm mute mid"><text x="200" y="188">0</text><text x="333.3" y="188">10</text><text x="466.7" y="188">20</text><text x="600" y="188">30</text></g>
+<text class="sm mute end" x="600" y="208">가로축 top-5 오류율(%), 짧을수록 좋아요</text>
+</svg>
+</div>
+<figcaption>Table 2의 숫자예요. test 값이 없는 줄은 validation 값을 그렸어요. 본문은 둘의 차이가 0.1%를 넘지 않는다고 해요.</figcaption>
+</figure>
 <p>초록은 15.3%와 26.2%를 맞댔어요. 2등도 classifier 여러 개를 평균한 값이라서 평균끼리 견준 셈이에요. CNN 하나만으로도 2등보다 8.0%p 낮아요.</p>
 <p>표의 빈칸에도 까닭이 있어요. ILSVRC-2012는 test 정답이 공개되지 않아서 모든 모델의 test 오류를 잴 수 없었어요. 본문은 validation과 test의 차이가 0.1%를 넘지 않았다며 둘을 섞어 쓴다고 밝혀요.</p>
 </article>
 
 <article class="piece" id="look">
-<p class="where">6쪽 Figure 3, 7쪽 6.1 Qualitative Evaluations, 8쪽 Figure 4 <a href="text.html#fig3">원문에서 보기</a></p>
+<p class="where">6쪽 Figure 3, 7쪽 6.1 Qualitative Evaluations, 8쪽 Figure 4 오른쪽 <a href="text.html#fig3">원문에서 보기</a></p>
 <h2>Figure 3과 4는 network 안을 들여다봐요</h2>
-<p>두 그림은 원문 화면에서 띄워 놓고 읽어요.</p>
-<dl class="axes">
-<dt>Figure 3</dt><dd>conv1이 배운 kernel 96개를 그림으로 그렸어요. 위의 48개는 GPU 1에서, 아래 48개는 GPU 2에서 배웠어요.</dd>
-<dt>볼 곳</dt><dd>위쪽은 색이 없는 줄무늬이고 아래쪽은 색 덩어리가 많아요. 시키지 않았는데 두 GPU가 일을 나눠 맡았어요. 논문은 돌릴 때마다 이렇게 됐다고 써요.</dd>
-<dt>Figure 4 왼쪽</dt><dd>test 사진 여덟 장과 모델이 고른 label 다섯 개예요. 빨간 막대가 정답에 준 확률이에요.</dd>
-<dt>Figure 4 오른쪽</dt><dd>첫 열이 test 사진이고 나머지 여섯 열은 그 사진과 가장 가까운 학습 사진이에요.</dd>
-</dl>
+<p>숫자 대신 network가 배운 것을 눈으로 보여 주는 그림이에요. Figure 3은 첫 layer의 kernel 96개를 그대로 그림으로 그렸어요. 11×11×3 weight를 11×11 크기의 RGB 그림으로 보면 돼요.</p>
+<figure class="plate">
+<div class="pins">
+<img src="img/fig3.webp" alt="Figure 3. 첫 layer가 배운 kernel 96개. 위쪽 세 줄 48개는 색이 없는 줄무늬, 아래쪽 세 줄 48개는 색 덩어리가 많다" width="781" height="314" loading="lazy">
+<b style="--x: 2.5; --y: 24">1</b>
+<b style="--x: 2.5; --y: 76">2</b>
+</div>
+<figcaption>같은 논문, Figure 3</figcaption>
+</figure>
+<ol class="pinned">
+<li>위의 48개는 GPU 1이 배웠어요. 거의 다 색이 없고 여러 방향의 줄무늬예요. 앞에서 본 세로 경계 kernel 같은 것들이에요.</li>
+<li>아래 48개는 GPU 2가 배웠어요. 색 덩어리가 많아요. 시키지 않았는데 두 GPU가 일을 나눠 맡았고 논문은 돌릴 때마다 이렇게 됐다고 써요. 논문은 3.5절의 제한된 연결, 곧 conv2가 같은 GPU의 kernel map만 받는 구조 때문이라고 봐요.</li>
+</ol>
+<p>Figure 4 오른쪽은 network가 사진 둘을 비슷하다고 보는지 재요.</p>
+<figure class="plate">
+<div class="pins">
+<img src="img/fig4r.webp" alt="Figure 4 오른쪽. 첫 열은 test 사진 다섯 장이고 옆의 여섯 열은 fc7 출력이 가장 가까운 학습 사진이다. 꽃, 코끼리, 군함, 호박등, 개" width="840" height="607" loading="lazy">
+<b style="--x: 7; --y: 3.5">1</b>
+<b style="--x: 57; --y: 3.5">2</b>
+<b style="--x: 96.5; --y: 30">3</b>
+</div>
+<figcaption>같은 논문, Figure 4 오른쪽</figcaption>
+</figure>
+<ol class="pinned">
+<li>첫 열이 test 사진이에요.</li>
+<li>나머지 여섯 열은 학습 사진 가운데 fc7의 출력 4096개가 첫 열 사진과 가장 가까운 것들이에요.</li>
+<li>코끼리 줄을 보면 방향도 자세도 배경도 제각각이에요. pixel을 하나하나 견주면 서로 멀어요. network는 같은 것으로 봐요.</li>
+</ol>
 <blockquote class="src" lang="en">
 <p>If two images produce <u>feature activation vectors</u> with a small Euclidean separation, we can say that the higher levels of the neural network consider them to be similar.</p>
 <p class="ko" lang="ko">두 이미지가 Euclidean 거리가 가까운 feature activation vector를 낸다면, neural network의 높은 층이 둘을 비슷하게 본다고 말할 수 있다.</p>
 </blockquote>
 <ol class="gloss">
-<li><i lang="en">feature activation vectors</i>fc7의 출력 4096개예요. Figure 4 오른쪽의 코끼리들은 자세가 제각각이라 pixel로 견주면 서로 멀어요. 4096차원에서는 가까워요. 2014년의 <a href="https://arxiv.org/abs/1311.2524">R-CNN</a>이 이 벡터를 물체 찾기에 가져다 썼어요.</li>
+<li><i lang="en">feature activation vectors</i>fc7의 출력 4096개예요. 두 사진의 벡터를 빼서 제곱해 더한 값의 제곱근이 Euclidean 거리예요. 2014년의 <a href="https://arxiv.org/abs/1311.2524">R-CNN</a>이 이 벡터를 물체 찾기에 가져다 썼어요.</li>
 </ol>
+<p>6.1절 끝은 이 벡터를 짧게 줄이는 다음 일도 적어 둬요. 4096개 실수로 거리를 재면 비싸니 autoencoder로 짧은 이진 코드로 바꾸면 사진 찾기가 빨라질 거라고 해요.</p>
 </article>
 
 <article class="piece skip" id="skip">
@@ -256,7 +751,7 @@
 
 <section class="ask" aria-labelledby="ask-title">
 <h2 id="ask-title">2회독을 마치면 답할 세 가지</h2>
-<p>이 논문을 안 읽은 친구에게 말한다고 생각하고 먼저 속으로 답해 보세요.</p>
+<p>이 논문을 안 읽은 친구에게 말한다고 생각하고 먼저 속으로 답해 보세요. 더 많은 질문은 <a href="ask.html">질문 연습</a>에 있어요.</p>
 <ol>
 <li><p>이 논문을 세 문장으로 줄이면 무엇을 적나요?</p>
 <details><summary>답 보기</summary><p>무엇을 풀려고 했는지, 어떻게 했는지, 무엇으로 확인했는지를 한 문장씩 적어요. 사진 120만 장을 1000종류로 나누는 대회에서 앞선 방법보다 top-5 오류를 10%p쯤 낮췄어요. convolutional layer 다섯과 fully-connected layer 셋으로 된 CNN을 ReLU와 GPU 두 장으로 엿새 안에 학습했고 data augmentation과 dropout으로 overfitting을 줄였어요. CNN 하나로 18.2%, 일곱 개를 평균해 15.3%를 냈고 2등은 26.2%였어요.</p></details></li>
@@ -267,7 +762,7 @@
 </ol>
 </section>
 
-<p class="next"><a class="go" href="pass3.html">3회독으로</a><span>convolution과 pooling이 낯설면 공부 지도의 <a href="../../map/study/#e6">CNN 단원</a>부터 봐요.</span></p>
+<p class="next"><a class="go" href="pass3.html">3회독으로</a><span>convolution과 pooling이 더 궁금하면 공부 지도의 <a href="../../map/study/#e6">CNN 단원</a>을 봐요.</span></p>
 </div>
 </main>
 
