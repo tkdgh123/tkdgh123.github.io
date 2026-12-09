@@ -115,7 +115,7 @@
 <a class="pg" href="https://arxiv.org/pdf/1502.03167v3#page=1">1쪽</a>
 </div>
 <details class="ko" open><summary>풀이 보기</summary>
-<p>example을 하나씩 쓰지 않고 mini-batch로 쓰면 좋은 점 둘이에요. mini-batch에서 구한 gradient는 training set 전체 gradient의 estimate이고 batch가 클수록 품질이 좋아져요. 그리고 요즘 계산 장비는 병렬로 계산하니까 batch 하나를 한꺼번에 계산하는 쪽이 example \(m\)개를 따로 계산하기보다 훨씬 빨라요.</p>
+<p>example을 mini-batch로 묶어 쓰면 좋은 점이 둘이에요. mini-batch에서 구한 gradient는 training set 전체 gradient의 estimate이고 batch가 클수록 품질이 좋아져요. 그리고 요즘 계산 장비는 병렬로 계산하니까 batch 하나를 한꺼번에 계산하는 쪽이 example \(m\)개를 따로 계산하기보다 훨씬 빨라요.</p>
 </details>
 </div>
 <div class="row" id="s1-p3">
@@ -258,7 +258,7 @@
 </div>
 <details class="ko" open><summary>풀이 보기</summary>
 <p>layer 입력을 통째로 whitening하면 비용이 크고 모든 곳에서 미분되지도 않아요. 그래서 두 군데를 단순하게 만들어요.</p>
-<p>첫째, layer 입력의 feature들을 함께 whitening하지 않고 scalar feature 하나하나를 따로 normalize해서 mean 0, variance 1로 맞춰요. 입력이 \(d\)차원 \(x = (x^{(1)} \ldots x^{(d)})\)이면 차원마다 \(\hat{x}^{(k)} = \frac{x^{(k)} - E[x^{(k)}]}{\sqrt{\mathrm{Var}[x^{(k)}]}}\)를 계산해요. expectation과 variance는 training data set에서 구해요.</p>
+<p>첫째, layer 입력의 feature들을 함께 whitening하는 일은 하지 않아요. scalar feature 하나하나를 따로 normalize해서 mean 0, variance 1로 맞춰요. 입력이 \(d\)차원 \(x = (x^{(1)} \ldots x^{(d)})\)이면 차원마다 \(\hat{x}^{(k)} = \frac{x^{(k)} - E[x^{(k)}]}{\sqrt{\mathrm{Var}[x^{(k)}]}}\)를 계산해요. expectation과 variance는 training data set에서 구해요.</p>
 <p>feature끼리 decorrelate하지 않아도 이런 normalization이 수렴을 빠르게 한다는 근거로 LeCun 외(1998b)를 들어요.</p>
 </details>
 </div>
@@ -388,13 +388,13 @@
 <p>Algorithm 2는 batch-normalized network를 학습하고 inference용으로 바꾸는 순서예요. 입력은 학습할 parameter \(\Theta\)가 있는 network \(N\)과 activation의 부분집합 \(\{x^{(k)}\}_{k=1}^{K}\)이고 출력은 inference용 network \(N_{\mathrm{BN}}^{\mathrm{inf}}\)예요.</p>
 <ol>
 <li>\(N_{\mathrm{BN}}^{\mathrm{tr}} \leftarrow N\). 학습용 BN network를 만들어요.</li>
-<li>\(k = 1 \ldots K\)에 대해 되풀이해요.</li>
+<li>\(k = 1 \ldots K\)마다 되풀이해요.</li>
 <li>\(y^{(k)} = \mathrm{BN}_{\gamma^{(k)},\beta^{(k)}}(x^{(k)})\) 변환을 넣어요(Alg. 1).</li>
 <li>\(x^{(k)}\)를 입력으로 받던 layer가 \(y^{(k)}\)를 받게 고쳐요.</li>
 <li>되풀이가 끝나요.</li>
 <li>\(N_{\mathrm{BN}}^{\mathrm{tr}}\)을 학습해서 \(\Theta \cup \{\gamma^{(k)}, \beta^{(k)}\}_{k=1}^{K}\)를 최적화해요.</li>
 <li>\(N_{\mathrm{BN}}^{\mathrm{inf}} \leftarrow N_{\mathrm{BN}}^{\mathrm{tr}}\). parameter를 얼린 inference용 network예요.</li>
-<li>다시 \(k = 1 \ldots K\)에 대해 되풀이해요.</li>
+<li>다시 \(k = 1 \ldots K\)마다 되풀이해요.</li>
 <li>주석 줄이에요. 보기 쉽게 \(x \equiv x^{(k)}\), \(\gamma \equiv \gamma^{(k)}\)처럼 \(k\)를 빼고 쓴다고 알려요.</li>
 <li>크기 \(m\)인 training mini-batch 여러 개를 처리해서 평균해요. \(E[x] \leftarrow E_\mathcal{B}[\mu_\mathcal{B}]\), \(\mathrm{Var}[x] \leftarrow \frac{m}{m-1}E_\mathcal{B}[\sigma_\mathcal{B}^2]\)예요.</li>
 <li><span class="math">\(y = \frac{\gamma}{\sqrt{\mathrm{Var}[x] + \epsilon}} \cdot x + \Big(\beta - \frac{\gamma\, E[x]}{\sqrt{\mathrm{Var}[x] + \epsilon}}\Big)\)</span>\(y = \mathrm{BN}_{\gamma,\beta}(x)\)를 이 선형 변환으로 바꿔요.</li>
@@ -464,7 +464,7 @@
 </div>
 <details class="ko" open><summary>풀이 보기</summary>
 <p>parameter의 scale에도 덜 흔들려요. 보통은 learning rate가 크면 layer parameter의 scale이 커지고 그러면 backpropagation에서 gradient가 불어나 모델이 터져요. Batch Normalization이 있으면 layer를 지나는 backpropagation이 그 layer parameter의 scale에 영향을 받지 않아요.</p>
-<p>scalar \(a\)에 대해 \(\mathrm{BN}(Wu) = \mathrm{BN}((aW)u)\)예요. 그리고 다음 둘이 성립해요.</p>
+<p>어떤 scalar \(a\)든 \(\mathrm{BN}(Wu) = \mathrm{BN}((aW)u)\)예요. 그리고 다음 둘이 성립해요.</p>
 <p>\(\frac{\partial \mathrm{BN}((aW)u)}{\partial u} = \frac{\partial \mathrm{BN}(Wu)}{\partial u}\)</p>
 <p>\(\frac{\partial \mathrm{BN}((aW)u)}{\partial (aW)} = \frac{1}{a} \cdot \frac{\partial \mathrm{BN}(Wu)}{\partial W}\)</p>
 <p>scale은 layer Jacobian에도 gradient 전파에도 영향을 주지 않아요. weight가 클수록 gradient가 작아지니까 parameter가 커지는 흐름도 Batch Normalization이 눌러 줘요.</p>
@@ -479,7 +479,7 @@
 <details class="ko" open><summary>풀이 보기</summary>
 <p>conjecture라고 밝힌 문단이에요. Batch Normalization이 layer Jacobian의 singular value를 1 가까이로 만들 수 있다고 추측해요. singular value가 1에 가까우면 학습에 좋다고 알려져 있어요(Saxe 외, 2013).</p>
 <p>근거로 든 계산이에요. 입력이 normalize된 layer 둘이 이어져 있고 그 사이 변환이 \(\hat{z} = F(\hat{x})\)예요. \(\hat{x}\), \(\hat{z}\)가 Gaussian이고 uncorrelated이며 \(F(\hat{x}) \approx J\hat{x}\)가 선형 변환이라고 가정해요. 그러면 둘 다 covariance가 unit이라서 \(I = \mathrm{Cov}[\hat{z}] = J\,\mathrm{Cov}[\hat{x}]\,J^T = JJ^T\)예요. \(JJ^T = I\)니까 \(J\)의 singular value가 전부 1이고 backpropagation에서 gradient 크기가 지켜져요.</p>
-<p>가정이 실제와 다르다는 점도 스스로 적어요. 변환은 선형이 아니고 normalize한 값이 Gaussian이라는 보장도 independent라는 보장도 없어요. 그래도 gradient 전파가 나아질 거라고 기대하고 정확한 효과는 더 연구할 거리로 남겨요.</p>
+<p>가정이 실제와 다르다는 점도 스스로 적어요. 변환은 선형이 아니에요. normalize한 값이 Gaussian이라는 보장도 independent라는 보장도 없어요. 그래도 gradient 전파가 나아질 거라고 기대하고 정확한 효과는 더 연구할 거리로 남겨요.</p>
 <p class="more"><a href="pass3.html#doubt">3회독에서 따지기</a></p>
 </details>
 </div>
@@ -693,7 +693,7 @@
 <a class="pg" href="https://arxiv.org/pdf/1502.03167v3#page=7">7쪽</a>
 </div>
 <details class="ko" open><summary>풀이 보기</summary>
-<p>ensemble은 network 여섯 개예요. 모두 BN-x30을 바탕으로 몇 군데를 바꿨어요. convolutional layer의 초기 weight를 키웠어요. Dropout을 썼어요(확률 5%나 10%, 원래 Inception은 40%). 모델의 마지막 hidden layer들에는 convolutional 방식을 쓰지 않고 activation마다 Batch Normalization을 걸었어요.</p>
+<p>ensemble은 network 여섯 개예요. 모두 BN-x30을 바탕으로 몇 군데를 바꿨어요. convolutional layer의 초기 weight를 키웠어요. Dropout을 썼어요(확률 5%나 10%, 원래 Inception은 40%). 모델의 마지막 hidden layer들에는 activation마다 따로 Batch Normalization을 걸었어요.</p>
 <p>network마다 \(6 \cdot 10^6\) step쯤에서 최고 정확도에 닿았어요. ensemble의 예측은 network들이 낸 class probability의 산술 평균이에요. ensemble과 multicrop inference의 자세한 방법은 Szegedy 외(2014)와 비슷하다고만 적었어요.</p>
 </details>
 </div>
@@ -732,7 +732,7 @@
 <details class="ko" open><summary>풀이 보기</summary>
 <p>깊은 network의 학습을 크게 빠르게 하는 새 mechanism을 내놓았다고 맺어요. 바탕에 둔 전제를 다시 말해요. covariate shift는 sub-network와 layer에도 일어나요. network 안쪽 activation에서 이를 없애면 학습에 도움이 될 수 있어요.</p>
 <p>방법의 힘은 activation을 normalize하고 이 normalization을 network 구조 안에 넣은 데서 나와요. 그래서 어떤 optimization method로 학습하든 normalization이 알맞게 다뤄져요. stochastic optimization을 쓸 수 있게 mini-batch마다 normalize하고 gradient를 normalization parameter 뒤로 backpropagate해요. activation마다 parameter를 둘만 더해서 network의 표현력을 지켜요.</p>
-<p>이렇게 만든 network는 saturating nonlinearity로도 학습되고, 높은 learning rate를 더 잘 견디고, regularization에 Dropout이 필요 없을 때가 많다고 정리해요.</p>
+<p>이렇게 만든 network는 saturating nonlinearity로도 학습되고 높은 learning rate를 더 잘 견디고 regularization에 Dropout이 필요 없을 때가 많다고 정리해요.</p>
 <p class="more"><a href="pass1.html#conclusion">1회독 풀이</a></p>
 </details>
 </div>
@@ -754,7 +754,7 @@
 <details class="ko" open><summary>풀이 보기</summary>
 <p>비슷한 앞선 방법과 견줘요. Gülçehre와 Bengio(2013)의 standardization layer와 닮았지만 목표와 하는 일이 다르다고 해요.</p>
 <p>Batch Normalization의 목표는 학습 내내 activation 값의 분포를 안정되게 하는 일이에요. 그래서 nonlinearity 앞에 넣어요. first moment와 second moment를 맞췄을 때 분포가 안정되기 쉬운 자리가 거기예요. standardization layer는 nonlinearity의 출력에 걸어서 activation이 더 sparse해져요. 이 논문의 큰 이미지 분류 실험에서는 Batch Normalization이 있든 없든 nonlinearity 입력이 sparse하지 않았어요.</p>
-<p>다른 차이도 꼽아요. 학습되는 scale과 shift가 있어서 identity를 나타낼 수 있어요. convolutional layer를 다뤄요. inference가 mini-batch에 기대지 않고 deterministic해요. network의 모든 convolutional layer를 batch-normalize해요.</p>
+<p>다른 차이도 꼽아요. 학습되는 scale과 shift가 있어서 identity를 나타낼 수 있어요. convolutional layer를 다뤄요. inference가 mini-batch에 기대지 않아서 deterministic해요. network의 모든 convolutional layer를 batch-normalize해요.</p>
 </details>
 </div>
 <div class="row" id="s5-p4">
