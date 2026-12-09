@@ -1,0 +1,240 @@
+/* 발표를 원문에 대 보기
+   짜임: 화면 너비 42% 자리에 세로 기준선(--axis)을 두고, 제목과 들은 말은 그 선에서 시작해요.
+   선 왼쪽 칸에는 원문에서 확인한 것을 붙여요. 넓은 띠(.band)는 화면 끝까지 청록으로 칠해요. */
+
+:root {
+  --bg: #f7f9f8;
+  --surface: #ebf0ee;
+  --ink: #06525c;
+  --muted: #2f737d;
+  --field: #06525c;
+  --field-ink: #f7f9f8;
+  --field-soft: #b9d3d0;
+
+  --face: "STIX Two Text", "Noto Serif KR", "Nanum Myeongjo", Batang, serif;
+
+  /* 글자 크기 다섯 단계 */
+  --small: clamp(14px, 13.4px + .15vw, 15px);
+  --body: clamp(17px, 16.2px + .3vw, 20px);
+  --lead: clamp(20px, 17.6px + .7vw, 26px);
+  --head: clamp(30px, 21px + 2.6vw, 56px);
+  --display: clamp(46px, 30px + 4.4vw, 92px);
+
+  --margin: clamp(20px, 3.4vw, 48px);
+  --axis: 42vw;
+  --gap: clamp(96px, 12vw, 176px);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+* { box-sizing: border-box }
+html { scroll-behavior: smooth; scroll-padding-top: 72px }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 var(--body)/1.6 var(--face);
+  word-break: keep-all; overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p, figure, blockquote, ol { margin: 0 }
+img { display: block; max-width: 100%; height: auto }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+::selection { background: var(--ink); color: var(--bg) }
+i { font-style: italic }
+sub, sup { line-height: 0 }
+
+/* 맨 위 줄: 이름, 기준선 위 두 링크, 오른쪽 끝 링크 */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  display: grid; grid-template-columns: calc(var(--axis) - var(--margin)) 1fr auto; align-items: center;
+  height: 64px; padding: 0 var(--margin); background: var(--bg);
+  font-size: var(--small);
+}
+.top a { text-decoration: none }
+.top a:hover { text-decoration: underline }
+.top .mark { font-size: var(--body); font-weight: 600 }
+.top .jump { display: flex; gap: 28px }
+
+/* 머리 그림: 두 논문 첫 쪽을 틈 없이 붙임 */
+.mast { display: grid; grid-template-columns: 1fr 1fr; height: clamp(220px, 42svh, 440px); background: var(--surface); overflow: hidden }
+.mast figure { overflow: hidden; background: #fff }
+.mast img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; animation: settle 2.4s var(--ease) both }
+@keyframes settle { from { transform: scale(1.06) } to { transform: none } }
+
+/* 제목: 기준선에서 시작, 왼쪽 칸에 한 문단과 단추 */
+.intro {
+  display: grid; grid-template-columns: calc(var(--axis) - var(--margin)) 1fr; align-items: end;
+  padding: clamp(40px, 7vw, 96px) var(--margin) 0;
+}
+.intro h1 { grid-column: 2; grid-row: 1; font-size: var(--display); font-weight: 400; line-height: 1.04; letter-spacing: -.03em }
+.intro h1 .line { display: block; overflow: hidden; padding-bottom: .06em }
+.intro h1 .line > span { display: block; animation: lift 1s var(--ease) both }
+.intro h1 .line + .line > span { animation-delay: .11s }
+@keyframes lift { from { transform: translateY(105%) } to { transform: none } }
+.intro .stand { grid-column: 1; grid-row: 1; max-width: 30em; padding-right: 48px; font-size: var(--body); animation: fade .8s .5s var(--ease) both }
+@keyframes fade { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 28px }
+.btn {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px;
+  background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 600;
+  transition: transform .2s var(--ease), background-color .2s;
+}
+.btn:hover { background: #043d45; transform: translateY(-2px) }
+.btn:active { transform: translateY(0) }
+
+/* 발표 한 편 */
+.talk { padding: var(--gap) var(--margin) 0 }
+.talk-cont { padding-top: clamp(72px, 9vw, 128px) }
+.talk-head { margin-left: calc(var(--axis) - var(--margin)); max-width: 40em; margin-bottom: clamp(40px, 5vw, 72px) }
+.talk-head h2 { font-size: var(--head); font-weight: 400; line-height: 1.1; letter-spacing: -.02em }
+.cite { margin-top: 16px; color: var(--muted); font-size: var(--small) }
+
+/* 들은 순서: 왼쪽 칸 원문, 기준선부터 들은 말 */
+.flow { padding: 0; list-style: none }
+.flow > li { display: grid; grid-template-columns: calc(var(--axis) - var(--margin)) minmax(0, 1fr); padding: 28px 0 }
+.flow > li + li { margin-top: 4px }
+.said { grid-column: 2; grid-row: 1; max-width: 38em }
+.said p + p { margin-top: .8em }
+.when { color: var(--muted); font-size: var(--small); margin-bottom: 6px }
+.paper { grid-column: 1; grid-row: 1; align-self: start; max-width: 28em; padding: 18px 20px; margin: 30px 48px 0 0; background: var(--surface); color: var(--ink); font-size: var(--small); line-height: 1.6 }
+.paper p + p, .paper p + blockquote, .paper blockquote + p { margin-top: .7em }
+.paper blockquote { font-style: italic }
+.eq { margin: .7em 0; font-variant-numeric: lining-nums }
+.paper .eq { font-size: var(--small) }
+
+/* 넓은 그림 줄 */
+.flow > li.wide { display: block; padding: 20px 0 36px }
+.fig img { width: 100%; background: #fff }
+.flow .fig { margin-left: calc(var(--axis) - var(--margin)); max-width: 1000px }
+.fig figcaption { margin-top: 12px; color: var(--muted); font-size: var(--small) }
+
+/* 청록 띠: 화면 끝까지, 왼쪽 칸 제목과 조작, 기준선부터 내용 */
+.band {
+  display: grid; grid-template-columns: calc(var(--axis) - var(--margin)) minmax(0, 1fr); align-items: start;
+  margin-top: var(--gap); padding: clamp(64px, 8vw, 120px) var(--margin);
+  background: var(--field); color: var(--field-ink);
+}
+.band ::selection { background: var(--field-ink); color: var(--field) }
+.band :focus-visible { outline-color: var(--field-ink) }
+.band-left { padding-right: 48px }
+/* 오른쪽 글이 길 때 왼쪽 제목이 따라 내려와 빈 칸이 생기지 않게 */
+.diff .band-left, .qa h2 { position: sticky; top: 96px; align-self: start }
+.band-left h2 { font-size: var(--head); font-weight: 400; line-height: 1.1; letter-spacing: -.02em }
+.band-left > p { margin-top: 20px; max-width: 26em }
+.band-right { min-width: 0; max-width: 46em }
+
+/* 두 장치를 꺼 보기 */
+.controls { margin: 0 0 36px; display: grid; gap: 12px }
+.controls button {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 0;
+  font: inherit; font-size: var(--small); cursor: pointer;
+  background: #0b6772; color: var(--field-ink);
+  transition: background-color .2s, color .2s, transform .2s var(--ease);
+}
+.controls button:hover { transform: translateY(-1px) }
+.controls button:not([aria-pressed="true"]):not([aria-checked="true"]):hover { background: #12808c }
+.controls button:active { transform: translateY(0) }
+.games { display: flex; flex-wrap: wrap; gap: 4px }
+.games [aria-checked="true"] { background: var(--field-ink); color: var(--field) }
+.parts { display: flex; flex-wrap: wrap; gap: 4px }
+.parts button { display: inline-flex; align-items: center; gap: 10px; min-width: 12.5em; justify-content: space-between }
+.parts button::after { content: "끔"; padding: 2px 8px; background: #043d45 }
+.parts [aria-pressed="true"] { background: var(--field-ink); color: var(--field) }
+.parts [aria-pressed="true"]::after { content: "켬"; background: var(--field); color: var(--field-ink) }
+
+.score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-bottom: 28px }
+.score output { font-size: var(--display); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums }
+.score output.bump { animation: bump .45s var(--ease) }
+@keyframes bump { from { opacity: .2; transform: translateY(10px) } to { opacity: 1; transform: none } }
+.score span { font-size: var(--lead); line-height: 1.35; max-width: 20em }
+.finding { margin-top: 28px; font-size: var(--lead); line-height: 1.45 }
+
+/* 표: 실제 표라 선을 둬요 */
+.table-wrap { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: var(--small); font-variant-numeric: tabular-nums lining-nums }
+caption { caption-side: bottom; padding-top: 12px; text-align: left; color: var(--field-soft) }
+th, td { padding: 11px 12px; text-align: right }
+td, thead th:not(:first-child) { white-space: nowrap }
+th:first-child { text-align: left; padding-left: 0 }
+thead th { font-weight: 400; vertical-align: bottom; border-bottom: 2px solid currentColor }
+tbody tr + tr > * { border-top: 1px solid rgba(247, 249, 248, .28) }
+tbody th { font-weight: 600 }
+.scores td { transition: background-color .25s, color .25s }
+.scores td.on { background: var(--field-ink); color: var(--field); font-weight: 600 }
+.scores tr.row-on th { text-decoration: underline; text-underline-offset: .25em }
+
+/* 질의응답: 왼쪽 칸 제목, 기준선부터 두 단 */
+.qa { display: grid; grid-template-columns: calc(var(--axis) - var(--margin)) minmax(0, 1fr); padding: var(--gap) var(--margin) 0 }
+.qa h2 { grid-column: 1; padding-right: 48px; font-size: var(--head); font-weight: 400; line-height: 1.1; letter-spacing: -.02em }
+.qa-text { grid-column: 2; columns: 2; column-gap: 48px; font-size: var(--body) }
+.qa-text p { break-inside: avoid; margin-bottom: 24px }
+.qa-text .q { font-weight: 600 }
+.qa-text .src { display: block; margin-top: 8px; padding: 12px 14px; background: var(--surface); font-size: var(--small) }
+
+/* 원문과 다르게 들린 곳 */
+.diff article + article { margin-top: clamp(64px, 7vw, 104px) }
+.diff h3 { font-size: var(--lead); font-weight: 600; line-height: 1.3; margin-bottom: 20px }
+.diff p + p, .diff p + blockquote, .diff blockquote + p { margin-top: 1em }
+.diff .heard { padding: 16px 18px; background: #0b6772 }
+.diff blockquote { margin-top: 1em; padding: 14px 18px; background: #075f6a; font-style: italic }
+.diff blockquote cite { font-style: normal; font-size: var(--small); color: var(--field-soft); margin-left: .4em }
+.diff blockquote + blockquote { margin-top: .8em }
+.diff .fig { margin: 40px 0 28px }
+.diff .fig figcaption { color: var(--field-soft) }
+.diff .table-wrap { margin-bottom: 32px }
+
+/* 끝: 다음에 읽을 곳을 크게 */
+.end { margin-top: 0; padding: clamp(64px, 8vw, 112px) var(--margin) clamp(80px, 10vw, 140px); background: var(--surface) }
+.end-notes { display: grid; grid-template-columns: calc(var(--axis) - var(--margin)) 1fr auto; gap: 8px 0; font-size: var(--small); color: var(--muted) }
+.end-notes p:first-child { grid-column: 1; padding-right: 48px }
+.end-notes p:nth-child(2) { grid-column: 2; max-width: 34em; padding-right: 32px }
+.end-notes a[href="#top"] { grid-column: 3; color: var(--ink) }
+.next { margin-top: clamp(72px, 10vw, 160px); color: var(--muted); font-size: var(--lead) }
+.end-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: var(--head); line-height: 1.1; letter-spacing: -.02em }
+.end-links a { text-decoration-thickness: 2px; text-underline-offset: .14em; transition: color .2s }
+.end-links a:hover { color: #043d45 }
+
+/* 스크립트가 켜진 화면에서만, 들어올 때 아래에서 올라와요 */
+.js .rise { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--ease), transform .7s var(--ease) }
+.js .rise.in { opacity: 1; transform: none }
+
+/* 가운데 너비 */
+@media (max-width: 1100px) {
+  .qa, .band { grid-template-columns: minmax(0, 1fr) }
+  .qa h2 { grid-column: 1; padding: 0 0 28px; position: static }
+  .diff .band-left { position: static }
+  .qa-text { grid-column: 1; columns: 1; max-width: 40em }
+  .band-left { padding-right: 0; margin-bottom: 40px; max-width: 40em }
+}
+
+/* 폰: 기준선이 왼쪽 여백으로 내려오고, 원문 칸은 들은 말 아래로 */
+@media (max-width: 760px) {
+  :root { --axis: 0px; --margin: 20px }
+  html { scroll-padding-top: 60px }
+  .top { grid-template-columns: 1fr auto; height: 56px }
+  .top .jump { display: none }
+  .mast { height: auto; grid-template-columns: 1fr 1fr }
+  .mast img { height: auto; aspect-ratio: 1200 / 625 }
+  .intro { grid-template-columns: 1fr; padding-top: 40px }
+  .intro h1 { grid-column: 1; grid-row: 1; font-size: 12vw }
+  .intro .stand { grid-column: 1; grid-row: 2; padding: 24px 0 0 }
+  .talk-head { margin-left: 0 }
+  .flow > li { grid-template-columns: minmax(0, 1fr); padding: 22px 0 }
+  th, td { padding: 10px 6px }
+  .models thead th { white-space: normal }
+  .models tbody th { white-space: nowrap }
+  .end-links { font-size: 24px }
+  .said { grid-column: 1; grid-row: 1 }
+  .paper { grid-column: 1; grid-row: 2; margin: 16px 0 0; max-width: none }
+  .flow .fig { margin-left: 0 }
+  .parts button { min-width: 0; flex: 1 1 100% }
+  .end-notes { grid-template-columns: 1fr }
+  .end-notes p:first-child, .end-notes p:nth-child(2), .end-notes a[href="#top"] { grid-column: 1; padding-right: 0 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  .mast img, .intro h1 .line > span, .intro .stand, .score output.bump { animation: none }
+  .js .rise { opacity: 1; transform: none; transition: none }
+  .btn, .controls button { transition: none }
+}
