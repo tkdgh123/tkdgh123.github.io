@@ -32,7 +32,7 @@
 <main class="asks" id="f4">
 
 <aside class="qindex" aria-label="질문 목록">
-<p class="tally">답을 연 질문 <output>0</output> / 14</p>
+<p class="tally">답을 연 질문 <output>0</output> / 15</p>
 <h2>무엇이 문제였나요</h2>
 <ol>
 <li><a href="#q1"><span>1</span><span>degradation은 overfitting과 뭐가 달라요?</span></a></li>
@@ -58,6 +58,10 @@
 <ol>
 <li><a href="#q13"><span>13</span><span>Figure 7이 까닭을 보여 줘요?</span></a></li>
 <li><a href="#q14"><span>14</span><span>shortcut으로 gradient가 잘 흐른다는 말은요?</span></a></li>
+</ol>
+<h2>논문에 없는 것을 찾아요</h2>
+<ol>
+<li><a href="#q15"><span>15</span><span>bottleneck의 stride 2는 어디에 둬요?</span></a></li>
 </ol>
 </aside>
 
@@ -496,6 +500,50 @@
 <h4>바꿔 묻기</h4>
 <ol class="again">
 <li><p>설명이 여러 개면 무엇을 믿어요?</p><p>3회독 표처럼 gradient 길, 짧은 path의 모음(Veit 외), shattered gradient(Balduzzi 외), loss 모양(Li 외)이 있어요. 각자 다른 실험으로 받쳐요. 발표에서는 이 논문이 직접 보인 것(Table 2와 Figure 4)과 뒤 논문의 풀이를 나눠 말해요.</p></li>
+</ol>
+</div></details>
+</div>
+</article>
+</section>
+
+<section aria-labelledby="g5">
+<h2 id="g5">논문에 없는 것을 찾아요</h2>
+
+<article class="q" id="q15">
+<p class="no">질문 15</p>
+<h3>bottleneck block의 stride 2는 어느 convolution에 둬요?</h3>
+<p class="at">5쪽 Table 1 아래, 6쪽 Deeper Bottleneck Architectures<a href="text.html#tab1">원문</a><a href="pass3.html#count">3회독</a></p>
+<div class="mine">
+<label for="q15-mine">내 생각</label>
+<textarea id="q15-mine" rows="3"></textarea>
+<button type="button" hidden>모르겠어요</button>
+</div>
+<div class="ladder">
+<details><summary data-lock="내 생각을 적으면 열려요"><b>단서 1</b>어디를 볼까</summary><div>
+<p>Table 1 아래 줄과 Figure 5를 같이 봐요. stride 2를 맡는 convolution이 1×1인지 3×3인지 적혀 있는지 찾아요.</p>
+</div></details>
+<details><summary data-lock="단서 1을 열면 열려요"><b>단서 2</b>무엇을 해 볼까</summary><div>
+<p>두 자리에 각각 stride 2를 두고 50, 101, 152-layer의 FLOPs를 세어 Table 1의 맨 아래 줄과 견줘요. 1×1에 두면 그 1×1은 줄어든 feature map에서 돌고 3×3에 두면 1×1이 큰 feature map에서 돌아요.</p>
+</div></details>
+<details class="ans"><summary data-lock="단서 2를 열면 열려요"><b>답</b>답과 묻는 법</summary><div>
+<p class="say">논문 글에는 없어요. Table 1 아래에는 conv3_1, conv4_1, conv5_1이 stride 2로 줄인다고만 적혀 있어요. 두 자리로 FLOPs를 세면 가려져요. Table 1의 값에 가까운 쪽은 첫 1×1이에요. 저자가 공개한 <a href="https://github.com/KaimingHe/deep-residual-networks/blob/master/prototxt/ResNet-50-deploy.prototxt">ResNet-50 설정 파일</a>도 첫 1×1에 뒀어요.</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">FLOPs (× 10⁹)</th><th scope="col">50-layer</th><th scope="col">101-layer</th><th scope="col">152-layer</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫 1×1에 두면</th><td>3.86</td><td>7.57</td><td>11.28</td></tr>
+<tr><th scope="row">3×3에 두면</th><td>4.09</td><td>7.80</td><td>11.51</td></tr>
+<tr><th scope="row">Table 1</th><td>3.8</td><td>7.6</td><td>11.3</td></tr>
+</tbody>
+</table></div>
+<p>conv1, fully-connected layer, option B의 projection 넷을 넣고 센 값이에요. 101과 152는 첫 1×1 쪽이 반올림까지 맞아요. 50만 3.86이 3.8로 적혀 있어서 반올림으로는 설명되지 않아요.</p>
+<h4>이 질문이 나오는 자리</h4>
+<p>코드로 옮기거나 다른 구현과 견줄 때 나와요. torchvision의 ResNet-50 문서가 4.09 GFLOPS라고 적어 두어서 논문의 3.8과 어긋나 보여요.</p>
+<h4>좁혀 묻기</h4>
+<dl class="narrow"><dt>흐릿하게</dt><dd>ResNet-50 구현이 논문이랑 같아요?</dd><dt>좁혀서</dt><dd class="sharp">conv3_1처럼 크기가 줄어드는 bottleneck block에서 stride 2를 첫 1×1과 3×3 가운데 어디에 두나요? 각 경우 50-layer의 FLOPs는 얼마인가요?</dd></dl>
+<h4>바꿔 묻기</h4>
+<ol class="again">
+<li><p>torchvision의 ResNet-50은 왜 4.09예요?</p><p><a href="https://docs.pytorch.org/vision/main/models/generated/torchvision.models.resnet50.html">torchvision 문서</a>는 stride를 3×3 convolution에 둔 판이고 ResNet V1.5라고 부른다고 적어요. 정확도가 조금 오른다고 해요. 위 표의 3×3 줄 4.09와 같은 값이에요.</p></li>
+<li><p>글에 없는 설정은 어떻게 알아내요?</p><p>표의 숫자로 거꾸로 세어 보고 저자 코드나 설정 파일로 확인해요. 이 질문에서는 Table 1의 FLOPs와 공개된 설정 파일이 같은 쪽을 가리켜요. 세어 본 값이 표와 한 자리라도 어긋나면 그 차이도 적어 둬요.</p></li>
 </ol>
 </div></details>
 </div>
