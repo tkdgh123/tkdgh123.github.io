@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ViT 논문 3회독 다시 만들기</title>
+<meta name="description" content="Vision Transformer 논문을 세 번에 나눠 읽는 세 번째. 식 (1)에서 (8)을 NumPy로 옮기고 Table 1의 parameter와 해상도별 token 수를 다시 세어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>ViT</h1>
+<nav aria-label="세 번 읽기와 원문, 질문 연습">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html" aria-current="page">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+<a href="ask.html">질문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     pre.code의 코드는 위에서 아래로 이어 붙이면 파일 하나로 돌아가요(NumPy, SciPy 필요). pre.code.out은 그 코드를 실제로 돌려서 옮긴 출력이에요.
+     코드를 고치면 다시 돌려서 출력과 본문의 숫자를 맞춰요. -->
+<main class="paper" id="f14">
+
+<nav class="sheets" style="--sheet: 612 / 792" aria-label="논문 축소판. 칠한 곳이 이번에 다시 보는 곳이에요">
+<p class="tally">칠한 곳을 직접 계산해 보고 따져요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="217">
+<a href="#numbers" aria-label="초록" style="--x: 23; --y: 30.7; --w: 54; --h: 18.7"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="217">
+<a href="#doubt" aria-label="2절 Related Work" style="--x: 17.2; --y: 28.6; --w: 65.7; --h: 63.6"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="217">
+<a href="#make" aria-label="Figure 1" style="--x: 22.5; --y: 10; --w: 55; --h: 21.6"></a>
+<a href="#make" aria-label="3.1절" style="--x: 17.2; --y: 62.2; --w: 65.7; --h: 30.4"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="217">
+<a href="#make" aria-label="식 1에서 4" style="--x: 17.2; --y: 10.7; --w: 65.7; --h: 9.5"></a>
+<a href="#doubt" aria-label="Inductive bias와 Hybrid Architecture" style="--x: 17.2; --y: 21.9; --w: 65.7; --h: 22.1"></a>
+<a href="#posres" aria-label="3.2절" style="--x: 17.2; --y: 46; --w: 65.7; --h: 16.2"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="217">
+<a href="#params" aria-label="Table 1" style="--x: 28.4; --y: 10.3; --w: 43.1; --h: 8.7"></a>
+<a href="#seq" aria-label="Model Variants" style="--x: 17.2; --y: 28.3; --w: 65.7; --h: 31.8"></a>
+<a href="#numbers" aria-label="4.2절" style="--x: 17.2; --y: 72.7; --w: 65.7; --h: 19.7"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="217">
+<a href="#numbers" aria-label="Table 2" style="--x: 17.2; --y: 10.3; --w: 65.7; --h: 24.1"></a>
+<a href="#doubt" aria-label="4.3절" style="--x: 17.2; --y: 71.7; --w: 65.7; --h: 20.7"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="217">
+<a href="#doubt" aria-label="Figure 4와 data 크기 실험" style="--x: 17.2; --y: 69; --w: 65.7; --h: 23.4"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="217">
+<a href="#numbers" aria-label="4.4절" style="--x: 17.2; --y: 10.7; --w: 65.7; --h: 26.7"></a>
+<a href="#doubt" aria-label="4.5절" style="--x: 17.2; --y: 39.6; --w: 65.7; --h: 45.5"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="217">
+<a href="#doubt" aria-label="5절 Conclusion" style="--x: 17.2; --y: 52.2; --w: 65.7; --h: 18.9"></a></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="217"></li>
+<li><img src="img/p11.webp" alt="11쪽" width="168" height="217"></li>
+<li><img src="img/p12.webp" alt="12쪽" width="168" height="217"></li>
+<li><img src="img/p13.webp" alt="13쪽" width="168" height="217">
+<a href="#make" aria-label="부록 A" style="--x: 17.2; --y: 41.8; --w: 65.7; --h: 23.6"></a></li>
+<li><img src="img/p14.webp" alt="14쪽" width="168" height="217">
+<a href="#posres" aria-label="B.1.1 Fine-tuning" style="--x: 17.2; --y: 10.3; --w: 65.7; --h: 38.1"></a></li>
+<li><img src="img/p15.webp" alt="15쪽" width="168" height="217">
+<a href="#numbers" aria-label="Table 6" style="--x: 17.2; --y: 46.6; --w: 65.7; --h: 29.3"></a></li>
+<li><img src="img/p16.webp" alt="16쪽" width="168" height="217"></li>
+<li><img src="img/p17.webp" alt="17쪽" width="168" height="217">
+<a href="#doubt" aria-label="D.4 Positional embedding" style="--x: 17.2; --y: 55.3; --w: 65.7; --h: 37.1"></a></li>
+<li><img src="img/p18.webp" alt="18쪽" width="168" height="217">
+<a href="#doubt" aria-label="Figure 11" style="--x: 17.2; --y: 54.5; --w: 65.7; --h: 29.9"></a></li>
+<li><img src="img/p19.webp" alt="19쪽" width="168" height="217"></li>
+<li><img src="img/p20.webp" alt="20쪽" width="168" height="217"></li>
+<li><img src="img/p21.webp" alt="21쪽" width="168" height="217"></li>
+<li><img src="img/p22.webp" alt="22쪽" width="168" height="217"></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">세 번째 읽기는 이 논문을 내가 다시 만든다고 생각하고 읽어요. 식 (1)에서 (4)와 부록 A의 식 (5)에서 (8)을 NumPy로 옮기고 Table 1의 parameter와 해상도별 token 수를 직접 세어서 논문에 적힌 값과 견줘요. 그러면 맞는 곳과 어긋나는 곳, 논문이 보이지 않은 곳이 나와요.</p>
+
+<article class="piece" id="make">
+<p class="where">3쪽 Figure 1과 3.1절, 4쪽 식 (1)에서 (4), 13쪽 부록 A <a href="text.html#eq1">원문에서 보기</a></p>
+<h2>식 (1)에서 (8)을 NumPy로 옮겨요</h2>
+<p>2회독에서 손으로 계산한 4×4 흑백 사진을 그대로 넣어요. 손 계산과 같은 값이 나오면 식을 바로 읽은 거예요.</p>
+<pre class="code"><code>import numpy as np
+
+def patchify(img, P):
+    # img의 꼴은 (H, W, C). 줄마다 왼쪽에서 오른쪽으로 patch를 떼어 한 줄로 펴요
+    H, W, C = img.shape
+    nh, nw = H // P, W // P            # 나누어떨어지지 않으면 끝의 pixel은 버려요
+    x = img[:nh * P, :nw * P].reshape(nh, P, nw, P, C)
+    return x.transpose(0, 2, 1, 3, 4).reshape(nh * nw, P * P * C)
+
+# 2회독의 4×4 흑백 사진
+img = np.array([[1, 2, 0, 0],
+                [3, 4, 0, 1],
+                [0, 0, 5, 5],
+                [1, 0, 5, 5]], dtype=float)[:, :, None]
+xp = patchify(img, 2)
+E = np.array([[1, 0], [1, 0], [0, 1], [0, 1]], dtype=float)
+x_class = np.zeros((1, 2))                      # 공개된 code처럼 0에서 시작해요
+E_pos = np.array([[1, 1], [1, 0], [2, 0], [0, 1], [0, 2]], dtype=float)
+z0 = np.concatenate([x_class, xp @ E]) + E_pos  # 식 (1)
+print(xp)
+print(z0)
+
+def conv_patch(img, K, P):
+    # kernel 크기와 stride가 둘 다 P인 convolution. K의 꼴은 (P, P, C, D)
+    H, W, C = img.shape
+    out = [np.einsum("abc,abcd-&gt;d", img[i:i + P, j:j + P], K)
+           for i in range(0, H - P + 1, P) for j in range(0, W - P + 1, P)]
+    return np.array(out)
+
+print(np.array_equal(conv_patch(img, E.reshape(2, 2, 1, 2), 2), xp @ E))</code></pre>
+<pre class="code out"><code>[[1. 2. 3. 4.]
+ [0. 0. 0. 1.]
+ [0. 0. 1. 0.]
+ [5. 5. 5. 5.]]
+[[ 1.  1.]
+ [ 4.  7.]
+ [ 2.  1.]
+ [ 0.  2.]
+ [10. 12.]]
+True</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째 덩이</th><td>사진을 2×2 patch 넷으로 잘라 펴요</td><td>(1, 2, 3, 4), (0, 0, 0, 1), (0, 0, 1, 0), (5, 5, 5, 5)</td></tr>
+<tr><th scope="row">둘째 덩이</th><td>식 (1)대로 \(E\)를 곱하고 [class]를 붙이고 \(E_{pos}\)를 더해요</td><td><a href="pass2.html#model">2회독 그림</a>의 여섯째 걸음과 같은 \(z_0\)</td></tr>
+<tr><th scope="row">마지막 줄</th><td>kernel 크기와 stride가 2인 convolution을 같은 weight로 돌려 견줘요</td><td class="hue">patch를 펴서 \(E\)를 곱한 값과 같아요</td></tr>
+</tbody>
+</table>
+</div>
+<p>마지막 줄이 공개된 code가 \(E\)를 만드는 방식이에요. 공개된 code는 patch를 잘라 펴는 대신 kernel 크기와 stride가 모두 P인 convolution layer 하나를 쓰고 이름을 embedding이라고 붙였어요. patch끼리 겹치지 않으니 계산이 같아요. 3.1절의 hybrid 문단이 patch 크기를 1×1로 두면 CNN의 feature map을 펴서 옮기는 것과 같다고 한 것도 같은 성질이에요.</p>
+<pre class="code"><code>import math
+
+def softmax(a):
+    e = np.exp(a - a.max(axis=-1, keepdims=True))
+    return e / e.sum(axis=-1, keepdims=True)
+
+def msa(z, U_qkv, U_msa, k):
+    # 부록 A의 식 (5)에서 (8). head k개가 D를 똑같이 나눠 써요
+    D = z.shape[1]
+    Dh = D // k
+    q, key, v = np.split(z @ U_qkv, 3, axis=1)
+    heads = []
+    for h in range(k):
+        s = slice(h * Dh, (h + 1) * Dh)
+        A = softmax(q[:, s] @ key[:, s].T / np.sqrt(Dh))
+        heads.append(A @ v[:, s])
+    return np.concatenate(heads, axis=1) @ U_msa
+
+# 2회독의 token 셋. q = k = z이고 v는 첫 칸만 두 배
+z = np.array([[1, 0], [0, 1], [1, 1]], dtype=float)
+U_qkv = np.hstack([np.eye(2), np.eye(2), np.diag([2.0, 1.0])])
+print(msa(z, U_qkv, np.eye(2), k=1).round(2))
+
+def layer_norm(z, eps=1e-6):
+    # token 한 줄 안에서 평균 0, 표준편차 1로 맞춰요. 학습하는 scale과 shift는 뺐어요
+    mu = z.mean(axis=-1, keepdims=True)
+    return (z - mu) / np.sqrt(z.var(axis=-1, keepdims=True) + eps)
+
+gelu = np.vectorize(lambda x: x * 0.5 * (1 + math.erf(x / math.sqrt(2))))
+print(layer_norm(np.array([[1.0, 3.0]])).round(3), gelu(np.array([1.0, -1.0])).round(3))
+
+def block(z, p, k):
+    z = msa(layer_norm(z), p["U_qkv"], p["U_msa"], k) + z     # 식 (2)
+    return gelu(layer_norm(z) @ p["W1"]) @ p["W2"] + z        # 식 (3)</code></pre>
+<pre class="code out"><code>[[1.6  0.6 ]
+ [1.2  0.8 ]
+ [1.5  0.75]]
+[[-1.  1.]] [ 0.841 -0.159]</code></pre>
+<p>첫 덩이가 <a href="pass2.html#attention">2회독 attention 그림</a>의 \(Av\)와 같아요. 마지막 줄은 LN이 (1, 3)을 (−1, 1)로, GELU가 1과 −1을 0.841과 −0.159로 바꾼 값이에요. block 함수의 두 줄이 식 (2)와 (3)이에요. LN은 MSA와 MLP에 들어가는 쪽에만 쓰고 더하는 쪽의 \(z\)는 그대로 둬요.</p>
+<pre class="code"><code>def init(D, M, L, k, P, C, N, K, rng):
+    def w(*shape):
+        return rng.normal(scale=0.02, size=shape)
+    return {"E": w(P * P * C, D), "x_class": np.zeros((1, D)), "E_pos": w(N + 1, D),
+            "blocks": [{"U_qkv": w(D, 3 * D), "U_msa": w(D, D), "W1": w(D, M), "W2": w(M, D)}
+                       for _ in range(L)],
+            "head": np.zeros((D, K)), "k": k, "P": P}
+
+def vit(img, p):
+    xp = patchify(img, p["P"])
+    z = np.concatenate([p["x_class"], xp @ p["E"]]) + p["E_pos"]   # 식 (1)
+    print("z0", z.shape)
+    for b in p["blocks"]:
+        z = block(z, b, p["k"])                                     # 식 (2), (3)
+    y = layer_norm(z[:1])[0]                                        # 식 (4)
+    return y @ p["head"]
+
+# 32×32 RGB 사진, P = 8이면 patch 16개. D = 16, head 4개, block 2개, class 10개
+rng = np.random.default_rng(0)
+p = init(D=16, M=64, L=2, k=4, P=8, C=3, N=16, K=10, rng=rng)
+logits = vit(rng.random((32, 32, 3)), p)
+print(logits.shape, softmax(logits).round(2))</code></pre>
+<pre class="code out"><code>z0 (17, 16)
+(10,) [0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1]</code></pre>
+<p>\(z_0\)의 꼴이 (17, 16)이에요. patch 16개에 [class] 하나를 더했어요. 마지막 줄은 class 10개의 확률이 모두 0.1이에요. head의 weight가 0이라 점수가 모두 0이고 softmax가 고르게 나눴어요. 3.2절이 fine-tuning에서 붙이는 zero-initialized head가 이 상태예요.</p>
+<p>head가 0이면 첫 걸음의 gradient도 따져 볼 수 있어요. 몸통으로 내려가는 gradient는 head의 weight를 곱해서 내려가니까 0이에요. 첫 걸음에서는 head만 바뀌고 다음 걸음부터 몸통이 움직여요. 논문은 까닭을 적지 않고 부록 B.1.1에서 마지막 layer만 새로 뽑는 것보다 조금 더 robust했다고만 적어요.</p>
+<p>이 코드는 bias, LN의 scale과 shift, dropout, pre-training head의 tanh layer를 뺐어요. 공개된 code에는 모두 있어요. 다음 조각에서 parameter를 셀 때는 bias와 LN을 넣어요.</p>
+</article>
+
+<article class="piece" id="params">
+<p class="where">5쪽 Table 1 <a href="text.html#tab1">원문에서 보기</a></p>
+<h2>Table 1의 parameter 수를 직접 세어요</h2>
+<p>block 하나에 든 weight를 식 (5)에서 (8)과 MLP에서 하나씩 모아요. bias와 LN의 scale, shift도 세요. ViT-Base로 세면 이래요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">자리</th><th scope="col">계산</th><th scope="col">수</th></tr></thead>
+<tbody>
+<tr><th scope="row">\(U_{qkv}\)와 bias</th><td>768 × 2304 + 2304</td><td>1,771,776</td></tr>
+<tr><th scope="row">\(U_{msa}\)와 bias</th><td>768 × 768 + 768</td><td>590,592</td></tr>
+<tr><th scope="row">MLP 첫 layer</th><td>768 × 3072 + 3072</td><td>2,362,368</td></tr>
+<tr><th scope="row">MLP 둘째 layer</th><td>3072 × 768 + 768</td><td>2,360,064</td></tr>
+<tr><th scope="row">LN 둘</th><td>2 × (768 + 768)</td><td>3,072</td></tr>
+<tr><th scope="row">block 하나</th><td></td><td class="hue">7,087,872</td></tr>
+</tbody>
+</table>
+</div>
+<p>block 밖에는 \(E\)와 bias(768 × 768 + 768 = 590,592), [class] 768, \(E_{pos}\)(197 × 768 = 151,296), 마지막 LN 1,536이 있어요. 이것을 코드로 모델마다 세어요.</p>
+<pre class="code"><code>def vit_params(D, L, M, P, res=224, C=3, K=1000):
+    N = (res // P) ** 2
+    block = (D * 3 * D + 3 * D) + (D * D + D) + (D * M + M) + (M * D + D) + 2 * (2 * D)
+    embed = P * P * C * D + D          # E와 bias
+    other = D + (N + 1) * D + 2 * D    # x_class, E_pos, 마지막 LN
+    return block, block * L + embed + other, D * K + K
+
+for name, D, L, M, P in [("B/16", 768, 12, 3072, 16), ("L/16", 1024, 24, 4096, 16),
+                         ("L/32", 1024, 24, 4096, 32), ("H/14", 1280, 32, 5120, 14)]:
+    block, body, head = vit_params(D, L, M, P)
+    print(name, f"{block:,}", f"{body:,}", f"{body + head:,}")</code></pre>
+<pre class="code out"><code>B/16 7,087,872 85,798,656 86,567,656
+L/16 12,596,224 303,301,632 304,326,632
+L/32 12,596,224 305,510,400 306,535,400
+H/14 19,677,440 630,764,800 632,045,800</code></pre>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">모델</th><th scope="col">head 뺀 몸</th><th scope="col">1000-class head 포함</th><th scope="col">Table 1</th></tr></thead>
+<tbody>
+<tr><th scope="row">B/16</th><td>85.80M</td><td>86.57M</td><td>86M</td></tr>
+<tr><th scope="row">L/16</th><td>303.30M</td><td class="hue">304.33M</td><td>307M</td></tr>
+<tr><th scope="row">L/32</th><td>305.51M</td><td>306.54M</td><td>307M</td></tr>
+<tr><th scope="row">H/14</th><td>630.76M</td><td>632.05M</td><td>632M</td></tr>
+</tbody>
+</table>
+</div>
+<p>head를 넣고 버림하면 B와 H가 Table 1과 맞고 반올림하면 L/32와 H가 맞아요. L/16은 어느 쪽으로도 307M이 안 나오고 3M쯤 모자라요. Table 1에는 patch 크기가 없어서 어느 모델로 셌는지 논문에서 알 수 없어요. 한 가지 셈법으로 세 줄을 다 맞추는 길은 찾지 못했어요.</p>
+<p>세어 보면 parameter의 99%가 block 안에 있어요. ViT-B/16의 block 12개가 85.05M이고 \(E\)와 \(E_{pos}\)는 합쳐서 0.74M이에요. 해상도와 patch 크기가 바꾸는 것은 \(E\)와 \(E_{pos}\)뿐이에요. 그래서 fine-tuning 해상도를 올려도 block의 weight는 그대로 옮겨 쓰고 \(E_{pos}\)만 손보면 돼요.</p>
+</article>
+
+<article class="piece" id="seq">
+<p class="where">5쪽 4.1절 Model Variants, 2쪽 2절 <a href="text.html#s41-p3">원문에서 보기</a></p>
+<h2>해상도와 patch 크기마다 token 수와 attention 칸 수를 세어요</h2>
+<p>4.1절은 열의 길이가 patch 크기의 제곱에 반비례한다고 한 줄로 적어요. 실제로 쓰인 조합을 모두 세어 봐요.</p>
+<pre class="code"><code>for res, P in [(224, 16), (224, 14), (384, 16), (384, 14), (512, 16), (518, 14), (32, 2), (224, 2)]:
+    n = res // P
+    print(res, P, round(res / P, 2), n * n, n * n + 1, f"{(n * n + 1) ** 2:,}")
+print(f"{224 * 224:,}", f"{(224 * 224) ** 2:,}")</code></pre>
+<pre class="code out"><code>224 16 14.0 196 197 38,809
+224 14 16.0 256 257 66,049
+384 16 24.0 576 577 332,929
+384 14 27.43 729 730 532,900
+512 16 32.0 1024 1025 1,050,625
+518 14 37.0 1369 1370 1,876,900
+32 2 16.0 256 257 66,049
+224 2 112.0 12544 12545 157,377,025
+50,176 2,517,630,976</code></pre>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">해상도</th><th scope="col">P</th><th scope="col">한 변의 patch</th><th scope="col">patch</th><th scope="col">token</th><th scope="col">\(A\)의 칸</th></tr></thead>
+<tbody>
+<tr><th scope="row">224</th><td>16</td><td>14</td><td>196</td><td>197</td><td>38,809</td></tr>
+<tr><th scope="row">224</th><td>14</td><td>16</td><td>256</td><td>257</td><td>66,049</td></tr>
+<tr><th scope="row">384</th><td>16</td><td>24</td><td>576</td><td>577</td><td>332,929</td></tr>
+<tr><th scope="row">384</th><td>14</td><td class="hue">27.43</td><td>729</td><td>730</td><td>532,900</td></tr>
+<tr><th scope="row">512</th><td>16</td><td>32</td><td>1,024</td><td>1,025</td><td>1,050,625</td></tr>
+<tr><th scope="row">518</th><td>14</td><td>37</td><td>1,369</td><td>1,370</td><td>1,876,900</td></tr>
+<tr><th scope="row">32</th><td>2</td><td>16</td><td>256</td><td>257</td><td>66,049</td></tr>
+<tr><th scope="row">224</th><td>2</td><td>112</td><td>12,544</td><td>12,545</td><td>157,377,025</td></tr>
+</tbody>
+</table>
+</div>
+<p>fine-tuning 해상도를 224에서 384로 올리면 token은 2.9배, attention 칸은 8.6배가 돼요. parameter는 거의 그대로인데 계산은 이만큼 늘어요.</p>
+<p>넷째 줄의 384 ÷ 14는 나누어떨어지지 않아요. 공개된 code의 convolution은 padding이 VALID라서 27 × 14 = 378 pixel까지만 쓰고 오른쪽과 아래의 6 pixel은 버려요. Table 2의 ImageNet에서 ViT-H/14를 518로 fine-tuning했는데 518 = 14 × 37이라 버리는 pixel이 없어요. 논문은 518을 고른 까닭을 적지 않았어요.</p>
+<p>마지막 두 줄이 2절에서 가장 가깝다고 한 Cordonnier 외(2020)의 2 × 2 patch예요. CIFAR의 32 × 32 사진이면 token 256개로 ViT-H/14의 224 사진과 같아요. 같은 patch로 224 사진을 자르면 12,544개이고 attention 칸은 1억 5천만이 넘어 ViT-B/16의 4,055배예요. 2절이 그 모델은 작은 해상도에만 쓸 수 있다고 한 말이 이 숫자예요. pixel 하나를 token 하나로 쓰면 224 사진은 50,176 token이고 칸은 25억이 넘어요. 2절 첫 문단의 pixel 수의 제곱 비용이 이 값이에요.</p>
+</article>
+
+<article class="piece" id="posres">
+<p class="where">4쪽 3.2절, 14쪽 부록 B.1.1 <a href="text.html#s32-p1">원문에서 보기</a></p>
+<h2>position embedding을 늘리는 단계를 코드로 돌려요</h2>
+<p>3.2절은 2D interpolation이라고만 적어요. 공개된 code의 interpolate_posembed와 같은 순서로 옮겨요.</p>
+<pre class="code"><code>from scipy.ndimage import zoom
+
+def resize_pos(E_pos, n_new):
+    # 공개된 code의 interpolate_posembed와 같은 순서예요
+    cls, grid = E_pos[:1], E_pos[1:]
+    n_old = int(np.sqrt(len(grid)))
+    grid = grid.reshape(n_old, n_old, -1)
+    grid = zoom(grid, (n_new / n_old, n_new / n_old, 1), order=1)
+    return np.concatenate([cls, grid.reshape(n_new * n_new, -1)])
+
+tiny = np.array([[9], [0], [2], [4], [6]], dtype=float)    # [class] 한 줄과 2×2 격자
+print(resize_pos(tiny, 3)[:, 0])
+big = np.random.default_rng(0).normal(size=(197, 768))
+out = resize_pos(big, 24)
+print(out.shape, np.array_equal(out[0], big[0]), np.allclose(out[1], big[1]))</code></pre>
+<pre class="code out"><code>[9. 0. 1. 2. 2. 3. 4. 4. 5. 6.]
+(577, 768) True True</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">줄</th><th scope="col">한 일</th><th scope="col">나온 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">첫째</th><td>[class] 한 줄(9)과 2 × 2 격자(0, 2, 4, 6)를 3 × 3으로 늘려요</td><td>9 그대로, 격자는 0 1 2, 2 3 4, 4 5 6</td></tr>
+<tr><th scope="row">둘째</th><td>ViT-B/16의 197줄을 384 해상도의 577줄로 늘려요</td><td>(577, 768). [class] 줄과 왼쪽 위 귀퉁이 줄이 그대로예요</td></tr>
+</tbody>
+</table>
+</div>
+<p>order=1은 이웃 값 사이를 직선으로 채우는 bilinear interpolation이에요. scipy의 zoom은 기본값에서 네 귀퉁이를 원래 값에 두고 사이를 채워요. 그래서 귀퉁이 patch의 embedding은 늘린 뒤에도 같고 사이의 자리는 이웃의 섞음이 돼요.</p>
+<p>이 단계 덕에 fine-tuning은 새로 뽑은 값 대신 학습한 \(E_{pos}\)를 늘린 값에서 시작해요. 4.5절의 Figure 7 가운데가 보인 행과 열의 구조도 늘린 격자에 그대로 이어져요. 늘린 \(E_{pos}\)와 새로 뽑은 \(E_{pos}\)를 견준 실험은 논문에 없어요.</p>
+</article>
+
+<article class="piece" id="numbers">
+<p class="where">1쪽 초록, 6쪽 Table 2, 8쪽 4.4절, 15쪽 Table 6 <a href="text.html#tab6">원문에서 보기</a></p>
+<h2>초록과 4.4절의 숫자를 계산으로 확인해요</h2>
+<pre class="code"><code>print(round(9.9 / 2.5, 2), round(12.3 / 2.5, 2), round(9.9 / 0.68, 1), 8 * 30)
+
+table6 = {  # ImageNet, CIFAR-10, CIFAR-100, Pets, Flowers. ReaL은 뺐어요
+    "ViT-H/14": [88.08, 99.50, 94.71, 97.11, 99.71],
+    "R50x1":    [77.54, 97.67, 86.07, 91.11, 94.26],
+}
+for name, acc in table6.items():
+    print(name, round(sum(acc) / 5, 2))</code></pre>
+<pre class="code out"><code>3.96 4.92 14.6 240
+ViT-H/14 95.82
+R50x1 89.33</code></pre>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">본문의 말</th><th scope="col">계산</th><th scope="col">결과</th></tr></thead>
+<tbody>
+<tr><th scope="row">ViT-H/14가 BiT-L보다 계산을 덜 썼다(초록, Table 2)</th><td>9.9k ÷ 2.5k</td><td>3.96배</td></tr>
+<tr><th scope="row">Noisy Student와 견주면</th><td>12.3k ÷ 2.5k</td><td>4.92배</td></tr>
+<tr><th scope="row">ViT-L/16 JFT와 BiT-L</th><td>9.9k ÷ 0.68k</td><td>14.6배</td></tr>
+<tr><th scope="row">ImageNet-21k 모델은 core 8개로 30일쯤(4.2절)</th><td>8 × 30</td><td>240 core-day, 표의 0.23k와 맞아요</td></tr>
+<tr><th scope="row">Figure 5의 Average-5</th><td>Table 6에서 ReaL을 뺀 다섯 열의 평균</td><td class="hue">ViT-H/14 95.82, ResNet50x1 89.33</td></tr>
+<tr><th scope="row">ViT-H/14의 ImageNet</th><td>Table 2의 88.55와 Table 6의 88.08</td><td>0.47%p 차이</td></tr>
+</tbody>
+</table>
+</div>
+<p>Average-5는 이름만 있고 어떤 다섯인지 본문에 없어요. Table 6의 여섯 열 가운데 ImageNet ReaL을 빼고 평균을 내면 Figure 5 왼쪽 그림의 맨 오른쪽 점(95.8 근처)과 맨 왼쪽 아래 점(89.3 근처)이 나와요. 다섯은 ImageNet, CIFAR-10, CIFAR-100, Pets, Flowers예요.</p>
+<p>마지막 줄의 0.47%p는 Table 2에만 쓴 두 가지에서 와요. Table 6 아래 글에 따르면 Polyak averaging과 512 해상도 fine-tuning이에요. 같은 모델이라도 ImageNet 값이 표마다 다르니 견줄 때는 어느 표의 값인지 먼저 봐요.</p>
+</article>
+
+<article class="piece" id="doubt">
+<p class="where">2쪽 1절 끝과 2절, 7쪽 4.3절, 8쪽 4.4절과 4.5절, 9쪽 5절, 18쪽 Figure 11 <a href="text.html#s5-p2">원문에서 보기</a></p>
+<h2>큰 data가 inductive bias를 이긴다는 말을 어디까지 보였는지 따져요</h2>
+<p>Keshav는 세 번째 읽기에서 문장마다 깔린 가정을 찾아 따져 보라고 해요. 이 논문의 큰 주장은 1절 끝의 한 문장이에요. 저자들이 고른 동사와 부사에서 얼마나 세게 말했는지 읽어요.</p>
+<blockquote class="src" lang="en">
+<p>We find that large scale training <u>trumps</u> inductive bias.</p>
+<p class="ko" lang="ko">우리는 큰 규모의 학습이 inductive bias를 이긴다는 것을 발견했다.</p>
+<p>This result is <u>somewhat surprising</u>, since one might expect convolutional local feature processing to assist ViT at any size.</p>
+<p class="ko" lang="ko">convolution의 local feature 처리가 크기와 상관없이 ViT를 도우리라 예상할 수 있으니 이 결과는 조금 뜻밖이다.</p>
+<p>Finally, further scaling of ViT would <u>likely</u> lead to improved performance.</p>
+<p class="ko" lang="ko">끝으로 ViT를 더 키우면 성능이 더 오를 가능성이 높다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">trumps</i>1절은 이 동사로 세게 말해요. 4.3절은 같은 결과를 reinforces the intuition이라고 낮춰 적었어요. 근거는 Figure 3과 4 두 실험이에요.</li>
+<li><i lang="en">somewhat surprising</i>hybrid의 이점이 큰 모델에서 사라진 결과예요. 저자들도 까닭을 설명하지 않고 놀랐다고만 적었어요.</li>
+<li><i lang="en">likely</i>Figure 5에서 ViT-H/14가 아직 오르는 중이라는 관찰에서 나온 예측이에요. 더 큰 모델을 돌려 본 결과는 이 논문에 없어요.</li>
+</ol>
+<p>세어 보고 견줘 보면서 걸린 곳을 모았어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">걸린 곳</th><th scope="col">내용</th></tr></thead>
+<tbody>
+<tr><th scope="row">JFT-300M은 공개되지 않은 data</th><td>가장 좋은 결과는 모두 Google 안의 JFT-300M으로 pre-training했어요. 밖에서는 같은 실험을 되풀이할 수 없어요. 공개 dataset인 ImageNet-21k의 결과는 Table 2의 85.30이에요.</td></tr>
+<tr><th scope="row">ImageNet에서 진 까닭</th><td>Figure 3은 dataset마다 weight decay, dropout, label smoothing을 조정했고 Figure 4는 regularization 없이 early stopping만 썼어요. 전처리는 BiT 논문을 따랐다고만 적었고 augmentation을 바꿔 본 실험은 없어요. 진 까닭이 inductive bias인지 학습법인지 이 두 실험으로는 가르지 못해요.</td></tr>
+<tr><th scope="row">모든 과제에서 BiT-L보다 낫다는 문장</th><td>4.2절의 말이에요. Table 2에서 ViT-L/16 JFT는 ReaL이 90.54로 같고 VTAB이 76.28로 BiT-L의 76.29보다 0.01 낮아요. 표준편차가 ±0.46과 ±1.70이라 VTAB은 비긴 셈이에요.</td></tr>
+<tr><th scope="row">TPUv3-core-days 비교</th><td>Table 2의 계산량에는 모델 구조 말고도 학습 일정과 optimizer의 차이가 섞여 있어요. 4.2절이 직접 단서를 달았고 구조만 견준 값은 Figure 5와 Table 6이에요.</td></tr>
+<tr><th scope="row">Figure 4의 가로축</th><td>본문은 9M, 30M, 90M, 300M이라고 적고 그림의 눈금은 10M, 30M, 100M, 300M이에요. 점은 눈금보다 조금 왼쪽에 찍혀 있어요.</td></tr>
+<tr><th scope="row">hybrid의 attention distance</th><td>4.5절은 Figure 7 오른쪽을 가리키지만 그 그림에는 ViT-L/16만 있어요. hybrid는 부록 Figure 11 오른쪽에 있어요.</td></tr>
+<tr><th scope="row">Figure 6의 attention map</th><td>대표 예 셋이에요. 만드는 법(Attention Rollout)은 head를 평균 내고 모든 layer의 attention matrix를 곱해서 token이 섞이는 정도를 어림해요. 무작위로 고른 128장은 부록 Figure 14에 있어요.</td></tr>
+<tr><th scope="row">Table 1의 307M</th><td>위의 셈으로 L/16은 304.3M이에요. 어떤 모델과 head로 셌는지 논문에 없어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>2절 Related Work에서 가장 가까운 앞선 모델이 Cordonnier 외(2020)예요. 2 × 2 patch에 full self-attention을 쓴 모델이고 이 논문은 큰 pre-training과 중간 해상도를 다룬 점을 새로운 곳으로 꼽아요. 뒤에 나온 논문들은 이 논문이 남긴 물음을 이어받았어요.</p>
+<div class="grid">
+<table>
+<tbody>
+<tr><th scope="row"><a href="https://arxiv.org/abs/2012.12877" lang="en">Training data-efficient image transformers<br>&amp; distillation through attention</a><br>Touvron 외, 2020</th><td>DeiT예요. 바깥 data 없이 ImageNet만으로 86M ViT를 학습해 single-crop 83.1%를 냈어요. 컴퓨터 한 대로 3일이 안 걸렸다고 해요. ImageNet에서 진 까닭이 학습법에도 있었다는 쪽의 근거예요. distillation token을 더하면 85.2%까지 올라요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/2106.10270" lang="en">How to train your ViT? Data, Augmentation,<br>and Regularization in Vision Transformers</a><br>Steiner 외, 2021</th><td>같은 연구 묶음(Google)의 다음 논문이에요. augmentation과 regularization을 잘 고르면 공개된 ImageNet-21k로 학습한 ViT가 JFT-300M으로 학습한 모델과 같거나 낫다고 해요. data를 10배 더 쓴 것과 같은 효과라고 적었어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/2111.06377" lang="en">Masked Autoencoders Are Scalable Vision Learners</a><br>He 외, 2021</th><td>4.6절이 남긴 self-supervised pre-training을 이어요. 사진의 75%처럼 큰 비율을 가리고 맞히게 해요. ImageNet-1K만 쓴 방법 가운데 ViT-Huge가 87.8%로 가장 높다고 해요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>세 논문의 숫자는 각 논문의 초록에서 옮겼어요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">3회독을 마치면 답할 세 가지</h2>
+<p>Keshav는 세 번째 읽기가 끝나면 논문을 기억에서 다시 만들고 약점을 짚을 수 있어야 한다고 해요. 먼저 속으로 답해 보고 열어 보세요.</p>
+<ol>
+<li><p>ViT-B/16의 parameter 86M은 어디에 몰려 있고 해상도를 바꾸면 무엇이 달라지나요?</p>
+<details><summary>답 보기</summary><p>99%가 block 12개(85.05M)에 있어요. block 하나는 \(U_{qkv}\) 1.77M, \(U_{msa}\) 0.59M, MLP 4.72M이에요. 해상도를 바꾸면 parameter는 \(E_{pos}\)의 줄 수만 달라지고 token 수와 attention 칸 수가 늘어요. 224에서 384로 가면 token 2.9배, 칸 8.6배예요.</p></details></li>
+<li><p>fine-tuning에서 바꾸는 두 가지를 순서대로 말하고 각각 공개된 code의 어떤 계산인지 대 보세요.</p>
+<details><summary>답 보기</summary><p>head 전체를 떼고 0으로 채운 D × K layer를 달아요. 첫 걸음에는 몸통의 gradient가 0이라 head만 바뀌어요. \(E_{pos}\)는 [class] 줄을 떼고 14 × 14 격자를 24 × 24로 늘린 뒤(scipy zoom, order=1) [class] 줄을 다시 붙여요.</p></details></li>
+<li><p>large scale training trumps inductive bias라는 문장을 믿기 전에 확인할 것 두 가지를 말해 보세요.</p>
+<details><summary>답 보기</summary><p>하나는 ImageNet에서 진 까닭이 학습법일 수 있다는 점이에요. Figure 3과 4는 augmentation을 바꿔 보지 않았고 뒤에 나온 DeiT가 학습법을 바꿔 ImageNet만으로 83.1%를 냈어요. 다른 하나는 가장 좋은 결과가 공개되지 않은 JFT-300M에서 나와 밖에서 되풀이할 수 없다는 점이에요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="ask.html">질문 연습으로</a><span>읽은 것을 질문으로 다시 꺼내 봐요. 논문 칸으로 돌아가려면 <a href="../papers/">여기</a>예요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
