@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>충돌 판정</title>
+<meta name="description" content="두 네모가 닿았는지 가로와 세로로 나눠 판정하는 코드를 고쳐요. Godot와 Unity 둘 다 직접 판정을 짜요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/bench.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>게임 단원</span></a>
+<h1>충돌 판정</h1>
+<nav aria-label="단원 이동">
+<a href="g2.html">이전</a>
+<a href="g3.html">다음</a>
+</nav>
+</header>
+
+<!-- 쓰는 법은 play/index.html 맨 위 글에 있어요. main의 id는 공부 지도의 단원 id와 같아요.
+     해 볼 일 li: data-line은 GDScript, data-line-cs는 C#에서 고칠 줄. data-expect는 그 줄에 들어 있어야 할 글,
+     data-saw는 실행했을 때 출력에 찍혀야 할 글. 막히면 안의 pre.fix가 그 줄에 들어갈 한 줄이에요. -->
+<main class="bench" id="g4" data-scene="board" data-lang="gdscript">
+
+<section class="lesson">
+<h2>충돌 판정</h2>
+<p>두 네모가 닿았는지는 가로와 세로를 따로 물어봐서 둘 다 겹칠 때만 닿은 거예요. 가로로 겹치려면 한쪽의 왼쪽 끝이 다른 쪽의 오른쪽 끝보다 왼쪽에 있고, 동시에 한쪽의 오른쪽 끝이 다른 쪽의 왼쪽 끝보다 오른쪽에 있어야 해요. 세로도 같아요.</p>
+<p>화면에는 회색 벽과 오른쪽으로 지나가는 네모 둘이 있어요. 위쪽 네모는 벽에 부딪히고 아래쪽 네모는 벽 밑으로 지나가야 해요. 닿은 판정 코드가 틀려서 지금은 두 네모 모두 처음부터 닿았다고 나와요.</p>
+</section>
+
+<div class="panel bar">
+<div class="langs" role="tablist" aria-label="언어">
+<button type="button" role="tab" data-lang="gdscript" aria-selected="true">GDScript</button>
+<button type="button" role="tab" data-lang="csharp" aria-selected="false">Unity C#</button>
+</div>
+<output class="state" aria-live="polite"></output>
+<div class="keys">
+<button type="button" class="go">실행</button>
+<button type="button" disabled>멈추기</button>
+<button type="button">처음 코드로</button>
+</div>
+</div>
+
+<p class="engine-note" data-lang="csharp">진짜 Unity가 아니에요. C# 컴파일은 진짜이고, MonoBehaviour, transform, Input 같은 Unity 이름을 똑같이 다시 만든 작은 2D 실행기에서 돌아요.</p>
+
+<div class="panel">
+<ol class="tasks" aria-label="고칠 곳">
+<li data-line="29" data-expect="/&lt; b\.end\.x and /" data-saw="위 상자가 떨어졌어요" data-line-cs="55" data-expect-cs="/\+ sb\.x / 2 &amp;&amp; /" data-saw-cs="위 상자가 떨어졌어요">
+<p><span data-lang="gdscript">위쪽 네모가 벽을 지나가도 계속 닿았다고 나와요. 29번째 줄에서 가로 검사의 <code>or</code>를 <code>and</code>로 바꿔요. 지나간 뒤 <code>떨어졌어요</code>가 나와요.</span><span data-lang="csharp">위쪽 네모가 벽을 지나가도 계속 닿았다고 나와요. 55번째 줄에서 가로 검사의 <code>||</code>를 <code>&amp;&amp;</code>로 바꿔요. 지나간 뒤 <code>떨어졌어요</code>가 나와요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    var across := a.position.x &lt; b.end.x and a.end.x &gt; b.position.x</pre><pre class="fix" data-lang="csharp">        bool across = pa.x - sa.x / 2 &lt; pb.x + sb.x / 2 &amp;&amp; pa.x + sa.x / 2 &gt; pb.x - sb.x / 2;</pre></details>
+</li>
+<li data-line="30" data-expect="/&lt; b\.end\.y and /" data-saw="아래 상자 한 바퀴. 닿은 횟수 0$" data-line-cs="56" data-expect-cs="/\+ sb\.y / 2 &amp;&amp; /" data-saw-cs="아래 상자 한 바퀴. 닿은 횟수 0$">
+<p><span data-lang="gdscript">벽 밑으로 지나가는 아래쪽 네모가 닿았다고 나와요. 30번째 줄에서 세로 검사의 <code>or</code>를 <code>and</code>로 바꿔요. 아래쪽 네모의 닿은 횟수가 0이 돼요.</span><span data-lang="csharp">벽 밑으로 지나가는 아래쪽 네모가 닿았다고 나와요. 56번째 줄에서 세로 검사의 <code>||</code>를 <code>&amp;&amp;</code>로 바꿔요. 아래쪽 네모의 닿은 횟수가 0이 돼요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    var along := a.position.y &lt; b.end.y and a.end.y &gt; b.position.y</pre><pre class="fix" data-lang="csharp">        bool along = pa.y - sa.y / 2 &lt; pb.y + sb.y / 2 &amp;&amp; pa.y + sa.y / 2 &gt; pb.y - sb.y / 2;</pre></details>
+</li>
+</ol>
+<p class="after" hidden>다 했어요. <a href="g3.html">다음 단원 길 찾기</a></p>
+</div>
+
+<div class="main">
+<div class="panel code">
+<div class="sheet">
+<pre class="nums" aria-hidden="true"></pre>
+<div class="rows" aria-hidden="true"></div>
+<textarea class="edit" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="코드"></textarea>
+</div>
+</div>
+
+<div class="side">
+<div class="panel screen">
+<div class="host" data-lang="gdscript"></div>
+<div class="host" data-lang="csharp" hidden></div>
+<div class="veil">실행을 누르면 게임 화면이 켜져요</div>
+</div>
+<div class="panel fields" aria-label="값 조절"></div>
+</div>
+</div>
+
+<div class="panel out">
+<h2>출력</h2>
+<ol class="log" aria-live="polite"></ol>
+</div>
+
+<textarea data-code="gdscript">extends Node2D
+
+var wall := Rect2(300, 100, 40, 140)
+var upper := Rect2(40, 160, 60, 40)
+var lower := Rect2(40, 250, 60, 40)
+var speed := 120.0
+var touching := {&quot;위&quot;: false, &quot;아래&quot;: false}
+var hits := {&quot;위&quot;: 0, &quot;아래&quot;: 0}
+
+func _process(delta: float) -&gt; void:
+    upper = move_box(&quot;위&quot;, upper, delta)
+    lower = move_box(&quot;아래&quot;, lower, delta)
+    queue_redraw()
+
+func move_box(name: String, box: Rect2, delta: float) -&gt; Rect2:
+    box.position.x += speed * delta
+    if box.position.x &gt; 560:
+        box.position.x = 40
+        print(name, &quot; 상자 한 바퀴. 닿은 횟수 &quot;, hits[name])
+    var hit := overlaps(box, wall)
+    if hit != touching[name]:
+        touching[name] = hit
+        if hit:
+            hits[name] += 1
+        print(name, &quot; 상자가 &quot;, &quot;닿았어요&quot; if hit else &quot;떨어졌어요&quot;)
+    return box
+
+func overlaps(a: Rect2, b: Rect2) -&gt; bool:
+    var across := a.position.x &lt; b.end.x or a.end.x &gt; b.position.x
+    var along := a.position.y &lt; b.end.y or a.end.y &gt; b.position.y
+    return across and along
+
+func _draw() -&gt; void:
+    draw_rect(wall, Color(0.17, 0.2, 0.25))
+    draw_rect(upper, Color(0.75, 0.15, 0.1) if touching[&quot;위&quot;] else Color(0.11, 0.37, 0.75))
+    draw_rect(lower, Color(0.75, 0.15, 0.1) if touching[&quot;아래&quot;] else Color(0.11, 0.37, 0.75))
+</textarea>
+<textarea data-code="csharp">using System.Collections.Generic;
+using UnityEngine;
+
+public class Board : MonoBehaviour
+{
+    public GameObject tile;
+    GameObject wall, upper, lower;
+    float speed = 3f;
+    Dictionary&lt;string, bool&gt; touching = new Dictionary&lt;string, bool&gt; { [&quot;위&quot;] = false, [&quot;아래&quot;] = false };
+    Dictionary&lt;string, int&gt; hits = new Dictionary&lt;string, int&gt; { [&quot;위&quot;] = 0, [&quot;아래&quot;] = 0 };
+
+    GameObject Spawn(Vector3 position, Vector3 size, Color color)
+    {
+        GameObject g = Instantiate(tile, position, Quaternion.identity);
+        g.transform.localScale = size;
+        g.GetComponent&lt;SpriteRenderer&gt;().color = color;
+        return g;
+    }
+
+    void Start()
+    {
+        wall = Spawn(new Vector3(0, 0, 0), new Vector3(1, 3, 1), new Color(0.35f, 0.42f, 0.55f));
+        upper = Spawn(new Vector3(-7, 0.5f, 0), new Vector3(1.5f, 1, 1), Color.white);
+        lower = Spawn(new Vector3(-7, -2.5f, 0), new Vector3(1.5f, 1, 1), Color.white);
+    }
+
+    void Update()
+    {
+        MoveBox(&quot;위&quot;, upper);
+        MoveBox(&quot;아래&quot;, lower);
+    }
+
+    void MoveBox(string name, GameObject box)
+    {
+        box.transform.Translate(Vector3.right * speed * Time.deltaTime);
+        if (box.transform.position.x &gt; 7)
+        {
+            box.transform.position = new Vector3(-7, box.transform.position.y, 0);
+            Debug.Log(name + &quot; 상자 한 바퀴. 닿은 횟수 &quot; + hits[name]);
+        }
+        bool hit = Overlaps(box, wall);
+        if (hit != touching[name])
+        {
+            touching[name] = hit;
+            if (hit) hits[name]++;
+            Debug.Log(name + &quot; 상자가 &quot; + (hit ? &quot;닿았어요&quot; : &quot;떨어졌어요&quot;));
+            box.GetComponent&lt;SpriteRenderer&gt;().color = hit ? Color.red : Color.white;
+        }
+    }
+
+    bool Overlaps(GameObject a, GameObject b)
+    {
+        Vector3 pa = a.transform.position, pb = b.transform.position;
+        Vector3 sa = a.transform.localScale, sb = b.transform.localScale;
+        bool across = pa.x - sa.x / 2 &lt; pb.x + sb.x / 2 || pa.x + sa.x / 2 &gt; pb.x - sb.x / 2;
+        bool along = pa.y - sa.y / 2 &lt; pb.y + sb.y / 2 || pa.y + sa.y / 2 &gt; pb.y - sb.y / 2;
+        return across &amp;&amp; along;
+    }
+}
+</textarea>
+
+</main>
+
+<div class="wrap">
+<p class="foot"><label><input type="checkbox"> 설명할 수 있어요</label> <a href="g3.html">다음 단원 길 찾기</a></p>
+</div>
+
+<script type="module" src="../frame/bench.js"></script>
+<script src="../explain.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

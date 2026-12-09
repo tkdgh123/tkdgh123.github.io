@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>강화학습</title>
+<meta name="description" content="낭떠러지 옆을 걷는 격자 세계에서 Q 값 표로 길을 배우게 해요. 학습 횟수, gamma, epsilon을 고쳐요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/bench.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>게임 단원</span></a>
+<h1>강화학습</h1>
+<nav aria-label="단원 이동">
+<a href="g7.html">이전</a>
+<a href="g6.html">다음</a>
+</nav>
+</header>
+
+<!-- 쓰는 법은 play/index.html 맨 위 글에 있어요. main의 id는 공부 지도의 단원 id와 같아요.
+     해 볼 일 li: data-line은 GDScript, data-line-cs는 C#에서 고칠 줄. data-expect는 그 줄에 들어 있어야 할 글,
+     data-saw는 실행했을 때 출력에 찍혀야 할 글. 막히면 안의 pre.fix가 그 줄에 들어갈 한 줄이에요. -->
+<main class="bench" id="g5" data-scene="board" data-lang="gdscript">
+
+<section class="lesson">
+<h2>강화학습</h2>
+<p>정답을 알려 주지 않고 점수(reward)만 주면서 스스로 길을 배우게 해요. 왼쪽 아래 초록 칸에서 오른쪽 아래 빨강 칸으로 가야 하고, 그 사이 어두운 칸은 낭떠러지예요. 걸음마다 -1점, 떨어지면 -100점을 받고 출발점으로 돌아가요.</p>
+<p>코드는 칸마다 위, 오른쪽, 아래, 왼쪽 네 행동의 점수표(Q 값)를 갖고 걸을 때마다 고쳐요. 학습 횟수(episodes), 새 경험을 얼마나 받아들일지(alpha), 앞날을 얼마나 따질지(gamma), 가끔 아무렇게나 걸어 볼 확률(epsilon)이 학습을 좌우해요. epsilon은 0.1로 두었고 나머지 세 숫자가 틀려서 학습이 안 돼요. 파란 점이 학습한 뒤 걷는 길이에요.</p>
+</section>
+
+<div class="panel bar">
+<div class="langs" role="tablist" aria-label="언어">
+<button type="button" role="tab" data-lang="gdscript" aria-selected="true">GDScript</button>
+<button type="button" role="tab" data-lang="csharp" aria-selected="false">Unity C#</button>
+</div>
+<output class="state" aria-live="polite"></output>
+<div class="keys">
+<button type="button" class="go">실행</button>
+<button type="button" disabled>멈추기</button>
+<button type="button">처음 코드로</button>
+</div>
+</div>
+
+<p class="engine-note" data-lang="csharp">진짜 Unity가 아니에요. C# 컴파일은 진짜이고, MonoBehaviour, transform, Input 같은 Unity 이름을 똑같이 다시 만든 작은 2D 실행기에서 돌아요.</p>
+
+<div class="panel">
+<ol class="tasks" aria-label="고칠 곳">
+<li data-line="10" data-expect="/:= (\d{3,})/" data-line-cs="12" data-expect-cs="/= (\d{3,});/">
+<p><span data-lang="gdscript">학습 횟수가 너무 적어요. 10번째 줄의 <code>20</code>을 <code>300</code>으로 바꿔요.</span><span data-lang="csharp">학습 횟수가 너무 적어요. 12번째 줄의 <code>20</code>을 <code>300</code>으로 바꿔요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">var episodes := 300</pre><pre class="fix" data-lang="csharp">    int episodes = 300;</pre></details>
+</li>
+<li data-line="12" data-expect="/:= 0\.[5-9]/" data-line-cs="14" data-expect-cs="/= 0\.[5-9]\d*f/">
+<p><span data-lang="gdscript">앞날을 하나도 따지지 않아요. 12번째 줄의 <code>0.0</code>을 <code>0.9</code>로 바꿔요. 걸음 점수가 앞 칸까지 이어져요.</span><span data-lang="csharp">앞날을 하나도 따지지 않아요. 14번째 줄의 <code>0f</code>를 <code>0.9f</code>로 바꿔요. 걸음 점수가 앞 칸까지 이어져요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">var gamma := 0.9</pre><pre class="fix" data-lang="csharp">    float gamma = 0.9f;</pre></details>
+</li>
+<li data-line="11" data-expect="/:= 0\.[2-9]/" data-saw="목표까지 7걸음" data-line-cs="13" data-expect-cs="/= 0\.[2-9]\d*f/" data-saw-cs="목표까지 7걸음">
+<p><span data-lang="gdscript">점수표를 하나도 고치지 않아요. 11번째 줄의 <code>0.0</code>을 <code>0.5</code>로 바꿔요. 세 숫자를 다 고치면 출력에 <code>7걸음</code>이 나와요.</span><span data-lang="csharp">점수표를 하나도 고치지 않아요. 13번째 줄의 <code>0f</code>를 <code>0.5f</code>로 바꿔요. 세 숫자를 다 고치면 출력에 <code>7걸음</code>이 나와요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">var alpha := 0.5</pre><pre class="fix" data-lang="csharp">    float alpha = 0.5f;</pre></details>
+</li>
+</ol>
+<p class="after" hidden>다 했어요. <a href="g6.html">다음 단원 noise와 던전</a></p>
+</div>
+
+<div class="main">
+<div class="panel code">
+<div class="sheet">
+<pre class="nums" aria-hidden="true"></pre>
+<div class="rows" aria-hidden="true"></div>
+<textarea class="edit" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="코드"></textarea>
+</div>
+</div>
+
+<div class="side">
+<div class="panel screen">
+<div class="host" data-lang="gdscript"></div>
+<div class="host" data-lang="csharp" hidden></div>
+<div class="veil">실행을 누르면 게임 화면이 켜져요</div>
+</div>
+<div class="panel fields" aria-label="값 조절"></div>
+</div>
+</div>
+
+<div class="panel out">
+<h2>출력</h2>
+<ol class="log" aria-live="polite"></ol>
+</div>
+
+<textarea data-code="gdscript">extends Node2D
+
+const COLS := 6
+const ROWS := 4
+const CELL := 60
+const START := Vector2i(0, 3)
+const GOAL := Vector2i(5, 3)
+const MOVES := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+
+var episodes := 20
+var alpha := 0.0
+var gamma := 0.0
+var epsilon := 0.1
+var q := {}
+var path := []
+
+func _ready() -&gt; void:
+    seed(1)
+    train()
+    follow_policy()
+    queue_redraw()
+
+func is_cliff(cell: Vector2i) -&gt; bool:
+    return cell.y == 3 and cell.x &gt;= 1 and cell.x &lt;= 4
+
+func q_values(cell: Vector2i) -&gt; Array:
+    if not q.has(cell):
+        q[cell] = [0.0, 0.0, 0.0, 0.0]
+    return q[cell]
+
+func best_action(cell: Vector2i) -&gt; int:
+    var values := q_values(cell)
+    return values.find(values.max())
+
+func move(cell: Vector2i, action: int) -&gt; Vector2i:
+    var next: Vector2i = cell + MOVES[action]
+    return Vector2i(clampi(next.x, 0, COLS - 1), clampi(next.y, 0, ROWS - 1))
+
+func train() -&gt; void:
+    for episode in episodes:
+        var cell := START
+        for t in 200:
+            var action := randi() % 4 if randf() &lt; epsilon else best_action(cell)
+            var next := move(cell, action)
+            var reward := -1.0
+            if is_cliff(next):
+                reward = -100.0
+                next = START
+            var target: float = reward + gamma * q_values(next).max()
+            q_values(cell)[action] += alpha * (target - q_values(cell)[action])
+            if next == GOAL:
+                break
+            cell = next
+
+func follow_policy() -&gt; void:
+    var cell := START
+    path = [cell]
+    for t in 30:
+        cell = move(cell, best_action(cell))
+        path.append(cell)
+        if cell == GOAL or is_cliff(cell):
+            break
+    if cell == GOAL:
+        print(&quot;학습 뒤 목표까지 &quot;, path.size() - 1, &quot;걸음&quot;)
+    else:
+        print(&quot;학습 뒤에도 목표에 못 가요&quot;)
+
+func paint(cell: Vector2i, inset: int, color: Color) -&gt; void:
+    draw_rect(Rect2(40 + cell.x * CELL + inset, 60 + cell.y * CELL + inset, CELL - 4 - inset * 2, CELL - 4 - inset * 2), color)
+
+func _draw() -&gt; void:
+    for y in ROWS:
+        for x in COLS:
+            var cell := Vector2i(x, y)
+            paint(cell, 0, Color(0.17, 0.2, 0.25) if is_cliff(cell) else Color(0.87, 0.89, 0.91))
+    for cell in path:
+        paint(cell, 18, Color(0.11, 0.37, 0.75))
+    paint(START, 0, Color(0.1, 0.55, 0.3))
+    paint(GOAL, 0, Color(0.75, 0.15, 0.1))
+    paint(path[-1], 18, Color(0.11, 0.37, 0.75))
+</textarea>
+<textarea data-code="csharp">using UnityEngine;
+
+public class Board : MonoBehaviour
+{
+    public GameObject tile;
+    const int Cols = 6;
+    const int Rows = 4;
+    int start = 0 * Cols + 0;
+    int goal = 0 * Cols + 5;
+    int[] dx = { 0, 1, 0, -1 };
+    int[] dy = { 1, 0, -1, 0 };
+    int episodes = 20;
+    float alpha = 0f;
+    float gamma = 0f;
+    float epsilon = 0.1f;
+    float[,] q = new float[Cols * Rows, 4];
+    GameObject[] cells = new GameObject[Cols * Rows];
+
+    void Start()
+    {
+        Random.InitState(1);
+        for (int i = 0; i &lt; cells.Length; i++)
+        {
+            cells[i] = Instantiate(tile, new Vector3(i % Cols - 2.5f, i / Cols - 1.5f, 0), Quaternion.identity);
+            cells[i].transform.localScale = new Vector3(0.95f, 0.95f, 1);
+            Paint(i, 0.95f, IsCliff(i) ? new Color(0.35f, 0.42f, 0.55f) : new Color(0.87f, 0.89f, 0.91f));
+        }
+        Train();
+        FollowPolicy();
+    }
+
+    bool IsCliff(int cell)
+    {
+        return cell / Cols == 0 &amp;&amp; cell % Cols &gt;= 1 &amp;&amp; cell % Cols &lt;= 4;
+    }
+
+    float MaxQ(int cell)
+    {
+        return Mathf.Max(Mathf.Max(q[cell, 0], q[cell, 1]), Mathf.Max(q[cell, 2], q[cell, 3]));
+    }
+
+    int BestAction(int cell)
+    {
+        int best = 0;
+        for (int a = 1; a &lt; 4; a++) if (q[cell, a] &gt; q[cell, best]) best = a;
+        return best;
+    }
+
+    int Move(int cell, int action)
+    {
+        int x = Mathf.Clamp(cell % Cols + dx[action], 0, Cols - 1);
+        int y = Mathf.Clamp(cell / Cols + dy[action], 0, Rows - 1);
+        return y * Cols + x;
+    }
+
+    void Train()
+    {
+        for (int episode = 0; episode &lt; episodes; episode++)
+        {
+            int cell = start;
+            for (int t = 0; t &lt; 200; t++)
+            {
+                int action = Random.value &lt; epsilon ? Random.Range(0, 4) : BestAction(cell);
+                int next = Move(cell, action);
+                float reward = -1f;
+                if (IsCliff(next))
+                {
+                    reward = -100f;
+                    next = start;
+                }
+                float target = reward + gamma * MaxQ(next);
+                q[cell, action] += alpha * (target - q[cell, action]);
+                if (next == goal) break;
+                cell = next;
+            }
+        }
+    }
+
+    void FollowPolicy()
+    {
+        int cell = start;
+        int steps = 0;
+        for (int t = 0; t &lt; 30; t++)
+        {
+            cell = Move(cell, BestAction(cell));
+            steps++;
+            if (cell != goal) Paint(cell, 0.5f, new Color(0.3f, 0.6f, 1f));
+            if (cell == goal || IsCliff(cell)) break;
+        }
+        Paint(start, 0.95f, new Color(0.2f, 0.8f, 0.5f));
+        Paint(goal, 0.95f, new Color(0.95f, 0.3f, 0.25f));
+        if (cell == goal) Debug.Log(&quot;학습 뒤 목표까지 &quot; + steps + &quot;걸음&quot;);
+        else Debug.Log(&quot;학습 뒤에도 목표에 못 가요&quot;);
+    }
+
+    void Paint(int i, float size, Color color)
+    {
+        cells[i].transform.localScale = new Vector3(size, size, 1);
+        cells[i].GetComponent&lt;SpriteRenderer&gt;().color = color;
+    }
+}
+</textarea>
+
+</main>
+
+<div class="wrap">
+<p class="foot"><label><input type="checkbox"> 설명할 수 있어요</label> <a href="g6.html">다음 단원 noise와 던전</a></p>
+</div>
+
+<script type="module" src="../frame/bench.js"></script>
+<script src="../explain.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

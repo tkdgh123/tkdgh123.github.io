@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>상태 기계</title>
+<meta name="description" content="기다리기, 걷기, 돌아서기, 잠들기를 state 변수 하나로 이어 붙여요. 상태가 바뀌는 조건을 한 줄씩 고쳐요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/bench.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>게임 단원</span></a>
+<h1>상태 기계</h1>
+<nav aria-label="단원 이동">
+<a href="g3.html">이전</a>
+<a href="g5.html">다음</a>
+</nav>
+</header>
+
+<!-- 쓰는 법은 play/index.html 맨 위 글에 있어요. main의 id는 공부 지도의 단원 id와 같아요.
+     해 볼 일 li: data-line은 GDScript, data-line-cs는 C#에서 고칠 줄. data-expect는 그 줄에 들어 있어야 할 글,
+     data-saw는 실행했을 때 출력에 찍혀야 할 글. 막히면 안의 pre.fix가 그 줄에 들어갈 한 줄이에요. -->
+<main class="bench" id="g7" data-scene="ball" data-lang="gdscript">
+
+<section class="lesson">
+<h2>상태 기계</h2>
+<p>캐릭터가 지금 무엇을 하는 중인지를 깃발 변수 여러 개로 들고 있으면 조건이 엉켜요. 대신 하나뿐인 변수 state에 지금 상태를 두고, 상태마다 할 일과 다음 상태로 넘어가는 조건을 따로 적어요. 상태를 바꿀 때는 한 함수(<span data-lang="gdscript"><code>change_state</code></span><span data-lang="csharp"><code>ChangeState</code></span>)만 거쳐요.</p>
+<p>아래 공은 가만히 기다리다(WAIT) 걷고(WALK) 벽에서 돌아선(TURN) 뒤 다시 걸어요. 돌아서기가 틀려서 같은 벽에서 계속 돌아서기만 해요. 두 번 돌아선 다음 잠들게(SLEEP) 이어 붙이는 것까지 해 봐요.</p>
+</section>
+
+<div class="panel bar">
+<div class="langs" role="tablist" aria-label="언어">
+<button type="button" role="tab" data-lang="gdscript" aria-selected="true">GDScript</button>
+<button type="button" role="tab" data-lang="csharp" aria-selected="false">Unity C#</button>
+</div>
+<output class="state" aria-live="polite"></output>
+<div class="keys">
+<button type="button" class="go">실행</button>
+<button type="button" disabled>멈추기</button>
+<button type="button">처음 코드로</button>
+</div>
+</div>
+
+<p class="engine-note" data-lang="csharp">진짜 Unity가 아니에요. C# 컴파일은 진짜이고, MonoBehaviour, transform, Input 같은 Unity 이름을 똑같이 다시 만든 작은 2D 실행기에서 돌아요.</p>
+
+<div class="panel">
+<ol class="tasks" aria-label="고칠 곳">
+<li data-line="28" data-expect="/facing = -facing/" data-saw="이제 왼쪽으로 가요" data-line-cs="34" data-expect-cs="/facing = -facing/" data-saw-cs="이제 왼쪽으로 가요">
+<p><span data-lang="gdscript">공이 벽에서 계속 같은 쪽으로 가려 해요. 28번째 줄을 <code>facing = -facing</code>으로 바꿔요. 출력에 반대쪽 방향이 나와요.</span><span data-lang="csharp">공이 벽에서 계속 같은 쪽으로 가려 해요. 34번째 줄을 <code>facing = -facing;</code>으로 바꿔요. 출력에 반대쪽 방향이 나와요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">                facing = -facing</pre><pre class="fix" data-lang="csharp">                    facing = -facing;</pre></details>
+</li>
+<li data-line="31" data-expect="/State\.SLEEP/" data-saw="^쿨쿨$" data-line-cs="37" data-expect-cs="/State\.Sleep/" data-saw-cs="^쿨쿨$">
+<p><span data-lang="gdscript">두 번 돌아선 뒤 잠들게 해요. 31번째 줄을 <code>change_state(State.SLEEP if turns &gt;= 2 else State.WALK)</code>로 바꿔요. 몇 초 뒤 <code>쿨쿨</code>이 나와요.</span><span data-lang="csharp">두 번 돌아선 뒤 잠들게 해요. 37번째 줄을 <code>ChangeState(turns &gt;= 2 ? State.Sleep : State.Walk);</code>로 바꿔요. 몇 초 뒤 <code>쿨쿨</code>이 나와요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">                change_state(State.SLEEP if turns &gt;= 2 else State.WALK)</pre><pre class="fix" data-lang="csharp">                    ChangeState(turns &gt;= 2 ? State.Sleep : State.Walk);</pre></details>
+</li>
+<li data-line="20" data-expect="/&gt; 0\.3/" data-line-cs="25" data-expect-cs="/&gt; 0\.3f/">
+<p><span data-lang="gdscript">처음 기다리는 시간을 줄여요. 20번째 줄의 <code>1.0</code>을 <code>0.3</code>으로 바꿔요.</span><span data-lang="csharp">처음 기다리는 시간을 줄여요. 25번째 줄의 <code>1f</code>를 <code>0.3f</code>로 바꿔요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">            if timer &gt; 0.3:</pre><pre class="fix" data-lang="csharp">                if (timer &gt; 0.3f) ChangeState(State.Walk);</pre></details>
+</li>
+</ol>
+<p class="after" hidden>다 했어요. <a href="g5.html">다음 단원 강화학습</a></p>
+</div>
+
+<div class="main">
+<div class="panel code">
+<div class="sheet">
+<pre class="nums" aria-hidden="true"></pre>
+<div class="rows" aria-hidden="true"></div>
+<textarea class="edit" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="코드"></textarea>
+</div>
+</div>
+
+<div class="side">
+<div class="panel screen">
+<div class="host" data-lang="gdscript"></div>
+<div class="host" data-lang="csharp" hidden></div>
+<div class="veil">실행을 누르면 게임 화면이 켜져요</div>
+</div>
+<div class="panel fields" aria-label="값 조절"></div>
+</div>
+</div>
+
+<div class="panel out">
+<h2>출력</h2>
+<ol class="log" aria-live="polite"></ol>
+</div>
+
+<textarea data-code="gdscript">extends Node2D
+
+enum State { WAIT, WALK, TURN, SLEEP }
+
+var state := State.WAIT
+var timer := 0.0
+var speed := 400.0
+var facing := 1.0
+var turns := 0
+
+func change_state(next: State) -&gt; void:
+    print(&quot;상태 바꿈 &quot;, State.keys()[state], &quot; / &quot;, State.keys()[next])
+    state = next
+    timer = 0.0
+
+func _process(delta: float) -&gt; void:
+    timer += delta
+    match state:
+        State.WAIT:
+            if timer &gt; 1.0:
+                change_state(State.WALK)
+        State.WALK:
+            position.x += speed * facing * delta
+            if position.x &lt; 60 or position.x &gt; 580:
+                change_state(State.TURN)
+        State.TURN:
+            if timer &gt; 0.5:
+                facing = facing
+                turns += 1
+                print(&quot;이제 &quot;, &quot;왼쪽&quot; if facing &lt; 0 else &quot;오른쪽&quot;, &quot;으로 가요&quot;)
+                change_state(State.WALK)
+        State.SLEEP:
+            if timer &gt; 1.0:
+                print(&quot;쿨쿨&quot;)
+                set_process(false)
+</textarea>
+<textarea data-code="csharp">using UnityEngine;
+
+public class Ball : MonoBehaviour
+{
+    enum State { Wait, Walk, Turn, Sleep }
+    State state = State.Wait;
+    float timer = 0f;
+    float speed = 8f;
+    float facing = 1f;
+    int turns = 0;
+
+    void ChangeState(State next)
+    {
+        Debug.Log(&quot;상태 바꿈 &quot; + state + &quot; / &quot; + next);
+        state = next;
+        timer = 0f;
+    }
+
+    void Update()
+    {
+        timer += Time.deltaTime;
+        switch (state)
+        {
+            case State.Wait:
+                if (timer &gt; 1f) ChangeState(State.Walk);
+                break;
+            case State.Walk:
+                transform.Translate(Vector3.right * speed * facing * Time.deltaTime);
+                if (Mathf.Abs(transform.position.x) &gt; 7f) ChangeState(State.Turn);
+                break;
+            case State.Turn:
+                if (timer &gt; 0.5f)
+                {
+                    facing = facing;
+                    turns++;
+                    Debug.Log(&quot;이제 &quot; + (facing &lt; 0 ? &quot;왼쪽&quot; : &quot;오른쪽&quot;) + &quot;으로 가요&quot;);
+                    ChangeState(State.Walk);
+                }
+                break;
+            case State.Sleep:
+                if (timer &gt; 1f)
+                {
+                    Debug.Log(&quot;쿨쿨&quot;);
+                    enabled = false;
+                }
+                break;
+        }
+    }
+}
+</textarea>
+
+</main>
+
+<div class="wrap">
+<p class="foot"><label><input type="checkbox"> 설명할 수 있어요</label> <a href="g5.html">다음 단원 강화학습</a></p>
+</div>
+
+<script type="module" src="../frame/bench.js"></script>
+<script src="../explain.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>게임 루프와 틱</title>
+<meta name="description" content="프레임과 물리 틱이 1초에 몇 번 불리는지 출력으로 보고, 틱 간격과 게임 시간 속도를 바꿔 봐요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/bench.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>게임 단원</span></a>
+<h1>게임 루프와 틱</h1>
+<nav aria-label="단원 이동">
+<a href="g1.html">이전</a>
+<a href="g4.html">다음</a>
+</nav>
+</header>
+
+<!-- 쓰는 법은 play/index.html 맨 위 글에 있어요. main의 id는 공부 지도의 단원 id와 같아요.
+     해 볼 일 li: data-line은 GDScript, data-line-cs는 C#에서 고칠 줄. data-expect는 그 줄에 들어 있어야 할 글,
+     data-saw는 실행했을 때 출력에 찍혀야 할 글. 막히면 안의 pre.fix가 그 줄에 들어갈 한 줄이에요. -->
+<main class="bench" id="g2" data-scene="ball" data-lang="gdscript">
+
+<section class="lesson">
+<h2>게임 루프와 틱</h2>
+<p>게임은 창을 닫을 때까지 같은 한 바퀴를 되풀이해요. 입력을 받고, 값을 갱신하고, 그리고, 다음 바퀴까지 기다려요. 엔진은 이 바퀴를 두 박자로 나눠 불러요. 하나는 화면을 그릴 때마다(프레임), 다른 하나는 물리를 계산하는 정해진 간격(틱)이에요.</p>
+<p>프레임은 컴퓨터에 따라 30번도 되고 144번도 돼요. 틱은 보통 1초에 정해진 횟수로 일정해요. 아래 코드는 실제 1초 동안 프레임과 틱이 몇 번 불렸는지, 게임 속 시간이 얼마나 흘렀는지 출력해요.</p>
+<p>Python과 pygame으로 같은 바퀴를 한 줄씩 따라가려면 <a href="../g2.html">한 바퀴 따라가기</a>를 먼저 봐요.</p>
+</section>
+
+<div class="panel bar">
+<div class="langs" role="tablist" aria-label="언어">
+<button type="button" role="tab" data-lang="gdscript" aria-selected="true">GDScript</button>
+<button type="button" role="tab" data-lang="csharp" aria-selected="false">Unity C#</button>
+</div>
+<output class="state" aria-live="polite"></output>
+<div class="keys">
+<button type="button" class="go">실행</button>
+<button type="button" disabled>멈추기</button>
+<button type="button">처음 코드로</button>
+</div>
+</div>
+
+<p class="engine-note" data-lang="csharp">진짜 Unity가 아니에요. C# 컴파일은 진짜이고, MonoBehaviour, transform, Input 같은 Unity 이름을 똑같이 다시 만든 작은 2D 실행기에서 돌아요.</p>
+
+<div class="panel">
+<ol class="tasks" aria-label="고칠 곳">
+<li data-line="9" data-expect="/= 10$/" data-saw="틱 (9|10|11)," data-line-cs="12" data-expect-cs="/= 0\.1f/" data-saw-cs="틱 (9|10|11),">
+<p><span data-lang="gdscript">물리 틱을 1초에 10번으로 줄여요. 9번째 줄의 <code>60</code>을 <code>10</code>으로 바꿔요. 프레임은 그대로이고 틱만 줄어요.</span><span data-lang="csharp">물리 틱을 1초에 10번으로 줄여요. 12번째 줄의 <code>0.02f</code>를 <code>0.1f</code>로 바꿔요. 프레임은 그대로이고 틱만 줄어요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    Engine.physics_ticks_per_second = 10</pre><pre class="fix" data-lang="csharp">        Time.fixedDeltaTime = 0.1f;</pre></details>
+</li>
+<li data-line="11" data-expect="/= 0\.5/" data-saw="게임 시간 0\.[45]초" data-line-cs="13" data-expect-cs="/= 0\.5f/" data-saw-cs="게임 시간 0\.[45]초">
+<p><span data-lang="gdscript">게임 속 시간을 절반 속도로 흐르게 해요. 11번째 줄의 <code>1.0</code>을 <code>0.5</code>로 바꿔요. 실제 1초에 게임 시간은 0.5초만 지나요.</span><span data-lang="csharp">게임 속 시간을 절반 속도로 흐르게 해요. 13번째 줄의 <code>1f</code>를 <code>0.5f</code>로 바꿔요. 실제 1초에 게임 시간은 0.5초만 지나요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    Engine.time_scale = 0.5</pre><pre class="fix" data-lang="csharp">        Time.timeScale = 0.5f;</pre></details>
+</li>
+<li data-line="16" data-expect="/400\.0/" data-line-cs="21" data-expect-cs="/\* 8f/">
+<p><span data-lang="gdscript">공 속도를 두 배로 해요. 16번째 줄의 <code>200.0</code>을 <code>400.0</code>으로 바꿔요. 공만 빨라지고 프레임과 틱 횟수는 그대로예요.</span><span data-lang="csharp">공 속도를 두 배로 해요. 21번째 줄의 <code>4f</code>를 <code>8f</code>로 바꿔요. 공만 빨라지고 프레임과 틱 횟수는 그대로예요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    position.x += 400.0 * delta</pre><pre class="fix" data-lang="csharp">        transform.Translate(Vector3.right * 8f * Time.deltaTime);</pre></details>
+</li>
+</ol>
+<p class="after" hidden>다 했어요. <a href="g4.html">다음 단원 충돌 판정</a></p>
+</div>
+
+<div class="main">
+<div class="panel code">
+<div class="sheet">
+<pre class="nums" aria-hidden="true"></pre>
+<div class="rows" aria-hidden="true"></div>
+<textarea class="edit" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="코드"></textarea>
+</div>
+</div>
+
+<div class="side">
+<div class="panel screen">
+<div class="host" data-lang="gdscript"></div>
+<div class="host" data-lang="csharp" hidden></div>
+<div class="veil">실행을 누르면 게임 화면이 켜져요</div>
+</div>
+<div class="panel fields" aria-label="값 조절"></div>
+</div>
+</div>
+
+<div class="panel out">
+<h2>출력</h2>
+<ol class="log" aria-live="polite"></ol>
+</div>
+
+<textarea data-code="gdscript">extends Node2D
+
+var frames := 0
+var ticks := 0
+var game_time := 0.0
+var started := Time.get_ticks_msec()
+
+func _ready() -&gt; void:
+    Engine.physics_ticks_per_second = 60
+    Engine.max_fps = 0
+    Engine.time_scale = 1.0
+
+func _process(delta: float) -&gt; void:
+    frames += 1
+    game_time += delta
+    position.x += 200.0 * delta
+    if position.x &gt; 618:
+        position.x = 22
+    var real := (Time.get_ticks_msec() - started) / 1000.0
+    if real &gt;= 1.0:
+        print(&quot;실제 1초: 프레임 &quot;, frames, &quot;, 틱 &quot;, ticks, &quot;, 게임 시간 &quot;, snappedf(game_time, 0.1), &quot;초&quot;)
+        frames = 0
+        ticks = 0
+        game_time = 0.0
+        started = Time.get_ticks_msec()
+
+func _physics_process(_delta: float) -&gt; void:
+    ticks += 1
+</textarea>
+<textarea data-code="csharp">using UnityEngine;
+
+public class Ball : MonoBehaviour
+{
+    int frames = 0;
+    int ticks = 0;
+    float gameTime = 0f;
+    float realStart = 0f;
+
+    void Start()
+    {
+        Time.fixedDeltaTime = 0.02f;
+        Time.timeScale = 1f;
+        realStart = Time.unscaledTime;
+    }
+
+    void Update()
+    {
+        frames++;
+        gameTime += Time.deltaTime;
+        transform.Translate(Vector3.right * 4f * Time.deltaTime);
+        if (transform.position.x &gt; 8.4f) transform.position = new Vector3(-8.4f, 0, 0);
+        if (Time.unscaledTime - realStart &gt;= 1f)
+        {
+            Debug.Log(&quot;실제 1초: 프레임 &quot; + frames + &quot;, 틱 &quot; + ticks + &quot;, 게임 시간 &quot; + gameTime.ToString(&quot;0.0&quot;) + &quot;초&quot;);
+            frames = 0;
+            ticks = 0;
+            gameTime = 0f;
+            realStart = Time.unscaledTime;
+        }
+    }
+
+    void FixedUpdate()
+    {
+        ticks++;
+    }
+}
+</textarea>
+
+</main>
+
+<div class="wrap">
+<p class="foot"><label><input type="checkbox"> 설명할 수 있어요</label> <a href="g4.html">다음 단원 충돌 판정</a></p>
+</div>
+
+<script type="module" src="../frame/bench.js"></script>
+<script src="../explain.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

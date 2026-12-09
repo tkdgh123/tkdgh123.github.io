@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>_process와 delta</title>
+<meta name="description" content="프레임마다 불리는 함수와 delta로 공의 속도를 맞춰 봐요. 코드는 Godot GDScript와 Unity C# 둘로 돌려 볼 수 있어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/bench.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>게임 단원</span></a>
+<h1>_process와 delta</h1>
+<nav aria-label="단원 이동">
+<a href="h1.html">이전</a>
+<a href="h3.html">다음</a>
+</nav>
+</header>
+
+<!-- 쓰는 법은 play/index.html 맨 위 글에 있어요. main의 id는 공부 지도의 단원 id와 같아요.
+     해 볼 일 li: data-line은 GDScript, data-line-cs는 C#에서 고칠 줄. data-expect는 그 줄에 들어 있어야 할 글,
+     data-saw는 실행했을 때 출력에 찍혀야 할 글. 막히면 안의 pre.fix가 그 줄에 들어갈 한 줄이에요. -->
+<main class="bench" id="h2" data-scene="ball" data-lang="gdscript">
+
+<section class="lesson">
+<h2>_process와 delta</h2>
+<p>게임 화면은 1초에 60번쯤 다시 그려져요. 한 번 그릴 때마다 엔진이 코드의 <span data-lang="gdscript"><code>_process</code></span><span data-lang="csharp"><code>Update</code></span>를 한 번 불러요. 공을 옮기는 코드는 여기에 써요.</p>
+<p>컴퓨터가 느려서 1초에 30번만 그려지면 공이 절반만 가요. 그래서 한 번 그리는 데 걸린 시간 <span data-lang="gdscript"><code>delta</code></span><span data-lang="csharp"><code>Time.deltaTime</code></span>을 속도에 곱해요. 그러면 몇 번 그려지든 1초에 가는 거리가 같아요. 아래 코드는 공이 1초에 몇 칸 갔는지(초속)를 일정한 간격으로 출력해요.</p>
+</section>
+
+<div class="panel bar">
+<div class="langs" role="tablist" aria-label="언어">
+<button type="button" role="tab" data-lang="gdscript" aria-selected="true">GDScript</button>
+<button type="button" role="tab" data-lang="csharp" aria-selected="false">Unity C#</button>
+</div>
+<output class="state" aria-live="polite"></output>
+<div class="keys">
+<button type="button" class="go">실행</button>
+<button type="button" disabled>멈추기</button>
+<button type="button">처음 코드로</button>
+</div>
+</div>
+
+<p class="engine-note" data-lang="csharp">진짜 Unity가 아니에요. C# 컴파일은 진짜이고, MonoBehaviour, transform, Input 같은 Unity 이름을 똑같이 다시 만든 작은 2D 실행기에서 돌아요.</p>
+
+<div class="panel">
+<ol class="tasks" aria-label="고칠 곳">
+<li data-line="9" data-expect="/\* ?delta/" data-saw="초속 \d{1,3}픽셀" data-line-cs="12" data-expect-cs="/\* ?Time\.deltaTime/" data-saw-cs="초속 \d{1,2}칸">
+<p><span data-lang="gdscript">공이 화면 밖으로 튀고 출력된 초속이 너무 커요. 9번째 줄 끝에 <code>* delta</code>를 붙여요. 초속이 200쯤으로 돌아와요.</span><span data-lang="csharp">공이 떨리고 출력된 초속이 너무 커요. 12번째 줄 끝에 <code>* Time.deltaTime</code>을 붙여요. 초속이 6쯤으로 돌아와요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    var step := direction * speed * delta</pre><pre class="fix" data-lang="csharp">        Vector2 step = direction * speed * Time.deltaTime;</pre></details>
+</li>
+<li data-line="3" data-expect="/:= 100/" data-saw="초속 (9\d|10\d)픽셀" data-line-cs="5" data-expect-cs="/= 3f/" data-saw-cs="초속 3칸">
+<p><span data-lang="gdscript">속도를 절반으로 줄여요. 3번째 줄의 <code>200.0</code>을 <code>100.0</code>으로 바꿔요. 초속은 100쯤이에요.</span><span data-lang="csharp">속도를 절반으로 줄여요. 5번째 줄의 <code>6f</code>를 <code>3f</code>로 바꿔요. 초속은 3이에요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">@export_range(0, 600, 10) var speed := 100.0</pre><pre class="fix" data-lang="csharp">    [Range(0, 12)] public float speed = 3f;</pre></details>
+</li>
+<li data-line="13" data-expect="/&gt;= 0\.5/" data-saw="^0\.5초 동안" data-line-cs="16" data-expect-cs="/&gt;= 0\.5f/" data-saw-cs="^0\.5초 동안">
+<p><span data-lang="gdscript">출력 간격을 0.5초로 줄여요. 13번째 줄의 <code>1.0</code>을 <code>0.5</code>로 바꿔요.</span><span data-lang="csharp">출력 간격을 0.5초로 줄여요. 16번째 줄의 <code>1f</code>를 <code>0.5f</code>로 바꿔요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    if timer &gt;= 0.5:</pre><pre class="fix" data-lang="csharp">        if (timer &gt;= 0.5f)</pre></details>
+</li>
+</ol>
+<p class="after" hidden>다 했어요. <a href="h3.html">다음 단원 입력</a></p>
+</div>
+
+<div class="main">
+<div class="panel code">
+<div class="sheet">
+<pre class="nums" aria-hidden="true"></pre>
+<div class="rows" aria-hidden="true"></div>
+<textarea class="edit" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="코드"></textarea>
+</div>
+</div>
+
+<div class="side">
+<div class="panel screen">
+<div class="host" data-lang="gdscript"></div>
+<div class="host" data-lang="csharp" hidden></div>
+<div class="veil">실행을 누르면 게임 화면이 켜져요</div>
+</div>
+<div class="panel fields" aria-label="값 조절"></div>
+</div>
+</div>
+
+<div class="panel out">
+<h2>출력</h2>
+<ol class="log" aria-live="polite"></ol>
+</div>
+
+<textarea data-code="gdscript">extends Node2D
+
+@export_range(0, 600, 10) var speed := 200.0
+var direction := Vector2(1, 0.6).normalized()
+var walked := 0.0
+var timer := 0.0
+
+func _process(delta: float) -&gt; void:
+    var step := direction * speed
+    position += step
+    walked += step.length()
+    timer += delta
+    if timer &gt;= 1.0:
+        print(snappedf(timer, 0.1), &quot;초 동안 초속 &quot;, int(walked / timer), &quot;픽셀&quot;)
+        walked = 0.0
+        timer = 0.0
+    if position.x &lt; 22 or position.x &gt; 618:
+        direction.x = -direction.x
+    if position.y &lt; 22 or position.y &gt; 338:
+        direction.y = -direction.y
+</textarea>
+<textarea data-code="csharp">using UnityEngine;
+
+public class Ball : MonoBehaviour
+{
+    [Range(0, 12)] public float speed = 6f;
+    Vector2 direction = new Vector2(1, 0.6f).normalized;
+    float walked = 0f;
+    float timer = 0f;
+
+    void Update()
+    {
+        Vector2 step = direction * speed;
+        transform.Translate(step);
+        walked += step.magnitude;
+        timer += Time.deltaTime;
+        if (timer &gt;= 1f)
+        {
+            Debug.Log(timer.ToString(&quot;0.0&quot;) + &quot;초 동안 초속 &quot; + (walked / timer).ToString(&quot;0&quot;) + &quot;칸&quot;);
+            walked = 0f;
+            timer = 0f;
+        }
+        Vector3 p = transform.position;
+        if (p.x &lt; -8.4f || p.x &gt; 8.4f) direction.x = -direction.x;
+        if (p.y &lt; -4.4f || p.y &gt; 4.4f) direction.y = -direction.y;
+    }
+}
+</textarea>
+
+</main>
+
+<div class="wrap">
+<p class="foot"><label><input type="checkbox"> 설명할 수 있어요</label> <a href="h3.html">다음 단원 입력</a></p>
+</div>
+
+<script type="module" src="../frame/bench.js"></script>
+<script src="../explain.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

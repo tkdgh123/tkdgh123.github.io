@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>벡터로 움직이기</title>
+<meta name="description" content="위치, 속도, 가속도를 벡터로 더해서 공을 포물선으로 움직여요. 방향 벡터와 속력 상한도 고쳐 봐요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/bench.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>게임 단원</span></a>
+<h1>벡터로 움직이기</h1>
+<nav aria-label="단원 이동">
+<a href="h6.html">이전</a>
+<a href="g2.html">다음</a>
+</nav>
+</header>
+
+<!-- 쓰는 법은 play/index.html 맨 위 글에 있어요. main의 id는 공부 지도의 단원 id와 같아요.
+     해 볼 일 li: data-line은 GDScript, data-line-cs는 C#에서 고칠 줄. data-expect는 그 줄에 들어 있어야 할 글,
+     data-saw는 실행했을 때 출력에 찍혀야 할 글. 막히면 안의 pre.fix가 그 줄에 들어갈 한 줄이에요. -->
+<main class="bench" id="g1" data-scene="ball" data-lang="gdscript">
+
+<section class="lesson">
+<h2>벡터로 움직이기</h2>
+<p>게임 속 위치, 속도, 가속도는 모두 벡터예요. 프레임마다 가속도를 속도에 더하고 속도를 위치에 더하면 공이 포물선을 그려요. delta를 곱해야 프레임이 달라져도 같은 모양이 나와요.</p>
+<p>방향만 필요할 때는 벡터의 길이를 1로 맞추는 <span data-lang="gdscript"><code>normalized()</code></span><span data-lang="csharp"><code>normalized</code></span>를 써요. 길이가 1인 방향에 속력을 곱하면 방향이 어디든 속력이 그대로예요.</p>
+<p>아래 공은 대각선으로 던지면 더 빨라지고 중력도 없어요. 방향을 고치고 중력을 달고 속력에 상한을 두어 봐요.</p>
+</section>
+
+<div class="panel bar">
+<div class="langs" role="tablist" aria-label="언어">
+<button type="button" role="tab" data-lang="gdscript" aria-selected="true">GDScript</button>
+<button type="button" role="tab" data-lang="csharp" aria-selected="false">Unity C#</button>
+</div>
+<output class="state" aria-live="polite"></output>
+<div class="keys">
+<button type="button" class="go">실행</button>
+<button type="button" disabled>멈추기</button>
+<button type="button">처음 코드로</button>
+</div>
+</div>
+
+<p class="engine-note" data-lang="csharp">진짜 Unity가 아니에요. C# 컴파일은 진짜이고, MonoBehaviour, transform, Input 같은 Unity 이름을 똑같이 다시 만든 작은 2D 실행기에서 돌아요.</p>
+
+<div class="panel">
+<ol class="tasks" aria-label="고칠 곳">
+<li data-line="3" data-expect="/normalized\(\)/" data-saw="처음 속력 300$" data-line-cs="5" data-expect-cs="/normalized/" data-saw-cs="처음 속력 7\.0$">
+<p><span data-lang="gdscript">처음 속력이 300이어야 하는데 424쯤 나와요. 3번째 줄에서 <code>Vector2(1, -1)</code> 뒤에 <code>.normalized()</code>를 붙여요. 출력이 300이 돼요.</span><span data-lang="csharp">처음 속력이 7이어야 하는데 9.9쯤 나와요. 5번째 줄에서 <code>new Vector2(1, 1)</code> 뒤에 <code>.normalized</code>를 붙여요. 출력이 7.0이 돼요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">var velocity := Vector2(1, -1).normalized() * 300</pre><pre class="fix" data-lang="csharp">    Vector2 velocity = new Vector2(1, 1).normalized * 7f;</pre></details>
+</li>
+<li data-line="4" data-expect="/Vector2\(0, ?900\)/" data-saw="바닥 속력 ([6-9]\d\d|\d{4})$" data-line-cs="6" data-expect-cs="/Vector2\(0, ?-15\)/" data-saw-cs="바닥 속력 (1\d|[2-9]\d)$">
+<p><span data-lang="gdscript">중력을 달아요. 4번째 줄의 <code>Vector2(0, 0)</code>을 <code>Vector2(0, 900)</code>으로 바꿔요. 공이 포물선을 그리고 바닥에 닿을 때 속력이 커져요.</span><span data-lang="csharp">중력을 달아요. 6번째 줄의 <code>new Vector2(0, 0)</code>을 <code>new Vector2(0, -15)</code>로 바꿔요. 공이 포물선을 그리고 바닥에 닿을 때 속력이 커져요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">var gravity := Vector2(0, 900)</pre><pre class="fix" data-lang="csharp">    Vector2 gravity = new Vector2(0, -15);</pre></details>
+</li>
+<li data-line="11" data-expect="/limit_length/" data-saw="바닥 속력 600$" data-line-cs="16" data-expect-cs="/ClampMagnitude/" data-saw-cs="바닥 속력 10$">
+<p><span data-lang="gdscript">너무 빨라지지 않게 상한을 둬요. 11번째 줄의 주석을 <code>velocity = velocity.limit_length(600)</code>으로 바꿔요. 바닥 속력이 600에서 멈춰요.</span><span data-lang="csharp">너무 빨라지지 않게 상한을 둬요. 16번째 줄의 주석을 <code>velocity = Vector2.ClampMagnitude(velocity, 10f);</code>로 바꿔요. 바닥 속력이 10에서 멈춰요.</span></p>
+<details><summary>막히면</summary><pre class="fix" data-lang="gdscript">    velocity = velocity.limit_length(600)</pre><pre class="fix" data-lang="csharp">        velocity = Vector2.ClampMagnitude(velocity, 10f);</pre></details>
+</li>
+</ol>
+<p class="after" hidden>다 했어요. <a href="g2.html">다음 단원 게임 루프와 틱</a></p>
+</div>
+
+<div class="main">
+<div class="panel code">
+<div class="sheet">
+<pre class="nums" aria-hidden="true"></pre>
+<div class="rows" aria-hidden="true"></div>
+<textarea class="edit" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="코드"></textarea>
+</div>
+</div>
+
+<div class="side">
+<div class="panel screen">
+<div class="host" data-lang="gdscript"></div>
+<div class="host" data-lang="csharp" hidden></div>
+<div class="veil">실행을 누르면 게임 화면이 켜져요</div>
+</div>
+<div class="panel fields" aria-label="값 조절"></div>
+</div>
+</div>
+
+<div class="panel out">
+<h2>출력</h2>
+<ol class="log" aria-live="polite"></ol>
+</div>
+
+<textarea data-code="gdscript">extends Node2D
+
+var velocity := Vector2(1, -1) * 300
+var gravity := Vector2(0, 0)
+
+func _ready() -&gt; void:
+    print(&quot;처음 속력 &quot;, roundi(velocity.length()))
+
+func _process(delta: float) -&gt; void:
+    velocity += gravity * delta
+    # 속력 상한이 빠져 있어요
+    position += velocity * delta
+    if position.x &lt; 22 or position.x &gt; 618:
+        velocity.x = -velocity.x
+    if position.y &lt; 22:
+        velocity.y = -velocity.y
+    if position.y &gt; 338:
+        print(&quot;바닥 속력 &quot;, roundi(velocity.length()))
+        velocity.y = -velocity.y * 0.9
+        position.y = 338
+</textarea>
+<textarea data-code="csharp">using UnityEngine;
+
+public class Ball : MonoBehaviour
+{
+    Vector2 velocity = new Vector2(1, 1) * 7f;
+    Vector2 gravity = new Vector2(0, 0);
+
+    void Start()
+    {
+        Debug.Log(&quot;처음 속력 &quot; + velocity.magnitude.ToString(&quot;0.0&quot;));
+    }
+
+    void Update()
+    {
+        velocity += gravity * Time.deltaTime;
+        // 속력 상한이 빠져 있어요
+        transform.Translate(velocity * Time.deltaTime);
+        Vector3 p = transform.position;
+        if (p.x &lt; -8.4f || p.x &gt; 8.4f) velocity.x = -velocity.x;
+        if (p.y &gt; 4.4f) velocity.y = -velocity.y;
+        if (p.y &lt; -4.4f)
+        {
+            Debug.Log(&quot;바닥 속력 &quot; + velocity.magnitude.ToString(&quot;0&quot;));
+            velocity.y = -velocity.y * 0.9f;
+            transform.position = new Vector3(p.x, -4.4f, 0);
+        }
+    }
+}
+</textarea>
+
+</main>
+
+<div class="wrap">
+<p class="foot"><label><input type="checkbox"> 설명할 수 있어요</label> <a href="g2.html">다음 단원 게임 루프와 틱</a></p>
+</div>
+
+<script type="module" src="../frame/bench.js"></script>
+<script src="../explain.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+/* 게임 코드 칸(bench)의 모양. 색과 글꼴은 strip.css 것을 그대로 써요.
+   위에서부터: 띠(언어, 장면, 단추), 해 볼 일, 코드와 게임 화면, 출력.
+   파랑(--hue)의 뜻은 다른 화면과 같아요: 지금 할 일, 내가 바꾼 줄.
+   빨강은 오류에만 써요. 움직임은 bench.js, 글과 처음 코드는 전부 HTML에 있어요. */
+/* 넓이 셈: 코드 602 + 틈 16 + 화면 482 = 1100 (1.25fr : 1fr, 아래 .main) */
+.bench { --bad: #b3261e; --bad-row: #fbeeed; --warn: #8a5a00; --line-h: 22px; --nums-w: 48px; font-variant-numeric: tabular-nums; display: grid; gap: 12px; width: min(1100px, 100% - 48px); margin: 16px auto 24px }
+.bench [hidden] { display: none !important }
+.bench textarea[data-code] { display: none }   /* 처음 코드 보관용 */
+
+.panel { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px }
+
+/* 띠 */
+.bar { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px 0 4px }
+.langs { display: flex; align-self: stretch }
+.langs button { padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 500; cursor: pointer }
+.langs button:hover { color: var(--text) }
+.langs button[aria-selected="true"] { border-bottom-color: var(--text); color: var(--text); font-weight: 600 }
+.bar select { height: 32px; padding: 0 8px; border: 1px solid var(--control); border-radius: 6px; background: var(--surface) }
+.state { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap }
+.state.bad { color: var(--bad) }
+.keys { display: flex; gap: 8px }
+.keys button { height: 32px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--raised); font-weight: 500; white-space: nowrap; cursor: pointer }
+.keys button:hover { background: #d9dde3 }
+.keys .go { min-width: 72px; background: var(--primary); color: #fff }
+.keys .go:hover { background: #2c3036 }
+.keys button:disabled { opacity: .4; cursor: default }
+
+/* 해 볼 일 */
+.tasks { margin: 0; padding: 4px 0; list-style: none; counter-reset: task }
+.tasks li { position: relative; padding: 8px 80px 8px 52px; counter-increment: task; cursor: pointer }
+.tasks li::before { content: counter(task); position: absolute; left: 16px; top: 10px; width: 20px; height: 20px; border: 1px solid var(--control); border-radius: 4px; color: var(--muted); font-size: 12px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums }
+.tasks li::after { content: "줄 " attr(data-at); position: absolute; right: 16px; top: 8px; color: var(--muted); font: 12px/20px var(--mono); white-space: nowrap }
+.tasks li:not([data-at])::after { content: none }
+.tasks li:hover { background: var(--rule) }
+.tasks li[data-state="current"]::before { border-color: var(--hue); background: var(--hue); color: #fff }
+.tasks li[data-state="current"]::after { color: var(--hue) }
+.tasks li[data-state="done"] { color: var(--muted) }
+.tasks li[data-state="done"]::before { content: ""; border-color: var(--muted); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%2359606a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat }
+.tasks code { font: 13px var(--mono); font-variant-ligatures: none }
+
+/* 언어를 따라 바뀌는 글: [data-lang]이 지금 언어와 다르면 숨겨요 */
+.bench[data-lang="gdscript"] [data-lang="csharp"]:not(.host):not(button), .bench[data-lang="csharp"] [data-lang="gdscript"]:not(.host):not(button) { display: none }
+.tasks li > p { margin: 0 }
+.tasks details { margin-top: 4px; color: var(--text) }
+.tasks summary { color: var(--muted); font-size: 13px; cursor: pointer }
+.tasks .fix { margin: 4px 0 0; padding: 6px 10px; overflow-x: auto; border-radius: 6px; background: var(--rule); font: 13px/20px var(--mono); font-variant-ligatures: none; white-space: pre }
+.after { margin: 0; padding: 12px 16px; border-left: 3px solid var(--hue); background: var(--surface); border-radius: 0 8px 8px 0 }
+.after a { color: var(--hue) }
+
+/* 코드와 게임 화면 */
+.main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start }
+.code { max-height: 440px; min-height: 200px; overflow: auto; font: 13.5px/var(--line-h) var(--mono); font-variant-ligatures: none }
+.sheet { position: relative; display: flex; min-width: 100%; width: max-content; padding: 8px 0 }
+.nums { position: sticky; left: 0; z-index: 2; flex: none; width: var(--nums-w); margin: 0; background: var(--surface); user-select: none }
+.nums span { display: block; height: var(--line-h); padding-right: 12px; color: var(--muted); font-size: 12px; text-align: right }
+.rows { position: absolute; inset: 8px 0; pointer-events: none }
+.rows span { display: block; height: var(--line-h) }
+.edit { position: relative; flex: none; display: block; margin: 0; padding: 0 16px 0 4px; border: 0; background: transparent; color: var(--text); font: inherit; white-space: pre; overflow: hidden; resize: none; tab-size: 4; caret-color: var(--hue) }
+.edit:focus { outline: none }
+.code:focus-within { outline: 2px solid var(--hue); outline-offset: -2px; border-radius: 8px }
+/* 줄 표시: 해 볼 줄은 파랑 띠, 내가 바꾼 줄은 번호 옆 파랑 줄, 오류 줄은 빨강 띠 */
+.nums .aim, .rows .aim { background: var(--hue-row) }
+.nums .aim { color: var(--hue); font-weight: 600 }
+.nums .changed { box-shadow: inset 3px 0 0 var(--hue) }
+.nums .wrong, .rows .wrong { background: var(--bad-row) }
+.nums .wrong { color: var(--bad); font-weight: 600 }
+
+.side { display: grid; gap: 12px; min-width: 0 }
+.screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #fff }
+.host { position: absolute; inset: 0 }
+.host canvas { display: block; width: 100%; height: 100% }
+.veil { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--surface); color: var(--muted); text-align: center }
+.veil:empty { display: none }
+.fields { display: grid; gap: 4px; padding: 8px 16px }
+.fields:empty { display: none }
+.fields label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 56px; align-items: center; gap: 12px; min-height: 32px }
+.fields label > span { overflow: hidden; font: 13px var(--mono); text-overflow: ellipsis; white-space: nowrap }
+.fields output { font: 13px var(--mono); font-variant-numeric: tabular-nums; text-align: right }
+.fields input[type="range"] { width: 100%; accent-color: var(--hue) }
+.fields input[type="checkbox"] { justify-self: start; width: 18px; height: 18px; accent-color: var(--hue) }
+
+/* 출력 */
+.out { display: grid; grid-template-rows: auto minmax(0, 1fr) }
+.out h2 { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500 }
+.log { min-height: 56px; max-height: 160px; margin: 0; padding: 4px 0; overflow: auto; list-style: none; font: 13px/20px var(--mono) }
+.log li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 8px; padding: 0 16px }
+.log .at { padding: 0; border: 0; background: none; color: var(--bad); font: inherit; text-align: right; text-decoration: underline; cursor: pointer }
+.log .text { white-space: pre-wrap; overflow-wrap: anywhere }
+.log .print .at { color: var(--muted) }
+.log .warn { color: var(--warn) }
+.log .error .text { color: var(--bad) }
+
+@media (max-width: 820px) {
+  .bench { width: calc(100% - 24px) }
+  .main { grid-template-columns: minmax(0, 1fr) }
+  .code { max-height: 360px }
+  .bar { flex-wrap: wrap; padding: 4px 8px 8px }
+  .langs { order: 0 }
+  .bar select { order: 1 }
+  .state { order: 2; margin-left: auto }
+  .keys { order: 3; width: 100% }
+  .keys button { flex: 1 }
+  .fields label { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 48px }
+}
+
+/* 단원 글: 코드 칸 위아래에 놓이는 읽을거리 */
+.lesson { width: min(1100px, 100% - 48px); margin: 16px auto 0; font-size: 15px; line-height: 26px }
+.lesson h2 { margin: 0 0 8px; font-size: 20px; line-height: 30px; font-weight: 600; letter-spacing: -.01em }
+.lesson h3 { margin: 24px 0 6px; font-size: 15px; line-height: 22px; font-weight: 600 }
+.lesson p { max-width: 720px; margin: 0 0 12px }
+.lesson code { font: 13.5px var(--mono); font-variant-ligatures: none; overflow-wrap: anywhere }
+.lesson .terms { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; max-width: 720px; margin: 0 0 12px }
+.lesson .terms dt { font: 600 13.5px/26px var(--mono) }
+.lesson .terms dd { margin: 0 }
+.engine-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 20px }
+.lesson .note { padding: 10px 14px; border-left: 3px solid var(--border); background: var(--surface); border-radius: 0 6px 6px 0; color: var(--muted); font-size: 14px; line-height: 22px }
+.bench .lesson { width: auto; margin: 0 }
+.wrap { width: min(1100px, 100% - 48px); margin: 8px auto 48px }
+.wrap .foot { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 0; padding-top: 12px; border-top: 1px solid var(--rule) }
+.wrap .foot a { color: var(--hue) }
+@media (max-width: 820px) {
+  .lesson, .bench .lesson { width: auto; margin: 0 }
+.wrap { width: calc(100% - 24px) }
+}
+
+/* 단원 목록(game/index.html) */
+.contents { width: min(720px, 100% - 48px); margin: 24px auto 64px; font-size: 15px; line-height: 26px }
+.contents .intro { margin: 0 0 8px }
+.contents h2 { margin: 32px 0 8px; color: var(--muted); font-size: 13px; line-height: 20px; font-weight: 600 }
+.contents .units { margin: 0; padding: 0; list-style: none; counter-reset: unit; border-top: 1px solid var(--border) }
+.contents .units li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--rule); counter-increment: unit }
+.contents .units li::before { content: counter(unit); color: var(--muted); font-variant-numeric: tabular-nums }
+.contents .units a { color: var(--text); font-weight: 600; text-underline-offset: 3px }
+.contents .units a:hover { color: var(--hue) }
+.contents .units p { grid-column: 2; margin: 0; color: var(--muted); font-size: 14px; line-height: 22px }
+@media (max-width: 820px) { .contents { width: calc(100% - 32px) } }
