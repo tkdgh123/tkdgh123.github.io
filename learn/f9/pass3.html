@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AlphaGo 논문 3회독 다시 만들기</title>
+<meta name="description" content="AlphaGo 논문을 세 번에 나눠 읽는 세 번째. feature plane과 layer를 세고 Elo를 승률로 바꾸고 search의 네 걸음을 작은 게임에서 돌려요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>AlphaGo</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html" aria-current="page">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     pre.code의 코드는 위에서 아래로 이어 붙이면 파일 하나로 돌아가요. pre.code.out은 그 코드를 실제로 돌려서 옮긴 출력이에요.
+     코드를 고치면 다시 돌려서 출력과 본문의 숫자를 맞춰요. -->
+<main class="paper" id="f9">
+
+<nav class="sheets" style="--sheet: 595 / 782" aria-label="논문 축소판. 칠한 곳이 이번에 다시 보는 곳이에요">
+<p class="tally">칠한 곳을 직접 계산해 보고 따져요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="221">
+<a href="#count" aria-label="들머리 첫 문단, b와 d" style="--x: 5.7; --y: 46.1; --w: 43.8; --h: 30"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="221">
+<a href="#tables" aria-label="57.0%와 55.7%, 3 ms" style="--x: 6.6; --y: 48.7; --w: 43.8; --h: 18.3"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="221">
+<a href="#mcts" aria-label="Figure 3" style="--x: 5.7; --y: 5.8; --w: 88.1; --h: 28.2"></a>
+<a href="#count" aria-label="3,000만 판과 15,000배" style="--x: 5.7; --y: 66.1; --w: 43.8; --h: 24.8"></a>
+<a href="#puct" aria-label="본문의 Selection 식" style="--x: 50; --y: 34.6; --w: 43.8; --h: 18.4"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="221">
+<a href="#elo" aria-label="Figure 4" style="--x: 6.6; --y: 5.8; --w: 88.1; --h: 33.9"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="221">
+<a href="#elo" aria-label="tournament 결과" style="--x: 5.7; --y: 67.3; --w: 43.8; --h: 19.1"></a>
+<a href="#doubt" aria-label="Discussion 첫 문단" style="--x: 50; --y: 85.9; --w: 43.8; --h: 10.1"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="221">
+<a href="#doubt" aria-label="Discussion의 나머지" style="--x: 6.6; --y: 6.9; --w: 43.8; --h: 34.1"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="221">
+<a href="#mcts" aria-label="Search algorithm" style="--x: 50; --y: 6.9; --w: 43.8; --h: 14.2"></a>
+<a href="#puct" aria-label="Selection부터 Expansion까지" style="--x: 50; --y: 21.1; --w: 43.8; --h: 52"></a>
+<a href="#puct" aria-label="search를 마치고 수 고르기" style="--x: 50; --y: 87.8; --w: 43.8; --h: 7.5"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="221">
+<a href="#puct" aria-label="던지는 문턱" style="--x: 6.6; --y: 6.9; --w: 43.8; --h: 5.2"></a>
+<a href="#count" aria-label="Rollout policy" style="--x: 6.6; --y: 19.4; --w: 43.8; --h: 17.1"></a>
+<a href="#count" aria-label="Policy network: classification" style="--x: 6.6; --y: 73.4; --w: 43.8; --h: 21.4"></a>
+<a href="#count" aria-label="Policy network: reinforcement learning과 Value network: regression" style="--x: 50.9; --y: 6.9; --w: 43.8; --h: 43.5"></a>
+<a href="#shape" aria-label="Features와 Neural network architecture" style="--x: 50.9; --y: 50.4; --w: 43.8; --h: 36.4"></a>
+<a href="#elo" aria-label="Evaluation, Elo의 식" style="--x: 50.9; --y: 86.8; --w: 43.8; --h: 8.2"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="221">
+<a href="#elo" aria-label="Elo의 scale과 접바둑 규칙" style="--x: 5.7; --y: 6.8; --w: 43.8; --h: 19.9"></a>
+<a href="#doubt" aria-label="Fan Hui와 둔 대국의 조건" style="--x: 5.7; --y: 26.7; --w: 43.8; --h: 13.5"></a></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="221"></li>
+<li><img src="img/p11.webp" alt="11쪽" width="168" height="221">
+<a href="#shape" aria-label="Extended Data Table 2" style="--x: 5.7; --y: 6.3; --w: 67.5; --h: 26"></a></li>
+<li><img src="img/p12.webp" alt="12쪽" width="168" height="221">
+<a href="#tables" aria-label="Extended Data Table 3" style="--x: 6.6; --y: 6.4; --w: 78.5; --h: 33.9"></a></li>
+<li><img src="img/p13.webp" alt="13쪽" width="168" height="221">
+<a href="#doubt" aria-label="Extended Data Table 4" style="--x: 5.7; --y: 6.3; --w: 72; --h: 22.3"></a></li>
+<li><img src="img/p14.webp" alt="14쪽" width="168" height="221">
+<a href="#puct" aria-label="Extended Data Table 5" style="--x: 6.6; --y: 6.3; --w: 43.8; --h: 13.2"></a></li>
+<li><img src="img/p15.webp" alt="15쪽" width="168" height="221">
+<a href="#elo" aria-label="Extended Data Table 6" style="--x: 5.7; --y: 6.3; --w: 78; --h: 24.6"></a></li>
+<li><img src="img/p16.webp" alt="16쪽" width="168" height="221">
+<a href="#tables" aria-label="Extended Data Table 7" style="--x: 6.6; --y: 6.3; --w: 72.5; --h: 21.3"></a></li>
+<li><img src="img/p17.webp" alt="17쪽" width="168" height="221">
+<a href="#tables" aria-label="Extended Data Table 8" style="--x: 5.7; --y: 6.3; --w: 71; --h: 30.3"></a></li>
+<li><img src="img/p18.webp" alt="18쪽" width="168" height="221">
+<a href="#tables" aria-label="Extended Data Table 9" style="--x: 6.6; --y: 6.4; --w: 74.5; --h: 55.4"></a></li>
+<li><img src="img/p19.webp" alt="19쪽" width="168" height="221"></li>
+<li><img src="img/p20.webp" alt="20쪽" width="168" height="221"></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">세 번째 읽기는 이 논문을 내가 다시 만든다고 생각하고 읽어요. feature plane과 layer를 세고 학습 설정을 판 수와 날짜로 바꿔요. Elo 차이를 승률로 바꾸고 search의 식에 값을 넣어요. 돌 열 개짜리 게임에서 search의 네 걸음을 돌리고 Extended Data Table 3, 7, 8을 옮겨 본문의 숫자가 어느 줄인지 찾아요. 그러면 맞는 곳과 어긋나는 곳, 논문이 보이지 않은 곳이 나와요.</p>
+
+<article class="piece" id="shape">
+<p class="where">8쪽 Features와 Neural network architecture, 11쪽 Extended Data Table 2 <a href="text.html#m-arch-p1">원문에서 보기</a></p>
+<h2>feature plane 48장과 layer 13개를 세요</h2>
+<p>Methods는 layer마다 padding한 크기와 kernel과 filter 수를 적었어요. input의 plane 수와 weight 수는 직접 세요.</p>
+<pre class="code"><code># Extended Data Table 2를 옮겼어요. (feature, plane 수)
+planes = [("Stone colour", 3), ("Ones", 1), ("Turns since", 8),
+          ("Liberties", 8), ("Capture size", 8), ("Self-atari size", 8),
+          ("Liberties after move", 8), ("Ladder capture", 1),
+          ("Ladder escape", 1), ("Sensibleness", 1), ("Zeros", 1),
+          ("Player color", 1)]
+policy_in = sum(n for name, n in planes[:-1])
+value_in = sum(n for name, n in planes)
+print(policy_in, value_in, 19 * 19, 19 * 19 * policy_in)
+
+# Methods의 Neural network architecture 문단. stride가 1일 때 한 변
+def side(padded, kernel):
+    return padded - kernel + 1
+
+print(side(23, 5), side(21, 3), side(19, 1))
+
+def policy_weights(k):
+    first = 5 * 5 * policy_in * k
+    middle = 11 * (3 * 3 * k * k)                   # hidden layer 2부터 12
+    last = 1 * 1 * k                                # 1×1 filter 하나
+    return first, middle, last
+
+for k in (128, 192, 256, 384):
+    first, middle, last = policy_weights(k)
+    total = first + middle + last
+    print(k, f"{total:,}", round(100 * middle / total, 1))
+
+# value network. hidden layer 12의 kernel은 논문에 없어서 3×3으로 뒀어요.
+k = 192
+parts = [5 * 5 * value_in * k, 10 * (3 * 3 * k * k), 3 * 3 * k * k,
+         1 * 1 * k, 19 * 19 * 256, 256]
+print(f"{sum(parts):,}", f"{parts[4]:,}")
+
+# 마지막 layer의 한 자리가 input에서 보는 넓이
+field = 5 + 11 * (3 - 1)
+print(field, (field - 1) // 2, 19 - 1)</code></pre>
+<pre class="code out"><code>48 49 361 17328
+19 19 19
+128 1,775,744 91.3
+192 3,880,128 94.1
+256 6,795,520 95.5
+384 15,059,328 96.9
+3,977,600 92,416
+27 13 18</code></pre>
+<p>input은 Extended Data Table 2의 feature plane이에요. plane 하나가 19×19 판이고 자리마다 0이나 1이 들어가요. 숫자인 feature는 값마다 plane을 하나씩 써서 8장이에요. 흑과 백은 내 돌과 상대 돌로 바꿔 적어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">feature</th><th scope="col">plane</th><th scope="col">뜻</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">Stone colour</th><td>3</td><td>내 돌, 상대 돌, 빈 자리</td></tr>
+<tr><th scope="row" lang="en">Ones</th><td>1</td><td>모두 1인 plane</td></tr>
+<tr><th scope="row" lang="en">Turns since</th><td>8</td><td>그 자리에 돌을 둔 지 몇 수 지났는지</td></tr>
+<tr><th scope="row" lang="en">Liberties</th><td>8</td><td>붙어 있는 빈 자리의 수</td></tr>
+<tr><th scope="row" lang="en">Capture size</th><td>8</td><td>그 자리에 두면 잡는 상대 돌의 수</td></tr>
+<tr><th scope="row" lang="en">Self-atari size</th><td>8</td><td>그 자리에 두면 잡힐 내 돌의 수</td></tr>
+<tr><th scope="row" lang="en">Liberties after move</th><td>8</td><td>그 자리에 둔 뒤의 빈 자리 수</td></tr>
+<tr><th scope="row" lang="en">Ladder capture</th><td>1</td><td>그 자리에 두면 축으로 잡는지</td></tr>
+<tr><th scope="row" lang="en">Ladder escape</th><td>1</td><td>그 자리에 두면 축에서 벗어나는지</td></tr>
+<tr><th scope="row" lang="en">Sensibleness</th><td>1</td><td>둘 수 있는 수이고 내 눈을 메우지 않는지</td></tr>
+<tr><th scope="row" lang="en">Zeros</th><td>1</td><td>모두 0인 plane</td></tr>
+<tr><th scope="row" lang="en">Player color</th><td>1</td><td>둘 차례인 쪽이 흑인지. value network만 써요.</td></tr>
+<tr><th scope="row">합</th><td class="hue">48, 49</td><td>policy network가 48장, value network가 49장이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>input은 19 × 19 × 48 = 17,328개의 0과 1이에요. policy network는 layer 13개예요. filter 수 k가 192일 때의 weight를 셌어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">layer</th><th scope="col">padding한 크기</th><th scope="col">kernel</th><th scope="col">나오는 크기</th><th scope="col">weight</th></tr></thead>
+<tbody>
+<tr><th scope="row">hidden layer 1</th><td>23×23</td><td>5×5</td><td>19×19×192</td><td>230,400</td></tr>
+<tr><th scope="row">hidden layer 2부터 12</th><td>21×21</td><td>3×3</td><td>19×19×192</td><td class="hue">3,649,536</td></tr>
+<tr><th scope="row">마지막 layer</th><td>19×19</td><td>1×1</td><td>19×19</td><td>192</td></tr>
+<tr><th scope="row">합</th><td></td><td></td><td></td><td>3,880,128</td></tr>
+</tbody>
+</table>
+</div>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">filter 수 k</th><th scope="col">weight</th><th scope="col">3×3 layer 열하나의 몫</th></tr></thead>
+<tbody>
+<tr><th scope="row">128</th><td>1,775,744</td><td>91.3%</td></tr>
+<tr><th scope="row">192, 대국용</th><td class="hue">3,880,128</td><td>94.1%</td></tr>
+<tr><th scope="row">256</th><td>6,795,520</td><td>95.5%</td></tr>
+<tr><th scope="row">384</th><td>15,059,328</td><td>96.9%</td></tr>
+</tbody>
+</table>
+</div>
+<p>대국에 쓴 policy network의 weight는 388만 개예요. 3×3 layer 열하나가 94.1%를 차지해요. filter를 128개에서 384개로 세 배 늘리면 weight는 8.5배가 돼요.</p>
+<p>bias는 빼고 셌어요. 논문은 마지막 layer가 자리마다 다른 bias를 쓴다고만 적어요. 다른 layer의 bias는 적혀 있지 않아요.</p>
+<p>value network는 3,977,600개예요. hidden layer 12의 kernel 크기가 논문에 없어서 3×3으로 놓았어요. 1×1로 놓으면 295,000개쯤 줄어요. fully connected layer는 361개를 256개로 이어서 92,416개이고 전체의 2.3%예요. 앞에서 읽은 <a href="../f8/pass3.html#shape">DQN</a>은 fully connected layer 하나가 weight의 94.8%였어요.</p>
+<p>마지막 3×3 layer의 한 자리는 input의 27×27을 봐요. 사방으로 13칸이에요. 판 가운데 자리는 19×19 판을 다 보고 구석 자리는 18칸 떨어진 맞은편 구석까지는 못 봐요.</p>
+</article>
+
+<article class="piece" id="count">
+<p class="where">1쪽 첫 문단, 3쪽, 8쪽 Methods의 학습 문단 <a href="text.html#m-sl">원문에서 보기</a></p>
+<h2>수순의 크기와 학습 설정을 판 수로 바꿔요</h2>
+<pre class="code"><code>import math
+
+# 들머리의 b와 d. 수순 b^d가 10의 몇 제곱인지
+for name, b, d in (("chess", 35, 80), ("Go", 250, 150)):
+    print(name, round(d * math.log10(b)))
+
+# Methods의 학습 설정. KGS 판 수, 대국 수, test set
+kgs, games, test = 29_400_000, 160_000, 1_000_000
+print(round(kgs / games), f"{(kgs - test) * 8:,}")
+steps, batch = 340_000_000, 16
+print(f"{steps * batch:,}", round(steps * batch / ((kgs - test) * 8), 1))
+print(steps // 80_000_000, 0.003 / 2 ** (steps // 80_000_000))
+
+rl_games = 10_000 * 128                             # 하루, GPU 50개
+print(f"{rl_games:,}", round(rl_games / 86_400, 1))
+value_positions = 30_000_000                        # 판 하나에 대국 하나
+print(round(value_positions / rl_games, 1))         # 같은 속도라면 며칠
+print(f"{50_000_000 * 32:,}", round(50_000_000 * 32 / value_positions, 1))
+
+# 수 하나를 고르는 시간 3 ms와 2 μs, 그리고 15,000배
+print(round(3e-3 / 2e-6), 100 * 150)
+# rollout이 1초에 1,000판. 한 판 1 ms를 수 하나 2 μs로 나누면 몇 수인지
+print(round(1e-3 / 2e-6))</code></pre>
+<pre class="code out"><code>chess 124
+Go 360
+184 227,200,000
+5,440,000,000 23.9
+4 0.0001875
+1,280,000 14.8
+23.4
+1,600,000,000 53.3
+1500 15000
+500</code></pre>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">무엇</th><th scope="col">계산</th><th scope="col">읽는 법</th></tr></thead>
+<tbody>
+<tr><th scope="row">체스의 수순</th><td>35<sup>80</sup> ≈ 10<sup>124</sup></td><td>1 뒤에 0이 124개예요.</td></tr>
+<tr><th scope="row">바둑의 수순</th><td class="hue">250<sup>150</sup> ≈ 10<sup>360</sup></td><td>체스보다 0이 236개 더 붙어요.</td></tr>
+<tr><th scope="row">한 대국에서 나온 판</th><td>29,400,000 ÷ 160,000 = 184</td><td>KGS 6단에서 9단의 대국 16만 판이에요. 들머리의 d ≈ 150보다 조금 길어요.</td></tr>
+<tr><th scope="row">늘린 training set</th><td>(29,400,000 − 1,000,000) × 8<br>= 227,200,000</td><td>test set 100만 판을 떼고 돌리고 뒤집은 여덟 가지를 다 넣었어요.</td></tr>
+<tr><th scope="row">SL policy network가<br>본 판</th><td>340,000,000 × 16<br>= 5,440,000,000</td><td>늘린 training set을 23.9바퀴 돌았어요. GPU 50개로 3주쯤 걸렸어요.</td></tr>
+<tr><th scope="row">마지막 step size</th><td>0.003 ÷ 2<sup>4</sup> = 0.0001875</td><td>8천만 step마다 반으로 줄여서 네 번 줄었어요.</td></tr>
+<tr><th scope="row">RL policy network의<br>self-play</th><td>10,000 × 128 = 1,280,000</td><td>GPU 50개로 하루에 둔 대국 수예요. 1초에 14.8판이에요.</td></tr>
+<tr><th scope="row">value network의 data</th><td class="hue">30,000,000 ÷ 1,280,000 = 23.4</td><td>대국 하나에서 판 하나만 뽑아서 대국이 3,000만 판 있어야 해요. RL 학습과 같은 빠르기라면 23.4일이에요. 논문에 이 data를 만든 시간은 없어요.</td></tr>
+<tr><th scope="row">value network가<br>본 판</th><td>50,000,000 × 32<br>= 1,600,000,000</td><td>data를 53.3바퀴 돌았어요. GPU 50개로 일주일이에요.</td></tr>
+<tr><th scope="row">두 policy의 빠르기</th><td>3 ms ÷ 2 μs = 1,500</td><td>policy network가 수 하나를 고르는 동안 rollout policy는 1,500수를 둬요.</td></tr>
+<tr><th scope="row">15,000배</th><td>100 × 150 = 15,000</td><td>논문에 이 숫자의 근거는 없어요. rollout 100판에 한 판을 150수로 치면 network 계산이 15,000번이에요. 내가 맞춰 본 값이에요.</td></tr>
+<tr><th scope="row">rollout 한 판의 길이</th><td>1 ms ÷ 2 μs = 500</td><td>thread 하나가 빈 판에서 1초에 1,000판을 둔다는 말과 2 μs가 맞으려면 한 판이 500수쯤이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>value network의 data는 대국마다 만드는 법이 정해져 있어요. 뽑을 때 U를 1부터 450 사이에서 고르게 정해요. U − 1수까지는 SL policy network로 두고 U번째 수는 무작위로 두고 그 뒤는 RL policy network로 끝까지 둬요. data에 넣는 짝은 U번째 수 다음의 판과 그 대국의 결과 하나예요.</p>
+<p>세 학습에 쓴 시간을 더하면 3주와 하루와 일주일이에요. data를 만드는 23.4일은 내 어림이에요. 장비는 세 학습 모두 GPU 50개예요.</p>
+</article>
+
+<article class="piece" id="elo">
+<p class="where">5쪽, 8쪽과 9쪽 Evaluation, 15쪽 Extended Data Table 6 <a href="text.html#m-eval-p1">원문에서 보기</a></p>
+<h2>Elo 차이를 승률로 바꿔 본문의 승률과 맞춰요</h2>
+<blockquote class="src" lang="en">
+<p>The results of the tournament (see Fig. 4a) suggest that single-machine AlphaGo is <u>many dan ranks stronger than any previous Go program</u>, winning <u>494 out of 495 games (99.8%)</u> against other Go programs.</p>
+<p class="ko" lang="ko">tournament의 결과(Fig. 4a)는 기계 한 대의 AlphaGo가 앞선 어떤 바둑 프로그램보다 여러 단 더 세다는 점을 내비친다. 다른 바둑 프로그램과 둔 495판 가운데 494판(99.8%)을 이겼다.</p>
+</blockquote>
+<p>Methods가 적은 Elo의 식이에요. e는 프로그램의 rating이에요.</p>
+<div class="eq">$$ p(a \text{ beats } b) = \frac{1}{1 + \exp\left( c_{\text{elo}} \left( e(b) - e(a) \right) \right)} \qquad c_{\text{elo}} = \frac{1}{400} $$</div>
+<pre class="code"><code>def win10(gap):                                     # Elo의 보통 꼴
+    return 1 / (1 + 10 ** (-gap / 400))
+
+def win_e(gap):                                     # Methods에 인쇄된 꼴
+    return 1 / (1 + math.exp(-gap / 400))
+
+print(round(100 * win10(230)), round(100 * win_e(230)))
+
+# Extended Data Table 6의 Elo. 이름 끝의 4는 넉 점을 깐 판이에요.
+elo = {"distributed": 3140, "AlphaGo": 2890, "Fan Hui": 2908,
+       "Crazy Stone": 1929, "Zen": 1888, "Pachi": 1298, "Fuego": 1148,
+       "GnuGo": 431, "CS4": 2526, "ZN4": 2413, "PC4": 1756}
+
+def versus(a, b):
+    return round(100 * win10(elo[a] - elo[b]), 1)
+
+print(versus("distributed", "AlphaGo"), versus("AlphaGo", "Crazy Stone"))
+print([versus("AlphaGo", x) for x in ("CS4", "ZN4", "PC4")])
+print(round(100 * 494 / 495, 1))
+
+# Fan Hui와 둔 판
+gap = elo["distributed"] - elo["Fan Hui"]
+p = win10(gap)
+print(gap, round(100 * p), round(100 * p ** 5), 100 * 8 // 10)
+print(versus("AlphaGo", "Fan Hui"))
+
+# 넉 점이 Elo로 몇 점인지
+for name, four in (("Crazy Stone", "CS4"), ("Zen", "ZN4"), ("Pachi", "PC4")):
+    print(name, elo[four] - elo[name], round((elo[four] - elo[name]) / 230, 1))</code></pre>
+<pre class="code out"><code>79 64
+80.8 99.6
+[89.0, 94.0, 99.9]
+99.8
+232 79 31 80
+47.4
+Crazy Stone 597 2.6
+Zen 525 2.3
+Pachi 458 2.0</code></pre>
+<ol class="gloss">
+<li><i lang="en">many dan ranks stronger than any previous Go program</i>가장 센 Crazy Stone과 961점 차이예요. 230점을 한 단으로 치면 4.2단이에요.</li>
+<li><i lang="en">494 out of 495 games (99.8%)</i>494 ÷ 495 = 99.8%예요. 맞아요. Extended Data Table 9의 첫 열에서 다른 프로그램 다섯 가운데 100이 아닌 칸은 Zen의 99뿐이에요. 진 한 판의 상대가 Zen이에요.</li>
+</ol>
+<p>첫 줄의 79와 64가 식의 꼴을 갈라요. 논문은 230점 차이가 79%라고 적어요. 인쇄된 식대로 exp를 쓰면 64%예요. Elo의 보통 꼴인 10의 거듭제곱을 써야 79%가 나와요. 아래 계산은 10의 거듭제곱으로 했어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">견준 둘</th><th scope="col">Elo 차이</th><th scope="col">Elo로 낸 승률</th><th scope="col">논문의 승률</th></tr></thead>
+<tbody>
+<tr><th scope="row">distributed 대 기계 한 대 AlphaGo</th><td>250</td><td>80.8%</td><td>77%</td></tr>
+<tr><th scope="row">AlphaGo 대 Crazy Stone</th><td>961</td><td>99.6%</td><td>100%</td></tr>
+<tr><th scope="row">AlphaGo 대 넉 점 깐 Crazy Stone</th><td>364</td><td class="hue">89.0%</td><td class="hue">77%</td></tr>
+<tr><th scope="row">AlphaGo 대 넉 점 깐 Zen</th><td>477</td><td class="hue">94.0%</td><td class="hue">86%</td></tr>
+<tr><th scope="row">AlphaGo 대 넉 점 깐 Pachi</th><td>1,134</td><td>99.9%</td><td>99%</td></tr>
+<tr><th scope="row">distributed 대 Fan Hui</th><td>232</td><td>79%</td><td>열 판에 8승</td></tr>
+<tr><th scope="row">기계 한 대 AlphaGo 대 Fan Hui</th><td>−18</td><td>47.4%</td><td>둔 판이 없어요</td></tr>
+</tbody>
+</table>
+</div>
+<p>distributed 판의 77%는 표의 confidence interval이 70에서 82라서 80.8%와 어긋나지 않아요. 넉 점 판은 Elo로 낸 승률이 본문보다 12%p와 8%p 높아요. Elo는 프로그램마다 숫자 하나로 모든 짝의 승률을 한꺼번에 맞추는 모형이에요. 짝 하나의 승률은 어긋날 수 있어요.</p>
+<p>Fan Hui의 2,908은 scale을 맞춘 기준이에요. Methods는 Fan Hui의 rating에 scale을 고정했고 열 판의 결과를 tournament 결과에 붙였다고 적어요. distributed 판이 Fan Hui보다 232점 높고 232점은 79%예요. 열 판에 8승이 80%예요. 두 값의 차이는 이 열 판에서 나왔어요.</p>
+<p>승률 79%인 상대에게 다섯 판을 내리 이길 확률은 31%예요. 기계 한 대의 AlphaGo는 Fan Hui보다 18점 낮아서 Elo로는 47.4%예요.</p>
+<p>마지막 세 줄은 넉 점의 값이에요. 같은 프로그램이 넉 점을 깔면 Elo가 597, 525, 458점 올라요. 230점을 한 단으로 치면 2.6단, 2.3단, 2.0단이에요.</p>
+</article>
+
+<article class="piece" id="puct">
+<p class="where">7쪽 Selection부터 Expansion까지, 8쪽, 14쪽 Extended Data Table 5 <a href="text.html#m-select">원문에서 보기</a></p>
+<h2>search의 식에 Extended Data Table 5의 값을 넣어요</h2>
+<p>Methods는 edge의 action value를 두 평균의 섞음으로 적어요. \(W_v\)와 \(N_v\)는 value network 쪽의 합과 횟수이고 \(W_r\)과 \(N_r\)은 rollout 쪽이에요.</p>
+<div class="eq">$$ Q(s, a) = (1 - \lambda)\, \frac{W_v(s, a)}{N_v(s, a)} + \lambda\, \frac{W_r(s, a)}{N_r(s, a)} $$</div>
+<pre class="code"><code># Extended Data Table 5의 값
+c_puct, lam, n_vl, n_thr, beta = 5, 0.5, 3, 40, 0.67
+
+def bonus(prior, parent_visits, visits):
+    return c_puct * prior * parent_visits ** 0.5 / (1 + visits)
+
+# prior가 0.35인 수. 부모를 1,000번 지났을 때 그 수를 지난 횟수마다
+print([round(bonus(0.35, 1000, n), 2) for n in (0, 10, 100, 500)])
+# prior가 0.35인 수를 350번, 0.01인 수를 9번 지났을 때
+print(round(bonus(0.35, 1000, 350), 3), round(bonus(0.01, 1000, 9), 3))
+
+# virtual loss. 6판에 합이 2인 edge에 thread 하나가 들어왔다가 이기고 나가요.
+N, W = 6, 2.0
+print(round(W / N, 2))
+N, W = N + n_vl, W - n_vl
+print(round(W / N, 2))
+N, W = N - n_vl + 1, W + n_vl + 1
+print(round(W / N, 2), N, W)
+
+# 던지는 문턱. Q는 −1(짐)과 1(이김) 사이라서 이길 확률은 (Q + 1) / 2
+print(round((-0.8 + 1) / 2, 2))
+
+# softmax temperature. logit을 0.67로 나누면 확률은 1 / 0.67 제곱이 돼요.
+probs = [0.5, 0.3, 0.2]
+sharp = [p ** (1 / beta) for p in probs]
+print([round(s / sum(sharp), 2) for s in sharp])
+
+# leaf evaluation. value network가 0.3이고 rollout이 졌을 때(−1)
+print(round((1 - lam) * 0.3 + lam * -1, 2))</code></pre>
+<pre class="code out"><code>[55.34, 5.03, 0.55, 0.11]
+0.158 0.158
+0.33
+-0.11
+0.43 7 3.0
+0.1
+[0.58, 0.27, 0.15]
+-0.35</code></pre>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">무엇</th><th scope="col">계산</th><th scope="col">읽는 법</th></tr></thead>
+<tbody>
+<tr><th scope="row">안 가 본 수의 bonus</th><td class="hue">5 × 0.35 × √1000 ÷ 1 = 55.34</td><td>Q는 −1과 1 사이예요. 안 가 본 수의 bonus가 수십 배 커서 prior가 높은 수부터 가요.</td></tr>
+<tr><th scope="row">500번 간 수의 bonus</th><td>5 × 0.35 × √1000 ÷ 501 = 0.11</td><td>많이 간 수는 Q가 골라요.</td></tr>
+<tr><th scope="row">prior가 35배<br>다른 두 수</th><td>0.35인 수를 350번 = 0.158<br>0.01인 수를 9번 = 0.158</td><td>bonus가 같아지는 때예요. Q가 같다면 횟수가 prior의 비를 따라가요. 351 대 10이에요.</td></tr>
+<tr><th scope="row">virtual loss</th><td>2 ÷ 6 = 0.33<br>(2 − 3) ÷ (6 + 3) = −0.11<br>(2 + 1) ÷ 7 = 0.43</td><td>thread 하나가 지나가는 동안 Q가 0.33에서 −0.11로 내려가요. 다른 thread는 그 길을 피해요. 이기고 나오면 0.43이에요.</td></tr>
+<tr><th scope="row">던지는 문턱</th><td>(−0.8 + 1) ÷ 2 = 0.1</td><td>가장 좋은 수의 Q가 −0.8 아래면 이길 확률이 10% 아래예요. AlphaGo는 그때 돌을 던져요.</td></tr>
+<tr><th scope="row">temperature 0.67</th><td>0.5, 0.3, 0.2<br>0.58, 0.27, 0.15</td><td>가장 높은 수의 확률이 더 올라가요. logit을 \(\beta\)로 나눈다고 읽었어요. 논문에 식은 없어요.</td></tr>
+<tr><th scope="row">leaf evaluation</th><td>0.5 × 0.3 + 0.5 × (−1) = −0.35</td><td>value network가 조금 좋다고 봐도 rollout 한 판이 지면 음수예요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>bonus의 크기가 search의 차례를 정해요. 처음에는 prior가 Q를 눌러서 policy network가 고른 수를 차례로 가 봐요. 횟수가 쌓이면 bonus가 0에 가까워지고 Q가 높은 수로 몰려요. Methods가 한 문장으로 적은 성질이 숫자로 보여요.</p>
+</article>
+
+<article class="piece" id="mcts">
+<p class="where">3쪽 Figure 3, 7쪽 Search algorithm <a href="text.html#m-search-p1">원문에서 보기</a></p>
+<h2>돌 열 개짜리 게임에서 네 걸음을 돌려요</h2>
+<p>바둑 자리에 답을 아는 작은 게임을 넣어요. 돌 열 개에서 두 쪽이 번갈아 1개부터 3개까지 가져가고 마지막 돌을 가져가는 쪽이 이겨요. 상대에게 4의 배수를 넘기면 이기니까 돌 열 개에서 맞는 수는 2개 가져가기예요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">AlphaGo</th><th scope="col">이 코드</th></tr></thead>
+<tbody>
+<tr><th scope="row">SL policy network \(p_\sigma\)</th><td>둘 수 있는 수에 고른 확률</td></tr>
+<tr><th scope="row">rollout policy \(p_\pi\)</th><td>두 쪽 다 무작위로 끝까지 두기</td></tr>
+<tr><th scope="row">value network \(v_\theta\)</th><td>남은 돌이 4의 배수면 −0.6, 아니면 0.6. 돌 8개에서만 틀려서 0.6을 내요.</td></tr>
+</tbody>
+</table>
+</div>
+<pre class="code"><code>import random
+
+# 돌 무더기에서 한 번에 1개부터 3개까지 가져가요. 마지막 돌을 가져가면 이겨요.
+def moves(stones):
+    return [m for m in (1, 2, 3) if m &lt;= stones]
+
+def rollout(stones):
+    # p_π 자리. 두 쪽 다 무작위로 두고 지금 둘 차례인 쪽의 결과를 돌려줘요.
+    mover_wins = False
+    while stones:
+        stones -= random.choice(moves(stones))
+        mover_wins = not mover_wins
+    return 1 if mover_wins else -1
+
+def value_net(stones):
+    # v_θ 자리. 4의 배수를 받으면 진다는 규칙을 알아요. 8에서만 틀려요.
+    return 0.6 if stones % 4 or stones == 8 else -0.6
+
+def new_node(stones):
+    ms = moves(stones)                              # p_σ 자리는 고른 확률
+    return {m: {"P": 1 / len(ms), "N": 0, "Wv": 0.0, "Wr": 0.0} for m in ms}
+
+def search(stones, lam, sims=400, c_puct=5, n_thr=2):
+    random.seed(0)
+    tree = {stones: new_node(stones)}               # 남은 돌 수마다 node 하나
+    def q(e):
+        if e["N"] == 0:
+            return 0.0
+        return ((1 - lam) * e["Wv"] + lam * e["Wr"]) / e["N"]
+    for _ in range(sims):
+        s, path = stones, []
+        while s &gt; 0 and s in tree:                  # Selection
+            edges = tree[s]
+            total = sum(e["N"] for e in edges.values())
+            def score(m):
+                e = edges[m]
+                u = c_puct * e["P"] * total ** 0.5 / (1 + e["N"])
+                return q(e) + u
+            m = max(edges, key=score)
+            path.append(edges[m])
+            s -= m
+        if s &gt; 0 and path[-1]["N"] &gt; n_thr:         # Expansion
+            tree[s] = new_node(s)
+        if s == 0:                                  # 둘 차례인 쪽이 진 판
+            v = z = -1
+        else:                                       # Evaluation
+            v, z = value_net(s), rollout(s)
+        for e in reversed(path):                    # Backup
+            v, z = -v, -z                           # 한 수 위는 상대 쪽이에요.
+            e["N"] += 1
+            e["Wv"] += v
+            e["Wr"] += z
+    root = tree[stones]
+    return [(m, e["N"], round(q(e), 2)) for m, e in root.items()], len(tree)
+
+for lam in (0, 0.5, 1):
+    print(lam, *search(10, lam))
+print(search(10, 0, sims=6)[0])</code></pre>
+<pre class="code out"><code>0 [(1, 48, 0.03), (2, 326, 0.65), (3, 26, -0.52)] 10
+0.5 [(1, 39, -0.13), (2, 339, 0.62), (3, 22, -0.78)] 10
+1 [(1, 33, -0.27), (2, 341, 0.61), (3, 26, -0.54)] 10
+[(1, 2, -0.6), (2, 2, -0.6), (3, 2, -0.6)]</code></pre>
+<p>출력의 한 줄은 \(\lambda\), 수마다 가져간 돌 수와 visit count와 Q, tree의 node 수예요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">설정</th><th scope="col">1개 가져가기</th><th scope="col">2개 가져가기</th><th scope="col">3개 가져가기</th></tr></thead>
+<tbody>
+<tr><th scope="row">\(\lambda = 0\), value network만</th><td>48번, 0.03</td><td class="hue">326번, 0.65</td><td>26번, −0.52</td></tr>
+<tr><th scope="row">\(\lambda = 0.5\)</th><td>39번, −0.13</td><td class="hue">339번, 0.62</td><td>22번, −0.78</td></tr>
+<tr><th scope="row">\(\lambda = 1\), rollout만</th><td>33번, −0.27</td><td class="hue">341번, 0.61</td><td>26번, −0.54</td></tr>
+<tr><th scope="row">\(\lambda = 0\), simulation 6번</th><td>2번, −0.6</td><td>2번, −0.6</td><td>2번, −0.6</td></tr>
+</tbody>
+</table>
+</div>
+<p>simulation 400번이면 세 설정 모두 2개 가져가기를 가장 많이 가요. 400번 가운데 326번에서 341번이에요.</p>
+<p>마지막 줄이 value network의 틀린 곳이에요. simulation 6번으로는 root 아래 한 수만 봐요. value network가 돌 9개, 8개, 7개를 모두 둘 차례인 쪽에 좋다고 봐서 세 수의 Q가 −0.6으로 같아요. 돌 8개는 받은 쪽이 지는 판인데 틀리게 봤어요.</p>
+<p>simulation을 더 하면 돌 8개 아래가 넓어져요. 그 아래 판들의 평가와 끝난 판의 결과가 평균에 들어가서 틀린 평가 하나가 묻혀요. \(\lambda = 0\)인 줄에서 Q가 −0.6에서 0.65로 바뀐 까닭이에요.</p>
+<p>논문과 다른 곳이 다섯이에요. thread가 하나라서 virtual loss가 없어요. 횟수를 N 하나로 세요. 남은 돌 수가 같으면 같은 node로 봐요. \(n_{\text{thr}}\)은 40 자리에 2를 넣었어요. prior가 처음부터 정해져 있어서 tree policy \(p_\tau\)의 임시 확률이 없어요.</p>
+<p>Backup에서 한 수 올라갈 때마다 값의 부호를 뒤집어요. 한쪽의 이득이 상대의 손해인 zero-sum 게임이라서예요.</p>
+</article>
+
+<article class="piece" id="tables">
+<p class="where">2쪽, 12쪽 Extended Data Table 3, 16쪽부터 18쪽 <a href="text.html#ed-tab3">원문에서 보기</a></p>
+<h2>Extended Data Table 셋을 옮겨 본문의 숫자가 어느 줄인지 찾아요</h2>
+<pre class="code"><code># Extended Data Table 3. (filter, 대칭, feature plane, test %, train %,
+#  network만 둘 때 승률, AlphaGo에 넣었을 때 승률, forward 시간 ms)
+table3 = [(128, 1, 48, 54.6, 57.0, 36, 53, 2.8),
+          (192, 1, 48, 55.4, 58.0, 50, 50, 4.8),
+          (256, 1, 48, 55.9, 59.1, 67, 55, 7.1),
+          (256, 2, 48, 56.5, 59.8, 67, 38, 13.9),
+          (256, 4, 48, 56.9, 60.2, 69, 14, 27.6),
+          (256, 8, 48, 57.0, 60.4, 69, 5, 55.3),
+          (192, 1, 4, 47.6, 51.4, 25, 15, 4.8),
+          (192, 1, 12, 54.7, 57.1, 30, 34, 4.8),
+          (192, 1, 20, 54.7, 57.2, 38, 40, 4.8),
+          (192, 8, 4, 49.2, 53.2, 24, 2, 36.8),
+          (192, 8, 12, 55.7, 58.3, 32, 3, 36.8),
+          (192, 8, 20, 55.8, 58.4, 42, 3, 36.8)]
+best = max(table3, key=lambda row: row[3])
+print(best[:4], best[6], best[7])
+print([row[:3] for row in table3 if row[3] == 55.7])
+print([row[3] for row in table3 if row[:2] == (192, 1)])
+print([round(row[7] / 7.1, 1) for row in table3 if row[0] == 256])
+
+# Extended Data Table 7. r은 rollout, v는 value network, p는 policy network
+elo7 = {"rvp": 2890, "vp": 2177, "rp": 2416, "rv": 2077,
+        "v": 1655, "r": 1457, "p": 1517}
+print(elo7["rvp"] - elo7["vp"], elo7["rvp"] - elo7["rp"],
+      elo7["rvp"] - elo7["rv"])
+print(elo7["vp"] - 1929, elo7["rv"] - 1929, elo7["p"] - 1298)
+
+# Extended Data Table 8. thread를 늘릴 때, GPU를 늘릴 때, distributed
+threads = [2203, 2393, 2564, 2665, 2778, 2867, 2890]
+gpus = [2181, 2738, 2850, 2890]
+spread = [2937, 3079, 3140, 3168]
+for row in (threads, gpus, spread):
+    print([b - a for a, b in zip(row, row[1:])])
+print(round(1202 / 48), 176 // 8, spread[2] - threads[-1])
+
+# Extended Data Table 9의 첫 열. 대국용 AlphaGo가 다른 여섯 판을 이긴 %
+print(min([99, 95, 100, 100, 100, 100]))</code></pre>
+<pre class="code out"><code>(256, 8, 48, 57.0) 5 55.3
+[(192, 8, 12)]
+[55.4, 47.6, 54.7, 54.7]
+[1.0, 2.0, 3.9, 7.8]
+713 474 813
+248 148 219
+[190, 171, 101, 113, 89, 23]
+[557, 112, 40]
+[142, 61, 28]
+25 22 250
+95</code></pre>
+<p>Extended Data Table 3에서 본문의 두 정확도를 찾았어요. 대칭은 판을 돌리고 뒤집은 여러 장을 넣어 output을 평균하는 개수예요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">본문의 숫자</th><th scope="col">표의 줄</th><th scope="col">그 network를 AlphaGo에 넣으면</th></tr></thead>
+<tbody>
+<tr><th scope="row">57.0%<br>feature 전부</th><td>filter 256, 대칭 8, plane 48</td><td class="hue">대국용에게 5% 이겨요. 계산 한 번이 55.3 ms예요.</td></tr>
+<tr><th scope="row">55.7%<br>돌과 수순만</th><td>filter 192, 대칭 8, plane 12</td><td>3% 이겨요. 36.8 ms예요.</td></tr>
+<tr><th scope="row">대국에 쓴<br>network</th><td>filter 192, 대칭 1, plane 48</td><td>test accuracy가 55.4%이고 4.8 ms예요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>본문의 57.0%는 filter 256개에 판을 여덟 가지로 넣어 평균을 낸 network의 값이에요. 대국에 쓴 network는 55.4%예요. 57.0%인 network는 계산이 11.5배 걸려서 AlphaGo에 넣으면 5%만 이겨요.</p>
+<p>filter 256개인 네 줄에서 대칭을 1, 2, 4, 8개로 늘리면 시간이 1.0, 2.0, 3.9, 7.8배예요. test accuracy는 55.9%에서 57.0%로 오르고 AlphaGo 안의 승률은 55%에서 5%로 내려가요.</p>
+<p>filter 192개에 대칭 1개인 네 줄은 feature를 줄여 본 실험이에요. plane 4장으로 47.6%, 12장으로 54.7%, 20장으로 54.7%, 48장으로 55.4%예요. 12장과 48장의 차이는 0.7%p인데 AlphaGo 안의 승률은 34%와 50%예요. 2회독에서 읽은 문장의 근거가 여기에도 있어요. 정확도가 조금 오르면 기력이 크게 올라요.</p>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">무엇</th><th scope="col">계산</th><th scope="col">읽는 법</th></tr></thead>
+<tbody>
+<tr><th scope="row">rollout을 더하면</th><td>2,890 − 2,177 = 713</td><td>Extended Data Table 7이에요. value network와 policy network만 쓴 판에서 올라가는 Elo예요.</td></tr>
+<tr><th scope="row">value network를<br>더하면</th><td>2,890 − 2,416 = 474</td><td>rollout과 policy network만 쓴 판에서 올라가요.</td></tr>
+<tr><th scope="row">policy network를<br>더하면</th><td class="hue">2,890 − 2,077 = 813</td><td>rollout과 value network만 쓴 판에서 올라가요. 셋 가운데 가장 커요.</td></tr>
+<tr><th scope="row">Crazy Stone과<br>견주기</th><td>2,177 − 1,929 = 248<br>2,077 − 1,929 = 148</td><td>rollout을 뺀 판과 policy network를 뺀 판이 둘 다 가장 센 프로그램보다 높아요.</td></tr>
+<tr><th scope="row">search 없는<br>policy network</th><td>1,517 − 1,298 = 219</td><td>SL policy network만으로 Pachi보다 높아요.</td></tr>
+<tr><th scope="row">thread를 두 배씩</th><td>190, 171, 101, 113, 89</td><td>Extended Data Table 8이에요. 1개에서 32개까지 두 배로 늘릴 때마다 오른 Elo예요. 32개에서 40개로는 23점이에요.</td></tr>
+<tr><th scope="row">GPU를 두 배씩</th><td class="hue">557, 112, 40</td><td>1개에서 2개로 갈 때가 가장 커요.</td></tr>
+<tr><th scope="row">distributed</th><td>142, 61, 28</td><td>네 줄 사이에서 오른 Elo예요.</td></tr>
+<tr><th scope="row">기계 한 대에서<br>distributed로</th><td>1,202 ÷ 48 = 25<br>176 ÷ 8 = 22<br>3,140 − 2,890 = 250</td><td>CPU 25배와 GPU 22배로 250점이에요. KGS 한 단쯤이에요.</td></tr>
+<tr><th scope="row">95% 이상</th><td>99, 95, 100, 100, 100, 100</td><td>Extended Data Table 9의 첫 열이에요. 대국용 AlphaGo가 부품을 뺀 여섯 판을 이긴 비율이고 가장 낮은 값이 95예요. 맞아요.</td></tr>
+</tbody>
+</table>
+</div>
+</article>
+
+<article class="piece" id="numbers">
+<p class="where">1쪽부터 5쪽, 8쪽과 9쪽 Methods <a href="text.html#sl-p2">원문에서 보기</a></p>
+<h2>글의 숫자를 다시 계산해요</h2>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">논문의 말</th><th scope="col">계산</th><th scope="col">어느 값끼리</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">13-layer policy network</th><td>1 + 11 + 1 = 13</td><td>5×5 하나, 3×3 열하나, 1×1 하나예요. 맞아요.</td></tr>
+<tr><th scope="row">plane 48장</th><td>3 + 1 + 8 × 5 + 1 × 4 = 48</td><td>Extended Data Table 2에서 Player color를 뺀 열한 줄이에요. 맞아요.</td></tr>
+<tr><th scope="row" lang="en">30 million positions</th><td class="hue">28,400,000 + 1,000,000<br>= 29,400,000</td><td>본문은 KGS 판을 3,000만 개라고 적고 Methods는 2,940만 개라고 적어요. 학습에 쓴 판은 2,840만 개예요.</td></tr>
+<tr><th scope="row">494판과 99.8%</th><td>494 ÷ 495 = 99.8%</td><td>맞아요.</td></tr>
+<tr><th scope="row">230점과 79%</th><td class="hue">1 ÷ (1 + 10<sup>−230/400</sup>) = 79%<br>1 ÷ (1 + e<sup>−230/400</sup>) = 64%</td><td>10의 거듭제곱일 때 맞아요. Methods에 인쇄된 식은 exp예요.</td></tr>
+<tr><th scope="row">넉 점 판의<br>77%, 86%, 99%</th><td>Elo로는 89.0%, 94.0%, 99.9%</td><td>Extended Data Table 6의 Elo에서 낸 값이 본문보다 높아요.</td></tr>
+<tr><th scope="row">distributed 판의 77%</th><td>Elo로는 80.8%</td><td>confidence interval 70에서 82 안이에요.</td></tr>
+<tr><th scope="row" lang="en">15,000 times<br>less computation</th><td>100 × 150 = 15,000</td><td>근거가 논문에 없어요. rollout 100판에 150수로 맞춰 본 값이에요.</td></tr>
+<tr><th scope="row">3 ms</th><td>4.8 ÷ 3 = 1.6</td><td>Extended Data Table 3에서 대국에 쓴 network의 시간은 4.8 ms예요. 본문의 1.6배예요.</td></tr>
+<tr><th scope="row">95% 이상</th><td>가장 낮은 칸이 95</td><td>Extended Data Table 9의 첫 열이에요. 맞아요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>계산이 틀린 곳은 Elo의 식 하나예요. 나머지는 어느 network의 값인지가 걸려요. 57.0%와 3 ms와 2,890은 서로 다른 설정의 값이에요.</p>
+</article>
+
+<article class="piece" id="doubt">
+<p class="where">5쪽과 6쪽 Discussion, 9쪽 Methods, 11쪽부터 17쪽 <a href="text.html#disc-p2">원문에서 보기</a></p>
+<h2>프로 수준이라는 말과 범용 방법이라는 말을 따로 따져요</h2>
+<p>Keshav는 세 번째 읽기에서 문장마다 깔린 가정을 찾아 따져 보라고 해요. 부품 셋이 다 듣는다는 주장은 Extended Data Table 7이 받쳐요. 남은 둘을 따져요.</p>
+<blockquote class="src" lang="en">
+<p>Furthermore, while Deep Blue relied on <u>a handcrafted evaluation function</u>, the neural networks of AlphaGo are trained <u>directly from gameplay purely through general-purpose supervised and reinforcement learning methods</u>.</p>
+<p class="ko" lang="ko">나아가 Deep Blue는 손으로 만든 evaluation function에 기댔지만 AlphaGo의 neural network는 범용 supervised learning과 reinforcement learning 방법만으로 gameplay에서 바로 학습한다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">a handcrafted evaluation function</i>판을 평가하는 함수를 사람이 짰다는 뜻이에요. AlphaGo의 value network는 판과 결과의 짝 3,000만 개에서 학습했어요.</li>
+<li><i lang="en">directly from gameplay purely through general-purpose supervised and reinforcement learning methods</i>학습 방법은 범용이에요. input은 사람이 고른 feature예요. Extended Data Table 2의 48장에는 축으로 잡는지, 축에서 벗어나는지, 내 눈을 메우는지가 들어 있어요. rollout policy는 Extended Data Table 4의 pattern feature를 써요. 돌의 색만 넣은 4장짜리 network는 47.6%이고 48장을 다 넣은 network는 55.4%예요.</li>
+</ol>
+<p>프로 수준이라는 말을 받치는 값을 모았어요. 상대는 프로 2단 Fan Hui 한 사람이에요. 둔 쪽은 CPU 1,202개와 GPU 176개의 distributed 판이에요. formal 다섯 판은 5대 0이고 같은 닷새에 둔 informal 다섯 판은 3대 2예요. Elo 차이 232점은 한 판에 79%예요. 기계 한 대의 AlphaGo는 Fan Hui보다 18점 아래예요.</p>
+<p>Discussion의 첫 문장은 가장 센 사람 기사들의 수준이라고 적고 마지막 문단은 프로 수준에 닿았다고 적어요. 실험이 받치는 말은 뒤쪽이에요. 프로 9단과 둔 대국은 이 논문에 없어요.</p>
+<p>세어 보고 견줘 보면서 걸린 곳을 모았어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">걸린 곳</th><th scope="col">내용</th></tr></thead>
+<tbody>
+<tr><th scope="row">57.0%</th><td>Extended Data Table 3에서 filter 256개에 대칭 8개인 줄이에요. 대국에 쓴 network는 55.4%예요. 57.0%인 network를 AlphaGo에 넣으면 5%만 이겨요.</td></tr>
+<tr><th scope="row">3 ms</th><td>같은 표에서 대국에 쓴 network의 시간은 4.8 ms예요.</td></tr>
+<tr><th scope="row">Figure 2a의 가로축</th><td>training accuracy예요. 본문의 57.0%와 55.7%는 test accuracy예요.</td></tr>
+<tr><th scope="row">Elo의 식</th><td>Methods는 exp와 1/400을 적었어요. 그 식으로는 230점이 64%예요. 10의 거듭제곱이어야 79%가 나와요.</td></tr>
+<tr><th scope="row">5대 0을 낸 판</th><td>distributed 판이에요. 다른 프로그램에게 495판 가운데 494판을 이긴 쪽은 기계 한 대의 판이에요.</td></tr>
+<tr><th scope="row">Elo의 기준</th><td>scale을 Fan Hui의 2,908에 맞췄어요. AlphaGo와 Fan Hui를 잇는 대국은 열 판이고 그 가운데 다섯은 30초 초읽기만 있는 informal 대국이에요. Methods는 시간 조건의 차이를 무시했다고 적어요.</td></tr>
+<tr><th scope="row">넉 점 판의 승률</th><td>Elo로는 89%, 94%, 99.9%이고 본문은 77%, 86%, 99%예요.</td></tr>
+<tr><th scope="row">생각 시간</th><td>Extended Data Table 6, 7, 9의 설명은 수 하나에 5초이고 Table 8의 설명은 2초예요. 기계 한 대의 2,890과 distributed 판의 3,140은 Table 6과 Table 8에 똑같이 있어요.</td></tr>
+<tr><th scope="row">3,000만과 2,940만</th><td>본문과 Methods가 적은 KGS 판의 수가 달라요.</td></tr>
+<tr><th scope="row">가리키는 번호</th><td>Extended Data Table 3의 설명은 feature plane을 Extended Data Table 1에서 찾으라고 적는데 Table 2에 있어요. Methods는 filter 수 실험을 Fig. 2b라고 적는데 2a예요. Methods가 말한 filter 384개는 Table 3에 없어요.</td></tr>
+<tr><th scope="row">표 설명의 이름</th><td>Extended Data Table 6과 9의 설명은 CN4라고 적고 표는 CS4예요. Table 7의 설명은 policy network를 뺀 판의 이름 자리에 policy network를 쓴 판 셋의 이름을 적었어요.</td></tr>
+<tr><th scope="row">Table 7의 한 줄</th><td>policy network만 쓰는 판의 policy GPU가 0으로 적혀 있어요.</td></tr>
+<tr><th scope="row">Table 4의 줄 이름</th><td>Non-response pattern이라는 줄이 둘이에요. pattern 수가 69,338과 32,207로 달라요.</td></tr>
+<tr><th scope="row">Expansion의 식</th><td>새 edge의 값을 N과 W로 적는데 다른 식은 \(N_v, N_r, W_v, W_r\)로 나눠 적어요. prior를 \(p_\sigma\)로 적는데 글은 tree policy \(p_\tau\)의 값이 먼저 들어간다고 적어요.</td></tr>
+<tr><th scope="row">bonus의 식</th><td>본문은 \(P / (1 + N)\)에 비례한다고만 적어요. Methods의 식에는 \(\sqrt{\sum_b N_r(s, b)}\)와 \(c_{\text{puct}}\)가 더 있어요.</td></tr>
+<tr><th scope="row">SL과 RL의 비교</th><td>prior로는 SL policy network가 낫고 value network의 data로는 RL policy network가 낫다는 말에 숫자와 표가 없어요.</td></tr>
+<tr><th scope="row">Deep Blue와 견준 말</th><td>평가한 판이 수천 배 적다는 말에 두 프로그램의 숫자가 없어요.</td></tr>
+<tr><th scope="row">논문에 없는 값</th><td>value network hidden layer 12의 kernel 크기, 마지막 layer 말고 다른 layer의 bias, temperature \(\beta\)를 거는 식, 15,000배의 근거, value network의 data를 만든 시간이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>앞뒤 논문이에요. 위의 둘은 이 논문이 견준 앞선 글이고 아래 셋은 같은 연구진이 뒤에 낸 글이에요. 설명은 초록에서 가져왔어요.</p>
+<div class="grid">
+<table>
+<tbody>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1412.3409" lang="en">Teaching Deep Convolutional<br>Neural Networks to Play Go</a><br>Clark, Storkey, 2014</th><td>참고문헌 24번이에요. 고수의 수를 맞히는 convolutional network를 학습해 두 data set에서 41.1%와 44.4%를 맞혔다고 적어요. 이 논문이 다른 연구진의 최고 기록으로 든 44.4%가 여기서 나왔어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1412.6564" lang="en">Move Evaluation in Go Using<br>Deep Convolutional Neural Networks</a><br>Maddison 외, 2014</th><td>참고문헌 23번이에요. 저자 넷이 모두 이 논문의 저자예요. layer 12개짜리 network를 사람 기보로 학습해 고수의 수를 55% 맞혔다고 적어요. search 없이 GnuGo에게 97%를 이겼다고 적어요.</td></tr>
+<tr><th scope="row"><a href="https://www.nature.com/articles/nature24270" lang="en">Mastering the game of Go<br>without human knowledge</a><br>Silver 외, 2017</th><td>AlphaGo Zero예요. 사람 기보 없이 규칙만 알고 self-play의 reinforcement learning으로 학습해요. network가 AlphaGo 자신이 고른 수와 대국의 승자를 맞히도록 학습한다고 적어요. 앞서 발표한 AlphaGo에게 100대 0으로 이겼다고 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1712.01815" lang="en">Mastering Chess and Shogi by<br>Self-Play with a General<br>Reinforcement Learning Algorithm</a><br>Silver 외, 2017</th><td>AlphaZero예요. 같은 방법을 체스와 쇼기로 넓혔어요. 규칙만 알고 무작위로 두는 데서 시작해 24시간 안에 체스, 쇼기, 바둑에서 사람을 넘었고 게임마다 세계 챔피언 프로그램을 이겼다고 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1911.08265" lang="en">Mastering Atari, Go, Chess and<br>Shogi by Planning with<br>a Learned Model</a><br>Schrittwieser 외, 2019</th><td>MuZero예요. 규칙 없이 시작해요. 학습한 model로 reward와 policy와 value를 내다보며 tree search를 해요. Atari 게임 57개에서 새 기록을 냈고 바둑, 체스, 쇼기에서 규칙을 받은 AlphaZero와 같은 수준이라고 적어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>이 논문이 사람 기보에 기댄 곳은 AlphaGo Zero가 걷어 냈어요. 규칙을 아는 simulator에 기댄 곳은 MuZero가 걷어 냈어요. MuZero는 앞에서 읽은 <a href="../f8/pass1.html">DQN</a>의 Atari와 이 논문의 search가 만나는 글이에요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">3회독을 마치면 답할 세 가지</h2>
+<ol>
+<li><p>본문의 57.0%는 어느 network의 값이고 대국에 쓴 network는 몇 %인가요?</p>
+<details><summary>답 보기</summary><p>Extended Data Table 3에서 filter 256개에 판을 여덟 가지로 넣어 평균을 낸 network의 값이에요. 계산 한 번이 55.3 ms라서 AlphaGo에 넣으면 대국용에게 5%만 이겨요. 대국에 쓴 network는 filter 192개에 대칭 1개이고 test accuracy가 55.4%, 시간이 4.8 ms예요. 본문의 3 ms와도 달라요.</p></details></li>
+<li><p>직접 세어 보니 맞은 곳과 어긋난 곳은 어디인가요?</p>
+<details><summary>답 보기</summary><p>layer 13개, plane 48장, 494판의 99.8%, 95% 이상, distributed 판의 77%가 맞았어요. 어긋난 곳은 넷이에요. Elo의 식은 인쇄된 exp로는 230점이 64%예요. 넉 점 판은 Elo로 낸 승률이 본문보다 12%p와 8%p 높아요. KGS 판이 본문은 3,000만 개이고 Methods는 2,940만 개예요. 표와 그림을 가리키는 번호와 이름이 여섯 곳에서 틀려요. 15,000배는 근거를 찾지 못했어요.</p></details></li>
+<li><p>이 논문의 약한 곳 하나를 말해 보세요.</p>
+<details><summary>답 보기</summary><p>프로 수준이라는 말의 근거가 좁아요. 상대가 프로 2단 한 사람이고 5대 0은 CPU 1,202개와 GPU 176개의 distributed 판이 낸 결과예요. 같은 닷새의 informal 다섯 판은 3대 2였어요. Elo의 scale도 그 열 판에 걸려 있어요. 강한 곳은 부품을 하나씩 뺀 Extended Data Table 7이에요. value network와 policy network만 쓴 판이 Crazy Stone보다 248점 높아서 새로 내놓은 부품이 듣는다는 점은 표가 받쳐요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="../papers/">논문 칸으로</a><span>다음 논문은 Transformer예요. policy gradient가 낯설면 공부 지도의 <a href="../../map/study/#g5">강화학습 단원</a>을 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

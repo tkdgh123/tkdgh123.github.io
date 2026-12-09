@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AlphaGo 논문 원문 옆에 풀이</title>
+<meta name="description" content="AlphaGo 논문을 문단마다 잘라 왼쪽에 두고 그 문단이 하는 말을 한국어로 풀어 오른쪽에 적었어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/pair.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>AlphaGo</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html" aria-current="page">원문</a>
+</nav>
+</header>
+
+<!-- 이 화면을 고치는 법은 ../f1/text.html 의 주석과 같아요. 2단 논문을 다루는 법은 ../f3/text.html 의 주석에 있어요. 이 논문에서 다른 점 둘:
+     1. DeepMind가 올려 둔 PDF는 다른 사이트에서 불러오는 것을 막아 둬서 main에 data-pdf가 없어요. 읽는 사람이 PDF 파일을 한 번 고르면 그 브라우저에 넣어 둬요.
+     2. Nature는 홀수 쪽과 짝수 쪽의 여백이 달라요. 홀수 쪽은 왼쪽 단이 5.7, 오른쪽 단이 50에서 시작하고 짝수 쪽은 6.6과 50.9에서 시작해요.
+        main의 --x는 홀수 쪽 왼쪽 단이고 나머지 조각은 canvas에 --x를 따로 적었어요. 두 단에 걸친 그림과 표는 class="row wide"예요. -->
+<main class="pair two" id="f9" data-pages="20" style="--pw: 595.3; --ph: 782.4; --x: 5.7; --w: 43.8; --col: 43.8">
+
+<div class="rail">
+<fieldset class="view">
+<legend>보기</legend>
+<label><input type="radio" name="view" value="both" checked>나란히</label>
+<label><input type="radio" name="view" value="first">원문 먼저</label>
+<label><input type="radio" name="view" value="ko">풀이만</label>
+</fieldset>
+<nav class="toc" aria-label="차례">
+<ol>
+<li><a href="#abstract">초록</a></li>
+<li><a href="#intro">들머리</a></li>
+<li><a href="#sl">Supervised learning of policy networks</a></li>
+<li><a href="#rl">Reinforcement learning of policy networks</a></li>
+<li><a href="#val">Reinforcement learning of value networks</a></li>
+<li><a href="#search">Searching with policy and value networks</a></li>
+<li><a href="#eval">Evaluating the playing strength of AlphaGo</a></li>
+<li><a href="#disc">Discussion</a></li>
+<li><a href="#refs">References</a></li>
+<li><a href="#methods">Methods</a></li>
+<li class="sub"><a href="#me-prob">Problem setting</a></li>
+<li class="sub"><a href="#me-prior">Prior work</a></li>
+<li class="sub"><a href="#me-search">Search algorithm</a></li>
+<li class="sub"><a href="#me-roll">Rollout policy</a></li>
+<li class="sub"><a href="#me-sym">Symmetries</a></li>
+<li class="sub"><a href="#me-sl">Policy network: classification</a></li>
+<li class="sub"><a href="#me-rl">Policy network: reinforcement learning</a></li>
+<li class="sub"><a href="#me-val">Value network: regression</a></li>
+<li class="sub"><a href="#me-feat">Features for policy/value network</a></li>
+<li class="sub"><a href="#me-arch">Neural network architecture</a></li>
+<li class="sub"><a href="#me-eval">Evaluation</a></li>
+<li><a href="#ext">Extended Data</a></li>
+</ol>
+</nav>
+</div>
+
+<div class="text">
+<header class="top">
+<p class="venue" lang="en">Nature 529, 2016</p>
+<h2 lang="en">Mastering the game of Go with deep neural networks and tree search</h2>
+<p class="by" lang="en">David Silver, Aja Huang, Chris J. Maddison, Arthur Guez, Laurent Sifre, George van den Driessche, Julian Schrittwieser, Ioannis Antonoglou, Veda Panneershelvam, Marc Lanctot, Sander Dieleman, Dominik Grewe, John Nham, Nal Kalchbrenner, Ilya Sutskever, Timothy Lillicrap, Madeleine Leach, Koray Kavukcuoglu, Thore Graepel, Demis Hassabis</p>
+<p class="from">왼쪽은 <a href="https://www.nature.com/articles/nature16961">Nature 529호 484쪽</a>에 실린 논문의 PDF를 문단마다 자른 그림이에요. 오른쪽은 그 문단이 하는 말을 한국어로 푼 글이에요. 본문 맨 앞 네 문단에는 소제목이 없어서 들머리라고 불렀어요.</p>
+</header>
+
+<div class="load" role="status">
+<p class="wait">넣어 둔 PDF를 열고 있어요.</p>
+<p class="wrong">쪽수가 다른 파일이에요. 이 논문은 20쪽이에요.</p>
+<p class="fail">왼쪽 그림은 논문 PDF가 있어야 그려져요. <a href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf">DeepMind가 올려 둔 PDF 파일</a>을 받아서 고르면 이 브라우저에 넣어 두고 다음부터 바로 열어요.<br>
+<label class="file"><input type="file" accept="application/pdf">PDF 파일 고르기</label></p>
+</div>
+
+<section id="abstract">
+<h3>초록<small>제목 없이 굵은 글씨 한 문단</small></h3>
+<div class="row wide" id="abs-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 5.7; --w: 88.1; --y: 30.3; --h: 14.1" role="img" aria-label="논문 1쪽, 굵은 글씨로 된 초록"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>일곱 문장이에요. 첫 문장이 문제예요. 바둑은 search space가 엄청나게 크고 판과 수를 평가하기가 어려워서 고전 게임 가운데 인공지능에 가장 어려운 게임으로 꼽혀 왔어요.</p>
+<p>둘째부터 다섯째 문장이 방법이에요. value network가 판을 평가하고 policy network가 수를 골라요. 두 network는 사람 고수의 기보로 하는 supervised learning과 self-play로 하는 reinforcement learning을 합쳐서 학습해요. lookahead search 없이 network만으로 두어도 무작위 대국을 수천 판 simulate하는 최신 Monte Carlo tree search 프로그램 수준이에요. Monte Carlo simulation에 두 network를 합친 새 search algorithm도 내놓아요.</p>
+<p>나머지 두 문장이 결과예요. 다른 바둑 프로그램을 상대로 99.8%를 이겼고 유럽 챔피언을 5대 0으로 이겼어요. 컴퓨터가 19줄 바둑에서 사람 프로 기사를 이긴 첫 사례이고 그 전에는 적어도 10년은 걸린다고 여기던 일이라고 적어요.</p>
+<p class="more"><a href="pass1.html#abstract">1회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="intro">
+<h3>들머리<small>소제목 없는 네 문단</small></h3>
+<div class="row" id="intro-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 46.1; --h: 30" role="img" aria-label="논문 1쪽, 본문 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>perfect information 게임에는 optimal value function \(v^*(s)\)가 있어요. 두 쪽이 완벽하게 둘 때 판 s에서 누가 이기는지를 정해 주는 함수예요. search tree를 끝까지 내려가며 계산하면 풀리는데 수순이 \(b^d\)가지쯤이에요. b는 한 판에서 둘 수 있는 수의 개수이고 d는 게임 길이예요. 체스는 b가 35쯤이고 d가 80쯤이에요. 바둑은 250과 150쯤이라 다 뒤지는 방법은 못 써요.</p>
+<p>search를 줄이는 원리가 둘이에요. 첫째는 깊이를 줄이는 position evaluation이에요. 판 s에서 tree를 자르고 그 아래를 approximate value function \(v(s) \approx v^*(s)\)로 바꿔요. 체스, 체커, 오델로에서는 사람을 넘었는데 바둑에서는 안 된다고 여겨졌어요.</p>
+<p>둘째는 너비를 줄이는 일이에요. policy \(p(a \mid s)\)에서 수를 sample해요. Monte Carlo rollout은 가지 없이 한 줄로 두 쪽 수를 policy에서 뽑아 끝까지 두어요. rollout 여러 판의 결과를 평균하면 판의 평가가 돼요. backgammon과 Scrabble에서는 사람을 넘었고 바둑에서는 약한 아마추어 수준이었어요.</p>
+<p class="more"><a href="pass2.html#space">2회독에서 수 읽기</a></p>
+</details>
+</div>
+<div class="row" id="intro-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 76.1; --h: 16.4" role="img" aria-label="논문 1쪽, 본문 둘째 문단"></canvas>
+<canvas class="crop" data-page="1" style="--x: 50; --y: 46.2; --h: 3.1" role="img" aria-label="논문 1쪽 오른쪽 단, 둘째 문단의 마지막 두 줄"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Monte Carlo tree search(MCTS)는 rollout으로 search tree 안 state마다 값을 어림해요. simulation을 더 돌릴수록 tree가 커지고 값이 정확해져요. search 중에 수를 고르는 policy도 값이 높은 child를 고르면서 나아져요. 끝없이 돌리면 optimal play와 optimal value function으로 수렴해요.</p>
+<p>그때 가장 센 바둑 프로그램은 MCTS에 사람 고수의 수를 예측하는 policy를 더한 것이었어요. policy는 확률 높은 수 몇 개로 search를 좁히는 데와 rollout에서 수를 뽑는 데 썼어요. 강한 아마추어 수준까지 갔어요. 다만 policy는 얕았고 value function은 input feature의 linear combination이었어요.</p>
+</details>
+</div>
+<div class="row" id="intro-p3">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 49.3; --h: 13.5" role="img" aria-label="논문 1쪽 오른쪽 단, 본문 셋째 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>deep convolutional neural network가 눈으로 보는 과제에서 낸 성과를 들어요. image classification의 근거 [17]이 <a href="../f2/pass1.html">AlexNet</a>이고 Atari 게임의 근거 [19]가 바로 앞에서 읽은 <a href="../f8/pass1.html">DQN</a>이에요.</p>
+<p>같은 구조를 바둑에 써요. 판을 19 × 19 image로 넣고 convolutional layer로 판의 representation을 만들어요. 이 network로 search tree의 깊이와 너비를 둘 다 줄여요. value network로 판을 평가하고 policy network로 수를 sample해요.</p>
+</details>
+</div>
+<div class="row" id="intro-p4">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 62.8; --h: 17.9" role="img" aria-label="논문 1쪽 오른쪽 단, 본문 넷째 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>학습은 여러 단계를 이은 pipeline이에요. 이 문단이 논문 전체의 차례예요.</p>
+<p>먼저 사람 고수의 수로 supervised learning(SL) policy network \(p_\sigma\)를 학습해요. 정답이 바로 나와서 update가 빠르고 gradient의 질이 좋다고 적어요. rollout에서 수를 빨리 뽑는 fast policy \(p_\pi\)도 같이 학습해요.</p>
+<p>다음으로 reinforcement learning(RL) policy network \(p_\rho\)를 학습해요. SL policy network에서 시작해 self-play 대국의 마지막 결과를 optimize해요. 사람 수를 맞히는 목표가 이기는 목표로 바뀌어요.</p>
+<p>마지막으로 value network \(v_\theta\)를 학습해요. RL policy network가 자기와 둔 대국에서 누가 이기는지 예측해요. AlphaGo는 policy network와 value network를 MCTS에 합친 프로그램이에요.</p>
+<p class="more"><a href="pass2.html#pipeline">2회독에서 network 넷 견주기</a></p>
+</details>
+</div>
+</section>
+
+<section id="sl">
+<h3><span lang="en">Supervised learning of policy networks</span><small>사람 기보로 수 맞히기</small></h3>
+<div class="row" id="sl-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50; --y: 81.0; --h: 11.5" role="img" aria-label="논문 1쪽 오른쪽 단, Supervised learning of policy networks 첫 문단"></canvas>
+<canvas class="crop" data-page="2" style="--x: 6.6; --y: 41.1; --h: 7.6" role="img" aria-label="논문 2쪽, 첫 문단의 나머지와 SL policy network의 update 식"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>SL policy network \(p_\sigma(a \mid s)\)는 weight가 \(\sigma\)인 convolutional layer와 rectifier nonlinearity를 번갈아 쌓아요. 마지막 softmax layer가 둘 수 있는 수 전체의 확률 분포를 내요. input s는 판을 단순하게 나타낸 값이고 Extended Data Table 2에 있어요.</p>
+<p>학습은 state와 action의 짝 (s, a)를 무작위로 뽑아서 해요. state s에서 사람이 둔 수 a의 likelihood가 커지는 쪽으로 stochastic gradient ascent를 해요. 식은 \(\log p_\sigma(a \mid s)\)를 \(\sigma\)로 미분한 방향으로 \(\sigma\)를 옮긴다는 뜻이에요.</p>
+<p class="more"><a href="pass2.html#sl">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="sl-p2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 6.6; --y: 48.7; --h: 18.3" role="img" aria-label="논문 2쪽, 13 layer policy network의 정확도"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>layer 13개짜리 policy network를 KGS Go Server의 판 3,000만 개로 학습했어요. 따로 떼어 둔 test set에서 고수의 수를 57.0% 맞혔어요. 판의 돌과 수순만 input으로 주면 55.7%예요. 논문을 낼 때 다른 연구진의 최고 기록은 44.4%였어요.</p>
+<p>정확도가 조금 오르면 기력이 크게 올라요(Figure 2a). network를 키우면 더 정확해지는데 search 중에 계산이 느려져요.</p>
+<p>rollout policy \(p_\pi(a \mid s)\)는 작은 pattern feature의 linear softmax예요. 정확도는 24.2%로 낮은데 수 하나를 2 μs에 골라요. policy network는 3 ms가 걸려요.</p>
+<p>57.0%가 대국에 쓴 network의 값인지는 <a href="pass3.html#tables">3회독</a>에서 Extended Data Table 3으로 따져요.</p>
+</details>
+</div>
+<div class="row wide" id="fig1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 6.6; --w: 88.1; --y: 5.8; --h: 34.9" role="img" aria-label="논문 2쪽, Figure 1"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1의 a는 학습 pipeline이에요. 사람 고수의 판에서 rollout policy \(p_\pi\)와 SL policy network \(p_\sigma\)를 학습해요. 둘 다 수를 맞히는 classification이에요. RL policy network \(p_\rho\)는 \(p_\sigma\)에서 시작해서 앞선 판의 자기와 두며 policy gradient로 나아져요. 이 network의 self-play로 새 data set을 만들고 그 판들에서 value network \(v_\theta\)를 regression으로 학습해요.</p>
+<p>b는 구조예요. policy network는 판 s를 받아 convolutional layer를 여러 겹 지나고 판 위의 확률 지도를 내요. value network도 convolutional layer를 여러 겹 쓰는데 숫자 하나 \(v_\theta(s')\)를 내요. 판 s′에서 기대되는 결과예요.</p>
+<p class="more"><a href="pass2.html#pipeline">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 6.6; --w: 88.1; --y: 73.4; --h: 22.8" role="img" aria-label="논문 2쪽, Figure 2"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>a의 가로축은 KGS data set에서 잰 training accuracy이고 세로축은 그 policy network를 넣은 AlphaGo가 대국용 AlphaGo를 이긴 비율이에요. 선 넷은 layer마다 filter가 128, 192, 256, 384개인 network예요. 학습 도중에 여러 번 재서 이었어요. 넷 다 오른쪽으로 갈수록 올라요.</p>
+<p>b는 판을 평가하는 정확도예요. 사람 고수의 대국에서 판과 결과를 뽑았어요. 가로축은 그 판까지 둔 수의 개수이고 세로축은 예측과 실제 결과 사이의 mean squared error예요. 낮을수록 좋아요. value network는 forward pass 한 번이고 나머지 넷은 rollout 100판의 평균이에요. rollout을 두는 policy가 uniform random, fast rollout policy, SL policy network, RL policy network로 달라요.</p>
+<p class="more"><a href="pass2.html#value">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+</section>
+
+<section id="rl">
+<h3><span lang="en">Reinforcement learning of policy networks</span><small>자기와 두며 이기는 쪽으로</small></h3>
+<div class="row" id="rl-p1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 6.6; --y: 67.3; --h: 6.1" role="img" aria-label="논문 2쪽, Reinforcement learning of policy networks 첫 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="2" style="--x: 50.9; --y: 41.1; --h: 19.4" role="img" aria-label="논문 2쪽 오른쪽 단, 첫 문단의 나머지와 policy gradient 식"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>둘째 단계는 policy gradient reinforcement learning이에요. RL policy network \(p_\rho\)는 구조가 SL policy network와 같고 weight도 \(\rho = \sigma\)로 똑같이 시작해요.</p>
+<p>지금의 \(p_\rho\)와 앞선 iteration 가운데 무작위로 고른 policy network가 대국해요. 상대를 여러 판 가운데서 뽑으면 지금 policy 하나에 overfitting하는 일을 막아서 학습이 안정돼요.</p>
+<p>reward \(r(s)\)는 끝나기 전 time step에서 모두 0이에요. outcome \(z_t = \pm r(s_T)\)는 time step t에 둘 차례인 쪽에서 본 마지막 결과예요. 이기면 +1이고 지면 −1이에요. 식은 time step마다 \(\log p_\rho(a_t \mid s_t)\)의 gradient에 \(z_t\)를 곱해 weight를 옮겨요. 이긴 판의 수는 확률이 오르고 진 판의 수는 내려가요.</p>
+<p class="more"><a href="pass2.html#rl">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="rl-p2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50.9; --y: 60.7; --h: 12.7" role="img" aria-label="논문 2쪽 오른쪽 단, RL policy network의 성적"></canvas>
+<canvas class="crop" data-page="3" style="--y: 34.5; --h: 3.4" role="img" aria-label="논문 3쪽, 그 문단의 마지막 두 줄"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>RL policy network의 기력을 쟀어요. 수는 output 확률 분포에서 sample했어요. SL policy network와 맞붙으면 80% 넘게 이겼어요.</p>
+<p>공개 프로그램 가운데 가장 센 Pachi와도 붙였어요. Pachi는 KGS 아마추어 2단이고 수마다 simulation을 100,000번 돌려요. RL policy network는 search 없이 85%를 이겼어요. 그 전에 convolutional network의 supervised learning만으로 낸 최고 기록은 Pachi에게 11%, 조금 약한 Fuego에게 12%였어요.</p>
+</details>
+</div>
+</section>
+
+<section id="val">
+<h3><span lang="en">Reinforcement learning of value networks</span><small>판을 보고 누가 이길지</small></h3>
+<div class="row" id="val-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 38.3; --h: 9.2" role="img" aria-label="논문 3쪽, value function의 뜻"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>마지막 단계는 position evaluation이에요. value function \(v^p(s)\)는 판 s에서 두 쪽이 모두 policy p로 끝까지 둘 때 기대되는 결과예요. 식의 \(z_t\)가 그 결과이고 기댓값은 time step t부터 T까지의 수를 p에서 뽑는다는 조건으로 잡아요.</p>
+</details>
+</div>
+<div class="row" id="val-p2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 47.5; --h: 18.6" role="img" aria-label="논문 3쪽, value network와 그 update 식"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>알고 싶은 값은 완벽하게 둘 때의 \(v^*(s)\)예요. 실제로는 가장 센 policy인 RL policy network의 value function \(v^{p_\rho}\)를 어림해요. 그 어림을 weight가 \(\theta\)인 value network \(v_\theta(s)\)가 해요. 두 번 approximate한 값이에요.</p>
+<p>구조는 policy network와 비슷하고 확률 분포 자리에 예측 하나를 내요. 학습은 state와 outcome의 짝 (s, z)로 하는 regression이에요. \(v_\theta(s)\)와 z 사이의 mean squared error를 stochastic gradient descent로 줄여요. 식의 \(z - v_\theta(s)\)가 틀린 만큼이에요.</p>
+<p class="more"><a href="pass2.html#value">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="val-p3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 66.1; --h: 24.8" role="img" aria-label="논문 3쪽, overfitting과 self-play data set"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>대국 전체를 data로 써서 결과를 맞히게 하면 overfitting해요. 이어진 판끼리는 돌 하나만 다른데 정답은 한 대국 내내 같아서 그래요. KGS data set으로 그렇게 학습하니 value network가 대국 결과를 외웠어요. MSE가 training set에서 0.19이고 test set에서 0.37이었어요.</p>
+<p>그래서 self-play data set을 새로 만들었어요. 서로 다른 판 3,000만 개이고 판마다 다른 대국에서 뽑았어요. 대국은 RL policy network가 자기와 끝까지 두었어요. 이 data로 학습하니 MSE가 training set 0.226, test set 0.234로 거의 같아졌어요.</p>
+<p>Figure 2b에서 value network는 fast rollout policy \(p_\pi\)로 한 rollout보다 줄곧 정확해요. RL policy network \(p_\rho\)로 한 rollout에도 가까운데 계산은 15,000분의 1이에요.</p>
+<p class="more"><a href="pass3.html#count">3회독에서 15,000 세어 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="search">
+<h3><span lang="en">Searching with policy and value networks</span><small>두 network를 MCTS에</small></h3>
+<div class="row wide" id="fig3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 5.7; --w: 88.1; --y: 5.8; --h: 28.2" role="img" aria-label="논문 3쪽, Figure 3"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3은 simulation 한 번의 네 걸음이에요.</p>
+<p>a는 Selection이에요. action value Q에 bonus \(u(P)\)를 더한 값이 가장 큰 edge를 골라 tree를 내려가요. bonus는 그 edge에 넣어 둔 prior probability P에 달렸어요.</p>
+<p>b는 Expansion이에요. leaf node를 넓힐 때 새 node를 policy network \(p_\sigma\)에 한 번 넣고 output 확률을 action마다 prior probability P로 넣어 둬요.</p>
+<p>c는 Evaluation이에요. leaf node를 두 가지로 평가해요. 하나는 value network \(v_\theta\)이고 하나는 fast rollout policy \(p_\pi\)로 끝까지 둔 rollout이에요. rollout의 승패는 함수 r로 계산해요.</p>
+<p>d는 Backup이에요. 지나온 action의 Q를 그 아래에서 나온 평가의 평균으로 고쳐요.</p>
+<p class="more"><a href="pass2.html#fig3">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="search-p1">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 91.3; --h: 4.8" role="img" aria-label="논문 3쪽, Searching with policy and value networks 첫 줄"></canvas>
+<canvas class="crop" data-page="3" style="--x: 50; --y: 34.6; --h: 18.4" role="img" aria-label="논문 3쪽 오른쪽 단, 수를 고르는 식과 bonus"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>AlphaGo는 두 network를 MCTS에 합쳐서 lookahead search로 수를 골라요. search tree의 edge (s, a)마다 세 값을 넣어 둬요. action value \(Q(s, a)\), visit count \(N(s, a)\), prior probability \(P(s, a)\)예요.</p>
+<p>simulation은 root state에서 시작해 tree를 내려가요. time step t마다 \(Q(s_t, a) + u(s_t, a)\)가 가장 큰 action을 골라요. bonus \(u(s, a)\)는 \(P(s, a)\)를 \(1 + N(s, a)\)로 나눈 값에 비례해요.</p>
+<p class="more"><a href="pass2.html#select">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="search-p2">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50; --y: 53.2; --h: 16.9" role="img" aria-label="논문 3쪽 오른쪽 단, leaf node의 expansion과 evaluation"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>bonus는 prior probability에 비례하고 그 edge를 지날수록 줄어요. 덜 가 본 수를 가 보게 하는 장치예요.</p>
+<p>L번째 걸음에 leaf node \(s_L\)에 닿으면 그 node를 넓힐 때가 있어요. leaf의 판은 SL policy network \(p_\sigma\)에 딱 한 번 들어가요. output 확률을 둘 수 있는 action마다 prior probability로 넣어 둬요. \(P(s, a) = p_\sigma(a \mid s)\)예요.</p>
+<p>leaf node는 두 가지로 평가해요. 하나는 value network의 \(v_\theta(s_L)\)이에요. 하나는 fast rollout policy \(p_\pi\)로 끝까지 둔 rollout의 결과 \(z_L\)이에요. 둘을 mixing parameter \(\lambda\)로 섞은 값이 leaf evaluation \(V(s_L)\)이에요.</p>
+<p class="more"><a href="pass2.html#leaf">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="search-p3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50; --y: 70.4; --h: 18.7" role="img" aria-label="논문 3쪽 오른쪽 단, visit count와 action value를 고치는 식"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>simulation이 끝나면 지나온 edge의 action value와 visit count를 고쳐요. \(N(s, a)\)는 그 edge를 지난 simulation의 수예요. \(Q(s, a)\)는 그 simulation들이 낸 leaf evaluation \(V\)의 평균이에요.</p>
+<p>식의 \(s_L^i\)는 i번째 simulation의 leaf node예요. \(1(s, a, i)\)는 i번째 simulation이 edge (s, a)를 지났으면 1이고 아니면 0이에요.</p>
+<p>search를 마치면 root에서 가장 많이 가 본 수를 둬요.</p>
+<p class="more"><a href="pass2.html#backup">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="search-p4">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50; --y: 89.1; --h: 7.1" role="img" aria-label="논문 3쪽 오른쪽 단, SL policy network가 더 나았다는 문단"></canvas>
+<canvas class="crop" data-page="4" style="--x: 6.6; --y: 40.6; --h: 3.0" role="img" aria-label="논문 4쪽, 그 문단의 마지막 두 줄"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>prior probability로는 SL policy network \(p_\sigma\)가 더 센 RL policy network \(p_\rho\)보다 AlphaGo 안에서 잘 통했어요. 논문은 까닭을 짐작으로 적어요. 사람은 유망한 수를 여럿 고르고 RL은 가장 좋은 수 하나에 optimize한다는 짐작이에요.</p>
+<p>value function은 반대였어요. RL policy network에서 뽑은 \(v_\theta(s) \approx v^{p_\rho}(s)\)가 SL policy network에서 뽑은 value function보다 나았어요.</p>
+</details>
+</div>
+<div class="row" id="search-p5">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 6.6; --y: 43.6; --h: 9.6" role="img" aria-label="논문 4쪽, asynchronous search와 장비"></canvas>
+<canvas class="crop" data-page="4" style="--x: 50.9; --y: 40.6; --h: 4.9" role="img" aria-label="논문 4쪽 오른쪽 단, 그 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>policy network와 value network를 계산하는 일은 예전 search heuristic보다 자릿수가 몇 개 더 무거워요. 그래서 AlphaGo는 asynchronous multi-threaded search를 써요. simulation은 CPU에서 돌리고 두 network는 GPU에서 나란히 계산해요.</p>
+<p>마지막 판 AlphaGo는 search thread 40개, CPU 48개, GPU 8개를 썼어요. 기계 여러 대를 쓰는 distributed 판은 search thread 40개, CPU 1,202개, GPU 176개예요. 자세한 내용은 Methods에 있어요.</p>
+<p class="more"><a href="pass2.html#hardware">2회독에서 장비와 parameter 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="eval">
+<h3><span lang="en">Evaluating the playing strength of AlphaGo</span><small>프로그램끼리, 그리고 Fan Hui와</small></h3>
+<div class="row wide" id="fig4">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 6.6; --w: 88.1; --y: 5.8; --h: 33.9" role="img" aria-label="논문 4쪽, Figure 4"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>a는 프로그램끼리 한 tournament의 Elo rating이에요. 프로그램마다 수 하나에 5초쯤 썼어요. 옅은 막대는 상대에게 돌 넉 점을 먼저 깔게 했을 때예요. Elo가 230점 벌어지면 이길 확률이 79%이고 KGS 아마추어 한 단 차이쯤이에요. 오른쪽 띠는 사람 급수와 대강 맞춘 눈금이고 가로선은 그 프로그램이 KGS에서 받은 급수예요. Fan Hui와 둔 대국도 넣었는데 시간 제한이 더 길었어요. 막대 끝의 선은 95% confidence interval이에요.</p>
+<p>b는 기계 한 대의 AlphaGo에서 부품을 넣고 뺀 결과예요. 아래 점 셋이 rollout, value network, policy network를 썼는지를 알려 줘요. policy network만 쓴 판은 search를 안 해요.</p>
+<p>c는 search thread와 GPU를 늘릴 때의 기력이에요. 옅은 파랑이 asynchronous search이고 짙은 파랑이 distributed search예요. 수 하나에 2초를 줬어요.</p>
+<p class="more"><a href="pass2.html#fig4">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="eval-p1">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50.9; --y: 45.8; --h: 7.5" role="img" aria-label="논문 4쪽 오른쪽 단, tournament에 나온 프로그램"></canvas>
+<canvas class="crop" data-page="5" style="--y: 67.3; --h: 5.7" role="img" aria-label="논문 5쪽, 그 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>AlphaGo의 여러 판과 다른 바둑 프로그램으로 안에서 tournament를 열었어요. 상용 프로그램 가운데 가장 센 Crazy Stone과 Zen, 공개 프로그램 가운데 가장 센 Pachi와 Fuego가 나왔어요. 넷 다 MCTS 프로그램이에요. MCTS보다 앞선 search 방법을 쓰는 GnuGo도 넣었어요. 모든 프로그램이 수 하나에 5초를 받았어요.</p>
+</details>
+</div>
+<div class="row" id="eval-p2">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 73; --h: 13.4" role="img" aria-label="논문 5쪽, tournament 결과"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>기계 한 대의 AlphaGo는 다른 프로그램과 둔 495판 가운데 494판을 이겼어요. 99.8%예요. 논문은 앞선 어느 프로그램보다 여러 단 세다고 적어요.</p>
+<p>상대에게 넉 점을 깔게 하고도 두었어요. Crazy Stone에게 77%, Zen에게 86%, Pachi에게 99%를 이겼어요.</p>
+<p>distributed 판은 더 셌어요. 기계 한 대의 AlphaGo에게 77%를 이겼고 다른 프로그램에게는 다 이겼어요.</p>
+<p class="more"><a href="pass3.html#elo">3회독에서 Elo로 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="eval-p3">
+<div class="src">
+<canvas class="crop" data-page="5" style="--y: 86.4; --h: 9.6" role="img" aria-label="논문 5쪽, value network만 또는 rollout만 쓴 판"></canvas>
+<canvas class="crop" data-page="5" style="--x: 50; --y: 67.3; --h: 7.1" role="img" aria-label="논문 5쪽 오른쪽 단, 그 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>판을 value network로만 평가한 판(\(\lambda = 0\))과 rollout으로만 평가한 판(\(\lambda = 1\))도 쟀어요(Figure 4b). rollout 없이도 AlphaGo는 다른 바둑 프로그램을 모두 넘었어요. value network가 Monte Carlo evaluation을 갈음할 만하다는 근거예요.</p>
+<p>가장 센 쪽은 둘을 섞은 \(\lambda = 0.5\)였어요. 다른 판에게 95% 이상 이겼어요. 논문은 두 평가가 서로 보완한다고 읽어요. value network는 세지만 너무 느린 \(p_\rho\)가 둔 대국의 결과를 어림해요. rollout은 약하지만 빠른 \(p_\pi\)가 둔 대국을 끝까지 두어 정확히 채점해요.</p>
+<p class="more"><a href="pass2.html#ablate">2회독에서 표로 견주기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig5">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 6.6; --w: 88.1; --y: 53.4; --h: 42.8" role="img" aria-label="논문 4쪽, Figure 5"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 5는 Fan Hui와 둔 informal 대국의 한 판에서 AlphaGo(흑, 둘 차례)가 수를 고른 과정이에요. 판마다 값이 가장 큰 자리에 주황 동그라미를 쳤어요.</p>
+<p>a는 root 판 s 다음에 올 판 s′를 value network로 평가한 \(v_\theta(s')\)예요. 높은 자리에만 이길 확률을 적었어요. b는 tree의 action value \(Q(s, a)\)를 value network 평가만으로 평균한 값(\(\lambda = 0\))이고 c는 rollout 평가만으로 평균한 값(\(\lambda = 1\))이에요.</p>
+<p>d는 SL policy network가 바로 낸 수의 확률이에요. 0.1%를 넘는 자리만 퍼센트로 적었어요. e는 simulation이 root에서 그 수를 고른 비율이에요. f는 principal variation이에요. visit count가 가장 큰 길을 뜻해요.</p>
+<p>AlphaGo는 빨간 동그라미에 두었고 Fan Hui는 흰 네모로 받았어요. Fan Hui는 대국 뒤 해설에서 AlphaGo가 내다본 1번 수가 더 좋았다고 했어요.</p>
+<p class="more"><a href="pass2.html#fig5">2회독에서 그림 읽기</a></p>
+</details>
+</div>
+<div class="row" id="eval-p4">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50; --y: 74.4; --h: 11.5" role="img" aria-label="논문 5쪽 오른쪽 단, Fan Hui와 둔 대국"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>마지막으로 distributed 판 AlphaGo를 Fan Hui와 붙였어요. Fan Hui는 프로 2단이고 2013년, 2014년, 2015년 유럽 바둑 선수권 우승자예요. 2015년 10월 5일부터 9일까지 formal 대국 다섯 판을 두었고 AlphaGo가 5대 0으로 이겼어요.</p>
+<p>컴퓨터 바둑 프로그램이 접바둑이 아닌 19줄 바둑에서 사람 프로 기사를 이긴 첫 사례라고 적어요. 그 전에는 적어도 10년은 걸린다고 여겼다고 적고 [3], [7], [31]을 근거로 들어요.</p>
+<p class="more"><a href="pass2.html#fanhui">2회독에서 열 판 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig6">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 5.7; --w: 88.1; --y: 5.5; --h: 60.1" role="img" aria-label="논문 5쪽, Figure 6"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 6은 formal 대국 다섯 판의 기보예요. 돌에 적힌 수가 둔 차례예요. 같은 자리에 다시 둔 수는 판 아래에 짝으로 적었어요. 짝의 앞 수가 다시 둔 차례이고 뒤 수가 그 자리에 먼저 놓였던 돌의 번호예요.</p>
+<p>1국은 Fan Hui가 흑이고 AlphaGo가 2.5집을 이겼어요. 2국부터 5국까지는 흑과 백을 번갈아 잡았고 모두 AlphaGo의 불계승이에요.</p>
+</details>
+</div>
+</section>
+
+<section id="disc">
+<h3><span lang="en">Discussion</span><small>맺는 세 문단</small></h3>
+<div class="row" id="disc-p1">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50; --y: 85.9; --h: 10.1" role="img" aria-label="논문 5쪽 오른쪽 단, Discussion 첫 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="6" style="--x: 6.6; --y: 6.9; --h: 7.1" role="img" aria-label="논문 6쪽, 그 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>한 일을 세 가지로 간추려요. deep neural network와 tree search를 합친 바둑 프로그램을 만들었고 가장 센 사람 기사 수준으로 둔다고 적어요. 인공지능의 grand challenge 하나를 이뤘다는 말도 붙여요.</p>
+<p>바둑에서 통하는 move selection 함수와 position evaluation 함수를 처음으로 만들었어요. 둘 다 deep neural network이고 supervised learning과 reinforcement learning을 합쳐 학습했어요. network의 평가와 Monte Carlo rollout을 합친 새 search algorithm도 내놓았어요. AlphaGo는 이 부품들을 큰 규모의 tree search engine 하나로 묶은 프로그램이에요.</p>
+<p>가장 센 사람 기사 수준이라는 말은 <a href="pass3.html#doubt">3회독</a>에서 Fan Hui의 급수와 견줘요.</p>
+</details>
+</div>
+<div class="row" id="disc-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 6.6; --y: 14; --h: 12" role="img" aria-label="논문 6쪽, Deep Blue와 견준 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Deep Blue와 견줘요. Fan Hui와 둘 때 AlphaGo가 평가한 판의 수는 Deep Blue가 Kasparov와 체스를 둘 때의 수천분의 1이었어요. 그 차이를 두 가지로 메웠다고 적어요. policy network로 볼 판을 더 똑똑하게 골랐고 value network로 그 판을 더 정확히 평가했어요. 논문은 이 방식이 사람이 두는 방식에 더 가까울지도 모른다고 적어요.</p>
+<p>Deep Blue는 사람이 손으로 짠 evaluation function을 썼어요. AlphaGo의 network는 범용 supervised learning과 reinforcement learning으로 대국에서 바로 학습했어요.</p>
+</details>
+</div>
+<div class="row" id="disc-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 6.6; --y: 26; --h: 15" role="img" aria-label="논문 6쪽, 마지막 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>바둑은 인공지능이 겪는 어려움을 두루 갖춘 과제예요. 결정이 어렵고 search space를 다 뒤질 수 없고 optimal solution이 너무 복잡해서 policy나 value function으로 바로 approximate하기 어려워 보여요.</p>
+<p>컴퓨터 바둑의 앞선 큰 진전은 MCTS였어요. MCTS 덕에 general game-playing, classical planning, partially observed planning, scheduling, constraint satisfaction 같은 다른 분야도 함께 나아갔어요.</p>
+<p>AlphaGo는 tree search에 policy network와 value network를 합쳐 프로 수준에 닿았어요. 논문은 풀기 어려워 보이는 다른 인공지능 분야에서도 사람 수준에 닿을 희망이 생겼다고 맺어요.</p>
+<p class="more"><a href="pass1.html#conclusion">1회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="refs">
+<h3><span lang="en">References</span><small>참고문헌과 덧붙인 글</small></h3>
+<div class="row" id="refs-note">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 6.6; --y: 41.4; --h: 5.6" role="img" aria-label="논문 6쪽, Online Content 알림과 받은 날짜"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Methods와 Extended Data는 온라인판에 있고 거기에만 나오는 참고문헌은 온라인판에만 실린다는 알림이에요. 이 PDF에는 7쪽부터 붙어 있어요.</p>
+<p>논문은 2015년 11월 11일에 받았고 2016년 1월 5일에 실어 주기로 정했어요. Fan Hui와 둔 날에서 한 달쯤 뒤에 낸 글이에요.</p>
+</details>
+</div>
+<div class="row" id="refs-list">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 6.6; --y: 48.1; --h: 33.2" role="img" aria-label="논문 6쪽, 참고문헌 1번부터 16번"></canvas>
+<canvas class="crop" data-page="6" style="--x: 50.9; --y: 7.0; --h: 50.5" role="img" aria-label="논문 6쪽 오른쪽 단, 참고문헌 17번부터 38번"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>본문의 참고문헌은 38편이에요. 묶어 보면 네 갈래예요.</p>
+<p>게임을 푼 앞선 프로그램이 [4] Deep Blue, [5] 체커, [6] 오델로, [8] backgammon, [9] Scrabble이에요. MCTS가 [11]과 [12]이고 그 위에 선 바둑 프로그램이 [13] Crazy Stone, [14] Pachi, [15] Fuego예요.</p>
+<p>deep learning 쪽은 [17] <a href="../f2/pass1.html">AlexNet</a>, [19] <a href="../f8/pass1.html">DQN</a>, [20] Nature의 Deep learning 개관이에요. 바둑 수를 network로 맞힌 앞선 연구가 [21]부터 [24]까지이고 [23]은 이 논문 저자들의 글이에요.</p>
+<p>reinforcement learning 쪽은 [25] REINFORCE, [26] policy gradient, [27] Sutton과 Barto의 교과서예요.</p>
+<p class="more"><a href="pass1.html#refs">1회독에서 참고문헌 훑기</a></p>
+</details>
+</div>
+<div class="row" id="ack">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50.9; --y: 58.5; --h: 22.7" role="img" aria-label="논문 6쪽 오른쪽 단, 감사의 글과 저자별 몫"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Supplementary Information이 온라인판에 있다는 알림과 감사의 글이에요. 대국에 응한 Fan Hui와 심판을 본 T. Manning에게 고맙다고 적어요.</p>
+<p>Author Contributions는 저자 스무 명의 몫을 넷으로 나눠요. search를 설계하고 만든 사람, neural network를 설계하고 학습한 사람, evaluation framework를 만든 사람, 과제를 이끈 사람이에요. 글은 D.S., T.G., A.G., D.H. 네 사람이 썼어요.</p>
+</details>
+</div>
+</section>
+
+<section id="methods">
+<h3><span lang="en">Methods</span><small>방법, 7쪽부터 9쪽</small></h3>
+
+<section id="me-prob">
+<h3 class="sub"><span lang="en">Problem setting</span></h3>
+<div class="row" id="m-prob">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 8.3; --h: 24.4" role="img" aria-label="논문 7쪽, Problem setting"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>체스, 체커, 오델로, backgammon, 바둑 같은 perfect information 게임을 alternating Markov game으로 정의해요. 재료가 넷이에요. state space \(\mathcal{S}\)는 둘 차례가 누구인지까지 담아요. action space \(\mathcal{A}(s)\)는 state s에서 둘 수 있는 수예요. state transition function \(f(s, a, \xi)\)는 다음 state를 정하고 \(\xi\)는 주사위 같은 무작위 input이에요. reward function \(r^i(s)\)는 player i가 state s에서 받는 reward예요.</p>
+<p>논문은 범위를 좁혀요. 둘이 두는 zero-sum 게임이라 \(r^1(s) = -r^2(s) = r(s)\)예요. transition은 deterministic이고 reward는 마지막 time step T에서만 0이 아니에요. outcome \(z_t = \pm r(s_T)\)는 time step t에 둘 차례인 쪽에서 본 마지막 reward예요.</p>
+<p>policy \(p(a \mid s)\)는 둘 수 있는 수 위의 확률 분포예요. value function은 두 쪽이 모두 p로 둘 때 기대되는 outcome이에요. zero-sum 게임에는 optimal value function \(v^*(s)\)가 하나 있어요. 끝난 판이면 \(z_T\)이고 아니면 다음 판의 \(v^*\)에 음수를 붙인 값 가운데 가장 큰 값이에요. 상대의 좋은 판이 내게는 나쁜 판이라 음수를 붙여요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-prior">
+<h3 class="sub"><span lang="en">Prior work</span></h3>
+<div class="row" id="m-prior-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 32.9; --h: 7.6" role="img" aria-label="논문 7쪽, Prior work 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>optimal value function은 minimax search로 계산해요. negamax라고도 불러요. 게임이 크면 tree를 끝까지 못 가서 중간에 자르고 끝 reward 자리에 approximate value function \(v(s) \approx v^*(s)\)를 써요. alpha-beta pruning을 붙인 depth-first minimax search는 체스, 체커, 오델로에서 사람을 넘었고 바둑에서는 통하지 않았어요.</p>
+</details>
+</div>
+<div class="row" id="m-prior-p2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 40.5; --h: 10.8" role="img" aria-label="논문 7쪽, Prior work 둘째 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>reinforcement learning은 self-play 대국에서 optimal value function을 바로 approximate해요. 앞선 연구는 거의 feature \(\phi(s)\)와 weight \(\theta\)의 linear combination \(v_\theta(s) = \phi(s) \cdot \theta\)였어요. weight는 체스, 체커, 바둑에서 temporal-difference learning으로 학습했고 오델로와 Scrabble에서는 linear regression으로 학습했어요.</p>
+<p>temporal-difference learning으로 neural network를 학습한 일도 있어요. backgammon에서는 사람을 넘었어요. 작은 판 바둑에서는 convolutional network를 썼고 약한 급 수준이었어요.</p>
+</details>
+</div>
+<div class="row" id="m-prior-p3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 51.2; --h: 19.5" role="img" aria-label="논문 7쪽, MCTS를 두 번의 approximation으로 설명한 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>minimax search와 다른 길이 MCTS예요. MCTS는 tree 안쪽 node의 optimal value를 두 번 approximate해요. \(V^n(s) \approx v^{P^n}(s) \approx v^*(s)\)예요.</p>
+<p>첫째 approximation은 Monte Carlo simulation n번으로 simulation policy \(P^n\)의 value function을 어림해요. 둘째는 minimax의 가장 좋은 수 자리에 simulation policy \(P^n\)을 써요.</p>
+<p>simulation policy는 UCT 같은 search control function으로 수를 골라요. action value \(Q^n(s, a) = -V^n(f(s, a))\)가 높은 child에 exploration을 북돋는 bonus \(u(s, a)\)를 더해 가장 큰 쪽을 골라요. state s에 아직 search tree가 없으면 fast rollout policy \(p_\pi(a \mid s)\)에서 수를 뽑아요.</p>
+<p>simulation을 더 돌려 tree가 깊어지면 simulation policy가 점점 정확한 통계를 써요. n이 끝없이 커지면 두 approximation이 다 정확해지고 MCTS는 optimal value function으로 수렴해요.</p>
+</details>
+</div>
+<div class="row" id="m-prior-p4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 70.8; --h: 15.9" role="img" aria-label="논문 7쪽, MCTS에 policy와 value function을 합친 앞선 연구"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>MCTS에 policy를 합친 앞선 연구가 둘이에요. 확률 높은 수로 tree를 좁힌 연구 [13]과 bonus를 확률 높은 수 쪽으로 기울인 연구 [48]이에요. value function을 합친 연구도 둘이에요. 새로 넓힌 node의 action value를 value function으로 채운 연구 [16]과 Monte Carlo evaluation에 minimax evaluation을 섞은 연구 [49]예요.</p>
+<p>AlphaGo가 value function을 쓰는 방식은 truncated Monte Carlo search에서 왔어요. rollout을 끝나기 전에 끊고 끝 reward 자리에 value function을 쓰는 방식이에요. AlphaGo는 끝까지 둔 rollout과 끊은 rollout을 섞어요. 논문은 이 점이 temporal-difference learning의 TD(λ)와 닮았다고 적어요.</p>
+<p>앞선 연구와 다른 점이 하나 더 있어요. policy와 value function의 representation이 느리지만 훨씬 힘이 세요. deep neural network는 linear representation보다 자릿수가 몇 개 더 느려서 계산을 asynchronous하게 해야 해요.</p>
+</details>
+</div>
+<div class="row" id="m-prior-p5">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 86.7; --h: 8.6" role="img" aria-label="논문 7쪽, rollout policy에 기댄 앞선 연구"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>MCTS의 성능은 rollout policy의 질에 크게 달렸어요. 앞선 연구는 pattern을 손으로 만들거나 rollout policy를 supervised learning, reinforcement learning, simulation balancing, online adaptation으로 학습했어요. 그래도 rollout으로 한 position evaluation은 자주 틀린다고 [54]가 보였어요.</p>
+<p>AlphaGo는 rollout을 비교적 단순하게 두고 position evaluation이라는 어려운 문제를 value network로 바로 다뤄요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-search">
+<h3 class="sub"><span lang="en">Search algorithm</span></h3>
+<div class="row" id="m-search-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 6.9; --h: 14.2" role="img" aria-label="논문 7쪽 오른쪽 단, APV-MCTS와 edge가 담는 값"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>큰 neural network를 search에 넣으려고 만든 algorithm의 이름이 asynchronous policy and value MCTS예요. 줄여서 APV-MCTS라고 불러요.</p>
+<p>node s는 둘 수 있는 action마다 edge (s, a)를 가져요. edge는 값 여섯 개를 담아요. \(P(s, a)\)는 prior probability예요. \(W_v(s, a)\)와 \(W_r(s, a)\)는 value network 평가와 rollout reward를 각각 더한 합이에요. \(N_v(s, a)\)와 \(N_r(s, a)\)는 그 둘을 더한 횟수예요. \(Q(s, a)\)는 둘을 합친 action value의 평균이에요.</p>
+<p>본문은 N과 Q를 하나씩만 적었는데 여기서는 value network 쪽과 rollout 쪽을 따로 세요. simulation 여러 개가 search thread마다 나란히 돌아요.</p>
+<p class="more"><a href="pass3.html#puct">3회독에서 숫자 넣어 보기</a></p>
+</details>
+</div>
+<div class="row" id="m-select">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 21.1; --h: 11.1" role="img" aria-label="논문 7쪽 오른쪽 단, Selection"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Selection은 tree 안에서 걷는 단계예요. root에서 시작해 time step L에 leaf node에 닿으면 끝나요. 그 전의 time step마다 \(Q(s_t, a) + u(s_t, a)\)가 가장 큰 action을 골라요.</p>
+<p>bonus는 PUCT algorithm을 조금 바꾼 식이에요. \(c_{\text{puct}}\)에 \(P(s, a)\)를 곱하고 그 node의 모든 edge를 지난 횟수 \(\sum_b N_r(s, b)\)의 제곱근을 곱한 뒤 \(1 + N_r(s, a)\)로 나눠요. \(c_{\text{puct}}\)는 exploration의 세기를 정하는 상수예요.</p>
+<p>처음에는 prior probability가 높고 visit count가 낮은 action을 좋아하고 갈수록 action value가 높은 action을 좋아하게 돼요.</p>
+<p class="more"><a href="pass2.html#select">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="m-evalstep">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 32.2; --h: 7.3" role="img" aria-label="논문 7쪽 오른쪽 단, Evaluation"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Evaluation에서 leaf의 판 \(s_L\)은 value network가 평가하도록 queue에 들어가요. 전에 평가한 판이면 넣지 않아요.</p>
+<p>simulation의 둘째 단계인 rollout은 \(s_L\)에서 시작해 대국이 끝날 때까지 가요. time step마다 두 쪽 모두 rollout policy \(p_\pi\)에서 수를 뽑아요. 대국이 끝나면 마지막 집 수로 outcome \(z_t = \pm r(s_T)\)를 계산해요.</p>
+</details>
+</div>
+<div class="row" id="m-backup">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 39.5; --h: 17.6" role="img" aria-label="논문 7쪽 오른쪽 단, Backup"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Backup은 두 번에 나눠서 해요. tree를 내려가는 걸음마다 그 edge가 \(n_{\text{vl}}\)판을 진 것처럼 rollout 통계를 먼저 고쳐요. \(N_r\)에 \(n_{\text{vl}}\)을 더하고 \(W_r\)에서 \(n_{\text{vl}}\)을 빼요. 이 virtual loss 때문에 다른 thread가 같은 길을 동시에 파지 않아요.</p>
+<p>simulation이 끝나면 거꾸로 올라가며 virtual loss를 진짜 outcome으로 바꿔요. \(N_r\)에서 \(n_{\text{vl}}\)을 빼고 1을 더하고 \(W_r\)에 \(n_{\text{vl}}\)과 \(z_t\)를 더해요.</p>
+<p>value network 쪽은 따로 가요. leaf의 평가가 끝나면 그때 한 번 더 거꾸로 올라가며 \(N_v\)에 1을 더하고 \(W_v\)에 \(v_\theta(s_L)\)을 더해요.</p>
+<p>edge의 값은 두 평균을 \(\lambda\)로 섞은 \(Q(s, a) = (1 - \lambda) W_v / N_v + \lambda W_r / N_r\)이에요. update는 모두 lock 없이 해요.</p>
+<p class="more"><a href="pass3.html#puct">3회독에서 virtual loss 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="m-expand">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 57.2; --h: 15.9" role="img" aria-label="논문 7쪽 오른쪽 단, Expansion"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Expansion은 edge의 visit count가 문턱을 넘을 때 해요. \(N_r(s, a) > n_{\text{thr}}\)이면 다음 state \(s' = f(s, a)\)를 search tree에 넣어요. 새 node의 횟수와 합은 0으로 시작해요.</p>
+<p>prior probability는 두 번에 걸쳐 채워요. 먼저 tree policy \(p_\tau(a \mid s')\)가 임시 값을 넣어요. tree policy는 rollout policy와 비슷하고 feature가 더 많아요. 그 판은 GPU의 policy network가 평가하도록 queue에도 들어가요. SL policy network의 값이 나오면 임시 값을 그 값으로 바꿔요. softmax temperature는 \(\beta\)로 둬요.</p>
+<p>문턱 \(n_{\text{thr}}\)은 queue에 판이 쌓이는 속도와 GPU가 policy network를 계산하는 속도가 맞도록 그때그때 바꿔요. 두 network 모두 mini-batch 크기 1로 계산해서 판 하나가 나오는 시간을 줄여요.</p>
+<p>식에는 새 node의 prior를 \(p_\sigma\)로 적었고 글에는 \(p_\tau\)가 먼저 채운다고 적었어요. <a href="pass3.html#doubt">3회독</a>에서 따져요.</p>
+</details>
+</div>
+<div class="row" id="m-dist">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 73.2; --h: 14.6" role="img" aria-label="논문 7쪽 오른쪽 단, distributed APV-MCTS"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>distributed 판은 master 기계 한 대가 search를 맡아요. search tree 전체가 master에 있고 master는 tree 안에서 걷는 단계만 해요.</p>
+<p>leaf의 판은 멀리 있는 worker로 보내요. worker CPU는 rollout을 두고 worker GPU는 feature를 계산해 policy network와 value network를 돌려요. policy network의 prior probability는 master로 돌아와 새 node의 임시 값을 바꿔요. rollout의 reward와 value network의 output도 master로 돌아와 그 simulation이 지나온 길을 따라 backup돼요.</p>
+</details>
+</div>
+<div class="row" id="m-end">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50; --y: 87.8; --h: 7.5" role="img" aria-label="논문 7쪽 오른쪽 단, search를 마치고 수를 고르는 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="8" style="--x: 6.6; --y: 6.9; --h: 5.2" role="img" aria-label="논문 8쪽, 그 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>search가 끝나면 visit count가 가장 큰 action을 둬요. action value가 가장 큰 쪽을 고르는 방법보다 튀는 값에 덜 흔들려요.</p>
+<p>search tree는 다음 수에서 다시 써요. 둔 수에 해당하는 child node가 새 root가 돼요. 그 아래 subtree와 통계는 남기고 나머지는 버려요.</p>
+<p>대국용 AlphaGo는 상대가 생각하는 동안에도 search를 이어 가요. visit count가 가장 큰 action과 action value가 가장 큰 action이 다르면 search를 더 해요. 시간은 중반에 가장 많이 쓰도록 짰어요. 이길 확률이 10% 아래로 어림되면 돌을 던져요. 식으로는 \(\max_a Q(s, a) < -0.8\)이에요.</p>
+<p class="more"><a href="pass3.html#puct">3회독에서 −0.8과 10% 맞춰 보기</a></p>
+</details>
+</div>
+<div class="row" id="m-not">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 6.6; --y: 12.1; --h: 7.2" role="img" aria-label="논문 8쪽, AlphaGo가 쓰지 않는 기법"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>AlphaGo가 안 쓰는 기법을 적은 문단이에요. Monte Carlo 바둑 프로그램 대부분이 쓰는 all-moves-as-first와 rapid action value estimation을 뺐어요. policy network를 prior로 쓰면 이 biased heuristic이 더 보태는 게 없어 보였다고 적어요.</p>
+<p>progressive widening, dynamic komi, opening book도 안 써요. Fan Hui와 둘 때 쓴 parameter는 Extended Data Table 5에 있어요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-roll">
+<h3 class="sub"><span lang="en">Rollout policy</span></h3>
+<div class="row" id="m-roll-p1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 6.6; --y: 19.4; --h: 17.1" role="img" aria-label="논문 8쪽, Rollout policy 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>rollout policy \(p_\pi(a \mid s)\)는 linear softmax policy예요. feature는 빠르게 조금씩 고쳐 계산하는 local pattern이에요. 두 종류예요. response pattern은 방금 둔 수 둘레를 보고 non-response pattern은 지금 두려는 수 a의 둘레를 봐요.</p>
+<p>non-response pattern 하나는 a를 가운데 둔 3 × 3 무늬 하나와 맞는지를 알려 주는 binary feature예요. 무늬는 이웃 자리마다 색(흑, 백, 빈 자리)과 liberty 수(1, 2, 3 이상)로 정해요. response pattern은 방금 둔 수를 가운데 둔 마름모꼴 12자리의 색과 liberty 수와 맞는지를 봐요. 바둑의 상식을 담은 손으로 만든 feature도 몇 개 있어요(Extended Data Table 4).</p>
+<p>weight \(\pi\)는 Tygem 서버의 사람 대국에서 뽑은 판 800만 개로 학습했어요. log likelihood를 stochastic gradient descent로 키웠어요. rollout은 빈 판에서 CPU thread 하나로 1초에 1,000판쯤 돌아요.</p>
+</details>
+</div>
+<div class="row" id="m-roll-p2">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 6.6; --y: 36.5; --h: 12.2" role="img" aria-label="논문 8쪽, tree의 수를 rollout에서 다시 쓰는 기법"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 rollout policy에는 손으로 넣은 지식이 그때의 최신 바둑 프로그램보다 적어요. 그 자리를 MCTS 안의 더 나은 수 고르기로 메워요. search tree와 policy network가 그 수 고르기를 도와요.</p>
+<p>새 기법을 하나 내놓아요. search tree에서 나온 수를 모두 넣어 두었다가 rollout에서 비슷한 수를 둬요. last good reply heuristic을 넓힌 기법이에요. tree를 내려가는 걸음마다 확률이 가장 높은 action을 hash table에 넣어요. 방금 둔 수와 지금 둔 수 둘레의 3 × 3 무늬(색, liberty 수, 돌 수)를 같이 넣어요. rollout의 걸음마다 무늬를 hash table과 맞춰 보고 맞으면 넣어 둔 수를 높은 확률로 둬요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-sym">
+<h3 class="sub"><span lang="en">Symmetries</span></h3>
+<div class="row" id="m-sym">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 6.6; --y: 48.7; --h: 24.7" role="img" aria-label="논문 8쪽, Symmetries"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>바둑판은 돌리고 뒤집어도 같은 판이에요. 앞선 연구는 convolutional layer의 filter 자체를 돌리고 뒤집어도 같게 만들었어요. 작은 network에서는 통하는데 큰 network에서는 성능을 깎아요. 중간 filter가 한쪽으로 치우친 무늬를 못 알아보게 되기 때문이에요.</p>
+<p>AlphaGo는 filter를 그대로 두고 계산할 때 판을 돌리고 뒤집어요. 판 s를 dihedral group의 뒤집기와 돌리기 여덟 가지 \(d_1(s), \dots, d_8(s)\)로 바꿔요.</p>
+<p>explicit symmetry ensemble은 여덟 판을 mini-batch 하나로 넣어 나란히 계산해요. value network는 output 여덟 개를 평균해요. policy network는 output 확률 판을 원래 방향으로 되돌린 뒤 평균해요. search 없이 network만 평가할 때 쓴 방법이에요(Extended Data Table 3).</p>
+<p>APV-MCTS는 implicit symmetry ensemble을 써요. 평가할 때마다 여덟 가지 가운데 하나를 무작위로 골라 그 방향 하나만 계산해요. 평균은 search가 여러 번 평가하면서 저절로 내요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-sl">
+<h3 class="sub"><span lang="en">Policy network: classification</span></h3>
+<div class="row" id="m-sl">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 6.6; --y: 73.4; --h: 21.4" role="img" aria-label="논문 8쪽, Policy network: classification"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>KGS data set은 KGS 6단부터 9단까지의 사람이 둔 대국 160,000판에서 나온 판 2,940만 개예요. 대국의 35.4%가 접바둑이에요. 앞의 100만 판을 test set으로 떼고 나머지 2,840만 판으로 학습했어요. pass는 뺐어요. 본문은 이 수를 3,000만이라고 적었어요.</p>
+<p>판마다 뒤집기와 돌리기 여덟 가지를 모두 더해 data set을 늘렸어요. training step마다 m개를 무작위로 뽑아 asynchronous stochastic gradient descent로 update했어요. 식은 mini-batch 안 m개의 \(\log p_\sigma(a^k \mid s^k)\)의 gradient를 평균해 step size \(\alpha\)만큼 옮긴다는 뜻이에요.</p>
+<p>\(\alpha\)는 0.003에서 시작해 training step 8,000만 번마다 반으로 줄였어요. momentum은 안 썼고 mini-batch 크기는 16이에요. GPU 50개에서 DistBelief로 update를 asynchronous하게 했고 100 step보다 오래된 gradient는 버렸어요. training step 3억 4,000만 번에 3주쯤 걸렸어요.</p>
+<p class="more"><a href="pass3.html#count">3회독에서 몇 바퀴 돌았는지 세어 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="me-rl">
+<h3 class="sub"><span lang="en">Policy network: reinforcement learning</span></h3>
+<div class="row" id="m-rl">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50.9; --y: 6.9; --h: 19.3" role="img" aria-label="논문 8쪽 오른쪽 단, Policy network: reinforcement learning"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>iteration 하나는 대국 n판을 나란히 두는 mini-batch예요. 지금 학습하는 \(p_\rho\)와 상대 \(p_{\rho^-}\)가 둬요. 상대의 parameter \(\rho^-\)는 앞선 iteration에서 모아 둔 pool에서 무작위로 뽑아요. weight는 \(\rho = \rho^- = \sigma\)로 시작하고 500 iteration마다 지금 parameter를 pool에 넣어요.</p>
+<p>대국 i는 time step \(T^i\)에 끝날 때까지 두고 집을 세어 outcome \(z_t^i\)를 정해요. 그 뒤 대국을 처음부터 다시 따라가며 policy gradient update를 계산해요. 식은 REINFORCE예요. \(\log p_\rho\)의 gradient에 \(z_t^i - v(s_t^i)\)를 곱해요. \(v(s_t^i)\)는 variance를 줄이려고 빼는 baseline이에요.</p>
+<p>pipeline을 처음 돌 때는 baseline이 0이었어요. 두 번째 돌 때는 value network \(v_\theta(s)\)를 baseline으로 썼고 성능이 조금 올랐어요. 128판짜리 mini-batch 10,000번을 GPU 50개로 하루 동안 학습했어요.</p>
+<p class="more"><a href="pass2.html#rl">2회독에서 본문 식과 견주기</a></p>
+</details>
+</div>
+</section>
+
+<section id="me-val">
+<h3 class="sub"><span lang="en">Value network: regression</span></h3>
+<div class="row" id="m-val">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50.9; --y: 26.2; --h: 24.2" role="img" aria-label="논문 8쪽 오른쪽 단, Value network: regression"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>value network는 RL policy network의 value function \(v^{p_\rho}\)를 approximate해요. 한 대국 안의 판끼리는 서로 너무 닮아서 대국마다 판 하나만 뽑은 self-play data set을 새로 만들었어요. 판이 3,000만 개를 넘어요.</p>
+<p>대국 하나를 세 토막으로 만들어요. 먼저 time step U를 1부터 450 사이에서 고르게 뽑아요. 첫 U − 1수는 SL policy network \(p_\sigma\)에서 뽑아요. U번째 수는 361자리 가운데 고르게 뽑고 둘 수 없는 자리면 다시 뽑아요. 나머지는 끝날 때까지 RL policy network \(p_\rho\)에서 뽑아요. 대국이 끝나면 집을 세어 outcome을 정해요.</p>
+<p>data set에는 대국마다 \((s_{U+1}, z_{U+1})\) 하나만 넣어요. 그 판부터는 \(p_\rho\)만 두었으니 \(v^{p_\rho}(s_{U+1})\)의 unbiased sample이에요. 앞의 두 토막을 더 흩어진 분포에서 뽑은 까닭은 판이 여러 가지로 나오게 하려는 데 있어요.</p>
+<p>학습 방법은 SL policy network와 같고 update만 mean squared error로 해요. 32판짜리 mini-batch 5,000만 번을 GPU 50개로 일주일 동안 학습했어요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-feat">
+<h3 class="sub"><span lang="en">Features for policy/value network</span></h3>
+<div class="row" id="m-feat">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50.9; --y: 50.4; --h: 15.6" role="img" aria-label="논문 8쪽 오른쪽 단, Features for policy/value network"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>판 s는 19 × 19 feature plane 여러 장으로 바꿔서 넣어요. feature는 바둑 규칙에서 바로 나오는 값이에요. 자리마다 돌의 색, liberty(그 돌이 속한 덩어리에 붙은 빈 자리), 따낼 돌, 둘 수 있는지, 그 돌을 둔 지 몇 수 지났는지를 적어요. value network에는 지금 둘 차례의 색도 넣어요. 전술 feature는 축을 읽은 결과 하나뿐이에요.</p>
+<p>모든 feature는 지금 둘 차례를 기준으로 계산해요. 돌의 색도 흑과 백 대신 내 돌과 상대 돌로 적어요.</p>
+<p>정수 값 feature는 0과 1만 든 19 × 19 plane 여러 장으로 나눠요(one-hot encoding). liberty라면 1개인 자리, 2개인 자리처럼 8개 이상까지 plane을 따로 써요. 전체 목록은 Extended Data Table 2예요.</p>
+<p class="more"><a href="pass3.html#shape">3회독에서 plane 48장 세어 보기</a></p>
+</details>
+</div>
+</section>
+
+<section id="me-arch">
+<h3 class="sub"><span lang="en">Neural network architecture</span></h3>
+<div class="row" id="m-arch-p1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50.9; --y: 66; --h: 13.4" role="img" aria-label="논문 8쪽 오른쪽 단, policy network의 구조"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>policy network의 input은 feature plane 48장을 쌓은 19 × 19 × 48 image stack이에요.</p>
+<p>첫 hidden layer는 input 둘레에 0을 채워 23 × 23으로 만들고 5 × 5 filter k개를 stride 1로 convolve한 뒤 rectifier nonlinearity를 걸어요. hidden layer 2부터 12까지는 앞 layer를 21 × 21로 채우고 3 × 3 filter k개를 stride 1로 convolve하고 rectifier를 걸어요. 마지막 layer는 1 × 1 filter 하나를 convolve하고 자리마다 다른 bias를 더한 뒤 softmax를 걸어요.</p>
+<p>대국용 AlphaGo는 k가 192예요. k가 128, 256, 384인 결과는 Fig. 2b와 Extended Data Table 3에 있다고 적었는데 filter 수가 나오는 그림은 Figure 2a예요.</p>
+<p class="more"><a href="pass3.html#shape">3회독에서 크기와 weight 세어 보기</a></p>
+</details>
+</div>
+<div class="row" id="m-arch-p2">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50.9; --y: 79.2; --h: 7.6" role="img" aria-label="논문 8쪽 오른쪽 단, value network의 구조"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>value network의 input도 19 × 19 × 48 image stack이고 지금 둘 차례의 색을 적은 binary feature plane 한 장이 더 붙어요.</p>
+<p>hidden layer 2부터 11까지는 policy network와 같아요. hidden layer 12는 convolution layer가 하나 더 있는 자리예요. hidden layer 13은 1 × 1 filter 하나를 convolve해요. hidden layer 14는 rectifier unit 256개짜리 fully connected linear layer예요. output layer는 tanh unit 하나짜리 fully connected linear layer예요. tanh라서 output이 −1과 1 사이에 놓여요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-eval">
+<h3 class="sub"><span lang="en">Evaluation</span></h3>
+<div class="row" id="m-eval-p1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 50.9; --y: 86.8; --h: 8.2" role="img" aria-label="논문 8쪽 오른쪽 단, Evaluation 첫 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="9" style="--y: 6.8; --h: 12.6" role="img" aria-label="논문 9쪽, 그 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>프로그램끼리의 기력은 안에서 연 tournament의 Elo rating으로 쟀어요. 프로그램 a가 b를 이길 확률을 logistic function으로 놓고 rating \(e(\cdot)\)을 BayesElo 프로그램의 Bayesian logistic regression으로 구했어요. 상수 \(c_{\text{elo}}\)는 1/400이에요. 눈금은 Fan Hui의 BayesElo rating 2,908에 맞췄어요.</p>
+<p>모든 프로그램이 수 하나에 5초까지 썼어요. 중국 규칙이고 komi는 7.5예요.</p>
+<p>접바둑에서는 AlphaGo가 백을 잡았어요. 흔한 접바둑과 달리 komi를 그대로 두고 흑에게 돌을 더 깔게 했어요. 이 규칙에서 K점 접바둑은 흑에게 K − 1수를 그냥 준 것과 같아요. komi가 없는 보통 규칙에서는 K − 1/2수예요. value network를 komi 7.5로만 학습해서 이 규칙을 썼어요.</p>
+<p class="more"><a href="pass3.html#elo">3회독에서 식에 230을 넣어 보기</a></p>
+</details>
+</div>
+<div class="row" id="m-eval-p2">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 19.4; --h: 7.3" role="img" aria-label="논문 9쪽, 프로그램마다 쓴 기계"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>distributed AlphaGo를 뺀 프로그램은 저마다 사양이 같은 기계 한 대에서 돌렸어요. 구할 수 있는 최신 판을 그 프로그램이 받아 주는 가장 좋은 hardware 설정으로 썼어요(Extended Data Table 6).</p>
+<p>Figure 4의 급수는 그 프로그램이 KGS에서 받은 가장 높은 급수예요. KGS에서 둔 판과 공개된 판이 다를 수 있다고 덧붙여요.</p>
+</details>
+</div>
+<div class="row" id="m-eval-p3">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 26.7; --h: 13.5" role="img" aria-label="논문 9쪽, Fan Hui와 둔 대국의 조건"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Fan Hui와 둔 대국은 어느 쪽에도 속하지 않은 심판이 맡았어요. formal 대국 다섯 판과 informal 대국 다섯 판을 komi 7.5, 접바둑 아님, 중국 규칙으로 두었어요. AlphaGo가 formal은 5대 0, informal은 3대 2로 이겼어요.</p>
+<p>formal 대국의 시간은 기본 1시간에 30초 초읽기 세 번이에요. informal 대국은 30초 초읽기 세 번뿐이에요. 시간과 조건은 Fan Hui가 미리 골랐고 승부는 formal 대국만으로 가리기로 했어요.</p>
+<p>Fan Hui의 rating을 프로그램과 대강 견주려고 열 판의 결과를 모두 tournament 결과에 붙였어요. 시간 제한이 다른 점은 따지지 않았어요.</p>
+<p class="more"><a href="pass2.html#fanhui">2회독에서 열 판 보기</a></p>
+</details>
+</div>
+<div class="row" id="m-refs">
+<div class="src">
+<canvas class="crop" data-page="9" style="--y: 41.9; --h: 11.7" role="img" aria-label="논문 9쪽, Methods의 참고문헌 39번부터 43번"></canvas>
+<canvas class="crop" data-page="9" style="--x: 50; --y: 7.1; --h: 46.4" role="img" aria-label="논문 9쪽 오른쪽 단, 참고문헌 44번부터 62번"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Methods에만 나오는 참고문헌 24편이에요. [39]가 Markov game이고 [40]이 alpha-beta pruning이에요. [41]부터 [47]까지는 temporal-difference learning으로 게임을 배운 연구이고 [46]이 TD-Gammon이에요. [48]이 Selection의 PUCT이고 [55]가 virtual loss예요. [61]은 학습에 쓴 DistBelief이고 [62]는 Fan Hui의 rating을 찾은 goratings.org예요.</p>
+</details>
+</div>
+</section>
+
+</section>
+
+<section id="ext">
+<h3><span lang="en">Extended Data</span><small>덧붙인 표 열하나, 10쪽부터 20쪽</small></h3>
+<div class="row wide" id="ed-tab1">
+<div class="src">
+<canvas class="crop" data-page="10" style="--x: 6.6; --w: 60; --y: 6.4; --h: 22.4" role="img" aria-label="논문 10쪽, Extended Data Table 1"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 1은 Fan Hui와 둔 열 판이에요. 2015년 10월 5일부터 9일까지 날마다 formal 한 판과 informal 한 판을 두었어요. formal 다섯 판은 모두 AlphaGo가 이겼고 첫 판만 2.5집 차이이고 나머지는 불계예요. informal 다섯 판 가운데 5일과 9일 판은 Fan Hui가 불계로 이겼어요.</p>
+<p class="more"><a href="pass2.html#fanhui">2회독에서 표로 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab2">
+<div class="src">
+<canvas class="crop" data-page="11" style="--x: 5.7; --w: 67.5; --y: 6.3; --h: 26.0" role="img" aria-label="논문 11쪽, Extended Data Table 2"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 2는 network의 input feature예요. 열두 줄이고 줄마다 plane 수가 적혀 있어요. policy network는 마지막 줄 Player color를 뺀 열한 줄을 쓰고 value network는 열두 줄을 다 써요.</p>
+<p>Stone colour는 내 돌, 상대 돌, 빈 자리 3장이에요. Turns since, Liberties, Capture size, Self-atari size, Liberties after move는 8장씩이에요. Ladder capture, Ladder escape, Sensibleness와 값이 1뿐인 Ones, 0뿐인 Zeros가 1장씩이에요.</p>
+<p class="more"><a href="pass3.html#shape">3회독에서 더해 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab3">
+<div class="src">
+<canvas class="crop" data-page="12" style="--x: 6.6; --w: 78.5; --y: 6.4; --h: 33.9" role="img" aria-label="논문 12쪽, Extended Data Table 3"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=12">12쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 3은 policy network의 supervised learning 결과 열두 줄이에요. 앞의 세 열이 구조예요. filter 수, explicit symmetry ensemble에 쓴 대칭 수, input feature plane 수예요. 뒤의 다섯 열이 결과예요. KGS의 test accuracy와 train accuracy, network만으로 둘 때 AlphaGo의 policy network(둘째 줄)를 이긴 비율, AlphaGo의 search에 넣었을 때 이긴 비율, forward pass 한 번의 시간이에요.</p>
+<p>표 설명은 feature plane 목록이 Extended Data Table 1에 있다고 적었는데 그 목록은 Table 2예요.</p>
+<p class="more"><a href="pass3.html#tables">3회독에서 줄끼리 견주기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab4">
+<div class="src">
+<canvas class="crop" data-page="13" style="--x: 5.7; --w: 72; --y: 6.3; --h: 22.3" role="img" aria-label="논문 13쪽, Extended Data Table 4"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=13">13쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 4는 rollout policy와 tree policy의 feature예요. 위 묶음 여섯 줄이 rollout policy의 feature이고 tree policy는 아래 묶음 세 줄까지 써요.</p>
+<p>위 묶음은 Response 1개, Save atari 1개, Neighbour 8개, Nakade 8,192개, Response pattern 32,207개, Non-response pattern 69,338개예요. 아래 묶음은 Self-atari 1개, Last move distance 34개, 두려는 수 둘레의 12자리 마름모 pattern 32,207개예요. 아래 묶음의 셋째 줄 이름도 Non-response pattern이라고 적혀 있어요.</p>
+<p>pattern은 자리마다 돌의 색(흑, 백, 빈 자리)과 liberty 수(1, 2, 3 이상)로 정해요.</p>
+</details>
+</div>
+<div class="row" id="ed-tab5">
+<div class="src">
+<canvas class="crop" data-page="14" style="--x: 6.6; --y: 6.3; --h: 13.2" role="img" aria-label="논문 14쪽, Extended Data Table 5"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=14">14쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 5는 Fan Hui와 둘 때 쓴 parameter 다섯 개예요. softmax temperature \(\beta\)는 0.67, mixing parameter \(\lambda\)는 0.5, virtual loss \(n_{\text{vl}}\)은 3, expansion threshold \(n_{\text{thr}}\)은 40, exploration constant \(c_{\text{puct}}\)는 5예요.</p>
+<p class="more"><a href="pass2.html#hardware">2회독에서 표로 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab6">
+<div class="src">
+<canvas class="crop" data-page="15" style="--x: 5.7; --w: 78; --y: 6.3; --h: 24.6" role="img" aria-label="논문 15쪽, Extended Data Table 6"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=15">15쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 6은 tournament에 나온 프로그램 열 줄이에요. 줄마다 짧은 이름, 판 번호, 시간 설정, CPU와 GPU 수, KGS 급수, Elo가 있어요. Figure 4a의 막대가 이 표의 Elo예요.</p>
+<p>아래 세 줄 CS4, ZN4, PC4는 넉 점을 깐 Crazy Stone, Zen, Pachi예요. 표 설명은 CS4를 CN4라고 적었어요. Pachi와 Fuego는 시간 대신 simulation 수로 설정했어요.</p>
+<p class="more"><a href="pass2.html#fig4">2회독에서 표로 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab7">
+<div class="src">
+<canvas class="crop" data-page="16" style="--x: 6.6; --w: 72.5; --y: 6.3; --h: 21.3" role="img" aria-label="논문 16쪽, Extended Data Table 7"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=16">16쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 7은 AlphaGo의 일곱 가지 판이에요. Figure 4b의 막대가 이 표예요. 이름의 아래 글자 r, v, p가 rollout, value network, policy network를 썼다는 표시예요. policy network를 뺀 판은 tree policy \(p_\tau\)의 임시 확률을 끝까지 써요.</p>
+<p>줄마다 mixing constant \(\lambda\)와 policy network용 GPU 수, value network용 GPU 수, Elo가 있어요. 모두 CPU 48개와 GPU 8개인 기계 한 대에서 수 하나에 5초를 썼어요.</p>
+<p>표 설명은 policy network를 뺀 판을 적는 괄호에 넣은 판과 같은 이름 셋을 다시 적었어요.</p>
+<p class="more"><a href="pass2.html#ablate">2회독에서 표로 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab8">
+<div class="src">
+<canvas class="crop" data-page="17" style="--x: 5.7; --w: 71; --y: 6.3; --h: 30.3" role="img" aria-label="논문 17쪽, Extended Data Table 8"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=17">17쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 8은 hardware를 늘릴 때의 Elo예요. Figure 4c의 막대가 이 표예요. 위 열 줄이 기계 한 대의 asynchronous search이고 아래 네 줄이 distributed search예요. 수 하나에 2초를 줬어요.</p>
+<p>기계 한 대에서는 search thread를 1개에서 40개까지 늘린 일곱 줄과 thread 40개에 GPU를 1, 2, 4개로 줄인 세 줄이 있어요. distributed 쪽은 thread 12, 24, 40, 64개예요.</p>
+<p class="more"><a href="pass3.html#tables">3회독에서 늘어난 만큼 세어 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab9">
+<div class="src">
+<canvas class="crop" data-page="18" style="--x: 6.6; --w: 74.5; --y: 6.4; --h: 55.4" role="img" aria-label="논문 18쪽, Extended Data Table 9"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=18">18쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 9는 프로그램끼리의 승률 표예요. 열이 AlphaGo의 일곱 가지 판이고 줄이 상대예요. 칸의 수는 열의 프로그램이 줄의 프로그램을 이긴 퍼센트예요. 대괄호 안은 95% Agresti-Coull confidence interval이에요.</p>
+<p>첫 열이 대국용 AlphaGo예요. Crazy Stone 100, Zen 99, Pachi 100, Fuego 100, GnuGo 100이고 넉 점을 깐 상대에게는 77, 86, 99예요. 본문의 숫자가 이 열에서 나왔어요.</p>
+<p>표 아래에 distributed AlphaGo의 성적이 한 줄 있어요. 대국용 AlphaGo에게 77%를 이겼고 다른 프로그램에게는 다 이겼어요. 접바둑은 안 두었어요.</p>
+<p class="more"><a href="pass3.html#tables">3회독에서 95% 넘는지 보기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab10">
+<div class="src">
+<canvas class="crop" data-page="19" style="--x: 5.7; --w: 81; --y: 6.3; --h: 42.1" role="img" aria-label="논문 19쪽, Extended Data Table 10"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=19">19쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 10은 기계 한 대에서 thread와 GPU 수를 바꾼 열 가지 판끼리의 승률 표예요. Table 8의 위 열 줄 Elo가 이 승률에서 나왔어요. 수 하나에 2초이고 komi는 7.5예요.</p>
+</details>
+</div>
+<div class="row wide" id="ed-tab11">
+<div class="src">
+<canvas class="crop" data-page="20" style="--x: 6.6; --w: 53; --y: 6.3; --h: 31.2" role="img" aria-label="논문 20쪽, Extended Data Table 11"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/alphago/AlphaGoNaturePaper.pdf#page=20">20쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Extended Data Table 11은 distributed 판 넷과 기계 한 대의 AlphaGo를 맞붙인 승률 표예요. Table 8의 아래 네 줄 Elo가 여기서 나왔어요. thread 64개, CPU 1,920개, GPU 280개인 판이 thread 40개인 판을 이긴 비율은 53%예요.</p>
+</details>
+</div>
+</section>
+
+</div>
+</main>
+
+<script src="../frame/pair.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
