@@ -7,7 +7,8 @@ const ROUND_TO_SECONDS = 5;            // 시간은 5초 단위로 보여 준다
 const CONFIRM_WAIT_MS = 4000;          // '정말 되돌리기' 단추가 떠 있는 시간
 const COPIED_SHOW_MS = 2000;
 
-const KEY_SAY = "ai-data-talk:7min:say:";   // 뒤에 쪽 번호가 붙는다. 7분판 대본을 고친 글
+// 뒤에 쪽 번호가 붙는다. 대본 페이지마다 따로 저장하려고 body의 data-say-key를 먼저 본다(없으면 7분판 원래 대본)
+const KEY_SAY = document.body.dataset.sayKey || "ai-data-talk:7min:say:";
 
 const cues = [...document.querySelectorAll(".cue")];
 
