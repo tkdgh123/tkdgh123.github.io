@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DQN 논문 3회독 다시 만들기</title>
+<meta name="description" content="DQN 논문을 세 번에 나눠 읽는 세 번째. layer의 크기와 weight를 세고 5천만 frame을 날짜로 바꾸고 Algorithm 1을 작은 복도에서 돌린 뒤 Extended Data Table 2를 옮겨 다시 세요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>DQN</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html" aria-current="page">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     pre.code의 코드는 위에서 아래로 이어 붙이면 파일 하나로 돌아가요. pre.code.out은 그 코드를 실제로 돌려서 옮긴 출력이에요.
+     코드를 고치면 다시 돌려서 출력과 본문의 숫자를 맞춰요. -->
+<main class="paper" id="f8">
+
+<nav class="sheets" style="--sheet: 595 / 782" aria-label="논문 축소판. 칠한 곳이 이번에 다시 보는 곳이에요">
+<p class="tally">칠한 곳을 직접 계산해 보고 따져요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="221">
+<a href="#value" aria-label="Q의 식" style="--x: 50.9; --y: 26.7; --w: 43.4; --h: 11.3"></a>
+<a href="#stable" aria-label="불안정한 까닭과 두 가지 생각" style="--x: 50.9; --y: 37.9; --w: 43.4; --h: 20.5"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="221">
+<a href="#shape" aria-label="Figure 1" style="--x: 5.7; --y: 7.2; --w: 87.7; --h: 33.6"></a>
+<a href="#table2" aria-label="43게임과 29게임" style="--x: 50; --y: 41.4; --w: 43.4; --h: 17.9"></a>
+<a href="#numbers" aria-label="Figure 2의 520k frames" style="--x: 5.7; --y: 59.6; --w: 87.7; --h: 36.6"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="221">
+<a href="#table2" aria-label="Figure 3" style="--x: 6.6; --y: 7.2; --w: 87.7; --h: 66.6"></a>
+<a href="#doubt" aria-label="잘하는 게임을 적은 문장" style="--x: 50.9; --y: 91.9; --w: 43.4; --h: 4.3"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="221">
+<a href="#doubt" aria-label="Breakout과 Montezuma's Revenge" style="--x: 5.7; --y: 62; --w: 43.4; --h: 12.3"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="221"></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="221">
+<a href="#shape" aria-label="Model architecture" style="--x: 5.7; --y: 28.6; --w: 43.4; --h: 25.7"></a>
+<a href="#frames" aria-label="5천만 frame과 frame-skipping" style="--x: 5.7; --y: 72.7; --w: 43.4; --h: 16"></a>
+<a href="#numbers" aria-label="Evaluation procedure" style="--x: 50; --y: 13.3; --w: 43.4; --h: 24.4"></a>
+<a href="#value" aria-label="return, Bellman equation, value iteration" style="--x: 50; --y: 63.4; --w: 43.4; --h: 32.8"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="221">
+<a href="#value" aria-label="loss를 나눈 식과 gradient" style="--x: 6.6; --y: 7.1; --w: 43.4; --h: 27.9"></a>
+<a href="#stable" aria-label="experience replay의 좋은 점" style="--x: 6.6; --y: 49.5; --w: 43.4; --h: 29.2"></a>
+<a href="#stable" aria-label="target network와 error 자르기" style="--x: 50.9; --y: 7.2; --w: 43.4; --h: 36.6"></a>
+<a href="#algo" aria-label="Algorithm 1" style="--x: 50.9; --y: 43.8; --w: 43.4; --h: 26.6"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="221"></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="221"></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="221">
+<a href="#frames" aria-label="Extended Data Table 1" style="--x: 5.7; --y: 6.9; --w: 87.7; --h: 41.9"></a></li>
+<li><img src="img/p11.webp" alt="11쪽" width="168" height="221">
+<a href="#table2" aria-label="Extended Data Table 2" style="--x: 6.6; --y: 6.6; --w: 87.7; --h: 89"></a></li>
+<li><img src="img/p12.webp" alt="12쪽" width="168" height="221">
+<a href="#numbers" aria-label="Extended Data Table 3" style="--x: 5.7; --y: 6.9; --w: 87.7; --h: 20.3"></a></li>
+<li><img src="img/p13.webp" alt="13쪽" width="168" height="221">
+<a href="#numbers" aria-label="Extended Data Table 4" style="--x: 6.6; --y: 6.9; --w: 43.4; --h: 23.9"></a></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">세 번째 읽기는 이 논문을 내가 다시 만든다고 생각하고 읽어요. layer를 따라가며 크기와 weight를 세고 5천만 frame을 날짜로 바꿔요. Algorithm 1을 칸 여섯 개짜리 복도에서 돌리고 Extended Data Table 2를 옮겨 43과 29를 다시 세요. 그러면 맞는 곳과 어긋나는 곳, 논문이 보이지 않은 곳이 나와요.</p>
+
+<article class="piece" id="shape">
+<p class="where">2쪽 Figure 1, 6쪽 Model architecture <a href="text.html#m-arch-p2">원문에서 보기</a></p>
+<h2>layer 다섯을 따라가며 크기와 weight를 세요</h2>
+<p>Methods는 filter 수와 한 변과 stride만 적었어요. feature map의 크기와 weight 수는 직접 세요.</p>
+<pre class="code"><code># Methods의 Model architecture 문단을 옮겨요. (filter 수, 한 변, stride)
+convs = [(32, 8, 4), (64, 4, 2), (64, 3, 1)]
+hidden, actions = 512, 18
+
+size, depth, weights = 84, 4, []
+field, jump = 1, 1
+for filters, kernel, stride in convs:
+    size = (size - kernel) // stride + 1            # padding이 없을 때
+    weights.append(kernel * kernel * depth * filters + filters)
+    field += (kernel - 1) * jump
+    jump *= stride
+    depth = filters
+    print(f"{size}×{size}×{depth}", f"{weights[-1]:,}")
+
+flat = size * size * depth
+weights += [flat * hidden + hidden, hidden * actions + actions]
+total = sum(weights)
+print(flat, f"{weights[3]:,} {weights[4]:,} {total:,}")
+print(round(100 * weights[3] / total, 1), field, jump)
+
+# action이 4개뿐인 게임의 network, 그리고 AlexNet의 6천만과 견주기
+print(f"{total - (18 - 4) * (hidden + 1):,}", round(60_000_000 / total))</code></pre>
+<pre class="code out"><code>20×20×32 8,224
+9×9×64 32,832
+7×7×64 36,928
+3136 1,606,144 9,234 1,693,362
+94.8 36 8
+1,686,180 35</code></pre>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">layer</th><th scope="col">나오는 크기</th><th scope="col">weight(bias 포함)</th></tr></thead>
+<tbody>
+<tr><th scope="row">convolution 1</th><td>20×20×32</td><td>8,224</td></tr>
+<tr><th scope="row">convolution 2</th><td>9×9×64</td><td>32,832</td></tr>
+<tr><th scope="row">convolution 3</th><td>7×7×64</td><td>36,928</td></tr>
+<tr><th scope="row">fully connected</th><td>512</td><td class="hue">1,606,144</td></tr>
+<tr><th scope="row">output, action 18개</th><td>18</td><td>9,234</td></tr>
+<tr><th scope="row">합</th><td></td><td>1,693,362</td></tr>
+</tbody>
+</table>
+</div>
+<p>weight는 약 169만 개예요. 7×7×64를 편 3,136개를 512개로 잇는 fully connected layer 하나가 94.8%를 차지해요. convolutional layer 셋은 합쳐서 78,000개쯤이에요. action이 4개인 게임의 network는 1,686,180개예요.</p>
+<p>마지막 convolutional layer의 한 칸은 input의 36×36 pixel을 봐요. 칸과 칸 사이는 input에서 8 pixel이에요. 84×84 화면의 5분의 1쯤을 한 칸이 봐요.</p>
+<p>앞에서 읽은 AlexNet은 parameter가 6천만 개였어요. 이 network는 그 35분의 1이에요.</p>
+<p>padding이 없다고 놓고 셌어요. 논문에 padding 이야기는 없어요. 공개된 코드는 첫 convolution에 padding 1을 주는데 그래도 한 변은 20으로 같아요.</p>
+</article>
+
+<article class="piece" id="frames">
+<p class="where">6쪽 Training details, 10쪽 Extended Data Table 1 <a href="text.html#m-train-p2">원문에서 보기</a></p>
+<h2>5천만 frame을 날짜와 update 수로 바꿔요</h2>
+<blockquote class="src" lang="en">
+<p>We trained for a total of <u>50 million frames</u> (that is, <u>around 38 days of game experience</u> in total) and used a replay memory of 1 million most recent frames.</p>
+<p class="ko" lang="ko">모두 5천만 frame을 학습시켰고(게임 경험으로 약 38일이다) 가장 최근 frame 100만 개를 담는 replay memory를 썼다.</p>
+</blockquote>
+<pre class="code"><code>steps = 50_000_000            # 논문이 적은 학습 길이, 5천만 frame
+hz, skip = 60, 4              # 화면은 1초에 60장, action 하나에 화면 4장
+day = 24 * 3600
+print(round(steps / hz / day, 2), round(steps * skip / hz / day, 2))
+
+# Extended Data Table 1의 값
+memory, start, every, batch, C = 1_000_000, 50_000, 4, 32, 10_000
+print(hz // skip, round(memory * skip / hz / 3600, 1))
+updates = (steps - start) // every
+print(f"{updates:,}", round(updates * batch / steps, 1))
+print(updates // C, steps // C)                 # target network를 복사한 횟수
+print(round(84 * 84 * memory / 1e9, 2))         # pixel 하나를 1 byte로 둘 때 GB
+
+# 사람의 연습 2시간과 견주기, 5분짜리 한 판과 30판의 걸음 수
+print(round(steps * skip / hz / 3600 / 2))
+print(5 * 60 * hz // skip, 30 * 5 * 60 * hz // skip, 30 * 5 * 60 * hz)</code></pre>
+<pre class="code out"><code>9.65 38.58
+15 18.5
+12,487,500 8.0
+1248 5000
+7.06
+463
+4500 135000 540000</code></pre>
+<ol class="gloss">
+<li><i lang="en">50 million frames</i>화면 한 장을 frame으로 세면 9.65일이에요. action 하나가 화면 4장이라는 점을 곱해야 38.58일이 돼요. 여기의 frame은 agent가 action을 고른 횟수이고 화면으로는 2억 장이에요.</li>
+<li><i lang="en">around 38 days of game experience</i>50,000,000 × 4 ÷ 60 ÷ 86,400 = 38.58이에요. 맞아요.</li>
+</ol>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">무엇</th><th scope="col">계산</th><th scope="col">읽는 법</th></tr></thead>
+<tbody>
+<tr><th scope="row">agent의 빠르기</th><td>60 ÷ 4 = 15</td><td>1초에 action을 15번 골라요.</td></tr>
+<tr><th scope="row">replay memory</th><td>1,000,000 ÷ 15 ÷ 3,600 = 18.5</td><td>가장 최근 18.5시간의 경험이 들어 있어요.</td></tr>
+<tr><th scope="row">SGD update</th><td>(50,000,000 − 50,000) ÷ 4 = 12,487,500</td><td>action 네 번에 한 번 고쳐요.</td></tr>
+<tr><th scope="row">경험 하나가 뽑히는 횟수</th><td class="hue">12,487,500 × 32 ÷ 50,000,000 = 8.0</td><td>평균 여덟 번이에요. data를 아껴 쓴다는 말의 크기예요.</td></tr>
+<tr><th scope="row">target network 복사</th><td>12,487,500 ÷ 10,000 = 1,248<br>50,000,000 ÷ 10,000 = 5,000</td><td>C를 update 수로 세면 1,248번이고 agent의 걸음으로 세면 5,000번이에요.</td></tr>
+<tr><th scope="row">replay memory의 크기</th><td>84 × 84 × 1,000,000 = 7.06 GB</td><td>pixel 하나를 1 byte로 둘 때예요.</td></tr>
+<tr><th scope="row">사람의 연습과 견주기</th><td class="hue">38.58일 ÷ 2시간 = 463</td><td>DQN이 한 게임에 쓴 시간이 사람 테스터의 463배예요.</td></tr>
+<tr><th scope="row">5분짜리 한 판</th><td>5 × 60 × 15 = 4,500<br>30판이면 135,000</td><td>화면으로는 540,000장이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>frame이라는 낱말이 두 뜻으로 쓰여요. frame-skipping 문단에서는 화면 한 장이고 5천만 frame에서는 agent의 걸음이에요. Extended Data Table 1의 replay memory size, final exploration frame, replay start size도 같은 낱말을 써요. 공개된 코드는 이 값들을 모두 agent의 걸음으로 세요.</p>
+<p>마지막 줄의 135,000은 Extended Data Table 3과 4의 설명에 나오는 평가 길이와 같은 수예요.</p>
+</article>
+
+<article class="piece" id="value">
+<p class="where">1쪽 Q의 식, 6쪽과 7쪽 Algorithm <a href="text.html#m-algo-p3">원문에서 보기</a></p>
+<h2>γ가 보는 거리를 세고 Bellman equation을 작은 복도에서 돌려요</h2>
+<pre class="code"><code>import math
+
+gamma = 0.99
+print(round(gamma ** 100, 2), round(1 / (1 - gamma)))
+half = math.log(0.5) / math.log(gamma)          # 값이 반으로 줄어드는 걸음 수
+print(round(half), round(half / 15, 1), round(math.log(0.7) / math.log(gamma)))
+
+# 칸 여섯 개짜리 복도예요. 오른쪽 끝 칸에 닿으면 reward 1을 받고 끝나요.
+N, LEFT, RIGHT = 6, 0, 1
+
+def step(s, a):
+    s2 = max(s - 1, 0) if a == LEFT else s + 1
+    done = s2 == N - 1
+    return s2, (1.0 if done else 0.0), done
+
+# Bellman equation을 update로 되풀이해요. 칸마다 가장 큰 Q 값을 찍어요.
+Q = [[0.0, 0.0] for _ in range(N)]
+for sweep in range(1, 7):
+    new = [[0.0, 0.0] for _ in range(N)]
+    for s in range(N - 1):
+        for a in (LEFT, RIGHT):
+            s2, r, done = step(s, a)
+            new[s][a] = r + (0 if done else gamma * max(Q[s2]))
+    Q = new
+    print(sweep, " ".join(f"{max(q):.3f}" for q in Q[:-1]))
+best = [row[:] for row in Q]
+
+# loss를 두 항으로 나눈 식의 부호. 같은 (s, a)에서 나온 target 넷과 Q 값
+ys, q = [0.0, 1.0, 1.0, 2.0], 0.5
+mean = sum(ys) / len(ys)
+first = sum((y - q) ** 2 for y in ys) / len(ys)
+var = sum((y - mean) ** 2 for y in ys) / len(ys)
+print((mean - q) ** 2, first, var, first - var, first + var)</code></pre>
+<pre class="code out"><code>0.37 100
+69 4.6 35
+1 0.000 0.000 0.000 0.000 1.000
+2 0.000 0.000 0.000 0.990 1.000
+3 0.000 0.000 0.980 0.990 1.000
+4 0.000 0.970 0.980 0.990 1.000
+5 0.961 0.970 0.980 0.990 1.000
+6 0.961 0.970 0.980 0.990 1.000
+0.25 0.75 0.5 0.25 1.25</code></pre>
+<p>첫 두 줄이 \(\gamma = 0.99\)의 크기예요. 100걸음 뒤의 reward는 0.37배예요. reward를 걸음마다 1씩 끝없이 받아도 합은 100을 넘지 못해요. Figure 2의 Q 값 9와 Extended Data Figure 2의 23이 이 안에 있어요.</p>
+<p>reward의 값이 반으로 줄어드는 데 69걸음이 걸려요. 게임 시간으로 4.6초예요. Pong의 0.7은 reward 1을 35걸음 뒤에 받는다고 칠 때 나오는 값이에요.</p>
+<p>복도는 내가 만든 예예요. 칸이 여섯이고 오른쪽 끝에 닿으면 reward 1을 받아요. 출력의 여섯 줄이 Bellman equation을 update로 여섯 번 돌린 결과예요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">돌린 횟수</th><th scope="col">칸 0</th><th scope="col">칸 1</th><th scope="col">칸 2</th><th scope="col">칸 3</th><th scope="col">칸 4</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>0.000</td><td>0.000</td><td>0.000</td><td>0.000</td><td class="hue">1.000</td></tr>
+<tr><th scope="row">2</th><td>0.000</td><td>0.000</td><td>0.000</td><td class="hue">0.990</td><td>1.000</td></tr>
+<tr><th scope="row">3</th><td>0.000</td><td>0.000</td><td class="hue">0.980</td><td>0.990</td><td>1.000</td></tr>
+<tr><th scope="row">4</th><td>0.000</td><td class="hue">0.970</td><td>0.980</td><td>0.990</td><td>1.000</td></tr>
+<tr><th scope="row">5</th><td class="hue">0.961</td><td>0.970</td><td>0.980</td><td>0.990</td><td>1.000</td></tr>
+<tr><th scope="row">6</th><td>0.961</td><td>0.970</td><td>0.980</td><td>0.990</td><td>1.000</td></tr>
+</tbody>
+</table>
+</div>
+<p>한 번 돌 때마다 값이 reward에서 한 칸씩 멀리 번져요. 다섯 번이면 다 차고 여섯 번째는 그대로예요. 칸 0의 0.961은 0.99의 네제곱이에요. Methods가 \(Q_i \to Q^*\)라고 적은 일이에요.</p>
+<p>출력의 마지막 줄은 Methods의 식 하나를 확인한 값이에요.</p>
+<div class="eq">$$ L_i(\theta_i) = \mathbb{E}_{s,a,r}\left[ \left( \mathbb{E}_{s'}[y \mid s, a] - Q(s, a; \theta_i) \right)^2 \right] = \mathbb{E}_{s,a,r,s'}\left[ \left( y - Q(s, a; \theta_i) \right)^2 \right] + \mathbb{E}_{s,a,r}\left[ \mathbb{V}_{s'}[y] \right] $$</div>
+<blockquote class="src" lang="en">
+<p>The final term is <u>the variance of the targets</u>, which does not depend on the parameters θ<sub>i</sub> that we are currently optimizing, and <u>may therefore be ignored</u>.</p>
+<p class="ko" lang="ko">마지막 항은 target의 variance이며 지금 optimize하는 parameter θ<sub>i</sub>에 달려 있지 않으므로 무시해도 된다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">the variance of the targets</i>같은 (s, a)에서도 다음 state가 달라서 target y가 흩어지는 정도예요. target 넷을 0, 1, 1, 2로 놓고 Q를 0.5로 놓으면 왼쪽이 0.25, 첫 항이 0.75, variance가 0.5예요. 0.75 − 0.5가 0.25이고 0.75 + 0.5는 1.25예요. 인쇄된 +는 −여야 등식이 맞아요.</li>
+<li><i lang="en">may therefore be ignored</i>결론은 그대로예요. variance 항은 \(\theta_i\)와 상관없어서 부호가 어느 쪽이든 미분하면 없어져요.</li>
+</ol>
+<p>바로 뒤의 gradient 식에는 제곱을 미분할 때 나오는 −2가 없어요. 상수라서 learning rate에 묻히고 부호는 weight를 움직이는 방향으로 적은 꼴이에요.</p>
+</article>
+
+<article class="piece" id="algo">
+<p class="where">7쪽, Algorithm 1 <a href="text.html#algo1">원문에서 보기</a></p>
+<h2>Algorithm 1을 표로 옮겨 복도에서 돌려요</h2>
+<p>network 자리에 칸마다 값을 적는 표를 두고 Algorithm 1의 줄을 그대로 옮겼어요. gradient descent 한 걸음은 표의 값을 target 쪽으로 조금 옮기는 일이 돼요. 복도, memory 200, minibatch 8, ε 0.1, C 20은 내가 정한 값이에요.</p>
+<pre class="code"><code>import random
+
+def dqn(replay, C, episodes, capacity=200, batch=8, lr=0.1, eps=0.1):
+    # Algorithm 1을 표로 옮겼어요. network 자리에 칸마다 값을 적는 표를 둬요.
+    random.seed(0)
+    Q = [[0.0, 0.0] for _ in range(N)]              # θ 자리
+    target = [row[:] for row in Q]                  # θ⁻ 자리
+    D, steps, used = [], 0, 0
+    for episode in range(episodes):
+        s, done = 0, False
+        while not done:
+            if random.random() &lt; eps:
+                a = random.choice((LEFT, RIGHT))
+            else:
+                a = max((RIGHT, LEFT), key=lambda b: Q[s][b])
+            s2, r, done = step(s, a)
+            D = (D + [(s, a, r, s2, done)])[-capacity:]
+            picks = random.sample(D, min(batch, len(D))) if replay else D[-1:]
+            for j, aj, rj, j2, end in picks:
+                y = rj if end else rj + gamma * max(target[j2])
+                Q[j][aj] += lr * (y - Q[j][aj])     # (y − Q)²을 줄이는 한 걸음
+            steps, used = steps + 1, used + len(picks)
+            if steps % C == 0:
+                target = [row[:] for row in Q]
+            s = s2
+    gap = max(abs(max(Q[s]) - max(best[s])) for s in range(N - 1))
+    return Q, steps, used, gap
+
+Q, steps, used, gap = dqn(replay=True, C=20, episodes=200)
+print(" ".join(f"{max(q):.3f}" for q in Q[:-1]), steps, used, round(gap, 3))
+for episodes in (20, 50, 100):
+    with_replay = dqn(True, 20, episodes)
+    without = dqn(False, 20, episodes)
+    print(episodes, with_replay[1], round(with_replay[3], 3),
+          without[1], round(without[3], 3))</code></pre>
+<pre class="code out"><code>0.961 0.970 0.980 0.990 1.000 1099 8764 0.0
+20 117 0.061 110 0.952
+50 284 0.0 288 0.469
+100 557 0.0 569 0.026</code></pre>
+<p>첫 줄이 200 episode 뒤의 값이에요. 0.961, 0.970, 0.980, 0.990, 1.000으로 앞 칸의 답과 같아요. agent가 1,099걸음을 걷는 동안 update가 8,764번 있었어요. 경험 하나가 평균 여덟 번 쓰였어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">episode</th><th scope="col">replay 켬<br>걸음</th><th scope="col">replay 켬<br>답과의 차이</th><th scope="col">replay 끔<br>걸음</th><th scope="col">replay 끔<br>답과의 차이</th></tr></thead>
+<tbody>
+<tr><th scope="row">20</th><td>117</td><td class="hue">0.061</td><td>110</td><td>0.952</td></tr>
+<tr><th scope="row">50</th><td>284</td><td class="hue">0.000</td><td>288</td><td>0.469</td></tr>
+<tr><th scope="row">100</th><td>557</td><td>0.000</td><td>569</td><td>0.026</td></tr>
+</tbody>
+</table>
+</div>
+<p>replay를 끄면 방금 겪은 transition 하나로만 고쳐요. 걸음 수가 비슷할 때 replay를 켠 쪽이 먼저 답에 닿아요. 20 episode에서 차이가 0.061과 0.952예요. Methods가 첫째로 든 좋은 점, 경험 하나를 여러 번 쓴다는 말이 이 차이예요.</p>
+<p>표로 적으면 칸끼리 값을 나눠 쓰지 않아서 불안정이 생기지 않아요. 불안정은 다음 칸에서 따로 재요.</p>
+</article>
+
+<article class="piece" id="stable">
+<p class="where">1쪽 셋째 문단, 7쪽 Training algorithm for deep Q-networks <a href="text.html#m-dqn-p2">원문에서 보기</a></p>
+<h2>이어진 sample의 correlation과 target을 쫓는 update를 재요</h2>
+<p>논문이 든 까닭 가운데 둘을 작은 예로 재요. 예는 내가 만들었어요.</p>
+<pre class="code"><code>def corr(xs, ys):
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    vx = sum((x - mx) ** 2 for x in xs)
+    vy = sum((y - my) ** 2 for y in ys)
+    return cov / (vx * vy) ** 0.5
+
+def spread(groups):
+    means = [sum(g) / len(g) for g in groups]
+    m = sum(means) / len(means)
+    return (sum((x - m) ** 2 for x in means) / len(means)) ** 0.5
+
+# 칸 100개짜리 줄에서 한 칸씩 무작위로 움직인 자리 10,000개예요.
+random.seed(1)
+walk, s = [], 50
+for t in range(10_000):
+    s = min(max(s + random.choice((-1, 1)), 0), 99)
+    walk.append(s)
+mixed = random.sample(walk, len(walk))
+print(round(corr(walk[:-1], walk[1:]), 3),
+      round(corr(mixed[:-1], mixed[1:]), 3))
+runs = [walk[i:i + 32] for i in range(0, 9984, 32)]
+draws = [random.sample(walk, 32) for _ in runs]
+print(round(spread(runs), 1), round(spread(draws), 1))
+
+def chase(C, updates=40, lr=0.1):
+    # 값이 w인 state에서 값이 2w인 state로 가요.
+    # reward는 늘 0이라서 맞는 w는 0이에요.
+    w = frozen = 1.0
+    for n in range(1, updates + 1):
+        y = gamma * 2 * frozen                      # target
+        w += lr * (y - w)
+        if n % C == 0:
+            frozen = w
+    return w
+
+print(round(chase(1), 1), round(chase(10), 1), round(chase(40), 2))
+
+# error를 −1과 1 사이로 자르기. error가 0.5, 2, 10일 때 update에 들어가는 값
+print([max(-1, min(1, e)) for e in (0.5, 2, 10, -10)])</code></pre>
+<pre class="code out"><code>0.999 -0.012
+30.2 5.7
+42.1 7.2 1.97
+[0.5, 1, 1, -1]</code></pre>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">잰 것</th><th scope="col">값</th><th scope="col">읽는 법</th></tr></thead>
+<tbody>
+<tr><th scope="row">이웃한 sample의<br>correlation</th><td>차례대로 0.999<br>섞으면 −0.012</td><td>한 칸씩 움직인 자리 10,000개예요. 이어진 둘은 거의 같은 자리이고 섞어 놓으면 서로 상관이 없어요.</td></tr>
+<tr><th scope="row">32개 묶음의 평균이<br>흩어진 정도</th><td class="hue">차례대로 30.2<br>무작위로 5.7</td><td>차례대로 자른 묶음은 줄의 한 귀퉁이만 봐요. 묶음마다 보는 곳이 달라서 update가 그만큼 흔들려요.</td></tr>
+<tr><th scope="row">target을 쫓는 update<br>40번 뒤의 w</th><td class="hue">C = 1이면 42.1<br>C = 10이면 7.2<br>C = 40이면 1.97</td><td>맞는 값은 0이에요. target을 바로 따라가면 w가 스스로 만든 target을 쫓아 커져요.</td></tr>
+<tr><th scope="row">error 자르기</th><td>0.5, 2, 10, −10이<br>0.5, 1, 1, −1</td><td>error가 큰 sample 하나가 update에 넣는 값이 1로 묶여요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>셋째 줄의 예는 Sutton과 Barto의 교과서 2판에 나오는 예를 옮겼어요. 값이 w인 state에서 값이 2w인 state로 가고 reward는 늘 0이에요. w를 올리면 target 2w가 더 많이 올라요. function approximator가 두 state의 값을 한 parameter로 묶어서 생기는 일이에요.</p>
+<p>target을 묶어 둔 동안에는 w가 정해진 값 1.98로 모여요. Methods가 단계마다 잘 정의된 optimization 문제가 된다고 적은 뜻이에요. 다만 target을 옮길 때마다 다시 커져요. 이 예에서는 C를 키워도 늦춰질 뿐이에요. 논문도 가능성이 훨씬 낮아진다고만 적었어요.</p>
+</article>
+
+<article class="piece" id="table2">
+<p class="where">11쪽 Extended Data Table 2, 2쪽 여섯째 문단, 3쪽 Figure 3 <a href="text.html#ed-tab2">원문에서 보기</a></p>
+<h2>Extended Data Table 2를 옮겨 43과 29를 다시 세요</h2>
+<p>표의 49줄을 옮기고 마지막 열을 식대로 다시 계산해요.</p>
+<pre class="code"><code># Extended Data Table 2를 옮겼어요. 한 줄이 게임 하나예요.
+# (게임, Random Play, Best Linear Learner, Contingency (SARSA), Human, DQN,
+#  표에 적힌 Normalized DQN %)
+table = [
+    ("Alien", 227.8, 939.2, 103.2, 6875, 3069, 42.7),
+    ("Amidar", 5.8, 103.4, 183.6, 1676, 739.5, 43.9),
+    ("Assault", 222.4, 628, 537, 1496, 3359, 246.2),
+    ("Asterix", 210, 987.3, 1332, 8503, 6012, 70.0),
+    ("Asteroids", 719.1, 907.3, 89, 13157, 1629, 7.3),
+    ("Atlantis", 12850, 62687, 852.9, 29028, 85641, 449.9),
+    ("Bank Heist", 14.2, 190.8, 67.4, 734.4, 429.7, 57.7),
+    ("Battle Zone", 2360, 15820, 16.2, 37800, 26300, 67.6),
+    ("Beam Rider", 363.9, 929.4, 1743, 5775, 6846, 119.8),
+    ("Bowling", 23.1, 43.9, 36.4, 154.8, 42.4, 14.7),
+    ("Boxing", 0.1, 44, 9.8, 4.3, 71.8, 1707.9),
+    ("Breakout", 1.7, 5.2, 6.1, 31.8, 401.2, 1327.2),
+    ("Centipede", 2091, 8803, 4647, 11963, 8309, 63.0),
+    ("Chopper Command", 811, 1582, 16.9, 9882, 6687, 64.8),
+    ("Crazy Climber", 10781, 23411, 149.8, 35411, 114103, 419.5),
+    ("Demon Attack", 152.1, 520.5, 0, 3401, 9711, 294.2),
+    ("Double Dunk", -18.6, -13.1, -16, -15.5, -18.1, 17.1),
+    ("Enduro", 0, 129.1, 159.4, 309.6, 301.8, 97.5),
+    ("Fishing Derby", -91.7, -89.5, -85.1, 5.5, -0.8, 93.5),
+    ("Freeway", 0, 19.1, 19.7, 29.6, 30.3, 102.4),
+    ("Frostbite", 65.2, 216.9, 180.9, 4335, 328.3, 6.2),
+    ("Gopher", 257.6, 1288, 2368, 2321, 8520, 400.4),
+    ("Gravitar", 173, 387.7, 429, 2672, 306.7, 5.3),
+    ("H.E.R.O.", 1027, 6459, 7295, 25763, 19950, 76.5),
+    ("Ice Hockey", -11.2, -9.5, -3.2, 0.9, -1.6, 79.3),
+    ("James Bond", 29, 202.8, 354.1, 406.7, 576.7, 145.0),
+    ("Kangaroo", 52, 1622, 8.8, 3035, 6740, 224.2),
+    ("Krull", 1598, 3372, 3341, 2395, 3805, 277.0),
+    ("Kung-Fu Master", 258.5, 19544, 29151, 22736, 23270, 102.4),
+    ("Montezuma's Revenge", 0, 10.7, 259, 4367, 0, 0.0),
+    ("Ms. Pacman", 307.3, 1692, 1227, 15693, 2311, 13.0),
+    ("Name This Game", 2292, 2500, 2247, 4076, 7257, 278.3),
+    ("Pong", -20.7, -19, -17.4, 9.3, 18.9, 132.0),
+    ("Private Eye", 24.9, 684.3, 86, 69571, 1788, 2.5),
+    ("Q*Bert", 163.9, 613.5, 960.3, 13455, 10596, 78.5),
+    ("River Raid", 1339, 1904, 2650, 13513, 8316, 57.3),
+    ("Road Runner", 11.5, 67.7, 89.1, 7845, 18257, 232.9),
+    ("Robotank", 2.2, 28.7, 12.4, 11.9, 51.6, 509.0),
+    ("Seaquest", 68.4, 664.8, 675.5, 20182, 5286, 25.9),
+    ("Space Invaders", 148, 250.1, 267.9, 1652, 1976, 121.5),
+    ("Star Gunner", 664, 1070, 9.4, 10250, 57997, 598.1),
+    ("Tennis", -23.8, -0.1, 0, -8.9, -2.5, 143.2),
+    ("Time Pilot", 3568, 3741, 24.9, 5925, 5947, 100.9),
+    ("Tutankham", 11.4, 114.3, 98.2, 167.6, 186.7, 112.2),
+    ("Up and Down", 533.4, 3533, 2449, 9082, 8456, 92.7),
+    ("Venture", 0, 66, 0.6, 1188, 380, 32.0),
+    ("Video Pinball", 16257, 16871, 19761, 17298, 42684, 2539.4),
+    ("Wizard of Wor", 563.5, 1981, 36.9, 4757, 3393, 67.5),
+    ("Zaxxon", 32.5, 3365, 21.4, 9173, 4977, 54.1),
+]
+
+def normalized(row):
+    name, rnd, linear, sarsa, human, score, shown = row
+    return 100 * (score - rnd) / (human - rnd)
+
+shown = sorted(row[6] for row in table)
+print(len(table), sum(x &gt;= 75 for x in shown), sum(x &gt;= 100 for x in shown),
+      shown[len(shown) // 2])
+
+# 마지막 열을 다시 계산해서 0.06 넘게 다른 줄만 찍어요.
+for row in table:
+    if abs(normalized(row) - row[6]) &gt; 0.06:
+        print(f"{row[0]:14}{normalized(row):8.1f}{row[6]:8.1f}")
+
+# 앞선 방법보다 점수가 높은 게임 수. linear만 볼 때와 SARSA까지 볼 때
+print(sum(r[5] &gt; r[2] for r in table), sum(r[5] &gt; max(r[2:4]) for r in table))
+for r in table:
+    if r[5] &lt;= max(r[2:4]):
+        print(f"{r[0]:20}{r[2]:&gt;8}{r[3]:&gt;8}{r[5]:&gt;8}")
+
+# hyperparameter를 맞춘 다섯 게임과 나머지 마흔네 게임
+tuned = ("Pong", "Breakout", "Seaquest", "Space Invaders", "Beam Rider")
+rest = sorted(r[6] for r in table if r[0] not in tuned)
+print([r[6] for r in table if r[0] in tuned])
+print(len(rest), sum(x &gt;= 75 for x in rest), (rest[21] + rest[22]) / 2)</code></pre>
+<pre class="code out"><code>49 29 23 93.5
+Assault          246.3   246.2
+Boxing          1707.1  1707.9
+Double Dunk       16.1    17.1
+Krull            276.9   277.0
+Robotank         509.3   509.0
+Tennis           143.0   143.2
+Video Pinball   2538.6  2539.4
+43 42
+Bowling                 43.9    36.4    42.4
+Centipede               8803    4647    8309
+Double Dunk            -13.1     -16   -18.1
+Gravitar               387.7     429   306.7
+Kung-Fu Master         19544   29151   23270
+Montezuma's Revenge     10.7     259       0
+Tennis                  -0.1       0    -2.5
+[119.8, 1327.2, 132.0, 25.9, 121.5]
+44 25 86.0</code></pre>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">논문의 말</th><th scope="col">센 값</th><th scope="col">어느 값끼리</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">a set of 49 games</th><td>49</td><td>맞아요.</td></tr>
+<tr><th scope="row" lang="en">more than 75%<br>(29 games)</th><td>29</td><td>맞아요. 마지막 열이 75 이상인 줄이에요.</td></tr>
+<tr><th scope="row">사람 점수 이상</th><td class="hue">23</td><td>마지막 열이 100 이상인 줄이에요. 논문에는 없는 수예요.</td></tr>
+<tr><th scope="row">가운데 값</th><td>93.5%</td><td>49게임을 줄 세우면 스물다섯째인 Fishing Derby예요.</td></tr>
+<tr><th scope="row" lang="en">on 43 of the games</th><td class="hue">43<br>42</td><td>Best Linear Learner 열과만 견주면 43이에요. Contingency (SARSA) 열까지 넣으면 42예요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>마지막 열은 42줄이 0.06 안에서 맞아요. 다른 일곱 줄이 출력에 있어요. 가장 벌어진 Double Dunk는 표가 17.1이고 다시 계산하면 16.1이에요. 이 게임은 사람과 random의 차이가 3.1점뿐이라 반올림된 점수로 나누면 1%가 움직여요. 표가 틀렸다고 볼 차이는 없어요.</p>
+<p>앞선 방법 가운데 높은 쪽에 진 게임이 일곱이에요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">게임</th><th scope="col">Best Linear Learner</th><th scope="col">Contingency (SARSA)</th><th scope="col">DQN</th></tr></thead>
+<tbody>
+<tr><th scope="row">Bowling</th><td>43.9</td><td>36.4</td><td>42.4</td></tr>
+<tr><th scope="row">Centipede</th><td>8803</td><td>4647</td><td>8309</td></tr>
+<tr><th scope="row">Double Dunk</th><td>−13.1</td><td>−16</td><td>−18.1</td></tr>
+<tr><th scope="row">Gravitar</th><td>387.7</td><td>429</td><td>306.7</td></tr>
+<tr><th scope="row">Kung-Fu Master</th><td>19544</td><td class="hue">29151</td><td>23270</td></tr>
+<tr><th scope="row">Montezuma's Revenge</th><td>10.7</td><td>259</td><td>0</td></tr>
+<tr><th scope="row">Tennis</th><td>−0.1</td><td>0</td><td>−2.5</td></tr>
+</tbody>
+</table>
+</div>
+<p>Kung-Fu Master에서 DQN은 Best Linear Learner를 넘고 SARSA에 져요. 본문의 43은 linear 열과 견준 수예요. Figure 3의 회색 막대도 Best linear learner 하나예요.</p>
+<p>hyperparameter를 맞춘 다섯 게임의 값은 119.8, 1327.2, 132.0, 25.9, 121.5예요. 이 다섯을 빼도 나머지 44게임 가운데 25게임이 75%를 넘고 가운데 값이 86.0%예요. 맞춘 게임에서만 잘 나온 결과로 보이지 않아요.</p>
+</article>
+
+<article class="piece" id="numbers">
+<p class="where">2쪽 Figure 2, 3쪽 Figure 3, 6쪽 Evaluation procedure, 12쪽과 13쪽 <a href="text.html#ed-tab3">원문에서 보기</a></p>
+<h2>글과 그림의 숫자를 다시 계산해요</h2>
+<div class="grid">
+<table class="sums">
+<thead><tr><th scope="col">논문의 말</th><th scope="col">계산</th><th scope="col">어느 값끼리</th></tr></thead>
+<tbody>
+<tr><th scope="row" lang="en">10 Hz which is<br>every sixth frame</th><td>60 ÷ 6 = 10</td><td>random agent예요. 맞아요.</td></tr>
+<tr><th scope="row" lang="en">more than half<br>of the games</th><td>29 ÷ 49 = 59%</td><td>맞아요.</td></tr>
+<tr><th scope="row">Figure 3의 69와 62</th><td class="hue">5802 ÷ 8293 = 69.96%<br>6218 ÷ 9872 = 62.99%</td><td>Asterix와 Centipede예요. 표는 70.0과 63.0이에요. 그림의 글자는 소수를 버린 값이에요.</td></tr>
+<tr><th scope="row" lang="en">135,000 validation frames</th><td>30 × 5 × 60 × 15 = 135,000</td><td>5분짜리 30판을 agent의 걸음으로 센 수와 같아요.</td></tr>
+<tr><th scope="row" lang="en">520k frames</th><td class="hue">520,000 ÷ 4 = 130,000</td><td>Figure 2의 평가 길이예요. 화면 수로 읽으면 130,000걸음이고 걸음으로 읽으면 135,000보다 네 배쯤 길어요.</td></tr>
+<tr><th scope="row" lang="en">first million frames</th><td>1,000,000 ÷ 50,000,000 = 2%</td><td>ε을 내리는 구간이에요. 학습의 처음 2%예요.</td></tr>
+<tr><th scope="row">Enduro의 두 점수</th><td>1006.3 ÷ 301.8 = 3.3</td><td>Extended Data Table 3과 2예요. 5분에서 자르지 않은 쪽이 3.3배예요.</td></tr>
+<tr><th scope="row">replay를 끈 Breakout</th><td>316.8 ÷ 10.2 = 31</td><td>Extended Data Table 3이에요.</td></tr>
+<tr><th scope="row">linear와 견준 다섯 게임</th><td>105.6, 16.2, 3.2, 4.4, 3.6</td><td>Extended Data Table 4의 DQN ÷ Linear예요.</td></tr>
+<tr><th scope="row" lang="en">2 h of real game time</th><td>2 × 3,600 × 15 = 108,000</td><td>Figure 4에 들어간 state 수의 위쪽 끝이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>틀린 계산은 없어요. 걸리는 줄은 평가 길이예요. Figure 2는 520k frames, Extended Data Table 3과 4는 135,000 validation frames라고 적고 공개된 코드의 값은 125,000걸음이에요. 세 값이 서로 달라요.</p>
+</article>
+
+<article class="piece" id="doubt">
+<p class="where">3쪽과 4쪽 여덟째 문단, 6쪽 Methods, 10쪽 <a href="text.html#main-p8">원문에서 보기</a></p>
+<h2>사람 수준이라는 말과 같은 설정이라는 말을 따로 따져요</h2>
+<p>Keshav는 세 번째 읽기에서 문장마다 깔린 가정을 찾아 따져 보라고 해요. replay가 듣는다는 주장은 Extended Data Table 3이 받쳐요. 남은 둘을 따져요. 사람 수준이라는 말과 같은 설정으로 다 했다는 말이에요.</p>
+<blockquote class="src" lang="en">
+<p>It is worth noting that the games in which DQN excels are <u>extremely varied in their nature</u>, from side-scrolling shooters (<u>River Raid</u>) to boxing games (Boxing) and three-dimensional car-racing games (Enduro).</p>
+<p class="ko" lang="ko">DQN이 뛰어난 게임들의 성격이 매우 여러 가지라는 점은 눈여겨볼 만하다. 옆으로 흐르는 shooting 게임(River Raid)부터 권투 게임(Boxing), 3차원 자동차 경주 게임(Enduro)까지 있다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">extremely varied in their nature</i>예로 든 게임이 셋이에요. 게임을 종류별로 나눠 센 표는 없어요.</li>
+<li><i lang="en">River Raid</i>표에서 57.3%예요. 논문이 세운 기준 75%의 아래이고 49게임 가운데 서른여섯째예요. 앞선 방법 둘보다는 점수가 높아요.</li>
+</ol>
+<p>사람 수준이라는 말을 받치는 값을 모으면 이래요. 기준은 사람 점수의 75%이고 넘은 게임이 29개예요. 사람 점수를 넘은 게임은 23개예요. 사람 테스터는 게임마다 2시간쯤 연습했고 DQN은 463배를 썼어요. Best Linear Learner가 사람 점수를 넘은 게임도 여섯 있어요. Atlantis, Boxing, Double Dunk, Krull, Robotank, Tennis예요.</p>
+<p>같은 설정이라는 말은 algorithm, architecture, hyperparameter가 같다는 뜻이에요. network는 게임마다 따로 학습시켰어요. network 하나가 게임 49개를 하는 것은 이 논문에 없어요.</p>
+<p>세어 보고 견줘 보면서 걸린 곳을 모았어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">걸린 곳</th><th scope="col">내용</th></tr></thead>
+<tbody>
+<tr><th scope="row">frame이라는 낱말</th><td>화면 한 장과 agent의 걸음, 두 뜻으로 쓰여요. 38일은 걸음으로 읽을 때만 맞아요.</td></tr>
+<tr><th scope="row">target network를<br>복사하는 간격</th><td>Extended Data Table 1은 parameter update 10,000번마다라고 적었어요. 공개된 코드(DQN 3.0)는 agent의 걸음 10,000번마다 복사해요. update는 네 걸음에 한 번이라 update로는 2,500번마다예요.</td></tr>
+<tr><th scope="row">RMSProp</th><td>논문에 식이 없고 강의 자료의 주소만 있어요. 공개된 코드는 gradient의 이동 평균 g와 제곱의 이동 평균 g2를 구해 \(\sqrt{g2 - g^2 + 0.01}\)로 나눠요. 표의 gradient momentum 0.95는 g를 구하는 데 쓰여요.</td></tr>
+<tr><th scope="row">ε을 내리는 때</th><td>Methods는 처음 100만 frame 동안 내린다고 적었어요. 공개된 코드는 처음 50,000걸음이 지난 뒤부터 내려요.</td></tr>
+<tr><th scope="row">loss를 나눈 식</th><td>variance 항 앞의 +는 −여야 등식이 맞아요. gradient 식에는 2가 없어요.</td></tr>
+<tr><th scope="row" lang="en">only the pixels and<br>the game score</th><td>본문의 말이에요. Methods의 목록에는 action의 수와 목숨 수가 더 있어요. 공개된 코드는 학습할 때 목숨을 잃으면 episode의 끝으로 표시해요.</td></tr>
+<tr><th scope="row">평가 길이</th><td>520k frames, 135,000 validation frames, 코드의 125,000걸음으로 세 곳이 달라요.</td></tr>
+<tr><th scope="row">Figure 1</th><td>그림 위의 글자는 Convolution이 둘이에요. 그림 설명과 Methods는 셋이에요.</td></tr>
+<tr><th scope="row" lang="en">on 43 of the games</th><td>Best Linear Learner와 견준 수예요. SARSA까지 넣으면 42예요.</td></tr>
+<tr><th scope="row" lang="en">At human-level or above</th><td>Figure 3의 줄은 75%에 있어요. 사람 점수 이상은 23게임이에요.</td></tr>
+<tr><th scope="row">연습한 양</th><td>사람은 게임마다 2시간쯤, DQN은 게임 시간으로 38일이에요.</td></tr>
+<tr><th scope="row">몇 번 돌렸는지</th><td>Figure 2의 곡선과 Extended Data Table 2가 몇 번 학습시킨 결과인지 없어요. 표의 표준편차는 평가 30판 사이의 값이에요.</td></tr>
+<tr><th scope="row">부품을 끈 실험</th><td>게임 다섯, 1천만 frame, learning rate 셋 가운데 가장 좋은 값, 가장 높았던 평가 점수예요. 표준편차가 없어요.</td></tr>
+<tr><th scope="row">자르기 둘</th><td>reward 자르기와 error 자르기를 끄고 켠 표가 없어요. error 자르기가 안정성을 더 높였다는 문장뿐이에요.</td></tr>
+<tr><th scope="row">Supplementary</th><td>본문과 그림 설명이 다섯 번 가리키는 Supplementary Discussion이 이 PDF에 없어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>이 논문 앞에는 같은 저자들의 2013년 글이 있어요. 뒤에 나온 논문들은 여기서 걸린 곳을 하나씩 다뤘어요. 아래 설명은 arXiv 초록에서 가져왔어요.</p>
+<div class="grid">
+<table>
+<tbody>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1312.5602" lang="en">Playing Atari with Deep<br>Reinforcement Learning</a><br>Mnih 외, 2013</th><td>같은 저자들의 앞선 글이에요. convolutional network를 Q-learning의 변형으로 학습시켜 Atari 2600 게임 일곱 개를 했어요. 여섯에서 앞선 방법을 넘고 셋에서 사람 expert를 넘었다고 적어요. 이 논문의 참고문헌에는 없어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1509.06461" lang="en">Deep Reinforcement Learning<br>with Double Q-learning</a><br>van Hasselt, Guez, Silver, 2015</th><td>DQN이 몇몇 게임에서 action value를 크게 overestimate한다는 것을 보여요. Double Q-learning의 생각을 DQN에 옮겨 overestimation을 줄이고 여러 게임에서 점수를 크게 올려요. target의 \(\max_{a'}\)가 있는 자리를 고친 논문이에요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1511.05952" lang="en">Prioritized Experience Replay</a><br>Schaul 외, 2015</th><td>중요한 transition을 더 자주 replay해요. 이 논문이 한계로 적고 다음에 할 일로 꼽았어요. 균등하게 뽑는 DQN을 49게임 가운데 41게임에서 넘었다고 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1511.06581" lang="en">Dueling Network Architectures<br>for Deep Reinforcement Learning</a><br>Wang 외, 2015</th><td>network를 두 갈래로 나눠요. 하나는 state value를, 하나는 action마다의 advantage를 어림해요. algorithm은 그대로 두고 구조만 바꿔요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1507.06527" lang="en">Deep Recurrent Q-Learning for<br>Partially Observable MDPs</a><br>Hausknecht, Stone, 2015</th><td>convolution 뒤의 첫 fully connected layer를 LSTM으로 바꿔요. time-step마다 frame 한 장만 보고도 시간에 걸친 정보를 모아요. 이 논문이 frame 넷을 쌓아 푼 곳이에요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1602.01783" lang="en">Asynchronous Methods for<br>Deep Reinforcement Learning</a><br>Mnih 외, 2016</th><td>여러 actor-learner를 나란히 돌리면 학습이 안정된다는 것을 보여요. 가장 좋은 변형이 GPU 없이 multi-core CPU 하나로 절반의 시간에 그때의 state-of-the-art를 넘었다고 적어요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1710.02298" lang="en">Rainbow: Combining<br>Improvements in Deep<br>Reinforcement Learning</a><br>Hessel 외, 2017</th><td>DQN에 더해진 확장 여섯을 한데 합치고 하나씩 빼 보는 실험을 해요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/1901.10995" lang="en">Go-Explore</a><br>Ecoffet 외, 2019</th><td>reward가 드문 게임을 다뤄요. Montezuma's Revenge에서 평균 43,000점을 넘었다고 적어요. 이 논문의 DQN이 0점을 낸 게임이에요.</td></tr>
+<tr><th scope="row"><a href="https://arxiv.org/abs/2003.13350" lang="en">Agent57</a><br>Badia 외, 2020</th><td>Atari 게임 57개 모두에서 사람 기준 점수를 넘은 첫 deep reinforcement learning agent라고 적어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>균등하게 뽑는 replay는 Prioritized Experience Replay가 다시 다뤘어요. 길게 계획해야 하는 게임은 Go-Explore와 Agent57이 다뤘어요. target의 max가 값을 부풀리는 문제는 이 논문에 나오지 않고 Double Q-learning 논문이 찾았어요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">3회독을 마치면 답할 세 가지</h2>
+<ol>
+<li><p>5천만 frame은 화면 몇 장이고 그동안 weight를 몇 번 고치나요?</p>
+<details><summary>답 보기</summary><p>화면으로 2억 장이고 게임 시간으로 38.58일이에요. 논문의 frame은 agent가 action을 고른 횟수예요. weight는 action 네 번에 한 번 고쳐서 12,487,500번이에요. 한 번에 경험 32개를 쓰니 경험 하나가 평균 여덟 번 뽑혀요.</p></details></li>
+<li><p>직접 세어 보니 맞은 곳과 어긋난 곳은 어디인가요?</p>
+<details><summary>답 보기</summary><p>38일, 29게임, 10 Hz, Extended Data Table 2의 마지막 열 42줄이 맞았어요. 나머지 일곱 줄은 반올림 차이예요. 어긋나거나 느슨한 곳은 다섯이에요. 43게임은 SARSA까지 넣으면 42예요. loss를 나눈 식의 부호가 반대예요. 잘하는 게임의 예로 든 River Raid는 57.3%예요. 평가 길이가 세 곳에서 달라요. target network를 복사하는 간격이 표와 공개된 코드에서 달라요.</p></details></li>
+<li><p>이 논문의 약한 곳 하나를 말해 보세요.</p>
+<details><summary>답 보기</summary><p>사람 수준이라는 말이 느슨해요. 기준이 사람 점수의 75%이고 사람 점수를 넘은 게임은 49개 가운데 23개예요. 25% 아래인 게임이 여덟이에요. 사람은 2시간쯤 연습했고 DQN은 그 463배를 썼어요. 부품을 끈 실험도 게임 다섯에 1천만 frame이고 표준편차가 없어요. 강한 곳은 같은 설정으로 게임 49개를 돌렸다는 점이에요. hyperparameter를 맞춘 다섯 게임을 빼도 44게임 가운데 25게임이 75%를 넘어요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="../papers/">논문 칸으로</a><span>다음 논문은 AlphaGo예요. value와 policy가 헷갈리면 공부 지도의 <a href="../../map/study/#g5">강화학습 단원</a>을 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

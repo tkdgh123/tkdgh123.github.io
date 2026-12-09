@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DQN 논문 2회독 그림과 식</title>
+<meta name="description" content="DQN 논문을 세 번에 나눠 읽는 두 번째. Q의 식과 loss, network의 layer, Algorithm 1, 그림 넷과 Extended Data의 표를 읽어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/paper.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>DQN</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html" aria-current="page">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html">원문</a>
+</nav>
+</header>
+
+<!-- 화면을 고치는 법은 ../f1/pass1.html 의 주석과 같아요.
+     식은 \( \) 사이(글 속)나 $$ $$ 사이(한 줄 통째)에 LaTeX로 쓰면 KaTeX가 그려요.
+     Nature에 실린 글이라 그림 조각은 싣지 않았어요. 그림의 내용은 표와 글로 옮기고 원문 화면의 그 줄로 이었어요. -->
+<main class="paper" id="f8">
+
+<nav class="sheets" style="--sheet: 595 / 782" aria-label="논문 축소판. 칠한 곳이 이번에 읽는 곳이에요">
+<p class="tally">파란 곳을 읽고 회색 곳은 건너뛰어요</p>
+<ol>
+<li><img src="img/p01.webp" alt="1쪽" width="168" height="221">
+<a href="#q" aria-label="둘째 문단의 앞머리" style="--x: 6.6; --y: 90.1; --w: 43.4; --h: 2.9"></a>
+<a href="#q" aria-label="Q의 식" style="--x: 50.9; --y: 26.7; --w: 43.4; --h: 11.3"></a>
+<a href="#unstable" aria-label="불안정한 까닭과 두 가지 생각" style="--x: 50.9; --y: 37.9; --w: 43.4; --h: 20.5"></a>
+<a href="#loss" aria-label="넷째 문단과 loss의 식" style="--x: 50.9; --y: 58.4; --w: 43.4; --h: 31.7"></a>
+<a href="#eval" aria-label="다섯째 문단의 앞머리" style="--x: 50.9; --y: 90.1; --w: 43.4; --h: 2.9"></a></li>
+<li><img src="img/p02.webp" alt="2쪽" width="168" height="221">
+<a href="#fig1" aria-label="Figure 1" style="--x: 5.7; --y: 7.2; --w: 87.7; --h: 33.6"></a>
+<a href="#eval" aria-label="다섯째 문단의 나머지" style="--x: 5.7; --y: 41.4; --w: 43.4; --h: 17.9"></a>
+<a href="#fig3" aria-label="견준 결과를 적은 여섯째 문단" style="--x: 50; --y: 41.4; --w: 43.4; --h: 17.9"></a>
+<a href="#fig2" aria-label="Figure 2" style="--x: 5.7; --y: 59.6; --w: 87.7; --h: 36.6"></a></li>
+<li><img src="img/p03.webp" alt="3쪽" width="168" height="221">
+<a href="#fig3" aria-label="Figure 3" style="--x: 6.6; --y: 7.2; --w: 87.7; --h: 66.6"></a>
+<a href="#ablate" aria-label="부품을 끈 실험을 가리키는 문장" style="--x: 6.6; --y: 75.6; --w: 43.4; --h: 8.2"></a>
+<a href="#fig4" aria-label="representation을 들여다본 일곱째 문단" style="--x: 6.6; --y: 83.8; --w: 43.4; --h: 12.3"></a>
+<a href="#fig4" aria-label="일곱째 문단의 나머지" style="--x: 50.9; --y: 75.6; --w: 43.4; --h: 16.4"></a>
+<a href="#fig3" aria-label="잘하는 게임을 적은 여덟째 문단의 앞머리" style="--x: 50.9; --y: 91.9; --w: 43.4; --h: 4.3"></a></li>
+<li><img src="img/p04.webp" alt="4쪽" width="168" height="221">
+<a href="#fig4" aria-label="Figure 4" style="--x: 5.7; --y: 7.1; --w: 87.7; --h: 53.2"></a>
+<a href="#fig3" aria-label="여덟째 문단의 나머지" style="--x: 5.7; --y: 62; --w: 43.4; --h: 12.3"></a>
+<a class="skip" href="#skip" aria-label="맺는 문단, 건너뛰는 곳" style="--x: 5.7; --y: 74.3; --w: 43.4; --h: 21.8"></a>
+<a class="skip" href="#skip" aria-label="맺는 문단의 나머지, 건너뛰는 곳" style="--x: 50; --y: 62; --w: 43.4; --h: 16.3"></a></li>
+<li><img src="img/p05.webp" alt="5쪽" width="168" height="221">
+<a class="skip" href="#skip" aria-label="Acknowledgements와 저자 정보, 건너뛰는 곳" style="--x: 50.9; --y: 26.2; --w: 43.4; --h: 17.8"></a></li>
+<li><img src="img/p06.webp" alt="6쪽" width="168" height="221">
+<a href="#pre" aria-label="Preprocessing" style="--x: 5.7; --y: 7.4; --w: 43.4; --h: 18.7"></a>
+<a href="#fig1" aria-label="Model architecture" style="--x: 5.7; --y: 28.6; --w: 43.4; --h: 25.7"></a>
+<a href="#train" aria-label="Training details" style="--x: 5.7; --y: 54.3; --w: 43.4; --h: 41.9"></a>
+<a href="#train" aria-label="미리 넣은 지식" style="--x: 50; --y: 7.2; --w: 43.4; --h: 6.1"></a>
+<a href="#eval" aria-label="Evaluation procedure" style="--x: 50; --y: 13.3; --w: 43.4; --h: 24.4"></a>
+<a href="#q" aria-label="Algorithm의 첫 세 문단" style="--x: 50; --y: 37.8; --w: 43.4; --h: 37.9"></a>
+<a href="#bellman" aria-label="Bellman equation과 value iteration" style="--x: 50; --y: 75.7; --w: 43.4; --h: 20.5"></a></li>
+<li><img src="img/p07.webp" alt="7쪽" width="168" height="221">
+<a href="#loss" aria-label="loss를 나눈 식과 gradient" style="--x: 6.6; --y: 7.1; --w: 43.4; --h: 27.9"></a>
+<a href="#algo1" aria-label="Q-learning과 다른 점, model-free와 off-policy" style="--x: 6.6; --y: 35; --w: 43.4; --h: 14.5"></a>
+<a href="#unstable" aria-label="experience replay의 좋은 점" style="--x: 6.6; --y: 49.5; --w: 43.4; --h: 29.2"></a>
+<a href="#unstable" aria-label="replay의 한계, target network, error 자르기" style="--x: 50.9; --y: 7.2; --w: 43.4; --h: 36.6"></a>
+<a href="#algo1" aria-label="Algorithm 1" style="--x: 50.9; --y: 43.8; --w: 43.4; --h: 26.6"></a></li>
+<li><img src="img/p08.webp" alt="8쪽" width="168" height="221">
+<a href="#fig4" aria-label="Extended Data Figure 1" style="--x: 5.7; --y: 7.3; --w: 87.7; --h: 63.8"></a></li>
+<li><img src="img/p09.webp" alt="9쪽" width="168" height="221">
+<a href="#edfig2" aria-label="Extended Data Figure 2" style="--x: 6.6; --y: 7.4; --w: 87.7; --h: 80.5"></a></li>
+<li><img src="img/p10.webp" alt="10쪽" width="168" height="221">
+<a href="#train" aria-label="Extended Data Table 1" style="--x: 5.7; --y: 6.9; --w: 87.7; --h: 41.9"></a></li>
+<li><img src="img/p11.webp" alt="11쪽" width="168" height="221">
+<a href="#fig3" aria-label="Extended Data Table 2" style="--x: 6.6; --y: 6.6; --w: 87.7; --h: 89"></a></li>
+<li><img src="img/p12.webp" alt="12쪽" width="168" height="221">
+<a href="#ablate" aria-label="Extended Data Table 3" style="--x: 5.7; --y: 6.9; --w: 87.7; --h: 20.3"></a></li>
+<li><img src="img/p13.webp" alt="13쪽" width="168" height="221">
+<a href="#ablate" aria-label="Extended Data Table 4" style="--x: 6.6; --y: 6.9; --w: 43.4; --h: 23.9"></a></li>
+</ol>
+</nav>
+
+<div class="pass">
+<p class="lead">두 번째 읽기는 길어야 한 시간이에요. 그림과 식과 표를 꼼꼼히 보고 세부 계산은 3회독으로 미뤄요. 끝나면 이 논문을 안 읽은 사람에게 요점을 근거와 함께 말할 수 있어야 해요.
+<small>이 논문은 방법이 Methods에 있어서 본문과 Methods를 오가며 읽어요. 그림은 <a href="text.html">원문 화면</a>에 PDF를 넣으면 보여요.</small></p>
+
+<article class="piece" id="q">
+<p class="where">1쪽 둘째 문단, 6쪽 Algorithm <a href="text.html#main-p2">원문에서 보기</a></p>
+<h2>식 하나에 문제가 다 들어 있어요</h2>
+<p>agent는 time-step마다 environment에서 무언가를 보고 action을 고르고 reward를 받아요. 기호부터 적어 둬요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">기호</th><th scope="col">이름</th><th scope="col">Atari 2600에서</th></tr></thead>
+<tbody>
+<tr><th scope="row">s</th><td>state</td><td>본문은 observation이라고 적어요. Methods는 처음부터 지금까지의 화면과 action을 이은 sequence로 놓아요. network에 들어가는 것은 최근 frame 넷이에요.</td></tr>
+<tr><th scope="row">a</th><td>action</td><td>조이스틱과 단추의 조합이에요. 게임에 따라 4개에서 18개예요.</td></tr>
+<tr><th scope="row">r</th><td>reward</td><td>그 걸음에 게임 점수가 바뀐 만큼이에요.</td></tr>
+<tr><th scope="row">\(\pi\)</th><td>policy</td><td>state를 보고 action을 고르는 규칙이에요.</td></tr>
+<tr><th scope="row">\(\gamma\)</th><td>discount factor</td><td>0.99예요.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="eq">$$ Q^*(s, a) = \max_{\pi} \mathbb{E}\left[\, r_t + \gamma r_{t+1} + \gamma^2 r_{t+2} + \dots \mid s_t = s,\ a_t = a,\ \pi \,\right] $$</div>
+<dl class="axes">
+<dt>\(r_t + \gamma r_{t+1} + \dots\)</dt><dd>지금부터 받을 reward의 합이에요. 한 걸음 뒤의 reward마다 \(\gamma\)를 한 번씩 더 곱해요. Methods는 이 합을 return \(R_t\)라고 불러요.</dd>
+<dt>\(\mathbb{E}[\,\cdot\,]\)</dt><dd>기댓값이에요. environment가 무작위로 움직일 수 있어서 평균으로 따져요.</dd>
+<dt>\(\max_\pi\)</dt><dd>모든 policy 가운데 이 값이 가장 큰 것을 골라요.</dd>
+<dt>세로줄 뒤</dt><dd>조건이에요. 지금 본 것이 s이고 지금 한 action이 a예요.</dd>
+</dl>
+<p>말로 읽으면 s를 보고 a를 한 뒤 가장 좋은 policy를 따랐을 때 기대되는 reward의 합이에요. 이름은 optimal action-value function이에요.</p>
+<p>\(Q^*\)를 알면 할 일이 정해져요. state마다 값이 가장 큰 action을 골라요. agent는 \(Q^*\)를 모르는 채로 시작해요. 나머지 조각은 \(Q^*\)를 배우는 방법이에요.</p>
+<p>\(\gamma\)가 0.99라서 100걸음 뒤의 reward는 0.37배로 쳐요. 이 값이 얼마나 멀리 보는지는 3회독에서 세요.</p>
+</article>
+
+<article class="piece" id="bellman">
+<p class="where">6쪽, Algorithm의 넷째와 다섯째 문단 <a href="text.html#m-algo-p4">원문에서 보기</a></p>
+<h2>Bellman equation이 먼 합을 한 걸음으로 끊어요</h2>
+<div class="eq">$$ Q^*(s, a) = \mathbb{E}_{s'}\left[\, r + \gamma \max_{a'} Q^*(s', a') \;\middle|\; s, a \,\right] $$</div>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">조각</th><th scope="col">뜻</th></tr></thead>
+<tbody>
+<tr><th scope="row">r</th><td>a를 하고 바로 받은 reward</td></tr>
+<tr><th scope="row">s′</th><td>다음 time-step의 state</td></tr>
+<tr><th scope="row">\(\max_{a'} Q^*(s', a')\)</th><td>다음 state에서 가장 좋은 action의 값</td></tr>
+<tr><th scope="row">\(\mathbb{E}_{s'}\)</th><td>다음 state가 무작위로 정해질 수 있어서 평균을 내요</td></tr>
+</tbody>
+</table>
+</div>
+<p>앞 조각의 식은 끝없이 이어지는 합이었어요. 이 식은 지금 받은 reward와 다음 state의 값 둘로 적어요. 다음 state의 값 안에 그 뒤의 합이 다 들어 있어요.</p>
+<p>식의 양쪽에 \(Q^*\)가 있어요. 오른쪽에 지금의 어림값 \(Q_i\)를 넣어 왼쪽을 다시 계산하는 일을 되풀이하면 \(Q^*\)로 다가가요. value iteration이에요.</p>
+<div class="eq">$$ Q_{i+1}(s, a) = \mathbb{E}_{s'}\left[\, r + \gamma \max_{a'} Q_i(s', a') \;\middle|\; s, a \,\right] $$</div>
+<blockquote class="src" lang="en">
+<p>In practice, this basic approach is impractical, because the action-value function is estimated <u>separately for each sequence</u>, <u>without any generalization</u>.</p>
+<p class="ko" lang="ko">실제로는 이 기본 방법을 쓸 수 없다. action-value function을 sequence마다 따로 어림하고 일반화가 전혀 없기 때문이다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">separately for each sequence</i>표로 적는 방식이에요. sequence 하나에 칸 하나가 있어야 해요. 화면 넷을 쌓은 state만 해도 가짓수를 다 적을 수 없어요.</li>
+<li><i lang="en">without any generalization</i>한 화면에서 배운 값이 거의 같은 다른 화면에 쓰이지 않아요. function approximator가 메우는 곳이에요.</li>
+</ol>
+<p>그래서 parameter \(\theta\)를 가진 함수 \(Q(s, a; \theta)\)로 \(Q^*\)를 approximate해요. \(\theta\)가 neural network의 weight이면 Q-network라고 불러요.</p>
+</article>
+
+<article class="piece" id="unstable">
+<p class="where">1쪽 셋째 문단, 7쪽 Training algorithm for deep Q-networks <a href="text.html#main-p3">원문에서 보기</a></p>
+<h2>불안정한 까닭 셋과 장치 둘을 짝지어요</h2>
+<blockquote class="src" lang="en">
+<p>Reinforcement learning is known to be <u>unstable or even to diverge</u> when <u>a nonlinear function approximator</u> such as a neural network is used to represent the action-value (also known as Q) function<sup>20</sup>.</p>
+<p class="ko" lang="ko">neural network 같은 nonlinear function approximator로 action-value(Q) function을 나타내면 reinforcement learning이 불안정해지거나 diverge하기까지 한다는 점이 알려져 있다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">unstable or even to diverge</i>값이 출렁이거나 끝없이 커진다는 말이에요. 근거 [20]은 function approximation을 쓴 temporal-difference learning을 분석한 글이에요.</li>
+<li><i lang="en">a nonlinear function approximator</i>neural network예요. Methods는 reinforcement learning에서 흔히 쓴 것이 linear function approximator였다고 적어요.</li>
+</ol>
+<p>이어지는 문장이 까닭을 셋 들고 그 뒤 문장들이 장치를 둘 내놓아요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">까닭</th><th scope="col">무슨 일인가</th><th scope="col">맡는 장치</th></tr></thead>
+<tbody>
+<tr><th scope="row">observation끼리의<br>correlation</th><td>이어진 화면은 거의 같아요. 차례대로 배우면 비슷한 sample만 거듭 봐요.</td><td>experience replay</td></tr>
+<tr><th scope="row">data 분포가 바뀜</th><td>Q를 조금 고쳐도 policy가 크게 바뀔 수 있고 그러면 다음에 모이는 data가 달라져요.</td><td>experience replay</td></tr>
+<tr><th scope="row">Q와 target의<br>correlation</th><td>target \(r + \gamma \max_{a'} Q(s', a')\) 안에도 같은 Q가 들어 있어요.</td><td>가끔만 갱신하는 target</td></tr>
+</tbody>
+</table>
+</div>
+<p>experience replay는 time-step마다 경험 \(e_t = (s_t, a_t, r_t, s_{t+1})\)을 replay memory에 쌓고 거기서 무작위로 뽑아 배우는 방법이에요. Methods가 좋은 점을 셋 들어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">좋은 점</th><th scope="col">Methods의 설명</th></tr></thead>
+<tbody>
+<tr><th scope="row">data를 아껴 써요</th><td>경험 하나가 weight update에 여러 번 쓰여요.</td></tr>
+<tr><th scope="row">update의 variance가<br>줄어요</th><td>무작위로 뽑으면 이어진 sample 사이의 correlation이 끊겨요.</td></tr>
+<tr><th scope="row">되먹임을 눌러요</th><td>지금 parameter가 다음에 올 data를 정해요. replay를 쓰면 지난 여러 때의 행동 분포가 평균돼서 parameter가 출렁이거나 diverge하는 일을 피해요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>replay로 배우면 sample을 만든 parameter와 지금 parameter가 달라요. 그래서 off-policy로 배워야 하고 Q-learning을 골랐다고 적어요. 한계도 스스로 적었어요. memory가 차면 중요한 transition도 새 것에 덮이고 모든 transition을 같은 확률로 뽑아요.</p>
+<p>둘째 장치는 target을 만드는 network를 따로 두는 일이에요. update C번마다 Q를 복사해 target network \(\hat{Q}\)를 만들고 다음 C번 동안 \(\hat{Q}\)로 target을 계산해요.</p>
+<blockquote class="src" lang="en">
+<p>Generating the targets using an older set of parameters <u>adds a delay</u> between the time an update to Q is made and the time the update affects the targets y<sub>j</sub>, making divergence or oscillations <u>much more unlikely</u>.</p>
+<p class="ko" lang="ko">더 오래된 parameter로 target을 만들면 Q를 update한 때와 그 update가 target y<sub>j</sub>에 영향을 주는 때 사이에 지연이 생겨서 divergence나 oscillation이 일어날 가능성이 훨씬 낮아진다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">adds a delay</i>장치가 하는 일은 늦추기예요. \(Q(s_t, a_t)\)를 올리는 update는 \(Q(s_{t+1}, a)\)도 같이 올릴 때가 많아요. target이 그 변화를 바로 따라가지 못하게 묶어 둬요.</li>
+<li><i lang="en">much more unlikely</i>가능성이 훨씬 낮아진다는 말이에요. 수렴한다는 증명은 논문에 없어요. 근거는 Extended Data Table 3의 실험이에요.</li>
+</ol>
+</article>
+
+<article class="piece" id="loss">
+<p class="where">1쪽 넷째 문단과 loss의 식, 7쪽 <a href="text.html#eq-loss">원문에서 보기</a></p>
+<h2>loss는 target과 예측의 차이를 제곱해요</h2>
+<div class="eq">$$ L_i(\theta_i) = \mathbb{E}_{(s, a, r, s') \sim U(D)} \left[ \left( r + \gamma \max_{a'} Q(s', a'; \theta_i^-) - Q(s, a; \theta_i) \right)^2 \right] $$</div>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">조각</th><th scope="col">뜻</th></tr></thead>
+<tbody>
+<tr><th scope="row">\((s, a, r, s') \sim U(D)\)</th><td>replay memory D에서 균등하게 무작위로 뽑은 경험이에요.</td></tr>
+<tr><th scope="row">\(r + \gamma \max_{a'} Q(s', a'; \theta_i^-)\)</th><td>target이에요. Bellman equation의 오른쪽을 옛 parameter \(\theta_i^-\)로 계산해요.</td></tr>
+<tr><th scope="row">\(Q(s, a; \theta_i)\)</th><td>지금 network의 예측이에요.</td></tr>
+<tr><th scope="row">\(\theta_i^-\)</th><td>target network의 parameter예요. C step마다 \(\theta_i\)를 옮겨 오고 그 사이에는 고정해요.</td></tr>
+<tr><th scope="row">i</th><td>iteration의 번호예요. loss가 iteration마다 바뀌어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>생김새는 regression의 squared error예요. 다른 점은 target이에요. 사람이 붙인 label 자리에 network가 스스로 만든 값이 들어가요. Methods는 그래서 단계마다 \(\theta_i^-\)를 고정해 잘 정의된 optimization 문제로 만든다고 적어요.</p>
+<p>이 loss를 \(\theta_i\)로 미분한 식이 Methods에 있어요.</p>
+<div class="eq">$$ \nabla_{\theta_i} L(\theta_i) = \mathbb{E}_{s, a, r, s'} \left[ \left( r + \gamma \max_{a'} Q(s', a'; \theta_i^-) - Q(s, a; \theta_i) \right) \nabla_{\theta_i} Q(s, a; \theta_i) \right] $$</div>
+<p>target과 예측의 차이에 Q의 gradient를 곱한 꼴이에요. \(\theta_i^-\)는 상수로 두어서 target 쪽으로는 gradient가 흐르지 않아요. 기댓값 자리에는 뽑은 minibatch를 넣어 stochastic gradient descent를 해요.</p>
+<p>하나를 더 해요. 괄호 안의 차이, 곧 error 항을 −1과 1 사이로 잘라요. error가 그 밖으로 나가면 squared error 자리에 absolute value loss를 쓰는 셈이라고 풀이해요.</p>
+<p>Methods의 식에서 두 곳이 걸려요. loss를 두 항으로 나눈 식의 부호와 미분하면 나와야 할 2예요. 3회독에서 숫자를 넣어 확인해요.</p>
+</article>
+
+<article class="piece" id="fig1">
+<p class="where">2쪽 Figure 1, 6쪽 Model architecture <a href="text.html#fig1">원문에서 보기</a></p>
+<h2>Figure 1의 network를 layer마다 적어요</h2>
+<p>Figure 1은 왼쪽 끝에 게임 화면, 오른쪽 끝에 조이스틱을 그렸어요. 그 사이의 숫자는 그림에 없고 Methods에 있어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">layer</th><th scope="col">filter나 unit</th><th scope="col">filter 한 변</th><th scope="col">stride</th><th scope="col">뒤에 오는 것</th></tr></thead>
+<tbody>
+<tr><th scope="row">input</th><td>84×84×4</td><td></td><td></td><td></td></tr>
+<tr><th scope="row">convolution 1</th><td>32</td><td>8×8</td><td>4</td><td>rectifier</td></tr>
+<tr><th scope="row">convolution 2</th><td>64</td><td>4×4</td><td>2</td><td>rectifier</td></tr>
+<tr><th scope="row">convolution 3</th><td>64</td><td>3×3</td><td>1</td><td>rectifier</td></tr>
+<tr><th scope="row">fully connected</th><td>512</td><td></td><td></td><td>rectifier</td></tr>
+<tr><th scope="row">output</th><td class="hue">action마다 하나</td><td></td><td></td><td>없음(linear)</td></tr>
+</tbody>
+</table>
+</div>
+<p>rectifier는 \(\max(0, x)\)예요. output의 수는 게임에서 쓸 수 있는 action의 수이고 4에서 18 사이예요. layer마다 나오는 feature map의 크기와 weight 수는 논문에 없어요. 3회독에서 세요.</p>
+<p>Figure 1의 오른쪽에 단추 그림이 열여덟 개 있어요. No input 하나, 방향 여덟, 단추 하나, 방향과 단추를 같이 누르는 여덟이에요. 그림 위의 글자는 Convolution 둘과 Fully connected 둘이에요. 그림 설명과 Methods는 convolutional layer가 셋이라고 적어요.</p>
+<p>이 구조에서 눈여겨볼 곳은 output이에요. Methods가 앞선 방식과 견줘요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">앞선 방식 [24, 26]</th><th scope="col">DQN</th></tr></thead>
+<tbody>
+<tr><th scope="row">input</th><td>history와 action</td><td>state의 표현만</td></tr>
+<tr><th scope="row">output</th><td>Q 값 하나</td><td>action마다 Q 값 하나씩</td></tr>
+<tr><th scope="row">action 18개의 값을<br>다 알려면</th><td>forward pass 18번</td><td class="hue">forward pass 1번</td></tr>
+</tbody>
+</table>
+</div>
+<p>agent는 걸음마다 값이 가장 큰 action을 찾아야 하고 target에도 \(\max_{a'}\)가 있어요. 두 곳 모두 forward pass 한 번으로 끝나요. pooling layer나 normalization layer는 글에 나오지 않아요.</p>
+</article>
+
+<article class="piece" id="pre">
+<p class="where">6쪽, Preprocessing <a href="text.html#m-pre">원문에서 보기</a></p>
+<h2>화면 한 장이 input이 되기까지를 따라가요</h2>
+<blockquote class="src" lang="en">
+<p>First, to encode a single frame we take <u>the maximum value for each pixel colour value</u> over the frame being encoded and the previous frame.</p>
+<p class="ko" lang="ko">먼저 frame 하나를 만들 때 지금 frame과 바로 앞 frame에서 pixel 색 값마다 큰 값을 고른다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">the maximum value for each pixel colour value</i>깜빡임을 없애는 처리예요. Atari 2600은 한 번에 그릴 수 있는 sprite 수가 적어서 어떤 물체는 짝수 frame에만, 어떤 물체는 홀수 frame에만 나와요. 두 frame을 겹치면 둘 다 보여요.</li>
+</ol>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">단계</th><th scope="col">하는 일</th><th scope="col">크기</th></tr></thead>
+<tbody>
+<tr><th scope="row">게임 화면</th><td>128색 화면</td><td>210×160×3</td></tr>
+<tr><th scope="row">두 frame의 큰 값</th><td>깜빡임 없애기</td><td>210×160×3</td></tr>
+<tr><th scope="row">Y channel</th><td>RGB에서 밝기만 뽑기</td><td>210×160</td></tr>
+<tr><th scope="row">줄이기</th><td>84×84로 rescale</td><td>84×84</td></tr>
+<tr><th scope="row">쌓기</th><td>가장 최근 4장</td><td class="hue">84×84×4</td></tr>
+</tbody>
+</table>
+</div>
+<p>이 일을 하는 함수가 Algorithm 1의 \(\phi\)예요. 숫자 수로 보면 100,800개가 28,224개로 줄어요.</p>
+<p>Methods는 화면 한 장만으로는 지금 상황을 다 알 수 없다고 적어요. 넷을 쌓으면 물체가 움직인 자취가 input에 들어가요. 쌓는 수 m은 4이고 3이나 5로 바꿔도 algorithm이 잘 돈다고 적어요.</p>
+</article>
+
+<article class="piece" id="algo1">
+<p class="where">7쪽, Algorithm 1 <a href="text.html#algo1">원문에서 보기</a></p>
+<h2>Algorithm 1을 줄마다 읽어요</h2>
+<p>이름은 deep Q-learning with experience replay예요. 준비를 하고 나면 time-step마다 하는 일이 여덟 가지예요. 값은 Extended Data Table 1에서 가져왔어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">차례</th><th scope="col">하는 일</th><th scope="col">값</th></tr></thead>
+<tbody>
+<tr><th scope="row">준비</th><td>replay memory D를 크기 N으로 만들어요.</td><td>N = 1,000,000</td></tr>
+<tr><th scope="row">준비</th><td>Q의 weight \(\theta\)를 무작위로 정해요. target \(\hat{Q}\)의 weight는 \(\theta^- = \theta\)로 둬요.</td><td></td></tr>
+<tr><th scope="row">1</th><td>확률 \(\varepsilon\)으로 무작위 action을, 아니면 \(\arg\max_a Q(\phi(s_t), a; \theta)\)를 골라요.</td><td>\(\varepsilon\)은 1에서 0.1로</td></tr>
+<tr><th scope="row">2</th><td>emulator에서 실행하고 reward \(r_t\)와 화면 \(x_{t+1}\)을 받아요.</td><td>action 하나에 화면 4장</td></tr>
+<tr><th scope="row">3</th><td>\(s_{t+1}\)을 만들고 \(\phi_{t+1} = \phi(s_{t+1})\)로 preprocessing해요.</td><td>최근 4장</td></tr>
+<tr><th scope="row">4</th><td>transition \((\phi_t, a_t, r_t, \phi_{t+1})\)을 D에 넣어요.</td><td></td></tr>
+<tr><th scope="row">5</th><td>D에서 minibatch를 무작위로 뽑아요.</td><td>32개</td></tr>
+<tr><th scope="row">6</th><td>target \(y_j\)를 정해요.</td><td>\(\gamma\) = 0.99</td></tr>
+<tr><th scope="row">7</th><td>\((y_j - Q(\phi_j, a_j; \theta))^2\)에 gradient descent를 한 걸음 해요.</td><td>RMSProp, learning rate 0.00025</td></tr>
+<tr><th scope="row">8</th><td>C step마다 \(\hat{Q} = Q\)로 맞춰요.</td><td>C = 10,000</td></tr>
+</tbody>
+</table>
+</div>
+<div class="eq">$$ y_j = \begin{cases} r_j, & \text{episode가 } j + 1 \text{에서 끝날 때} \\ r_j + \gamma \max_{a'} \hat{Q}(\phi_{j+1}, a'; \theta^-), & \text{그 밖} \end{cases} $$</div>
+<p>episode가 끝나는 transition의 target에는 다음 state의 값이 없어요. 끝난 뒤에는 받을 reward가 없어요.</p>
+<p>Algorithm 1에 없고 Extended Data Table 1에만 있는 것이 둘이에요. 처음 50,000 frame은 무작위 policy로 D를 채우기만 해요. gradient descent는 action을 네 번 고를 때마다 한 번 해요.</p>
+<p>Methods는 익숙한 Q-learning[19]이 이 틀의 한 가지 경우라고 적어요. 바꾼 곳이 셋이에요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">Q-learning [19]</th><th scope="col">DQN</th></tr></thead>
+<tbody>
+<tr><th scope="row">weight를 고치는 때</th><td>time-step마다</td><td>action 네 번마다</td></tr>
+<tr><th scope="row">기댓값 자리</th><td>sample 하나</td><td>minibatch 32개</td></tr>
+<tr><th scope="row">\(\theta^-\)</th><td>바로 앞의 \(\theta\)</td><td>C step 전의 \(\theta\)</td></tr>
+</tbody>
+</table>
+</div>
+<p>algorithm의 성질을 둘 적어요. model-free예요. emulator에서 나온 sample만 써요. reward와 다음 state가 정해지는 규칙은 따로 어림하지 않아요. off-policy예요. 배우는 대상은 greedy policy이고 data를 모으는 policy는 ε-greedy예요.</p>
+</article>
+
+<article class="piece" id="train">
+<p class="where">6쪽 Training details, 10쪽 Extended Data Table 1 <a href="text.html#ed-tab1">원문에서 보기</a></p>
+<h2>hyperparameter 열여섯 줄을 읽어요</h2>
+<p>Extended Data Table 1이에요. 모든 게임에 같은 값을 썼어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">hyperparameter</th><th scope="col">값</th><th scope="col">표의 설명</th></tr></thead>
+<tbody>
+<tr><th scope="row">minibatch size</th><td>32</td><td>SGD update 한 번에 쓰는 경험 수</td></tr>
+<tr><th scope="row">replay memory size</th><td>1,000,000</td><td>가장 최근 frame 이만큼에서 뽑아요</td></tr>
+<tr><th scope="row">agent history length</th><td>4</td><td>network에 넣는 최근 frame 수</td></tr>
+<tr><th scope="row">target network<br>update frequency</th><td class="hue">10,000</td><td>target network를 갱신하는 간격. parameter update 수로 잰다고 적혀 있어요. Algorithm 1의 C예요</td></tr>
+<tr><th scope="row">discount factor</th><td>0.99</td><td>\(\gamma\)</td></tr>
+<tr><th scope="row">action repeat</th><td>4</td><td>고른 action을 되풀이하는 횟수. agent는 네 frame마다 한 번 봐요</td></tr>
+<tr><th scope="row">update frequency</th><td>4</td><td>SGD update 사이에 고르는 action 수</td></tr>
+<tr><th scope="row">learning rate</th><td>0.00025</td><td>RMSProp의 learning rate</td></tr>
+<tr><th scope="row">gradient momentum</th><td>0.95</td><td>RMSProp의 gradient momentum</td></tr>
+<tr><th scope="row">squared gradient<br>momentum</th><td>0.95</td><td>RMSProp의 분모에 쓰는 momentum</td></tr>
+<tr><th scope="row">min squared gradient</th><td>0.01</td><td>RMSProp의 분모에 더하는 상수</td></tr>
+<tr><th scope="row">initial exploration</th><td>1</td><td>\(\varepsilon\)의 처음 값</td></tr>
+<tr><th scope="row">final exploration</th><td>0.1</td><td>\(\varepsilon\)의 끝 값</td></tr>
+<tr><th scope="row">final exploration frame</th><td>1,000,000</td><td>\(\varepsilon\)을 곧게 내리는 frame 수</td></tr>
+<tr><th scope="row">replay start size</th><td>50,000</td><td>학습 전에 무작위 policy로 채우는 frame 수</td></tr>
+<tr><th scope="row">no-op max</th><td>30</td><td>episode 처음에 넣는 아무것도 하지 않는 action의 최대 수</td></tr>
+</tbody>
+</table>
+</div>
+<p>표에 없는 학습 조건이 Training details에 있어요.</p>
+<blockquote class="src" lang="en">
+<p>As the scale of scores varies greatly from game to game, we <u>clipped all positive rewards at 1 and all negative rewards at −1</u>, leaving 0 rewards unchanged.</p>
+<p class="ko" lang="ko">게임마다 점수의 크기가 크게 달라서 양수 reward는 모두 1로, 음수 reward는 모두 −1로 자르고 0인 reward는 그대로 두었다.</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">clipped all positive rewards at 1 and all negative rewards at −1</i>error derivative의 크기가 묶여서 같은 learning rate를 여러 게임에 쓸 수 있어요. 치르는 값도 논문이 적었어요. agent가 큰 reward와 작은 reward를 가리지 못해요. 학습할 때만 자르고 평가 점수는 고치지 않은 게임 점수예요.</li>
+</ol>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">조건</th><th scope="col">Training details의 값</th></tr></thead>
+<tbody>
+<tr><th scope="row">network</th><td>게임마다 따로 학습시켜요. architecture, algorithm, hyperparameter가 같아요.</td></tr>
+<tr><th scope="row">학습 길이</th><td>5천만 frame이에요. 게임 시간으로 약 38일이라고 적어요.</td></tr>
+<tr><th scope="row">episode의 끝</th><td>목숨 수가 있는 게임은 emulator가 보내는 남은 목숨 수로 학습 중 episode의 끝을 표시해요.</td></tr>
+<tr><th scope="row">hyperparameter를<br>맞춘 게임</th><td>Pong, Breakout, Seaquest, Space Invaders, Beam Rider 다섯이에요. grid search는 하지 않았어요.</td></tr>
+<tr><th scope="row">미리 넣은 지식</th><td>input이 그림이라는 점, 고치지 않은 게임 점수, action의 수, 목숨 수 넷이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>본문은 pixel과 게임 점수만 받는다고 적었어요. Methods의 목록에는 action의 수와 목숨 수가 더 있어요.</p>
+</article>
+
+<article class="piece" id="eval">
+<p class="where">6쪽 Evaluation procedure, 1쪽과 2쪽 다섯째 문단 <a href="text.html#m-eval-p1">원문에서 보기</a></p>
+<h2>누구와 어떤 조건으로 견줬는지 봐요</h2>
+<p>시험 무대는 Atari 2600 게임 49개예요. 견줄 방법들의 결과가 모두 있는 게임을 골랐어요. 점수를 낸 조건을 나란히 적어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">DQN</th><th scope="col">사람 테스터</th><th scope="col">random agent</th></tr></thead>
+<tbody>
+<tr><th scope="row">연습</th><td>5천만 frame</td><td>게임마다 2시간쯤</td><td>없음</td></tr>
+<tr><th scope="row">평가한 판</th><td>30판</td><td>20판쯤</td><td>글에 없음</td></tr>
+<tr><th scope="row">한 판의 길이</th><td>길어야 5분</td><td>길어야 5분</td><td>글에 없음</td></tr>
+<tr><th scope="row">action을 고르는<br>빠르기</th><td>네 frame마다</td><td>사람 손</td><td>여섯 frame마다(10 Hz)</td></tr>
+<tr><th scope="row">그 밖</th><td>ε이 0.05인 ε-greedy, 처음에 no-op을 많아야 30번</td><td>멈춤, 저장, 다시 불러오기를 못 해요. 소리를 껐어요.</td><td>action을 균등하게 무작위로 골라요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>평가에서도 스무 번에 한 번은 무작위 action을 해요. 판마다 처음에 아무것도 하지 않는 action을 무작위 횟수만큼 넣어서 시작도 달라져요. 평가에서 overfitting이 끼어들 여지를 줄이려는 절차라고 적어요.</p>
+<p>random agent의 10 Hz는 사람이 fire 단추를 누를 수 있는 가장 빠른 속도쯤이에요. 60 Hz로 바꾸면 normalized 점수가 5% 넘게 달라지는 게임이 여섯 있었다고 적어요. Boxing, Breakout, Crazy Climber, Demon Attack, Krull, Robotank예요.</p>
+<p>견주는 앞선 방법은 둘이에요. Best Linear Learner는 손으로 만든 feature 위의 linear function approximator 가운데 가장 좋은 결과[12]이고 Contingency (SARSA)는 [15]의 결과예요.</p>
+</article>
+
+<article class="piece" id="fig2">
+<p class="where">2쪽, Figure 2 <a href="text.html#fig2">원문에서 보기</a></p>
+<h2>Figure 2의 학습 곡선 넷을 읽어요</h2>
+<p>본문은 큰 neural network를 안정적으로 학습시켰다는 근거로 이 그림을 들어요. 칸이 넷이에요.</p>
+<dl class="axes">
+<dt>가로축</dt><dd>training epoch이에요. 네 칸 모두 0에서 200까지예요.</dd>
+<dt>a, b의 세로축</dt><dd>episode마다의 평균 점수예요. 점 하나는 ε이 0.05인 ε-greedy policy로 520k frame을 돌려서 낸 평균이에요.</dd>
+<dt>c, d의 세로축</dt><dd>따로 떼어 둔 state 묶음에서 잰 Q 값의 평균이에요.</dd>
+<dt>볼 곳</dt><dd>점수 곡선은 들쭉날쭉하면서 오르고 Q 곡선은 매끈하게 올라요.</dd>
+</dl>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">칸</th><th scope="col">게임</th><th scope="col">세로축</th><th scope="col">끝 무렵(눈으로 읽음)</th></tr></thead>
+<tbody>
+<tr><th scope="row">a</th><td>Space Invaders</td><td>평균 점수, 0에서 2,200</td><td>1,800 안팎</td></tr>
+<tr><th scope="row">b</th><td>Seaquest</td><td>평균 점수, 0에서 6,000</td><td>4,000에서 5,000 사이</td></tr>
+<tr><th scope="row">c</th><td>Space Invaders</td><td>평균 Q, 0에서 10</td><td>9.3쯤</td></tr>
+<tr><th scope="row">d</th><td>Seaquest</td><td>평균 Q, 0에서 11</td><td>9.6쯤</td></tr>
+</tbody>
+</table>
+</div>
+<p>Extended Data Table 2의 점수는 Space Invaders가 1,976이고 Seaquest가 5,286이에요. 곡선의 끝과 비슷한 크기예요.</p>
+<p>Q 값은 10을 넘지 않아요. reward를 1과 −1로 자른 뒤에 \(\gamma\)로 줄여 더한 값이라서 게임 점수와 단위가 달라요. 그림 설명도 그렇게 적어요.</p>
+<p>5천만 frame을 200으로 나누면 epoch 하나가 250,000 frame이에요. epoch의 길이는 그림 설명에 없고 Extended Data Table 3의 설명에 평가 간격으로 같은 수가 나와요.</p>
+<p>그림에 없는 것이 둘 있어요. 곡선은 게임 둘의 것이고 나머지 47게임의 곡선은 없어요. 한 번 돌린 곡선인지 여러 번의 평균인지도 그림 설명에 없어요.</p>
+</article>
+
+<article class="piece" id="fig3">
+<p class="where">3쪽 Figure 3, 2쪽 여섯째 문단, 11쪽 Extended Data Table 2 <a href="text.html#fig3">원문에서 보기</a></p>
+<h2>Figure 3의 막대 마흔아홉 개를 읽어요</h2>
+<p>막대 하나가 게임 하나예요. 길이는 아래 식으로 정해요.</p>
+<div class="eq">$$ \text{normalized} = 100 \times \frac{\text{DQN 점수} - \text{random 점수}}{\text{사람 점수} - \text{random 점수}} $$</div>
+<dl class="axes">
+<dt>가로축</dt><dd>normalized 점수예요. 0%가 random이고 100%가 사람 테스터예요. 600%를 넘는 곳은 축을 끊어 4,500%까지 그렸어요.</dd>
+<dt>막대</dt><dd>파란 막대가 DQN이고 회색 막대가 Best linear learner예요. 오차 막대는 평가 30판의 표준편차예요.</dd>
+<dt>가로줄</dt><dd>위쪽에 At human-level or above, 아래쪽에 Below human-level이라고 적혀 있어요. 줄은 75%에 있어요.</dd>
+</dl>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">구간</th><th scope="col">게임 수</th><th scope="col">게임(막대가 긴 차례)</th></tr></thead>
+<tbody>
+<tr><th scope="row">1000% 이상</th><td>3</td><td>Video Pinball 2539%, Boxing 1707%, Breakout 1327%</td></tr>
+<tr><th scope="row">200%에서 1000%</th><td>11</td><td>Star Gunner, Robotank, Atlantis, Crazy Climber, Gopher, Demon Attack, Name This Game, Krull, Assault, Road Runner, Kangaroo</td></tr>
+<tr><th scope="row">100%에서 200%</th><td>9</td><td>James Bond, Tennis, Pong, Space Invaders, Beam Rider, Tutankham, Kung-Fu Master, Freeway, Time Pilot</td></tr>
+<tr><th scope="row">75%에서 100%</th><td>6</td><td>Enduro, Fishing Derby, Up and Down, Ice Hockey, Q*bert, H.E.R.O.</td></tr>
+<tr><th scope="row">25%에서 75%</th><td>12</td><td>Asterix, Battle Zone, Wizard of Wor, Chopper Command, Centipede, Bank Heist, River Raid, Zaxxon, Amidar, Alien, Venture, Seaquest</td></tr>
+<tr><th scope="row">25% 아래</th><td>8</td><td>Double Dunk, Bowling, Ms. Pac-Man, Asteroids, Frostbite, Gravitar, Private Eye, Montezuma's Revenge 0%</td></tr>
+</tbody>
+</table>
+</div>
+<p>가로줄 위가 스물아홉이에요. 본문이 사람 점수의 75%를 넘었다고 적은 29게임이에요. 사람 점수를 넘은 게임은 위의 세 구간을 더한 스물셋이에요.</p>
+<blockquote class="src" lang="en">
+<p>Our DQN method <u>outperforms the best existing reinforcement learning methods on 43 of the games</u> without incorporating any of the additional prior knowledge about Atari 2600 games used by other approaches (for example, refs 12, 15).</p>
+<p class="ko" lang="ko">우리 DQN 방법은 다른 접근들(예를 들면 [12], [15])이 쓴 Atari 2600 게임에 관한 추가 사전 지식을 하나도 넣지 않고 게임 43개에서 현존하는 가장 좋은 reinforcement learning 방법들을 넘는다.</p>
+<p>Nevertheless, games demanding <u>more temporally extended planning strategies</u> still constitute a major challenge for all existing agents including DQN (for example, Montezuma’s Revenge).</p>
+<p class="ko" lang="ko">그럼에도 시간으로 더 길게 뻗은 계획 전략이 드는 게임은 DQN을 포함한 현존하는 모든 agent에게 여전히 큰 어려움이다(예를 들면 Montezuma's Revenge).</p>
+</blockquote>
+<ol class="gloss">
+<li><i lang="en">outperforms the best existing reinforcement learning methods on 43 of the games</i>견준 상대는 Extended Data Table 2의 Best Linear Learner와 Contingency (SARSA) 두 열이에요. 43이 어느 열과 견준 수인지는 3회독에서 표를 옮겨 세어요.</li>
+<li><i lang="en">more temporally extended planning strategies</i>논문이 적은 한계예요. Montezuma's Revenge의 막대는 0%이고 표의 DQN 점수도 0이에요. 바로 앞 문장은 Breakout을 반대쪽 예로 들어요. 벽 옆에 굴을 뚫어 공을 벽 뒤로 보내는 전략을 찾았다고 적어요.</li>
+</ol>
+<p>논문은 DQN이 잘하는 게임의 종류가 여럿이라며 River Raid, Boxing, Enduro를 예로 들어요. 표에서 세 게임은 57.3%, 1707.9%, 97.5%예요. River Raid는 가로줄 아래에 있어요.</p>
+</article>
+
+<article class="piece" id="ablate">
+<p class="where">12쪽 Extended Data Table 3, 13쪽 Table 4 <a href="text.html#ed-tab3">원문에서 보기</a></p>
+<h2>부품을 끈 실험 둘을 읽어요</h2>
+<p>Extended Data Table 3은 replay와 target network를 켜고 끈 네 조합이에요. 게임은 다섯이고 값은 게임 점수예요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">게임</th><th scope="col">replay 켬<br>target 켬</th><th scope="col">replay 켬<br>target 끔</th><th scope="col">replay 끔<br>target 켬</th><th scope="col">replay 끔<br>target 끔</th></tr></thead>
+<tbody>
+<tr><th scope="row">Breakout</th><td class="hue">316.8</td><td>240.7</td><td>10.2</td><td>3.2</td></tr>
+<tr><th scope="row">Enduro</th><td class="hue">1006.3</td><td>831.4</td><td>141.9</td><td>29.1</td></tr>
+<tr><th scope="row">River Raid</th><td class="hue">7446.6</td><td>4102.8</td><td>2867.7</td><td>1453.0</td></tr>
+<tr><th scope="row">Seaquest</th><td class="hue">2894.4</td><td>822.6</td><td>1003.0</td><td>275.8</td></tr>
+<tr><th scope="row">Space Invaders</th><td class="hue">1088.9</td><td>826.3</td><td>373.2</td><td>302.0</td></tr>
+</tbody>
+</table>
+</div>
+<p>둘 다 켠 칸을 100으로 놓고 나머지 칸을 다시 적으면 어느 쪽이 더 크게 듣는지 보여요. 논문에는 없는 나눗셈이에요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">게임</th><th scope="col">target만 끔</th><th scope="col">replay만 끔</th><th scope="col">둘 다 끔</th></tr></thead>
+<tbody>
+<tr><th scope="row">Breakout</th><td>76.0</td><td class="hue">3.2</td><td>1.0</td></tr>
+<tr><th scope="row">Enduro</th><td>82.6</td><td class="hue">14.1</td><td>2.9</td></tr>
+<tr><th scope="row">River Raid</th><td>55.1</td><td class="hue">38.5</td><td>19.5</td></tr>
+<tr><th scope="row">Seaquest</th><td class="hue">28.4</td><td>34.7</td><td>9.5</td></tr>
+<tr><th scope="row">Space Invaders</th><td>75.9</td><td class="hue">34.3</td><td>27.7</td></tr>
+</tbody>
+</table>
+</div>
+<p>다섯 게임 모두 둘 다 켠 칸이 가장 높고 둘 다 끈 칸이 가장 낮아요. 하나만 끌 때는 네 게임에서 replay를 끈 쪽이 더 많이 떨어져요. Seaquest만 target network를 끈 쪽이 더 낮아요. 맺는 문단이 replay를 결정적이라고 꼽은 근거가 이 표예요.</p>
+<p>조건이 본문 결과와 달라요. 표 아래 글에 있어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">Extended Data Table&nbsp;2</th><th scope="col">Extended Data Table&nbsp;3과 4</th></tr></thead>
+<tbody>
+<tr><th scope="row">학습 길이</th><td>5천만 frame</td><td>1천만 frame</td></tr>
+<tr><th scope="row">learning rate</th><td>0.00025</td><td>세 가지 값</td></tr>
+<tr><th scope="row">적은 점수</th><td>학습이 끝난 agent의 30판 평균</td><td>250,000 frame마다 135,000 frame을 평가해서 가장 높았던 평균</td></tr>
+<tr><th scope="row">한 판의 길이</th><td>길어야 5분</td><td>자르지 않음</td></tr>
+<tr><th scope="row">Breakout의 DQN 점수</th><td>401.2</td><td>316.8</td></tr>
+<tr><th scope="row">Enduro의 DQN 점수</th><td>301.8</td><td>1006.3</td></tr>
+</tbody>
+</table>
+</div>
+<p>Enduro가 세 배 넘게 높은 까닭은 5분에서 자르지 않아서라고 표 아래 글이 적어요. 표준편차는 없어요.</p>
+<p>Extended Data Table 4는 convolutional network 자리에 linear layer 하나를 둔 agent예요. replay와 target network는 둘 다 켰어요.</p>
+<div class="grid">
+<table class="num">
+<thead><tr><th scope="col">게임</th><th scope="col">DQN</th><th scope="col">Linear</th><th scope="col">몇 배</th></tr></thead>
+<tbody>
+<tr><th scope="row">Breakout</th><td>316.8</td><td>3.00</td><td class="hue">105.6</td></tr>
+<tr><th scope="row">Enduro</th><td>1006.3</td><td>62.0</td><td>16.2</td></tr>
+<tr><th scope="row">River Raid</th><td>7446.6</td><td>2346.9</td><td>3.2</td></tr>
+<tr><th scope="row">Seaquest</th><td>2894.4</td><td>656.9</td><td>4.4</td></tr>
+<tr><th scope="row">Space Invaders</th><td>1088.9</td><td>301.3</td><td>3.6</td></tr>
+</tbody>
+</table>
+</div>
+<p>몇 배 열은 직접 나눈 값이에요. linear layer 하나로는 Breakout에서 3점이 나와요.</p>
+</article>
+
+<article class="piece" id="fig4">
+<p class="where">4쪽 Figure 4, 3쪽 일곱째 문단, 8쪽 Extended Data Figure 1 <a href="text.html#fig4">원문에서 보기</a></p>
+<h2>Figure 4에서 network가 배운 representation을 봐요</h2>
+<p>DQN이 Space Invaders를 게임 시간으로 2시간 하게 하고 만난 state마다 마지막 hidden layer의 값 512개를 꺼냈어요. 그 값을 t-SNE[25]로 2차원에 펼친 그림이에요.</p>
+<dl class="axes">
+<dt>점</dt><dd>state 하나예요.</dd>
+<dt>자리</dt><dd>t-SNE가 정한 자리예요. 마지막 hidden layer의 값이 비슷한 state끼리 가까이 놓여요. 가로와 세로에 단위는 없어요.</dd>
+<dt>색</dt><dd>DQN이 예측한 state value V예요. 그 state에서 기대하는 reward의 최댓값이에요. 짙은 빨강이 가장 높고 짙은 파랑이 가장 낮아요.</dd>
+<dt>볼 곳</dt><dd>점선으로 게임 화면이 이어진 곳들이에요.</dd>
+</dl>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">화면</th><th scope="col">V</th><th scope="col">그림 설명의 풀이</th></tr></thead>
+<tbody>
+<tr><th scope="row">적이 가득한 화면<br>(오른쪽 위)</th><td>높음</td><td rowspan="2">한 판을 끝내면 적이 가득한 새 판이 온다는 점을 배웠어요.</td></tr>
+<tr><th scope="row">거의 다 잡은 화면<br>(왼쪽 아래)</th><td>높음</td></tr>
+<tr><th scope="row">반쯤 잡은 화면<br>(아래)</th><td>낮음</td><td>당장 받을 reward가 적어요.</td></tr>
+<tr><th scope="row">오른쪽 아래, 왼쪽 위,<br>가운데의 화면</th><td>서로 비슷</td><td>화면은 덜 닮았는데 가까운 점으로 가요. 판이 끝날 무렵에는 주황색 bunker가 큰 뜻이 없어요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>본문은 두 가지를 읽어요. 눈에 비슷한 state는 가까운 점으로 가요. 화면은 다른데 기대되는 reward가 비슷한 state도 가까이 놓여요. network가 행동에 쓸모 있는 representation을 배웠다는 생각과 맞는다고 적어요.</p>
+<p>Extended Data Figure 1은 같은 방법으로 사람이 30분, agent가 2시간 한 state를 함께 펼쳤어요. 주황 점이 사람이고 파란 점이 DQN이에요. 두 색이 비슷한 구조로 놓인다는 점을 들어 representation이 다른 policy가 만든 data에도 통한다고 적어요. 얼마나 겹치는지 잰 수치는 없어요.</p>
+</article>
+
+<article class="piece" id="edfig2">
+<p class="where">9쪽, Extended Data Figure 2 <a href="text.html#ed-fig2">원문에서 보기</a></p>
+<h2>value가 게임을 따라 움직이는 모습을 봐요</h2>
+<p>배운 value function을 두 게임에서 따라간 그림이에요. 위가 Breakout이고 아래가 Pong이에요. 화면 넷에 번호가 붙어 있어요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">Breakout의 시점</th><th scope="col">state value V</th><th scope="col">화면</th></tr></thead>
+<tbody>
+<tr><th scope="row">1, 2</th><td>17쯤</td><td>가장 아래 줄 벽돌을 깨고 있어요.</td></tr>
+<tr><th scope="row">3</th><td>21쯤</td><td>맨 위 줄로 뚫고 나가기 직전이에요.</td></tr>
+<tr><th scope="row">4</th><td class="hue">23을 넘음</td><td>뚫고 나갔어요. 공이 벽 위쪽에서 튀면서 벽돌을 스스로 깨요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>가로축은 frame 번호이고 0에서 120까지예요. 곡선의 작은 봉우리 하나가 벽돌 하나를 깨서 받은 reward예요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">Pong의 시점</th><th scope="col">action의 Q 값</th><th scope="col">화면</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>no-op, up, down 모두 0.7쯤</td><td>공이 오른쪽에 있는 agent의 paddle 쪽으로 와요.</td></tr>
+<tr><th scope="row">2</th><td class="hue">up은 높게 남고 down은 −0.9</td><td>paddle을 공 쪽으로 움직이기 시작해요.</td></tr>
+<tr><th scope="row">3</th><td>값이 계속 올라요</td><td>up을 눌러 공을 쳐요.</td></tr>
+<tr><th scope="row">4</th><td>모든 action이 1에 가까워요</td><td>공이 왼쪽 끝에 닿아 reward 1을 받기 직전이에요.</td></tr>
+</tbody>
+</table>
+</div>
+<p>시점 2의 −0.9가 Q 값을 읽는 좋은 예예요. down을 누르면 공을 놓쳐 reward −1을 받는다는 예측이 값에 적혀 있어요. 같은 화면에서 action마다 값이 갈려요.</p>
+</article>
+
+<article class="piece skip" id="skip">
+<p class="where">4쪽 맺는 문단, 5쪽 Acknowledgements <a href="text.html#main-p9">원문에서 보기</a></p>
+<h2>뇌 연구와 잇대는 문장은 이번에 훑기만 해요</h2>
+<p>맺는 문단은 1회독에서 읽었어요. reward 신호가 visual cortex의 representation을 바꾼다는 연구, hippocampus가 쉬는 동안 최근 경험을 되돌려 본다는 연구와 잇대는 문장이 셋 있어요. 방법을 따라가는 데는 쓰이지 않아요.</p>
+<p>5쪽의 Acknowledgements와 Author Contributions도 훑기만 해요. 본문이 가리키는 Supplementary Discussion과 Supplementary Video는 이 PDF에 없어요.</p>
+</article>
+
+<section class="ask" aria-labelledby="ask-title">
+<h2 id="ask-title">2회독을 마치면 답할 세 가지</h2>
+<p>이 논문을 안 읽은 친구에게 말한다고 생각하고 먼저 속으로 답해 보세요.</p>
+<ol>
+<li><p>이 논문을 세 문장으로 줄이면 무엇을 적나요?</p>
+<details><summary>답 보기</summary><p>무엇을 풀려고 했는지, 어떻게 했는지, 무엇으로 확인했는지를 한 문장씩 적어요. 그때까지 reinforcement learning agent는 사람이 만든 feature가 있거나 state가 작은 문제에서만 통했고 neural network로 Q를 배우면 불안정했어요. convolutional network가 화면 넷을 받아 action마다 Q 값을 내게 하고 experience replay와 가끔만 갱신하는 target network로 학습을 안정시켰어요. 같은 설정으로 Atari 2600 게임 49개를 돌려 43게임에서 앞선 방법을 넘고 29게임에서 전문 테스터 점수의 75%를 넘었어요.</p></details></li>
+<li><p>두 장치 가운데 어느 쪽이 더 크게 듣나요? 근거는 어디인가요?</p>
+<details><summary>답 보기</summary><p>Extended Data Table 3이에요. Breakout에서 replay만 끄면 316.8점이 10.2점이 되고 target network만 끄면 240.7점이 돼요. 다섯 게임 가운데 넷에서 replay를 끈 쪽이 더 많이 떨어지고 Seaquest만 반대예요. 1천만 frame만 학습시킨 실험이고 표준편차가 없다는 점을 같이 말해요.</p></details></li>
+<li><p>아직 모르는 채로 남긴 것은 무엇인가요?</p>
+<details><summary>답 보기</summary><p>세어 볼 곳이 다섯이에요. feature map의 크기와 weight 수, 5천만 frame과 38일, \(\gamma\) 0.99가 보는 거리, Methods의 loss 식의 부호, 43게임과 29게임이에요. 논문에 값이 없는 곳도 남았어요. 곡선을 몇 번 돌렸는지, random agent를 몇 판 평가했는지, Supplementary Discussion의 내용이에요. 3회독에서 세어 보고 따져요.</p></details></li>
+</ol>
+</section>
+
+<p class="next"><a class="go" href="pass3.html">3회독으로</a><span>state, action, reward가 낯설면 공부 지도의 <a href="../../map/study/#g5">강화학습 단원</a>부터 봐요.</span></p>
+</div>
+</main>
+
+<script src="../frame/paper.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

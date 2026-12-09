@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DQN 논문 원문 옆에 풀이</title>
+<meta name="description" content="DQN 논문을 문단마다 잘라 왼쪽에 두고 그 문단이 하는 말을 한국어로 풀어 오른쪽에 적었어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../frame/strip.css">
+<link rel="stylesheet" href="../frame/pair.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
+<h1>DQN</h1>
+<nav aria-label="세 번 읽기와 원문">
+<a href="pass1.html">1<span>훑기</span></a>
+<a href="pass2.html">2<span>그림과 식</span></a>
+<a href="pass3.html">3<span>다시 만들기</span></a>
+<a href="text.html" aria-current="page">원문</a>
+</nav>
+</header>
+
+<!-- 이 화면을 고치는 법은 ../f1/text.html 의 주석과 같아요. 2단 논문을 다루는 법은 ../f3/text.html 의 주석에 있어요. 이 논문에서 다른 점 셋:
+     1. DeepMind가 올려 둔 PDF는 다른 사이트에서 불러오는 것을 막아 둬서 main에 data-pdf가 없어요. 읽는 사람이 PDF 파일을 한 번 고르면 그 브라우저에 넣어 둬요.
+     2. Nature는 홀수 쪽과 짝수 쪽의 여백이 달라요. 홀수 쪽은 왼쪽 단이 6.6, 오른쪽 단이 50.9에서 시작하고 짝수 쪽은 5.7과 50에서 시작해요.
+        main의 --x는 홀수 쪽 왼쪽 단이고 나머지 조각은 canvas에 --x를 따로 적었어요. 두 단에 걸친 그림과 표는 class="row wide"예요.
+     3. Letter라서 본문에 소제목이 없어요. 본문의 묶음 이름(목표와 Q 함수 등)은 차례에서 찾기 쉽게 내가 붙였어요. Methods의 소제목은 논문 것이에요. -->
+<main class="pair two" id="f8" data-pages="13" style="--pw: 595.2; --ph: 782.3; --x: 6.6; --w: 43.4; --col: 43.4">
+
+<div class="rail">
+<fieldset class="view">
+<legend>보기</legend>
+<label><input type="radio" name="view" value="both" checked>나란히</label>
+<label><input type="radio" name="view" value="first">원문 먼저</label>
+<label><input type="radio" name="view" value="ko">풀이만</label>
+</fieldset>
+<nav class="toc" aria-label="차례">
+<ol>
+<li><a href="#abstract">첫 문단</a></li>
+<li><a href="#main">본문</a></li>
+<li class="sub"><a href="#m1">목표와 Q 함수</a></li>
+<li class="sub"><a href="#m2">불안정한 까닭과 두 가지 생각</a></li>
+<li class="sub"><a href="#m3">실험과 결과</a></li>
+<li class="sub"><a href="#m4">배운 representation</a></li>
+<li class="sub"><a href="#m5">맺는 문단</a></li>
+<li><a href="#refs">References</a></li>
+<li><a href="#methods">Methods</a></li>
+<li class="sub"><a href="#me-pre">Preprocessing</a></li>
+<li class="sub"><a href="#me-arch">Model architecture</a></li>
+<li class="sub"><a href="#me-train">Training details</a></li>
+<li class="sub"><a href="#me-eval">Evaluation procedure</a></li>
+<li class="sub"><a href="#me-algo">Algorithm</a></li>
+<li class="sub"><a href="#me-dqn">Training algorithm for deep Q-networks</a></li>
+<li><a href="#ext">Extended Data</a></li>
+</ol>
+</nav>
+</div>
+
+<div class="text">
+<header class="top">
+<p class="venue" lang="en">Nature 518, 2015</p>
+<h2 lang="en">Human-level control through deep reinforcement learning</h2>
+<p class="by" lang="en">Volodymyr Mnih, Koray Kavukcuoglu, David Silver, Andrei A. Rusu, Joel Veness, Marc G. Bellemare, Alex Graves, Martin Riedmiller, Andreas K. Fidjeland, Georg Ostrovski, Stig Petersen, Charles Beattie, Amir Sadik, Ioannis Antonoglou, Helen King, Dharshan Kumaran, Daan Wierstra, Shane Legg, Demis Hassabis</p>
+<p class="from">왼쪽은 <a href="https://www.nature.com/articles/nature14236">Nature 518호 529쪽</a>에 실린 논문의 PDF를 문단마다 자른 그림이에요. 오른쪽은 그 문단이 하는 말을 한국어로 푼 글이에요. 본문에는 소제목이 없어서 묶음 이름은 내가 붙였어요.</p>
+</header>
+
+<div class="load" role="status">
+<p class="wait">넣어 둔 PDF를 열고 있어요.</p>
+<p class="wrong">쪽수가 다른 파일이에요. 이 논문은 13쪽이에요.</p>
+<p class="fail">왼쪽 그림은 논문 PDF가 있어야 그려져요. <a href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf">DeepMind가 올려 둔 PDF 파일</a>을 받아서 고르면 이 브라우저에 넣어 두고 다음부터 바로 열어요.<br>
+<label class="file"><input type="file" accept="application/pdf">PDF 파일 고르기</label></p>
+</div>
+
+<section id="abstract">
+<h3>첫 문단<small>초록 구실</small></h3>
+<div class="row" id="abs-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 26.6; --h: 40.7" role="img" aria-label="논문 1쪽, 굵은 글씨로 된 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Nature의 Letter는 Abstract라는 제목 없이 굵은 글씨 한 문단으로 시작해요. 여덟 문장이에요.</p>
+<p>앞의 네 문장은 문제예요. reinforcement learning은 agent가 environment를 어떻게 다루면 가장 좋은지를 설명하는 이론이에요. 현실에 가까운 상황에서는 agent가 high-dimensional sensory input에서 쓸 만한 representation을 뽑아야 하고 그것으로 지난 경험을 새 상황에 옮겨 써야 해요. 그때까지의 agent는 사람이 feature를 손으로 만들어 줄 수 있는 domain이나 state가 다 보이고 차원이 낮은 domain에서만 통했어요.</p>
+<p>다섯째 문장이 방법이에요. deep neural network 학습의 진전을 가져와 deep Q-network라는 agent를 만들어요. high-dimensional sensory input에서 end-to-end reinforcement learning으로 policy를 바로 배워요.</p>
+<p>나머지가 결과예요. Atari 2600 게임 49개에서 화면의 pixel과 게임 점수만 받아요. algorithm, network architecture, hyperparameter를 게임마다 똑같이 두고 앞선 algorithm을 모두 넘었고 전문 게임 테스터와 견줄 만한 수준에 닿았다고 적어요.</p>
+<p class="more"><a href="pass1.html#abstract">1회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+<section id="main">
+<h3>본문<small>소제목 없이 아홉 문단</small></h3>
+
+<section id="m1">
+<h3 class="sub">목표와 Q 함수</h3>
+<div class="row" id="main-p1">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 67.2; --h: 23.0" role="img" aria-label="논문 1쪽, 본문 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>목표는 여러 과제를 algorithm 하나로 배우는 일이에요. general artificial intelligence의 가운데 목표이고 앞선 시도들이 닿지 못했다고 적어요.</p>
+<p>DQN은 reinforcement learning과 deep neural network를 합친 agent예요. deep neural network는 layer를 여러 겹 쌓아 data의 representation을 점점 추상적으로 만들어요. 그 덕에 물체의 종류 같은 개념을 가공하지 않은 input에서 바로 배우게 됐어요. 근거로 든 [10]이 앞에서 읽은 <a href="../f2/pass1.html">AlexNet</a>이에요.</p>
+<p>쓰는 구조는 deep convolutional network예요. convolutional filter를 층층이 깔아 receptive field를 흉내 내요. 그림 안에서 가까운 pixel끼리 닮았다는 점을 쓰고 보는 자리나 크기가 바뀌어도 잘 버텨요.</p>
+</details>
+</div>
+<div class="row" id="main-p2">
+<div class="src">
+<canvas class="crop" data-page="1" style="--y: 90.1; --h: 2.9" role="img" aria-label="논문 1쪽, 본문 둘째 문단의 첫 두 줄"></canvas>
+<canvas class="crop" data-page="1" style="--x: 50.9; --y: 26.7; --h: 11.3" role="img" aria-label="논문 1쪽 오른쪽 단, 둘째 문단의 나머지와 optimal action-value function"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>agent는 environment와 observation, action, reward를 차례로 주고받아요. agent의 목표는 앞으로 받을 reward의 합을 가장 크게 하는 action을 고르는 일이에요.</p>
+<p>식은 optimal action-value function \(Q^*(s, a)\)예요. s를 보고 a를 한 뒤 가장 좋은 policy \(\pi\)를 따랐을 때 기대되는 reward의 합이에요. 한 time-step 뒤의 reward마다 \(\gamma\)를 한 번씩 더 곱해서 먼 reward를 작게 쳐요.</p>
+<p>DQN은 이 함수를 deep convolutional network로 approximate해요. \(Q^*\)를 알면 state마다 값이 가장 큰 action을 고르면 돼요.</p>
+<p class="more"><a href="pass2.html#q">2회독에서 식 읽기</a></p>
+</details>
+</div>
+</section>
+
+<section id="m2">
+<h3 class="sub">불안정한 까닭과 두 가지 생각</h3>
+<div class="row" id="main-p3">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50.9; --y: 37.9; --h: 20.5" role="img" aria-label="논문 1쪽 오른쪽 단, 불안정한 까닭 셋과 두 가지 생각"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>neural network 같은 nonlinear function approximator로 Q를 나타내면 reinforcement learning이 불안정해지거나 diverge한다는 점이 알려져 있었어요[20].</p>
+<p>논문은 까닭을 셋으로 적어요. 이어지는 observation끼리 서로 닮았어요. Q를 조금만 고쳐도 policy가 크게 바뀔 수 있고 그러면 모이는 data의 분포가 바뀌어요. Q 값과 target인 \(r + \gamma \max_{a'} Q(s', a')\)가 서로 얽혀 있어요.</p>
+<p>고치는 생각은 둘이에요. experience replay는 data를 섞어서 앞의 두 문제를 줄여요. target을 가끔만 갱신하는 update는 셋째 문제를 줄여요.</p>
+<p class="more"><a href="pass2.html#unstable">2회독에서 까닭과 처방 짝짓기</a></p>
+</details>
+</div>
+<div class="row" id="main-p4">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50.9; --y: 58.4; --h: 18.9" role="img" aria-label="논문 1쪽 오른쪽 단, Q-network와 experience replay"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>neural fitted Q-iteration[24] 같은 안정적인 방법은 이미 있었어요. 그 방법들은 network를 처음부터 다시 학습시키기를 수백 번 되풀이해서 큰 neural network에는 쓰기 어렵다고 적어요.</p>
+<p>Q-network는 Fig. 1의 deep convolutional network예요. \(\theta_i\)는 i번째 iteration의 weight예요.</p>
+<p>experience replay를 하려고 time-step마다 경험 \(e_t = (s_t, a_t, r_t, s_{t+1})\)을 data set D에 쌓아요. 학습할 때는 D에서 균등하게 무작위로 뽑은 minibatch에 Q-learning update를 해요.</p>
+</details>
+</div>
+<div class="row" id="eq-loss">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50.9; --y: 77.3; --h: 12.8" role="img" aria-label="논문 1쪽 오른쪽 단, loss function과 기호 설명"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=1">1쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>loss는 target과 지금 Q 값의 차이를 제곱해서 평균한 값이에요. target은 \(r + \gamma \max_{a'} Q(s', a'; \theta_i^-)\)예요. 받은 reward에 다음 state에서 가장 큰 Q 값을 \(\gamma\)만큼 줄여 더해요.</p>
+<p>target을 계산하는 parameter \(\theta_i^-\)는 Q-network의 \(\theta_i\)와 따로 있어요. C step마다 \(\theta_i\)를 \(\theta_i^-\)로 옮기고 그 사이에는 고정해요.</p>
+<p>\(\gamma\)는 discount factor예요. agent가 얼마나 멀리 내다보는지를 정해요.</p>
+<p class="more"><a href="pass2.html#loss">2회독에서 loss 읽기</a></p>
+</details>
+</div>
+</section>
+
+<section id="m3">
+<h3 class="sub">실험과 결과</h3>
+<div class="row" id="main-p5">
+<div class="src">
+<canvas class="crop" data-page="1" style="--x: 50.9; --y: 90.1; --h: 2.9" role="img" aria-label="논문 1쪽 오른쪽 단, 실험 문단의 첫 두 줄"></canvas>
+<canvas class="crop" data-page="2" style="--x: 5.7; --y: 41.4; --h: 17.9" role="img" aria-label="논문 2쪽, 실험 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=1">1쪽과 2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>시험 무대는 Atari 2600이에요. 사람이 하기에 어렵고 재미있게 만든 게임 49개예요. input은 210×160 colour 영상이고 1초에 60장이에요.</p>
+<p>network architecture, hyperparameter, 학습 절차는 게임마다 똑같이 썼어요. 미리 준 지식은 input이 그림이라는 점과 게임마다 쓸 수 있는 action의 수뿐이에요. 어느 action이 어느 단추인지는 알려 주지 않았어요.</p>
+<p>큰 neural network를 reinforcement learning 신호와 stochastic gradient descent로 안정적으로 학습시켰다는 근거로 Fig. 2의 두 곡선을 들어요. episode마다의 평균 점수와 예측한 Q 값의 평균이에요.</p>
+</details>
+</div>
+<div class="row wide" id="fig1">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 5.7; --w: 87.7; --y: 7.2; --h: 33.6" role="img" aria-label="논문 2쪽, Figure 1"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 1은 network의 얼개예요. 왼쪽 끝이 preprocessing을 거친 84×84×4 input이에요. convolutional layer 셋과 fully connected layer 둘을 지나 action마다 output이 하나씩 나와요. 파란 구불구불한 선은 filter가 input 위를 미끄러진다는 표시예요.</p>
+<p>오른쪽 끝의 단추 그림 열여덟 개가 output이에요. No input 하나, 방향 여덟, 빨간 단추 하나, 방향과 단추를 같이 누르는 여덟이에요.</p>
+<p>hidden layer 뒤에는 모두 rectifier \(\max(0, x)\)가 와요. layer마다의 숫자는 그림에 없고 Methods에 있어요.</p>
+<p class="more"><a href="pass2.html#fig1">2회독에서 layer 표로 옮기기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig2">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 5.7; --w: 87.7; --y: 59.6; --h: 36.6" role="img" aria-label="논문 2쪽, Figure 2"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=2">2쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 2는 학습 곡선 넷이에요. a와 b는 Space Invaders와 Seaquest에서 episode마다의 평균 점수예요. 점 하나는 ε이 0.05인 ε-greedy policy로 520k frame을 돌려서 낸 평균이에요.</p>
+<p>c와 d는 따로 떼어 둔 state 묶음에서 잰 Q 값의 평균이에요. 가로축은 네 그림 모두 training epoch이고 200까지예요.</p>
+<p>점수 곡선은 들쭉날쭉하면서 오르고 Q 곡선은 매끈하게 올라요. Q 값은 reward를 1과 −1로 자른 뒤의 크기라서 게임 점수와 단위가 달라요.</p>
+<p class="more"><a href="pass2.html#fig2">2회독에서 축 읽기</a></p>
+</details>
+</div>
+<div class="row" id="main-p6">
+<div class="src">
+<canvas class="crop" data-page="2" style="--x: 50; --y: 41.4; --h: 17.9" role="img" aria-label="논문 2쪽 오른쪽 단, 견준 결과"></canvas>
+<canvas class="crop" data-page="3" style="--y: 75.6; --h: 8.2" role="img" aria-label="논문 3쪽, 견준 결과 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=2">2쪽과 3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>견준 상대는 셋이에요. reinforcement learning 문헌에서 가장 좋았던 방법들[12, 15], 정해진 조건에서 게임을 한 전문 게임 테스터, action을 균등하게 무작위로 고르는 policy예요. 사람 점수를 100%, 무작위 점수를 0%로 놓아요.</p>
+<p>DQN은 49게임 가운데 43게임에서 앞선 방법을 넘었어요. 앞선 방법들이 쓴 Atari 2600에 관한 지식은 넣지 않았어요. 29게임에서는 사람 점수의 75%를 넘었어요.</p>
+<p>replay memory, 따로 둔 target Q-network, deep convolutional network를 하나씩 끄면 성능이 떨어진다는 실험은 Extended Data Table 3과 4에 있어요.</p>
+<p class="more"><a href="pass3.html#table2">3회독에서 43과 29 다시 세기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig3">
+<div class="src">
+<canvas class="crop" data-page="3" style="--w: 87.7; --y: 7.2; --h: 66.6" role="img" aria-label="논문 3쪽, Figure 3"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 3은 게임 49개의 막대예요. 막대 길이는 100 × (DQN 점수 − random 점수) ÷ (사람 점수 − random 점수)예요. 파란 막대가 DQN이고 회색 막대가 가장 좋은 linear learner예요.</p>
+<p>위에서부터 점수가 높은 차례예요. 맨 위 Video Pinball이 2539%이고 맨 아래 Montezuma's Revenge가 0%예요. 가운데 가로줄 위가 사람 수준 이상이라고 적은 29게임이에요. 줄은 75%에 그어져 있어요. 100%를 넘는 막대는 Time Pilot까지 23개예요.</p>
+<p>오차 막대는 평가 episode 30판의 표준편차예요. 사람과 agent 모두 소리는 껐어요.</p>
+<p class="more"><a href="pass2.html#fig3">2회독에서 막대 읽기</a></p>
+</details>
+</div>
+</section>
+
+<section id="m4">
+<h3 class="sub">배운 representation</h3>
+<div class="row" id="main-p7">
+<div class="src">
+<canvas class="crop" data-page="3" style="--y: 83.8; --h: 12.3" role="img" aria-label="논문 3쪽, representation 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="3" style="--x: 50.9; --y: 75.6; --h: 16.4" role="img" aria-label="논문 3쪽 오른쪽 단, representation 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=3">3쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>DQN이 배운 representation을 Space Invaders에서 들여다봐요. 마지막 hidden layer의 값을 t-SNE[25]로 2차원에 펼쳤어요.</p>
+<p>눈에 비슷해 보이는 state는 가까운 점으로 가요. 화면은 다르게 생겼는데 기대되는 reward가 비슷한 state가 가까이 놓인 곳도 있었어요. 논문은 network가 행동에 쓸모 있는 representation을 배웠다는 뜻으로 읽어요.</p>
+<p>사람이 한 판에서 나온 state를 넣어도 비슷한 구조가 나온다는 그림이 Extended Data Fig. 1이에요. Extended Data Fig. 2는 Breakout과 Pong에서 예측한 값이 게임 흐름을 따라 움직이는 모습이에요.</p>
+<p class="more"><a href="pass2.html#fig4">2회독에서 Figure 4 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="fig4">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 5.7; --w: 87.7; --y: 7.1; --h: 53.2" role="img" aria-label="논문 4쪽, Figure 4"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4의 점은 DQN이 Space Invaders를 게임 시간으로 2시간 하는 동안 만난 state예요. 색은 DQN이 예측한 state value V예요. 짙은 빨강이 가장 높고 짙은 파랑이 가장 낮아요.</p>
+<p>적이 가득한 화면(오른쪽 위)과 거의 다 잡은 화면(왼쪽 아래)이 둘 다 V가 높아요. 한 판을 끝내면 적이 가득한 새 판이 온다는 점을 배웠다고 논문은 풀이해요. 반쯤 잡은 화면(아래)은 당장 받을 reward가 적어서 V가 낮아요.</p>
+<p>오른쪽 아래, 왼쪽 위, 가운데의 화면들은 주황색 bunker가 남은 정도가 달라 보이지만 가까운 점으로 가요. 판이 끝날 무렵에는 bunker가 큰 뜻이 없어서라고 적어요.</p>
+</details>
+</div>
+<div class="row" id="main-p8">
+<div class="src">
+<canvas class="crop" data-page="3" style="--x: 50.9; --y: 91.9; --h: 4.3" role="img" aria-label="논문 3쪽 오른쪽 단, 잘하는 게임과 못하는 게임 문단의 첫 세 줄"></canvas>
+<canvas class="crop" data-page="4" style="--x: 5.7; --y: 62.0; --h: 12.3" role="img" aria-label="논문 4쪽, 잘하는 게임과 못하는 게임 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=3">3쪽과 4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>DQN이 잘하는 게임은 종류가 여럿이라고 적어요. 옆으로 흐르는 shooting 게임 River Raid, 권투 게임 Boxing, 3차원 자동차 경주 Enduro를 들어요. 표에서 세 게임은 57.3%, 1707.9%, 97.5%예요.</p>
+<p>Breakout에서는 벽 옆에 굴을 뚫어 공을 벽 뒤로 보내는 전략을 찾았어요. 꽤 길게 내다봐야 나오는 전략이에요.</p>
+<p>더 길게 계획해야 하는 게임은 DQN을 포함한 모든 agent에게 여전히 어렵다고 적고 Montezuma's Revenge를 예로 들어요. 표에서 이 게임의 DQN 점수는 0이에요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 River Raid 따지기</a></p>
+</details>
+</div>
+</section>
+
+<section id="m5">
+<h3 class="sub">맺는 문단</h3>
+<div class="row" id="main-p9">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 5.7; --y: 74.3; --h: 21.8" role="img" aria-label="논문 4쪽, 맺는 문단의 앞부분"></canvas>
+<canvas class="crop" data-page="4" style="--x: 50; --y: 62.0; --h: 16.3" role="img" aria-label="논문 4쪽 오른쪽 단, 맺는 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>architecture 하나가 pixel과 게임 점수만 받고 여러 environment에서 control policy를 배웠다고 정리해요. 사람이 게임할 때 받는 input만 썼다는 말을 덧붙여요.</p>
+<p>앞선 연구[24, 26]와 다른 점으로 end-to-end reinforcement learning을 들어요. reward가 convolutional network 안의 representation을 value를 어림하기 좋은 쪽으로 계속 다듬어요.</p>
+<p>deep network와 reinforcement learning을 합치는 데는 replay가 결정적이었다고 적어요. 뇌의 hippocampus가 쉬는 동안 최근 경험을 빠르게 되돌려 본다는 연구[21, 22]와 잇대어요.</p>
+<p>앞으로 할 일은 하나를 적어요. 두드러진 사건을 더 자주 replay하는 방법이에요. reinforcement learning의 prioritized sweeping[30]과 닿아 있어요.</p>
+<p class="more"><a href="pass1.html#conclusion">1회독 풀이</a></p>
+</details>
+</div>
+</section>
+
+</section>
+
+<section id="refs">
+<h3><span lang="en">References</span><small>참고문헌과 덧붙인 글</small></h3>
+<div class="row" id="refs-note">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 78.9; --h: 5.8" role="img" aria-label="논문 4쪽 오른쪽 단, Online Content 알림과 접수한 날"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=4">4쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Methods와 Extended Data는 온라인판에 있다는 알림이에요. 받은 PDF에는 6쪽부터 붙어 있어요.</p>
+<p>논문은 2014년 7월 10일에 접수됐고 2015년 1월 16일에 실리기로 정해졌어요.</p>
+</details>
+</div>
+<div class="row" id="refs-list">
+<div class="src">
+<canvas class="crop" data-page="4" style="--x: 50; --y: 85.4; --h: 10.6" role="img" aria-label="논문 4쪽 오른쪽 단, 참고문헌 1번부터 5번"></canvas>
+<canvas class="crop" data-page="5" style="--y: 7.0; --h: 36.9" role="img" aria-label="논문 5쪽, 참고문헌 6번부터 22번"></canvas>
+<canvas class="crop" data-page="5" style="--x: 50.9; --y: 7.0; --h: 18.7" role="img" aria-label="논문 5쪽 오른쪽 단, 참고문헌 23번부터 30번"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=4">4쪽과 5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>본문의 참고문헌은 30편이에요. 번호는 본문에 나온 차례예요. Methods에만 나오는 3편은 7쪽 끝에 따로 있어요.</p>
+<p>방법의 뿌리는 넷이에요. [1]이 Sutton과 Barto의 reinforcement learning 교과서, [19]가 Q-learning, [23]이 experience replay, [24]가 neural fitted Q iteration이에요.</p>
+<p>[12]와 [15]는 Atari 2600 시험 환경과 견준 방법들이에요. [10]은 AlexNet이고 [25]는 Figure 4에 쓴 t-SNE예요.</p>
+<p class="more"><a href="pass1.html#refs">1회독에서 고른 문헌</a></p>
+</details>
+</div>
+<div class="row" id="ack">
+<div class="src">
+<canvas class="crop" data-page="5" style="--x: 50.9; --y: 26.2; --h: 17.8" role="img" aria-label="논문 5쪽 오른쪽 단, Supplementary Information 알림과 저자 정보"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=5">5쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Supplementary Information은 온라인판에 따로 있어요. 이 PDF에는 없어서 본문이 Supplementary Discussion을 가리키는 곳은 여기서 확인하지 못해요.</p>
+<p>Author Contributions는 저자 열아홉 명이 맡은 일이에요. algorithm을 만들고 시험한 사람으로 V.M., K.K., A.A.R., D.S. 넷을 적어요.</p>
+</details>
+</div>
+</section>
+
+<section id="methods">
+<h3><span lang="en">Methods</span><small>방법, 6쪽과 7쪽</small></h3>
+
+<section id="me-pre">
+<h3 class="sub"><span lang="en">Preprocessing</span></h3>
+<div class="row" id="m-pre">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 7.4; --h: 18.8" role="img" aria-label="논문 6쪽, Preprocessing"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Atari 2600의 frame은 210×160 pixel이고 색은 128가지예요. 그대로 쓰면 계산과 memory가 많이 들어서 두 가지를 해요.</p>
+<p>먼저 지금 frame과 바로 앞 frame에서 pixel마다 큰 값을 골라요. Atari 2600은 한 번에 그릴 수 있는 sprite 수가 적어서 어떤 물체는 짝수 frame에만, 어떤 물체는 홀수 frame에만 나와요. 두 frame을 겹치면 깜빡임이 없어져요.</p>
+<p>다음으로 RGB에서 밝기인 Y channel만 뽑아 84×84로 줄여요.</p>
+<p>함수 \(\phi\)는 가장 최근 frame m개에 이 처리를 해서 쌓아요. m은 4예요. 3이나 5로 바꿔도 algorithm이 잘 돈다고 적어요.</p>
+<p class="more"><a href="pass2.html#pre">2회독에서 input 만들기</a></p>
+</details>
+</div>
+<div class="row" id="m-code">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 26.1; --h: 2.6" role="img" aria-label="논문 6쪽, Code availability"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>source code는 비상업적 용도로만 쓰게 공개했어요. 지금은 GitHub의 <a href="https://github.com/google-deepmind/dqn">google-deepmind/dqn</a> 저장소에 DQN 3.0이라는 이름으로 있어요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 코드와 논문 견주기</a></p>
+</details>
+</div>
+</section>
+
+<section id="me-arch">
+<h3 class="sub"><span lang="en">Model architecture</span></h3>
+<div class="row" id="m-arch-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 28.6; --h: 13.5" role="img" aria-label="논문 6쪽, Model architecture 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Q를 neural network로 나타내는 길은 여럿이에요. 앞선 연구[24, 26]는 history와 action을 함께 input으로 넣고 Q 값 하나를 받았어요. 그러면 action마다 forward pass를 한 번씩 해야 해서 비용이 action 수만큼 늘어요.</p>
+<p>DQN은 state의 표현만 input으로 넣고 action마다 output unit을 하나씩 둬요. forward pass 한 번에 그 state에서 고를 수 있는 모든 action의 Q 값이 나와요.</p>
+</details>
+</div>
+<div class="row" id="m-arch-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 42.1; --h: 12.3" role="img" aria-label="논문 6쪽, Model architecture 둘째 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>input은 84×84×4예요. 첫 hidden layer는 8×8 filter 32개를 stride 4로, 둘째는 4×4 filter 64개를 stride 2로, 셋째는 3×3 filter 64개를 stride 1로 convolve해요. layer마다 rectifier가 따라와요.</p>
+<p>마지막 hidden layer는 rectifier unit 512개인 fully connected layer예요. output layer는 fully connected linear layer이고 쓸 수 있는 action마다 output이 하나예요. action 수는 게임에 따라 4에서 18 사이예요.</p>
+<p>feature map의 크기와 weight 수는 논문에 없어요. 세어 보면 한 변이 20, 9, 7로 줄고 weight는 약 169만 개예요.</p>
+<p class="more"><a href="pass3.html#shape">3회독에서 크기와 weight 세기</a></p>
+</details>
+</div>
+</section>
+
+<section id="me-train">
+<h3 class="sub"><span lang="en">Training details</span></h3>
+<div class="row" id="m-train-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 54.3; --h: 18.5" role="img" aria-label="논문 6쪽, Training details 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>게임 49개는 견줄 방법들의 결과가 모두 있는 게임이에요. network는 게임마다 따로 학습시켰어요. 같은 것은 architecture, learning algorithm, hyperparameter예요.</p>
+<p>학습할 때만 reward를 바꿨어요. 게임마다 점수의 크기가 크게 달라서 양수 reward는 모두 1로, 음수 reward는 모두 −1로 잘랐어요. 그러면 error derivative의 크기가 묶여서 같은 learning rate를 여러 게임에 쓰기 쉬워요. agent가 큰 reward와 작은 reward를 가리지 못해 성능에 영향이 있을 수 있다는 점은 논문이 스스로 적었어요.</p>
+<p>목숨 수가 있는 게임에서는 emulator가 남은 목숨 수도 보내요. 학습할 때 그 값으로 episode의 끝을 표시해요.</p>
+<p class="more"><a href="pass2.html#train">2회독에서 학습 설정 표</a></p>
+</details>
+</div>
+<div class="row" id="m-train-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 72.7; --h: 7.4" role="img" aria-label="논문 6쪽, RMSProp과 5천만 frame"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>optimizer는 RMSProp이고 minibatch는 32개예요. RMSProp은 앞에서 읽은 <a href="../f1/pass1.html">Adam</a>이 합친 두 방법 가운데 하나예요.</p>
+<p>학습 중 policy는 ε-greedy예요. \(\varepsilon\)을 처음 100만 frame 동안 1.0에서 0.1로 곧게 내리고 그 뒤로는 0.1에 둬요.</p>
+<p>모두 5천만 frame을 학습시켰고 게임 시간으로 약 38일이라고 적어요. replay memory에는 가장 최근 100만 frame을 둬요.</p>
+<p>5천만 frame을 1초에 60장으로 나누면 9.6일이에요. 38일이 되려면 frame 하나가 화면 4장이어야 해요. 바로 아래 문단의 frame-skipping과 맞춰 읽으면 여기의 frame은 agent가 action을 고른 횟수예요.</p>
+<p class="more"><a href="pass3.html#frames">3회독에서 frame과 시간 세기</a></p>
+</details>
+</div>
+<div class="row" id="m-train-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 80.1; --h: 8.6" role="img" aria-label="논문 6쪽, frame-skipping"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>agent는 frame을 k장마다 한 번만 보고 action을 골라요. 건너뛴 frame에서는 마지막 action을 되풀이해요.</p>
+<p>emulator를 한 걸음 돌리는 계산이 agent가 action을 고르는 계산보다 훨씬 가벼워요. 그래서 같은 시간에 k배쯤 많은 게임을 해요. k는 모든 게임에서 4예요.</p>
+<p>화면은 1초에 60장이라서 agent는 1초에 15번 action을 골라요.</p>
+</details>
+</div>
+<div class="row" id="m-train-p4">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 5.7; --y: 88.7; --h: 7.5" role="img" aria-label="논문 6쪽, hyperparameter를 정한 방법"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>hyperparameter는 Pong, Breakout, Seaquest, Space Invaders, Beam Rider 다섯 게임에서 대강 찾아 정했어요. 계산이 많이 들어서 grid search는 하지 않았어요. 정한 값은 나머지 게임에 그대로 썼어요.</p>
+<p>다섯 게임의 결과는 표에서 132.0%, 1327.2%, 25.9%, 121.5%, 119.8%예요. 값을 맞춘 게임 가운데 Seaquest만 사람 점수의 75% 아래예요.</p>
+</details>
+</div>
+<div class="row" id="m-train-p5">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 7.2; --h: 6.2" role="img" aria-label="논문 6쪽 오른쪽 단, 미리 넣은 지식"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>미리 넣은 지식을 다시 세요. input이 그림이라는 점, 고치지 않은 게임 점수, action의 수, 목숨 수 넷이에요.</p>
+<p>본문은 pixel과 게임 점수만 받는다고 적었어요. 여기에는 목숨 수가 더 있어요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-eval">
+<h3 class="sub"><span lang="en">Evaluation procedure</span></h3>
+<div class="row" id="m-eval-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 13.4; --h: 15.9" role="img" aria-label="논문 6쪽 오른쪽 단, Evaluation procedure 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>학습이 끝난 agent는 게임마다 30판을 해요. 한 판은 길어야 5분이에요. 판마다 시작이 달라지게 처음에 아무것도 하지 않는 action을 무작위 횟수만큼 넣어요(no-op, 많아야 30번). policy는 ε이 0.05인 ε-greedy예요. 평가에서 overfitting이 끼어들 여지를 줄이려는 절차라고 적어요.</p>
+<p>random agent는 1초에 10번, 여섯 frame마다 action을 골라요. 사람이 fire 단추를 누를 수 있는 가장 빠른 속도쯤이에요.</p>
+<p>1초에 60번 고르게 해도 normalized 점수가 5% 넘게 바뀌는 게임은 여섯뿐이었고 여섯 모두 DQN이 사람을 크게 앞선 게임이라고 적어요.</p>
+<p class="more"><a href="pass2.html#eval">2회독에서 평가 절차 표</a></p>
+</details>
+</div>
+<div class="row" id="m-eval-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 29.2; --h: 8.6" role="img" aria-label="논문 6쪽 오른쪽 단, 사람 테스터"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>사람 테스터는 agent와 같은 emulator를 썼어요. 멈추기, 저장, 다시 불러오기는 못 했고 소리는 껐어요.</p>
+<p>사람 점수는 게임마다 2시간쯤 연습한 뒤 길어야 5분인 판을 20판쯤 해서 낸 평균이에요.</p>
+<p>DQN은 게임마다 게임 시간으로 약 38일을 학습했어요. 2시간과 견주면 460배쯤이에요. 논문에는 없는 나눗셈이에요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-algo">
+<h3 class="sub"><span lang="en">Algorithm</span></h3>
+<div class="row" id="m-algo-p1">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 37.8; --h: 13.4" role="img" aria-label="논문 6쪽 오른쪽 단, Algorithm 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>문제를 기호로 다시 적어요. time-step마다 agent는 쓸 수 있는 action K개 가운데 \(a_t\) 하나를 골라요. emulator는 그 action으로 안쪽 state와 게임 점수를 바꿔요.</p>
+<p>agent는 emulator의 안쪽 state를 못 보고 화면 그림 \(x_t\)만 봐요. reward \(r_t\)는 게임 점수가 바뀐 만큼이에요.</p>
+<p>어떤 action의 결과가 수천 time-step 뒤에야 점수로 돌아올 수 있다는 점을 짚어요.</p>
+</details>
+</div>
+<div class="row" id="m-algo-p2">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 51.2; --h: 12.3" role="img" aria-label="논문 6쪽 오른쪽 단, sequence를 state로 놓기"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>화면 한 장만으로는 지금 상황을 다 알 수 없어요. 공이 어느 쪽으로 가는지는 한 장에 안 보여요. 그래서 state \(s_t\)를 처음부터 지금까지의 화면과 action을 이은 sequence로 놓아요.</p>
+<p>sequence는 유한한 time-step 안에 끝난다고 가정해요. 그러면 sequence 하나하나가 state인 크지만 유한한 Markov decision process(MDP)가 되고 MDP에 쓰는 표준 방법을 그대로 쓸 수 있어요.</p>
+<p>실제 network에는 sequence 전체가 못 들어가요. 뒤에서 \(\phi\)가 최근 frame 넷으로 줄여요.</p>
+</details>
+</div>
+<div class="row" id="m-algo-p3">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 63.4; --h: 12.4" role="img" aria-label="논문 6쪽 오른쪽 단, return과 optimal action-value function"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>return \(R_t\)는 지금부터 게임이 끝나는 T까지 받을 reward를 \(\gamma\)로 줄여 가며 더한 값이에요. \(\gamma\)는 0.99예요. 100 time-step 뒤의 reward는 0.37배로 쳐요.</p>
+<p>\(Q^*(s, a)\)는 s를 보고 a를 한 뒤 어떤 policy든 따를 수 있을 때 기대되는 return의 최댓값이에요. 본문의 첫 식을 \(R_t\)로 다시 쓴 꼴이에요.</p>
+<p class="more"><a href="pass2.html#q">2회독에서 식 읽기</a></p>
+</details>
+</div>
+<div class="row" id="m-algo-p4">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 75.7; --h: 10.6" role="img" aria-label="논문 6쪽 오른쪽 단, Bellman equation"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>\(Q^*\)는 Bellman equation을 따라요. 다음 time-step의 sequence s′에서 모든 action a′의 \(Q^*\)를 안다면 \(r + \gamma Q^*(s', a')\)의 기댓값이 가장 큰 a′를 고르면 돼요.</p>
+<p>그래서 지금의 \(Q^*(s, a)\)는 받은 reward에 다음 state의 가장 큰 \(Q^*\)를 \(\gamma\)만큼 줄여 더한 값의 기댓값이에요. 먼 앞날까지의 합을 한 걸음짜리 관계로 바꾼 식이에요.</p>
+<p class="more"><a href="pass2.html#bellman">2회독에서 Bellman equation 읽기</a></p>
+</details>
+</div>
+<div class="row" id="m-algo-p5">
+<div class="src">
+<canvas class="crop" data-page="6" style="--x: 50; --y: 86.2; --h: 10" role="img" aria-label="논문 6쪽 오른쪽 단, value iteration과 function approximator"></canvas>
+<canvas class="crop" data-page="7" style="--y: 7.1; --h: 13.7" role="img" aria-label="논문 7쪽, Q-network와 loss function"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=6">6쪽과 7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Bellman equation을 update로 되풀이해 쓰면 Q가 \(Q^*\)로 다가가요. value iteration이에요. 그대로는 못 써요. sequence마다 Q를 따로 어림해서 한 sequence에서 배운 것이 다른 sequence로 옮겨 가지 않아요.</p>
+<p>그래서 function approximator \(Q(s, a; \theta)\)를 써요. reinforcement learning에서는 흔히 linear였어요. weight가 \(\theta\)인 neural network를 쓰면 Q-network라고 불러요.</p>
+<p>Q-network의 학습은 Bellman equation의 mean-squared error를 줄이는 일이에요. 모르는 \(Q^*\) 자리에는 앞선 iteration의 parameter \(\theta_i^-\)로 계산한 \(y = r + \gamma \max_{a'} Q(s', a'; \theta_i^-)\)를 넣어요.</p>
+<p>loss는 둘째 줄에서 두 항으로 나뉘어요. 앞 항이 본문의 loss이고 뒤 항은 target의 variance예요. 뒤 항 앞의 부호는 +로 찍혀 있는데 등식이 맞으려면 −예요.</p>
+<p class="more"><a href="pass3.html#value">3회독에서 부호 확인하기</a></p>
+</details>
+</div>
+<div class="row" id="m-algo-p6">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 20.8; --h: 14.2" role="img" aria-label="논문 7쪽, target을 고정하는 까닭과 gradient"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>supervised learning의 target은 학습 전에 정해져 있어요. 여기서는 target이 network의 weight에 달려 있어요. 그래서 i번째 loss를 줄이는 동안에는 \(\theta_i^-\)를 고정해요. 그러면 단계마다 잘 정의된 optimization 문제가 돼요.</p>
+<p>target의 variance 항은 \(\theta_i\)와 상관없어서 버려요. 남은 항을 \(\theta_i\)로 미분한 식이 아래 gradient예요. target과 지금 Q 값의 차이에 Q의 gradient를 곱한 꼴이에요.</p>
+<p>제곱을 미분하면 나오는 −2는 식에 없어요. 식은 weight를 움직일 방향을 적은 꼴이에요.</p>
+<p class="more"><a href="pass2.html#loss">2회독에서 loss 읽기</a></p>
+</details>
+</div>
+<div class="row" id="m-algo-p7">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 35.0; --h: 6.1" role="img" aria-label="논문 7쪽, Q-learning으로 돌아가는 조건"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>기댓값 자리에 sample을 넣어 stochastic gradient descent를 해요.</p>
+<p>time-step마다 weight를 고치고 sample 하나로 기댓값을 갈음하고 \(\theta_i^-\)를 바로 앞의 \(\theta_{i-1}\)로 두면 익숙한 Q-learning[19]이 돼요.</p>
+<p>DQN은 이 셋을 다 바꿔요. action을 네 번 고를 때마다 한 번 고치고 sample 32개를 쓰고 \(\theta^-\)를 오래 묵혀요.</p>
+</details>
+</div>
+<div class="row" id="m-algo-p8">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 41.1; --h: 8.5" role="img" aria-label="논문 7쪽, model-free와 off-policy"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>이 algorithm은 model-free예요. emulator에서 나온 sample만 써요. reward와 다음 state가 정해지는 규칙 \(P(r, s' \mid s, a)\)는 따로 어림하지 않아요.</p>
+<p>off-policy이기도 해요. 배우는 대상은 Q 값이 가장 큰 action을 고르는 greedy policy예요. data를 모을 때는 state 공간을 넉넉히 돌아다니는 다른 분포를 따라요.</p>
+<p>그 분포로 흔히 ε-greedy를 써요. 확률 \(1 - \varepsilon\)으로 greedy action을, 확률 \(\varepsilon\)으로 무작위 action을 골라요.</p>
+</details>
+</div>
+</section>
+
+<section id="me-dqn">
+<h3 class="sub"><span lang="en">Training algorithm for deep Q-networks</span></h3>
+<div class="row" id="m-dqn-p1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 49.5; --h: 8.5" role="img" aria-label="논문 7쪽, Training algorithm for deep Q-networks 첫 문단"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>전체 algorithm은 Algorithm 1이에요. agent는 Q를 바탕으로 한 ε-greedy policy로 action을 고르고 실행해요.</p>
+<p>길이가 제각각인 history를 neural network에 넣기 어려워서 \(\phi\)가 만든 고정 길이 표현을 넣어요.</p>
+<p>큰 neural network가 diverge하지 않게 하려고 online Q-learning을 두 군데 고쳐요.</p>
+</details>
+</div>
+<div class="row" id="m-dqn-p2">
+<div class="src">
+<canvas class="crop" data-page="7" style="--y: 58; --h: 20.7" role="img" aria-label="논문 7쪽, experience replay의 좋은 점"></canvas>
+<canvas class="crop" data-page="7" style="--x: 50.9; --y: 7.2; --h: 6.2" role="img" aria-label="논문 7쪽 오른쪽 단, experience replay 문단의 나머지"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>첫째가 experience replay[23]예요. time-step마다 경험 \(e_t = (s_t, a_t, r_t, s_{t+1})\)을 replay memory에 쌓아요. 여러 episode의 경험이 한데 모여요. 안쪽 고리에서는 거기서 무작위로 뽑은 sample에 Q-learning update를 해요.</p>
+<p>좋은 점을 셋 들어요. 경험 하나가 weight update에 여러 번 쓰여서 data를 아껴 써요. 이어진 sample은 서로 많이 닮았는데 무작위로 뽑으면 그 correlation이 끊겨서 update의 variance가 줄어요. 셋째는 되먹임이에요. 지금 parameter가 다음에 올 data를 정해요. 왼쪽으로 가는 action이 가장 좋다고 나오면 왼쪽에서 나온 sample이 쌓이고 오른쪽으로 바뀌면 분포도 따라 바뀌어요. 그러다 parameter가 나쁜 local minimum에 갇히거나 diverge할 수 있어요. replay를 쓰면 지난 여러 때의 행동 분포가 평균돼요.</p>
+<p>replay로 배우면 sample을 만든 parameter와 지금 parameter가 달라요. 그래서 off-policy로 배워야 하고 Q-learning을 골랐다고 적어요.</p>
+<p class="more"><a href="pass3.html#stable">3회독에서 correlation 재기</a></p>
+</details>
+</div>
+<div class="row" id="m-dqn-p3">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50.9; --y: 13.3; --h: 9.8" role="img" aria-label="논문 7쪽 오른쪽 단, replay memory의 한계"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>실제로는 가장 최근 경험 N개만 두고 update할 때 균등하게 무작위로 뽑아요.</p>
+<p>한계도 적어요. memory가 차면 중요한 transition도 새 것에 덮여요. 균등하게 뽑으니 모든 transition의 무게가 같아요. 배울 것이 많은 transition을 더 자주 뽑는 방법이 나을 수 있다고 적어요.</p>
+<p class="more"><a href="pass3.html#doubt">3회독에서 뒤에 나온 논문 보기</a></p>
+</details>
+</div>
+<div class="row" id="m-dqn-p4">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50.9; --y: 23.1; --h: 13.4" role="img" aria-label="논문 7쪽 오른쪽 단, target network"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>둘째는 target을 만드는 network를 따로 두는 일이에요. update C번마다 Q를 복사해서 target network \(\hat{Q}\)를 만들고 다음 C번의 update 동안 \(\hat{Q}\)로 target \(y_j\)를 계산해요.</p>
+<p>online Q-learning에서는 \(Q(s_t, a_t)\)를 올리는 update가 \(Q(s_{t+1}, a)\)도 같이 올릴 때가 많아요. 그러면 target \(y_j\)도 올라가서 policy가 출렁이거나 diverge할 수 있어요.</p>
+<p>옛 parameter로 target을 만들면 Q를 고친 때와 그 영향이 target에 닿는 때 사이에 틈이 생겨요. C는 Extended Data Table 1에서 10,000이에요.</p>
+<p class="more"><a href="pass3.html#stable">3회독에서 target이 따라 움직이는 양 재기</a></p>
+</details>
+</div>
+<div class="row" id="m-dqn-p5">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50.9; --y: 36.5; --h: 7.4" role="img" aria-label="논문 7쪽 오른쪽 단, error 자르기"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>update의 error 항을 −1과 1 사이로 잘라요. error 항은 target에서 지금 Q 값을 뺀 값이에요.</p>
+<p>absolute value loss \(|x|\)의 미분은 x가 음수면 −1, 양수면 1이에요. error가 (−1, 1) 밖으로 나가면 squared error 자리에 \(|x|\)를 쓰는 셈이라고 풀이해요. 안쪽에서는 제곱이고 바깥에서는 절댓값인 이 꼴을 Huber loss라고 불러요.</p>
+<p>이 자르기가 안정성을 더 높였다고 적어요. 얼마나 높였는지 잰 표는 없어요.</p>
+</details>
+</div>
+<div class="row" id="algo1">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50.9; --y: 43.8; --h: 26.6" role="img" aria-label="논문 7쪽 오른쪽 단, Algorithm 1"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Algorithm 1이에요. 먼저 replay memory D를 크기 N으로 만들고 Q의 weight \(\theta\)를 무작위로 정하고 target \(\hat{Q}\)의 weight \(\theta^-\)를 \(\theta\)와 같게 둬요.</p>
+<p>episode마다 첫 화면 \(x_1\)로 sequence를 시작해요. time-step마다 하는 일은 여덟 가지예요. 확률 \(\varepsilon\)으로 무작위 action을, 아니면 Q 값이 가장 큰 action을 골라요. emulator에서 실행해서 reward \(r_t\)와 다음 화면 \(x_{t+1}\)을 받아요. 다음 sequence를 만들어 \(\phi\)로 preprocessing해요. transition \((\phi_t, a_t, r_t, \phi_{t+1})\)을 D에 넣어요.</p>
+<p>이어서 D에서 minibatch를 무작위로 뽑아요. target \(y_j\)는 episode가 끝나는 transition이면 \(r_j\)이고 아니면 \(r_j + \gamma \max_{a'} \hat{Q}(\phi_{j+1}, a'; \theta^-)\)예요. \((y_j - Q(\phi_j, a_j; \theta))^2\)을 \(\theta\)로 gradient descent 한 걸음 해요. C step마다 \(\hat{Q}\)를 Q로 맞춰요.</p>
+<p class="more"><a href="pass2.html#algo1">2회독에서 줄마다 읽기</a></p>
+</details>
+</div>
+<div class="row" id="m-refs">
+<div class="src">
+<canvas class="crop" data-page="7" style="--x: 50.9; --y: 71.1; --h: 7.7" role="img" aria-label="논문 7쪽 오른쪽 단, Methods의 참고문헌 31번부터 33번"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=7">7쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Methods에만 나오는 참고문헌 셋이에요. [31]과 [32]는 rectifier nonlinearity, [33]은 state가 다 보이지 않는 partially observable 문제예요.</p>
+</details>
+</div>
+</section>
+
+</section>
+
+<section id="ext">
+<h3><span lang="en">Extended Data</span><small>덧붙인 그림 둘과 표 넷, 8쪽부터 13쪽</small></h3>
+<div class="row wide" id="ed-fig1">
+<div class="src">
+<canvas class="crop" data-page="8" style="--x: 5.7; --w: 87.7; --y: 7.3; --h: 63.8" role="img" aria-label="논문 8쪽, Extended Data Figure 1"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=8">8쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>Figure 4와 같은 방법으로 그린 t-SNE 그림이에요. 이번에는 사람이 30분, agent가 2시간 한 Space Invaders의 state를 함께 넣었어요. 주황 점이 사람이 겪은 state이고 파란 점이 DQN이 겪은 state예요.</p>
+<p>두 색 점이 비슷한 구조로 놓여요. 논문은 여기서 두 가지를 읽어요. DQN이 배운 representation이 자기 policy가 만들지 않은 data에도 통한다는 점과 DQN이 사람과 비슷한 state 차례를 밟는다는 점이에요.</p>
+<p>겹친 정도를 잰 수치는 없어요. 그림을 보고 한 말이에요.</p>
+<p class="more"><a href="pass2.html#fig4">2회독에서 t-SNE 그림 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-fig2">
+<div class="src">
+<canvas class="crop" data-page="9" style="--x: 6.6; --w: 87.7; --y: 7.4; --h: 80.5" role="img" aria-label="논문 9쪽, Extended Data Figure 2"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=9">9쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>배운 value function을 두 게임에서 따라가 본 그림이에요.</p>
+<p>a는 Breakout이에요. 시점 1과 2에서 state value는 17쯤이고 agent는 가장 아래 줄 벽돌을 깨요. 곡선의 봉우리 하나가 벽돌 하나를 깨서 받은 reward예요. 시점 3에서 맨 위 줄로 뚫고 나가기 직전에 value가 21쯤으로 올라요. 시점 4에서는 23을 넘고 공이 벽 뒤로 들어가 벽돌을 스스로 깨요.</p>
+<p>b는 Pong이에요. 시점 1에서 공이 agent의 paddle 쪽으로 오고 모든 action의 값이 0.7쯤이에요. 시점 2에서 up의 값은 높게 남고 down의 값은 −0.9로 떨어져요. down을 누르면 공을 놓쳐 reward −1을 받기 때문이에요. 시점 3에서 up으로 공을 치고 시점 4에서 공이 왼쪽 끝에 닿을 때 모든 action의 값이 곧 받을 reward 1을 비춰요.</p>
+<p>Breakout의 value 23은 자른 reward를 \(\gamma = 0.99\)로 더한 값이에요. 자른 reward에서는 벽돌 하나가 1이에요. 그래서 23은 앞으로 깰 벽돌 수를 걸린 time-step만큼 줄여 센 값이에요.</p>
+<p class="more"><a href="pass3.html#value">3회독에서 Q 값의 크기 세기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab1">
+<div class="src">
+<canvas class="crop" data-page="10" style="--x: 5.7; --w: 87.7; --y: 6.9; --h: 41.9" role="img" aria-label="논문 10쪽, Extended Data Table 1"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=10">10쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>hyperparameter 16개와 그 값이에요. 모든 게임에 같은 값을 썼어요.</p>
+<p>크기를 정하는 값은 minibatch 32, replay memory 100만, agent history 4예요. 때를 정하는 값은 target network update 10,000, action repeat 4, update frequency 4, replay start size 50,000, no-op max 30이에요. RMSProp의 값은 learning rate 0.00025, gradient momentum 0.95, squared gradient momentum 0.95, min squared gradient 0.01이에요. 나머지는 discount factor 0.99와 \(\varepsilon\)의 처음 1, 끝 0.1, 끝에 닿는 frame 100만이에요.</p>
+<p>표 아래 글은 grid search를 하지 않았다고 다시 적고 값을 체계적으로 맞추면 더 나은 결과가 나올 수 있다고 덧붙여요.</p>
+<p class="more"><a href="pass2.html#train">2회독에서 줄마다 읽기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab2">
+<div class="src">
+<canvas class="crop" data-page="11" style="--x: 6.6; --w: 87.7; --y: 6.6; --h: 89.0" role="img" aria-label="논문 11쪽, Extended Data Table 2"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=11">11쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>게임 49개의 점수예요. 열은 Random Play, Best Linear Learner, Contingency (SARSA), Human, DQN(± 표준편차), Normalized DQN (% Human)이에요.</p>
+<p>마지막 열은 100 × (DQN − random) ÷ (human − random)이에요. 0이면 무작위와 같고 100이면 사람 테스터와 같아요.</p>
+<p>표를 옮겨 세어 봤어요. 75% 이상이 29게임이고 100% 이상이 23게임이에요. 마지막 열을 다시 계산하면 42줄은 0.06 안에서 같고 7줄은 조금 달라요. 가장 벌어진 줄이 Double Dunk예요. 표는 17.1이고 계산은 16.1이에요. 표의 점수가 소수 한 자리로 반올림돼 있어서 분모가 작은 게임에서 차이가 커져요.</p>
+<p>본문이 말한 43게임은 Best Linear Learner 열과 견준 수예요. Contingency (SARSA) 열까지 넣으면 42게임이에요. Kung-Fu Master에서 SARSA가 29,151점이고 DQN이 23,270점이에요.</p>
+<p class="more"><a href="pass3.html#table2">3회독에서 표 다시 계산하기</a></p>
+</details>
+</div>
+<div class="row wide" id="ed-tab3">
+<div class="src">
+<canvas class="crop" data-page="12" style="--x: 5.7; --w: 87.7; --y: 6.9; --h: 20.3" role="img" aria-label="논문 12쪽, Extended Data Table 3"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=12">12쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>replay와 target network를 켜고 끈 네 조합을 다섯 게임에서 견준 표예요. 게임은 Breakout, Enduro, River Raid, Seaquest, Space Invaders예요.</p>
+<p>Breakout에서 둘 다 켜면 316.8점이에요. target network만 끄면 240.7점, replay만 끄면 10.2점, 둘 다 끄면 3.2점이에요. 다섯 게임 모두 둘 다 켠 칸이 가장 높고 둘 다 끈 칸이 가장 낮아요.</p>
+<p>Seaquest에서만 순서가 달라요. replay를 끄고 target network를 켠 칸이 1003.0점이고 replay를 켜고 target network를 끈 칸이 822.6점이에요.</p>
+<p>조건이 본문 결과와 달라요. 1천만 frame만 학습했고 learning rate 셋 가운데 가장 좋은 값이고 평가를 5분에서 자르지 않았어요. 그래서 Extended Data Table 2의 숫자와 바로 견줄 수 없어요.</p>
+<p class="more"><a href="pass2.html#ablate">2회독에서 끄고 켠 표 읽기</a></p>
+</details>
+</div>
+<div class="row" id="ed-tab4">
+<div class="src">
+<canvas class="crop" data-page="13" style="--y: 6.9; --h: 23.9" role="img" aria-label="논문 13쪽, Extended Data Table 4"></canvas>
+<a class="pg" href="https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf#page=13">13쪽</a>
+</div>
+<details class="ko" open><summary>풀이 보기</summary>
+<p>convolutional network 자리에 linear layer 하나를 넣은 agent와 견준 표예요. replay와 target network는 둘 다 켰어요.</p>
+<p>Breakout은 316.8점 대 3.00점이고 Enduro는 1006.3점 대 62.0점이에요. 차이가 가장 작은 River Raid도 7446.6점 대 2346.9점으로 3.2배예요.</p>
+<p>학습과 평가 조건은 Extended Data Table 3과 같아요.</p>
+<p class="more"><a href="pass2.html#ablate">2회독에서 끄고 켠 표 읽기</a></p>
+</details>
+</div>
+</section>
+
+
+</div>
+</main>
+
+<script src="../frame/pair.js" defer></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="../frame/math.js" defer></script>
+<script src="../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
