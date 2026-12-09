@@ -19,11 +19,12 @@
 <header class="strip">
 <a class="out" href="../papers/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>논문 칸</span></a>
 <h1>Adam</h1>
-<nav aria-label="세 번 읽기와 원문">
+<nav aria-label="세 번 읽기와 원문, 질문 연습">
 <a href="pass1.html" aria-current="page">1<span>훑기</span></a>
 <a href="pass2.html">2<span>그림과 식</span></a>
 <a href="pass3.html">3<span>다시 만들기</span></a>
 <a href="text.html">원문</a>
+<a href="ask.html">질문</a>
 </nav>
 </header>
 
@@ -77,6 +78,10 @@
 </nav>
 
 <div class="pass">
+<svg class="defs" aria-hidden="true"><defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59606a"/></marker>
+<marker id="arr-hue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d5fbf"/></marker>
+</defs></svg>
 <p class="lead">첫 번째 읽기는 5분에서 10분이에요. 제목, 초록, 서론, 절 제목, 결론만 읽고 참고문헌은 아는 이름이 있는지만 훑어요. 식과 증명은 지나가요.
 <small>읽는 순서는 S. Keshav의 <a href="https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf">How to Read a Paper</a>를 따랐어요. 원문은 <a href="https://arxiv.org/abs/1412.6980">arXiv:1412.6980</a>에 있어요.</small></p>
 
@@ -94,6 +99,26 @@
 <li><i lang="en">Method</i>새 방법을 내놓는 논문이에요. 방법 논문은 무엇이 불편했는지, 어떻게 고쳤는지, 실험에서 나아졌는지 순서로 쓰여요.</li>
 <li><i lang="en">Stochastic Optimization</i>optimization은 loss가 작아지게 parameter를 고치는 일이에요. stochastic은 데이터를 조금씩 뽑아(mini-batch) gradient를 구해서 구할 때마다 값이 흔들린다는 뜻이에요.</li>
 </ol>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 196" style="--min: 520px" role="img" aria-label="데이터 전체로 구한 gradient는 화살표 하나지만 mini-batch마다 구한 gradient는 방향과 길이가 조금씩 다른 화살표 여럿이다">
+<path class="ln thin arr" d="M150 150 L236 62"/>
+<path class="ln thin arr" d="M150 150 L270 98"/>
+<path class="ln thin arr" d="M150 150 L208 82"/>
+<path class="ln thin arr" d="M150 150 L262 56"/>
+<path class="ln thin arr" d="M150 150 L232 112"/>
+<path class="ln thin arr" d="M150 150 L284 76"/>
+<path class="ln hue arr" d="M150 150 L246 80"/>
+<circle class="ink" cx="150" cy="150" r="4"/>
+<text class="sm mute mid" x="150" y="176">지금 parameter 자리</text>
+<text class="sm hue" x="330" y="62">파란 화살표 하나는 데이터 전체로 구한 gradient</text>
+<text class="sm" x="330" y="86">회색 화살표 여섯은 mini-batch마다 구한 gradient</text>
+<text class="sm mute" x="330" y="120">걸음마다 방향과 길이가 조금씩 흔들려요</text>
+<text class="sm mute" x="330" y="140">흔들려도 평균을 내면 파란 화살표 쪽이에요</text>
+</svg>
+</div>
+<figcaption>데이터를 다 쓰면 gradient 한 번에 시간이 너무 걸려서 128장 같은 mini-batch로 어림해요. 화살표 길이와 방향은 설명하려고 지어낸 값이에요. Adam은 이 흔들리는 값을 받아 걸음을 정해요.</figcaption>
+</figure>
 </article>
 
 <article class="piece" id="abstract">
@@ -114,13 +139,27 @@
 <li><i lang="en">typically require little tuning</i>learning rate 같은 설정값을 문제마다 손으로 맞추는 수고가 적다는 주장이에요.</li>
 <li><i lang="en">works well in practice and compares favorably</i>실험에서 다른 방법보다 좋았다는 주장이에요. 근거는 6절의 그림에 있으니 2회독에서 확인해요.</li>
 </ol>
-<p>초록의 나머지 문장에 나오는 regret bound, AdaMax는 낯설어도 지나가요. 1회독에서는 모르는 낱말에 표시만 해 둬요.</p>
+<div class="grid">
+<table>
+<thead><tr><th scope="col">내세우는 것</th><th scope="col">초록의 말</th><th scope="col">확인할 곳</th></tr></thead>
+<tbody>
+<tr><th scope="row">만들기</th><td lang="en">straightforward to implement, little memory requirements</td><td>3회독에서 코드로 옮겨 봐요</td></tr>
+<tr><th scope="row">걸음 크기</th><td lang="en">invariant to diagonal rescaling of the gradients</td><td>2.1절</td></tr>
+<tr><th scope="row">맞는 문제</th><td lang="en">non-stationary objectives, very noisy and/or sparse gradients</td><td>5절, 6.1절의 IMDB</td></tr>
+<tr><th scope="row">손볼 일</th><td lang="en">typically require little tuning</td><td>따로 잰 실험이 없어요. 3회독에서 따져요</td></tr>
+<tr><th scope="row">이론</th><td lang="en">regret bound</td><td>4절과 부록</td></tr>
+<tr><th scope="row">실험</th><td lang="en">works well in practice and compares favorably</td><td>6절, Figure 1에서 4</td></tr>
+<tr><th scope="row">변형</th><td lang="en">AdaMax</td><td>7절</td></tr>
+</tbody>
+</table>
+</div>
+<p>초록은 한 문단에 주장을 일곱 가지쯤 담아요. 주장마다 논문의 어디에서 확인할지 적어 두면 2회독과 3회독에서 읽을 곳이 정해져요. regret bound, AdaMax처럼 낯선 낱말은 1회독에서 표시만 해 둬요. invariant to diagonal rescaling은 parameter마다 gradient에 서로 다른 수를 곱해도 걸음이 그대로라는 뜻이에요.</p>
 </article>
 
 <article class="piece" id="intro">
 <p class="where">1쪽, 1 Introduction의 마지막 문단 <a href="text.html#s1-p2">원문에서 보기</a></p>
 <h2>서론 끝에서 이름의 뜻과 앞선 방법을 찾아요</h2>
-<p>서론은 이 문제가 왜 중요한지로 시작해서 이 논문이 한 일로 끝나요. 마지막 문단이 We propose로 시작해요.</p>
+<p>서론은 이 문제를 왜 풀어야 하는지로 시작해서 이 논문이 한 일로 끝나요. 마지막 문단이 We propose로 시작해요.</p>
 <blockquote class="src" lang="en">
 <p>The method computes <u>individual adaptive learning rates for different parameters</u> from estimates of first and second moments of the gradients; the name Adam is derived from <u>adaptive moment estimation</u>.</p>
 <p class="ko" lang="ko">이 방법은 gradient의 first moment와 second moment의 estimate로부터 parameter마다 따로 adaptive learning rate를 계산한다. Adam이라는 이름은 adaptive moment estimation에서 왔다.</p>
@@ -133,6 +172,33 @@
 <li><i lang="en">AdaGrad</i>앞선 방법이에요. 대부분 0이고 가끔만 값이 나오는 sparse gradient에 강해요.</li>
 <li><i lang="en">RMSProp</i>앞선 방법이에요. 풀어야 할 함수가 학습하는 동안 계속 바뀌는 non-stationary 상황에 강해요. Adam은 이 둘의 좋은 점을 합쳤다고 말해요.</li>
 </ol>
+<figure class="dia">
+<div class="canvas">
+<svg viewBox="0 0 640 248" style="--min: 560px" role="img" aria-label="momentum에서 gradient의 이동 평균 m을, RMSProp에서 gradient 제곱의 이동 평균 v를 가져와 Adam이 된다. RMSProp은 AdaGrad의 더하기를 이동 평균으로 바꾼 방법이다. Adam은 0에서 시작한 쏠림을 바로잡는 줄을 새로 더한다">
+<rect class="box" x="20" y="20" width="310" height="50" rx="6"/>
+<text class="b" x="34" y="41">momentum</text>
+<text class="sm mute" x="34" y="60">gradient의 이동 평균 m 쪽으로 걸어요</text>
+<rect class="box" x="20" y="98" width="310" height="50" rx="6"/>
+<text class="b" x="34" y="119">AdaGrad <tspan class="sm mute" font-weight="400">Duchi 외, 2011</tspan></text>
+<text class="sm mute" x="34" y="138">지난 gradient 제곱을 모두 더해 그 제곱근으로 나눠요</text>
+<rect class="box" x="20" y="176" width="310" height="50" rx="6"/>
+<text class="b" x="34" y="197">RMSProp <tspan class="sm mute" font-weight="400">Tieleman, Hinton, 2012</tspan></text>
+<text class="sm mute" x="34" y="216">gradient 제곱의 이동 평균 v의 제곱근으로 나눠요</text>
+<path class="ln arr" d="M120 148 L120 174"/>
+<text class="sm mute" x="130" y="166">모두 더하기를 이동 평균으로</text>
+<path class="ln arr" d="M330 45 C380 45 380 104 424 104"/>
+<path class="ln arr" d="M330 201 C380 201 380 142 424 142"/>
+<rect class="hot" x="426" y="84" width="196" height="78" rx="6"/>
+<text class="lg b" x="440" y="110">Adam</text>
+<text class="sm" x="440" y="132">m을 v의 제곱근으로 나눈</text>
+<text class="sm" x="440" y="150">만큼 걸어요</text>
+<text class="sm hue" x="426" y="186">새로 더한 줄은 0에서 시작한</text>
+<text class="sm hue" x="426" y="204">m과 v의 쏠림 바로잡기(3절)</text>
+</svg>
+</div>
+<figcaption>서론과 5절이 적은 관계를 한 장에 모았어요. 식은 2회독에서 봐요. Adam의 이름이 adaptive moment estimation인 까닭이 여기 있어요. m은 first moment, v는 second moment를 어림한 값이에요.</figcaption>
+</figure>
+<p>서론 마지막 문장은 좋은 점 다섯을 늘어놓아요. gradient의 크기를 바꿔도 걸음이 그대로예요. 걸음이 stepsize α를 대개 넘지 않아요. 함수가 바뀌어도 돼요. sparse gradient에서도 돼요. 걸음이 저절로 줄어드는 annealing이 들어 있어요. 첫째, 둘째, 다섯째는 2회독의 2.1절에서, 셋째와 넷째는 5절과 6.1절에서 다시 만나요.</p>
 </article>
 
 <article class="piece" id="outline">
