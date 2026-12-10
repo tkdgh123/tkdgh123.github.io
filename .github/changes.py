@@ -25,7 +25,7 @@ def read_log():
 
 
 def entry(commit, when, subject, changed):
-    """커밋 하나를 목록 한 칸으로: {hash, time, subject, paths: 경로 앞머리 → 바뀐 파일 수, added: 새로 생긴 html}"""
+    """커밋 하나를 목록 한 칸으로: {hash, time, subject, paths: 경로 앞머리마다 바뀐 파일 수, added: 새로 생긴 html}"""
     paths, added = {}, set()
     for status, path in changed:
         if path in LEDGER or path.startswith("lock/f/"):   # lock/f/로 남은 것은 지금은 지워진 옛 암호문
@@ -50,7 +50,7 @@ if __name__ == "__main__":
             return open_note(site.key, note).split("\n")[0]
         except Exception:
             return subject
-    real_path = {f"lock/f/{name}.enc": rel for rel, name in site.man.items()}   # 암호문 경로 → 잠기기 전 경로
+    real_path = {f"lock/f/{name}.enc": rel for rel, name in site.man.items()}   # 암호문 경로에서 잠기기 전 경로로
     locked = set(L.get("pages", []))
     log = list(read_log())
     full = [entry(c, t, reveal(n, s) if n else s, [(st, real_path.get(p, p)) for st, p in ch]) for c, t, n, s, ch in log]
