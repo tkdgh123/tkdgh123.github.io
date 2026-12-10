@@ -321,10 +321,10 @@ const QUESTIONS = {
     "맞습니다. 행동 하나 = 변수 하나 채우기입니다."
    ],
    [
-    "The goal test only checks that every variable has a value.",
-    "목표 검사는 모든 변수에 값이 있는지만 확인한다.",
-    0,
-    "틀렸습니다. 완전할 뿐 아니라 모든 제약을 만족해야 합니다."
+    "The goal test checks not only that every variable has a value but also that all constraints are satisfied.",
+    "목표 검사는 모든 변수에 값이 있는지뿐 아니라 모든 제약을 만족하는지도 확인한다.",
+    1,
+    "맞습니다. 해는 완전한 배정이면서 모든 제약을 만족하는 배정입니다. 값을 다 채웠다는 것만으로는 해가 되지 않습니다."
    ],
    [
     "With n variables, every solution is at depth n of the search tree.",
@@ -350,16 +350,16 @@ const QUESTIONS = {
   "k": "CSP에 그냥 BFS나 DFS를 돌리는 것에 대한 설명으로 옳은 것을 모두 고르시오.",
   "o": [
    [
-    "BFS is bad because all solutions are at the bottom of the tree, so it has to go through almost the whole tree.",
-    "모든 해가 트리 맨 아래에 있으므로 BFS는 트리 거의 전체를 거쳐야 해서 나쁘다.",
-    1,
-    "맞습니다. 변수 1개 배정, 2개 배정…을 다 만든 뒤에야 깊이 n에 닿습니다."
+    "BFS is a good fit, because the solutions sit near the top of the tree.",
+    "해가 트리 위쪽에 있으므로 BFS가 잘 맞는다.",
+    0,
+    "틀렸습니다. 모든 해는 변수를 n개 다 배정한 트리 맨 아래 깊이 n에 있습니다. BFS는 변수 1개 배정, 2개 배정을 다 만든 뒤에야 깊이 n에 닿으므로 트리 거의 전체를 거칩니다."
    ],
    [
-    "DFS at least starts by checking complete assignments.",
-    "DFS는 적어도 완전한 배정을 검사하는 것부터 시작한다.",
-    1,
-    "맞습니다. 한 줄로 끝까지 내려가 곧바로 완전 배정을 만듭니다."
+    "DFS first has to build every partial assignment of one variable before reaching a complete one.",
+    "DFS는 완전 배정에 닿기 전에 변수 하나짜리 부분 배정을 모두 먼저 만들어야 한다.",
+    0,
+    "틀렸습니다. 층마다 다 만드는 쪽은 BFS입니다. DFS는 한 줄로 끝까지 내려가 곧바로 완전 배정을 만들고 그것부터 검사합니다."
    ],
    [
     "Plain DFS notices that {WA = R, NT = R} violates a constraint as soon as NT is assigned.",

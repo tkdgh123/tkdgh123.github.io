@@ -183,10 +183,10 @@ const QUESTIONS = {
     "맞습니다. ΔE가 클수록, 곧 많이 나빠질수록 확률이 작아지고 T가 클수록 커집니다. ΔE = 10일 때 T = 100이면 약 0.90, T = 10이면 약 0.37, T = 1이면 약 0.00005입니다."
    ],
    [
-    "The temperature T is lowered over time, so bad moves are accepted less often as the search goes on.",
-    "온도 T를 시간에 따라 낮춰, 진행될수록 나쁜 이동을 덜 받아들인다.",
-    1,
-    "맞습니다. 슬라이드의 지수적 냉각 T(t) = T0 × a^t처럼 일정에 따라 T가 줄어듭니다. T가 작아지면 같은 손해도 받아들일 확률이 낮아져 후반에는 사실상 오르막만 갑니다."
+    "The temperature T is raised over time, so bad moves are accepted more often as the search goes on.",
+    "온도 T를 시간에 따라 높여, 진행될수록 나쁜 이동을 더 자주 받아들인다.",
+    0,
+    "틀렸습니다. 온도는 지수적 냉각 T(t) = T0 × a^t처럼 일정에 따라 낮춥니다. T가 작아지면 같은 손해도 받아들일 확률이 낮아져 후반에는 사실상 오르막만 갑니다."
    ],
    [
     "Accepting some bad moves lets the search climb out of a local optimum.",
@@ -195,10 +195,10 @@ const QUESTIONS = {
     "맞습니다. 언덕 오르기는 내리막을 절대 가지 않아서 지역 최댓값에 갇힙니다. 담금질 모사는 나쁜 이동을 가끔 받아 작은 봉우리에서 내려왔다가 옆의 더 큰 봉우리로 넘어갈 수 있습니다."
    ],
    [
-    "At a high temperature almost any move is accepted, so the search wanders freely.",
-    "높은 온도에서는 거의 모든 이동을 받아들여 자유롭게 돌아다닌다.",
-    1,
-    "맞습니다. 높은 T에서는 곡선이 거의 평평해 거의 다 받아들입니다."
+    "At a high temperature almost every bad move is rejected, so the search behaves like hill climbing.",
+    "높은 온도에서는 나쁜 이동을 거의 다 거절해서 언덕 오르기처럼 움직인다.",
+    0,
+    "틀렸습니다. T가 크면 exp(-ΔE / T)가 1에 가까워 나쁜 이동도 거의 다 받아들입니다. 언덕 오르기처럼 되는 것은 T가 0에 가까워진 후반입니다."
    ],
    [
     "If the temperature falls slowly enough, it finds the global optimum (though usually too slowly in practice).",
@@ -265,16 +265,16 @@ const QUESTIONS = {
     "맞습니다. 공항 입지 예에서 상태는 공항 3곳의 좌표인 실수 6개입니다. 실수는 아무리 조금 움직여도 이웃이 무한히 많아서, 이웃을 전부 만들어 가장 좋은 것을 고르는 언덕 오르기를 그대로 쓸 수 없습니다."
    ],
    [
-    "Discretization lays a grid of spacing δ so the problem becomes an ordinary graph search.",
-    "이산화는 간격 δ 격자를 깔아 문제를 평범한 그래프 탐색으로 바꾼다.",
-    1,
-    "맞습니다. 격자를 깔면 이웃이 옆 칸이라 유한해져서 3장의 그래프 탐색을 그대로 씁니다. 다만 δ를 줄이면 정밀해지는 대신 칸이 폭발해서, 2차원에서 δ를 절반으로 줄이면 칸이 4배가 됩니다."
+    "Discretization with a smaller grid spacing δ makes the search both more precise and cheaper.",
+    "이산화에서 격자 간격 δ를 줄이면 더 정밀해지고 비용도 줄어든다.",
+    0,
+    "틀렸습니다. δ를 줄이면 정밀해지는 대신 칸이 폭발합니다. 2차원에서 δ를 절반으로 줄이면 칸이 4배가 됩니다."
    ],
    [
-    "Gradient descent updates the state by x ← x − α·∇f(x).",
-    "경사 하강은 x ← x − α·∇f(x)로 상태를 갱신한다.",
-    1,
-    "맞습니다. ∇f(x)는 f가 가장 가파르게 증가하는 방향이어서 최소화에서는 그 반대로 한 발 갑니다. f(x) = x², α = 0.1, x = 10에서 시작하면 10, 8, 6.4로 줄어 0에 수렴합니다."
+    "To minimize f, gradient descent updates the state by x ← x + α∇f(x).",
+    "f를 최소화할 때 경사 하강은 x ← x + α∇f(x)로 상태를 갱신한다.",
+    0,
+    "틀렸습니다. ∇f(x)는 f가 가장 가파르게 증가하는 방향이라 최소화에서는 반대로 x ← x − α∇f(x)로 갑니다. f(x) = x², α = 0.1, x = 10에서 시작하면 10, 8, 6.4로 줄어듭니다."
    ],
    [
     "In a non-convex space, gradient descent and Newton-Raphson can get trapped in a local optimum.",
@@ -283,10 +283,10 @@ const QUESTIONS = {
     "맞습니다. 담금질·모멘텀 같은 장치로 탈출합니다."
    ],
    [
-    "Newton-Raphson uses the inverse Hessian as an optimal step size.",
-    "뉴턴-랩슨은 헤시안 역행렬을 최적 보폭으로 쓴다.",
-    1,
-    "맞습니다. 경사 하강은 보폭을 숫자 하나 α로 정하지만 뉴턴-랩슨은 곡면이 얼마나 휘었는지를 담은 헤시안을 써서 곡률까지 봅니다. 볼록 함수에서는 더 빨리 수렴하지만 k차원이면 k × k 행렬을 뒤집어야 해서 k가 크면 비쌉니다."
+    "Newton-Raphson uses the same fixed step size α as gradient descent and ignores curvature.",
+    "뉴턴-랩슨은 경사 하강과 같은 고정 보폭 α를 쓰고 곡률은 보지 않는다.",
+    0,
+    "틀렸습니다. 뉴턴-랩슨은 헤시안 역행렬을 보폭으로 써서 곡면이 얼마나 휘었는지까지 봅니다. 그래서 k차원이면 k × k 행렬을 뒤집어야 하고 k가 크면 비쌉니다."
    ]
   ],
   "e": "연속 공간은 이웃이 무한하므로 '이산화' 또는 '기울기(경사)'로 다룹니다. 비볼록이면 경사법도 지역 최적에 갇힙니다.",
@@ -353,10 +353,10 @@ const QUESTIONS = {
     "맞습니다. 이때 Results(1, Right) = {1, 2}라서 Right를 해도 상태 1에 남을 수 있습니다. 순환을 failure로 보는 AND-OR 탐색은 이 세계에서 비순환 해를 찾지 못합니다."
    ],
    [
-    "In the slippery world there is no acyclic solution from state 1, so basic AND-OR search returns failure.",
-    "미끄러운 세계에서는 상태 1에서 출발하는 비순환 해가 없어 기본 AND-OR 탐색은 실패를 반환한다.",
-    1,
-    "맞습니다. IS-CYCLE 검사 때문입니다. 그래서 순환 해(while)가 필요합니다."
+    "In the slippery world, basic AND-OR search finds an acyclic solution from state 1.",
+    "미끄러운 세계에서 기본 AND-OR 탐색은 상태 1에서 출발하는 비순환 해를 찾는다.",
+    0,
+    "틀렸습니다. 이동이 실패하면 같은 상태로 돌아오는데 기본 AND-OR 탐색은 IS-CYCLE 검사로 순환을 실패로 봅니다. 그래서 비순환 해를 찾지 못하고 실패를 반환합니다."
    ],
    [
     "A cyclic solution like [Suck, while State=5 do Right, Suck] can solve the slippery world.",
@@ -365,10 +365,10 @@ const QUESTIONS = {
     "맞습니다. 이동이 성공할 때까지 Right를 반복하면 됩니다. 매번 실패할 확률이 1보다 작다면 영원히 실패할 확률은 0이어서 언젠가 성공합니다. 그래서 계획에 분기뿐 아니라 반복이 들어가고 계획은 리스트보다 프로그램에 가깝습니다."
    ],
    [
-    "This is why a plan is better thought of as a program than as a list.",
-    "그래서 계획을 리스트보다 프로그램으로 보는 것이 낫다.",
-    1,
-    "맞습니다. 분기와 반복이 필요합니다."
+    "Because of this, a plan is better thought of as a fixed list of actions than as a program.",
+    "그래서 계획은 프로그램보다 고정된 행동 리스트로 보는 것이 낫다.",
+    0,
+    "틀렸습니다. 변덕스러운 세계에는 분기(if), 미끄러운 세계에는 반복(while)이 들어가야 해서 계획은 리스트보다 프로그램에 가깝습니다."
    ]
   ],
   "e": "변덕스러운 세계는 분기(if)가, 미끄러운 세계는 반복(while)이 필요합니다. 그래서 '계획 = 프로그램'입니다.",
@@ -386,22 +386,22 @@ const QUESTIONS = {
   "k": "믿음 상태와 그 좁히기에 대해 옳은 것을 모두 고르시오.",
   "o": [
    [
-    "An action can reduce the number of possible states in the belief state.",
-    "행동이 믿음 상태의 가능한 상태 수를 줄일 수 있다.",
-    1,
-    "맞습니다. 관찰 불가 진공 세계에서 처음 믿음 상태는 상태 8개 전부이고, Right를 하면 {2, 4, 6, 8}로, Suck을 하면 {4, 8}로 줄어듭니다. 관찰이 없어도 행동 자체가 정보를 줍니다."
+    "Without observations, actions cannot reduce the number of possible states in the belief state.",
+    "관찰이 없으면 행동으로는 믿음 상태의 가능한 상태 수를 줄일 수 없다.",
+    0,
+    "틀렸습니다. 관찰이 없어도 행동이 가능성을 줄입니다. 관찰 불가 진공 세계에서 처음 상태 8개가 Right 뒤 {2, 4, 6, 8}, Suck 뒤 {4, 8}로 줄어듭니다."
    ],
    [
-    "In the unobservable vacuum world, after Right the states where the agent was on the left collapse onto the others.",
-    "관찰 불가 진공 세계에서 Right 후 왼쪽에 있던 상태들이 나머지에 합쳐진다.",
-    1,
-    "맞습니다. 왼쪽에 있던 상태 1, 3, 5, 7은 오른쪽으로 옮겨 2, 4, 6, 8이 되고, 이미 오른쪽에 있던 상태는 벽에 막혀 그대로입니다. 그래서 가능성이 {2, 4, 6, 8}로 줄어 오른쪽에 있다는 것이 확정됩니다."
+    "In the unobservable vacuum world, after Right the belief state still contains all 8 states.",
+    "관찰 불가 진공 세계에서 Right 뒤에도 믿음 상태에는 상태 8개가 모두 남는다.",
+    0,
+    "틀렸습니다. 왼쪽에 있던 상태 1, 3, 5, 7은 오른쪽으로 옮겨 2, 4, 6, 8이 되고 오른쪽에 있던 상태는 벽에 막혀 그대로입니다. 그래서 {2, 4, 6, 8} 네 개만 남습니다."
    ],
    [
-    "The belief-state space is the power set of the N states, so its size is 2^N.",
-    "믿음 상태 공간은 N개 상태의 멱집합이라 크기가 2^N이다.",
-    1,
-    "맞습니다. 상태가 8개이면 부분집합이 2^8 = 256개입니다. 하지만 행동으로 실제 도달 가능한 믿음 상태는 12개뿐이어서, 초기 믿음 상태에서 출발해 도달 가능한 것만 탐색합니다."
+    "The belief-state space of N states has size N², one belief state per pair of states.",
+    "N개 상태의 믿음 상태 공간은 상태 쌍마다 하나씩이라 크기가 N²이다.",
+    0,
+    "틀렸습니다. 믿음 상태는 상태들의 부분집합이라 믿음 상태 공간은 멱집합이고 크기는 2^N입니다. 상태가 8개이면 2^8 = 256개입니다."
    ],
    [
     "All 2^N belief states are typically reachable by acting.",
@@ -431,16 +431,16 @@ const QUESTIONS = {
   "k": "지각과 예측/갱신 주기에 대해 옳은 것을 모두 고르시오.",
   "o": [
    [
-    "Fully observable means Percept(s) = s; sensorless means Percept(s) = None.",
-    "완전 관찰은 Percept(s)=s, 무감각은 Percept(s)=None이다.",
-    1,
-    "맞습니다. 지각 함수 Percept(s)는 상태 s에서 에이전트가 무엇을 관찰하는지 알려 주고, 이 식 하나로 관찰 가능성의 세 단계를 통일합니다. 부분 관찰은 Percept(s) = o로 상태의 일부만 보입니다."
+    "Fully observable means Percept(s) = None; sensorless means Percept(s) = s.",
+    "완전 관찰은 Percept(s)=None, 무감각은 Percept(s)=s이다.",
+    0,
+    "틀렸습니다. 반대입니다. 완전 관찰은 상태가 그대로 보이니 Percept(s) = s이고, 무감각은 아무것도 안 보이니 Percept(s) = None입니다."
    ],
    [
-    "Predict uses an action to get the resulting belief state; update keeps only states consistent with the observation.",
-    "예측은 행동으로 결과 믿음 상태를 얻고, 갱신은 관찰과 모순 없는 상태만 남긴다.",
-    1,
-    "맞습니다. 예측은 b̂ = RESULT(b, a)로 행동의 결과 믿음 상태를 만들고, 갱신은 PERCEPT(s) = o인 상태만 남깁니다. 에이전트는 행동한 뒤 관찰을 받으므로 예측이 항상 먼저입니다."
+    "Predict removes the states that do not match the observation; update applies the action to get the next belief state.",
+    "예측은 관찰과 맞지 않는 상태를 지우고, 갱신은 행동을 적용해 다음 믿음 상태를 얻는다.",
+    0,
+    "틀렸습니다. 둘이 바뀌었습니다. 예측은 b̂ = RESULT(b, a)로 행동의 결과 믿음 상태를 만들고, 갱신은 PERCEPT(s) = o인 상태만 남깁니다."
    ],
    [
     "Update always comes before predict.",
@@ -531,16 +531,16 @@ const QUESTIONS = {
     "맞습니다. untried[s]는 상태 s에서 아직 안 해 본 행동의 목록입니다. 처음 보는 상태에서 채워지고 하나씩 꺼내 쓰다 비면 막다른 곳이라 되돌아갑니다. 오프라인 탐색에서 프런티어가 하던 일입니다."
    ],
    [
-    "When it reaches a dead end, it physically walks back along the way it came (backtracking).",
-    "막다른 곳에 이르면 왔던 길을 따라 실제로 걸어서 되돌아간다(백트래킹).",
-    1,
-    "맞습니다. 순간이동이 안 되므로 unbacktracked에 기록한 곳으로 실제로 걸어서 돌아갑니다."
+    "When it reaches a dead end, it jumps straight back to an earlier state, as an offline search would.",
+    "막다른 곳에 이르면 오프라인 탐색처럼 앞의 상태로 바로 건너간다.",
+    0,
+    "틀렸습니다. 온라인 에이전트는 순간이동을 못 해서 왔던 길을 따라 실제로 걸어서 되돌아갑니다. 오프라인 탐색은 머릿속 계산이라 프런티어의 어느 노드로든 바로 갈 수 있었습니다."
    ],
    [
-    "It remembers where it came from so it can backtrack later.",
-    "나중에 되돌아가려고 어디서 왔는지 기억한다.",
-    1,
-    "맞습니다(unbacktracked)."
+    "It does not record where it came from, since backtracking is not part of the algorithm.",
+    "되돌아가기가 알고리즘에 없으므로 어디서 왔는지 적어 두지 않는다.",
+    0,
+    "틀렸습니다. 되돌아가기(백트래킹)는 이 알고리즘의 한 부분입니다. 막다른 곳에서 되돌아가려면 어디서 왔는지 알아야 해서 unbacktracked에 앞 상태를 적어 둡니다."
    ]
   ],
   "e": "온라인 DFS는 전이를 모르니 직접 해 보며 result 표를 채웁니다. 막히면 순간이동 대신 왔던 길로 실제로 되돌아갑니다.",

@@ -140,10 +140,10 @@ const QUESTIONS = {
     "맞습니다. 정책은 상태를 받아 행동을 돌려주는 함수라서 표로 적어 두면 그대로 반사 에이전트가 됩니다. 계획과 달리 어느 상태에 떨어져도 할 행동이 정해져 있습니다."
    ],
    [
-    "An optimal policy maximizes expected utility if followed.",
-    "최적 정책은 따랐을 때 기대 효용을 최대로 하는 정책이다.",
-    1,
-    "맞습니다. 기대 효용은 확률로 갈리는 결과의 평균입니다. 최악의 경우를 보는 미니맥스와 달리 평균적인 경우를 기준으로 가장 큰 값을 내는 정책이 최적입니다."
+    "An optimal policy maximizes the worst-case utility, like minimax.",
+    "최적 정책은 미니맥스처럼 최악의 경우의 효용을 최대로 하는 정책이다.",
+    0,
+    "틀렸습니다. 최적 정책은 따랐을 때 기대 효용을 최대로 합니다. 기대 효용은 확률로 갈리는 결과의 평균이라 최악의 경우만 보는 미니맥스와 다릅니다."
    ],
    [
     "Expectimax search computed the entire policy for every state.",
@@ -207,10 +207,10 @@ const QUESTIONS = {
     "틀렸습니다. U = r₀ + γ × r₁ + γ² × r₂ = 4 + 0.1 × 2 + 0.01 × 0 = 4.2."
    ],
    [
-    "With γ = 0.1, an agent that maximizes discounted utility prefers sequence B.",
-    "γ = 0.1일 때 할인 효용을 최대화하는 에이전트는 수열 B를 선호한다.",
-    1,
-    "맞습니다. U(A) = 0.24, U(B) = 4.2이므로 B가 더 큽니다."
+    "With γ = 0.1, an agent that maximizes discounted utility prefers sequence A.",
+    "γ = 0.1일 때 할인 효용을 최대화하는 에이전트는 수열 A를 선호한다.",
+    0,
+    "틀렸습니다. U(A) = 0.24, U(B) = 4.2이므로 B를 선호합니다. γ가 작으면 큰 보상이 앞에 있는 수열이 유리합니다."
    ],
    [
     "With γ = 0.1, the discounted utility of the sequence A = [0, 2, 4] is 0.74.",
@@ -260,16 +260,16 @@ const QUESTIONS = {
     "맞습니다. 강의안 7쪽의 두 단계입니다. 1단계는 지금 올바른 첫 행동을 하는 것이고, 2단계는 그 뒤 떨어진 상태에서 계속 최적으로 행동하는 것입니다. 2단계가 다시 같은 문제라서 재귀가 됩니다."
    ],
    [
-    "V*(s) = max over a of Q*(s, a).",
-    "V*(s)는 Q*(s, a) 중 가장 큰 값이다.",
-    1,
-    "맞습니다. 상태 노드는 기대최대 트리의 MAX 노드와 같아서 행동마다 Q*를 구해 그중 가장 큰 값을 고릅니다. 강의안은 이 한 걸음 앞보기 관계를 벨만 방정식이라고 부릅니다."
+    "V*(s) is the average of Q*(s, a) over all actions.",
+    "V*(s)는 모든 행동의 Q*(s, a)를 평균한 값이다.",
+    0,
+    "틀렸습니다. 상태 노드는 기대최대 트리의 MAX 노드라서 행동마다 Q*를 구해 그중 가장 큰 값을 고릅니다. 평균은 행동 뒤의 우연 노드에서 냅니다."
    ],
    [
-    "Q*(s, a) = Σ over s' of T(s, a, s') [R(s, a, s') + γV*(s')].",
-    "Q*(s, a) = Σ<sub>s'</sub> T(s, a, s') [R(s, a, s') + γV*(s')]이다.",
-    1,
-    "맞습니다. 행동 a를 한 뒤 우연 노드에서 떨어질 s'마다 즉시 보상 R과 할인된 다음 값 γV*(s')를 더하고 확률 T로 가중 평균합니다."
+    "Q*(s, a) = max over s' of [R(s, a, s') + γV*(s')].",
+    "Q*(s, a) = max<sub>s'</sub> [R(s, a, s') + γV*(s')]이다.",
+    0,
+    "틀렸습니다. 행동 a 뒤에 어느 s'에 떨어질지는 에이전트가 고르지 못하는 우연 노드라서 T(s, a, s')로 가중 평균합니다. Q*(s, a) = Σ<sub>s'</sub> T(s, a, s') [R(s, a, s') + γV*(s')]입니다."
    ],
    [
     "Written as equations, they are an algorithm that directly computes V*.",
@@ -314,22 +314,22 @@ const QUESTIONS = {
   "k": "가치 반복의 수렴에 대한 설명으로 옳은 것을 모두 고르시오.",
   "o": [
    [
-    "If the tree has maximum depth M, then V<sub>M</sub> holds the actual untruncated values.",
-    "트리의 최대 깊이가 M이면 V<sub>M</sub>이 잘리지 않은 실제 값을 담는다.",
-    1,
-    "맞습니다. 강의안 15쪽의 경우 1입니다. 깊이 M 아래로는 더 갈 곳이 없으니 M번 반복하면 트리 전체를 다 본 셈이고, 그 뒤로는 값이 바뀌지 않습니다."
+    "With maximum depth M, V<sub>M</sub> holds the actual values if γ < 1, but not if γ = 1.",
+    "트리의 최대 깊이가 M이면 γ < 1일 때는 V<sub>M</sub>이 실제 값을 담지만 γ = 1이면 그렇지 않다.",
+    0,
+    "틀렸습니다. 강의안 15쪽의 경우 1은 할인과 상관없습니다. 깊이 M 아래로는 더 갈 곳이 없으니 γ = 1이어도 M번 반복하면 트리 전체를 다 본 셈입니다. γ < 1은 따로 떨어진 경우 2입니다."
    ],
    [
-    "If the discount is less than 1, the values converge.",
-    "할인율이 1보다 작으면 값이 수렴한다.",
-    1,
-    "맞습니다. 강의안 15쪽의 경우 2입니다. γ < 1이면 k걸음 아래의 보상에는 γ<sup>k</sup>가 곱해져 점점 작아지므로, 반복할수록 V<sub>k</sub>가 바뀌는 폭이 0에 가까워집니다."
+    "With no discount (γ = 1), the values converge even if the tree has no maximum depth.",
+    "할인이 없으면(γ = 1) 트리에 최대 깊이가 없어도 값이 수렴한다.",
+    0,
+    "틀렸습니다. γ = 1이고 트리가 끝없이 깊으면 보상이 계속 쌓여 값이 수렴하지 않을 수 있습니다. 강의안 15쪽은 최대 깊이가 있거나 할인율이 1보다 작을 때 수렴한다고 적었습니다."
    ],
    [
-    "V<sub>k</sub> and V<sub>k+1</sub> differ by at most γ<sup>k</sup> max|R|.",
-    "V<sub>k</sub>와 V<sub>k+1</sub>의 차이는 많아야 γ<sup>k</sup> max|R|이다.",
-    1,
-    "맞습니다. V<sub>k</sub>와 V<sub>k+1</sub>은 트리 맨 아래 층에서만 다릅니다. 그 층의 보상은 γ<sup>k</sup>로 할인되고 크기가 max|R|을 넘지 않으므로, k가 커지면 차이가 0으로 갑니다."
+    "V<sub>k</sub> and V<sub>k+1</sub> can differ by up to k × max|R|, which grows with k.",
+    "V<sub>k</sub>와 V<sub>k+1</sub>의 차이는 k × max|R|까지 날 수 있고 k가 클수록 커진다.",
+    0,
+    "틀렸습니다. 둘은 트리 맨 아래 층에서만 다르고 그 층의 보상은 γ<sup>k</sup>로 할인됩니다. 차이는 많아야 γ<sup>k</sup> max|R|이라 k가 커지면 0으로 갑니다."
    ],
    [
     "V<sub>k</sub> and V<sub>k+1</sub> differ only in the top layer of the tree.",

@@ -3208,10 +3208,10 @@ window.DATA = {
      "맞습니다. 지역 탐색은 탐색 트리를 만들지 않고 지금 서 있는 상태 하나만 들고 더 좋은 이웃으로 옮겨 갑니다. 그래서 상태가 아무리 많아도 메모리가 늘지 않습니다."
     ],
     [
-     "BFS and A* need a frontier plus a reached table, which is O(b^d).",
-     "BFS와 A*는 프런티어+reached 표가 필요해 O(b^d)다.",
-     1,
-     "맞습니다. 슬라이드의 메모리 비교표에서 BFS와 A*는 프런티어와 reached 표를 저장합니다. DFS와 IDS는 현재 경로와 형제 노드만 저장해 O(bd)이고, 지역 탐색은 현재 상태 하나라 상수입니다."
+     "Like DFS, BFS and A* keep the current path and its siblings, so their memory is O(bd).",
+     "BFS와 A*도 DFS처럼 현재 경로와 형제 노드를 저장해 메모리가 O(bd)다.",
+     0,
+     "틀렸습니다. O(bd)는 현재 경로와 형제 노드만 저장하는 DFS와 IDS입니다. BFS와 A*는 프런티어와 reached 표를 저장해야 해서 O(b^d)입니다."
     ],
     [
      "In local search there is often no explicit initial state, and the path cost does not matter.",
@@ -3226,10 +3226,10 @@ window.DATA = {
      "맞습니다. 슬라이드: constant space complexity, which suits online search as well as offline search."
     ],
     [
-     "Each state's utility (score) is known or can be computed.",
-     "각 상태의 효용(점수)을 알거나 계산할 수 있다.",
-     1,
-     "맞습니다. 지역 탐색은 3장처럼 목표인지 아닌지만 아는 것으로는 부족하고, 상태마다 얼마나 좋은지 점수를 매길 수 있어야 더 좋은 이웃으로 옮길 수 있습니다."
+     "Local search, like Chapter 3, needs a goal test but no score for each state.",
+     "지역 탐색도 3장처럼 목표 검사가 있으면 되고 상태마다 점수는 필요 없다.",
+     0,
+     "틀렸습니다. 지역 탐색은 상태마다 효용(점수)을 알거나 계산할 수 있어야 합니다. 그래야 지금보다 더 좋은 이웃을 골라 옮겨 갈 수 있습니다."
     ]
    ],
    "e": "가장 큰 차이는 메모리입니다. 트리 탐색은 프런티어·reached를 들고 있어야 하지만, 지역 탐색은 현재 상태 하나라 상수 공간입니다."
@@ -3322,16 +3322,16 @@ window.DATA = {
    "k": "언덕 오르기 변형과 N-퀸 휴리스틱에 대해 옳은 것을 모두 고르시오.",
    "o": [
     [
-     "Steepest-ascent generates all successors and takes the highest-valued one.",
-     "최대 경사는 모든 후계를 만들어 값이 가장 높은 것을 택한다.",
-     1,
-     "맞습니다. 후속을 전부 만들어 비교하므로 후속이 수천 개이면 비용이 큽니다. 그래서 무작위 후속을 하나씩 만들어 더 좋을 때만 옮기는 첫 선택 변형도 씁니다."
+     "Steepest-ascent generates one random successor at a time and moves to it if it is better.",
+     "최대 경사는 무작위 후계를 하나씩 만들어 더 좋으면 그리로 이동한다.",
+     0,
+     "틀렸습니다. 그것은 첫 선택 변형입니다. 최대 경사는 후속을 전부 만들어 그중 값이 가장 높은 것을 택하므로 후속이 수천 개이면 비용이 큽니다."
     ],
     [
-     "First-choice stochastic generates one random successor at a time and moves only if it is better.",
-     "첫 선택 확률적은 무작위 후계를 하나씩 만들어 더 좋을 때만 이동한다.",
-     1,
-     "맞습니다. 후계를 한 번에 하나씩 만들고 처음 나온 오르막 이동을 택합니다."
+     "First-choice stochastic hill climbing generates all successors and takes the highest-valued one.",
+     "첫 선택 확률적 언덕 오르기는 모든 후계를 만들어 값이 가장 높은 것을 택한다.",
+     0,
+     "틀렸습니다. 그것은 최대 경사입니다. 첫 선택은 무작위 후속을 하나씩 만들어 지금보다 좋은 것이 처음 나오면 그리로 옮깁니다. 후속이 아주 많을 때 쓰는 변형입니다."
     ],
     [
      "For n-queens, the heuristic h is the number of conflicts (attacking pairs).",
@@ -3346,10 +3346,10 @@ window.DATA = {
      "틀렸습니다. h=0(충돌 없음)일 때 해입니다. 최소화 문제입니다."
     ],
     [
-     "Stochastic hill climbing chooses at random among the uphill moves.",
-     "확률적 언덕 오르기는 오르막 이동 중 무작위로 고른다.",
-     1,
-     "맞습니다. 후속은 최급 상승처럼 전부 만들지만 그중 오르막인 것들 안에서 무작위로 하나를 고르므로 덜 탐욕적입니다. 그래서 지역 최적에 덜 갇히기도 합니다."
+     "Stochastic hill climbing chooses at random among all moves, including downhill ones.",
+     "확률적 언덕 오르기는 내리막을 포함한 모든 이동 중에서 무작위로 고른다.",
+     0,
+     "틀렸습니다. 확률적 언덕 오르기가 고르는 범위는 오르막 이동뿐입니다. 내리막 이동을 가끔 받아들이는 것은 담금질 모사입니다."
     ]
    ],
    "e": "변형은 '후계를 몇 개 만들고 어느 것을 택하느냐'로 갈립니다. N-퀸은 충돌 수 h를 0으로 줄이는 최소화 문제입니다."
@@ -3368,10 +3368,10 @@ window.DATA = {
      "맞습니다. ΔE가 클수록, 곧 많이 나빠질수록 확률이 작아지고 T가 클수록 커집니다. ΔE = 10일 때 T = 100이면 약 0.90, T = 10이면 약 0.37, T = 1이면 약 0.00005입니다."
     ],
     [
-     "The temperature T is lowered over time, so bad moves are accepted less often as the search goes on.",
-     "온도 T를 시간에 따라 낮춰, 진행될수록 나쁜 이동을 덜 받아들인다.",
-     1,
-     "맞습니다. 슬라이드의 지수적 냉각 T(t) = T0 × a^t처럼 일정에 따라 T가 줄어듭니다. T가 작아지면 같은 손해도 받아들일 확률이 낮아져 후반에는 사실상 오르막만 갑니다."
+     "The temperature T is raised over time, so bad moves are accepted more often as the search goes on.",
+     "온도 T를 시간에 따라 높여, 진행될수록 나쁜 이동을 더 자주 받아들인다.",
+     0,
+     "틀렸습니다. 온도는 지수적 냉각 T(t) = T0 × a^t처럼 일정에 따라 낮춥니다. T가 작아지면 같은 손해도 받아들일 확률이 낮아져 후반에는 사실상 오르막만 갑니다."
     ],
     [
      "Accepting some bad moves lets the search climb out of a local optimum.",
@@ -3380,10 +3380,10 @@ window.DATA = {
      "맞습니다. 언덕 오르기는 내리막을 절대 가지 않아서 지역 최댓값에 갇힙니다. 담금질 모사는 나쁜 이동을 가끔 받아 작은 봉우리에서 내려왔다가 옆의 더 큰 봉우리로 넘어갈 수 있습니다."
     ],
     [
-     "At a high temperature almost any move is accepted, so the search wanders freely.",
-     "높은 온도에서는 거의 모든 이동을 받아들여 자유롭게 돌아다닌다.",
-     1,
-     "맞습니다. 높은 T에서는 곡선이 거의 평평해 거의 다 받아들입니다."
+     "At a high temperature almost every bad move is rejected, so the search behaves like hill climbing.",
+     "높은 온도에서는 나쁜 이동을 거의 다 거절해서 언덕 오르기처럼 움직인다.",
+     0,
+     "틀렸습니다. T가 크면 exp(-ΔE / T)가 1에 가까워 나쁜 이동도 거의 다 받아들입니다. 언덕 오르기처럼 되는 것은 T가 0에 가까워진 후반입니다."
     ],
     [
      "If the temperature falls slowly enough, it finds the global optimum (though usually too slowly in practice).",
@@ -3448,16 +3448,16 @@ window.DATA = {
      "맞습니다. 공항 입지 예에서 상태는 공항 3곳의 좌표인 실수 6개입니다. 실수는 아무리 조금 움직여도 이웃이 무한히 많아서, 이웃을 전부 만들어 가장 좋은 것을 고르는 언덕 오르기를 그대로 쓸 수 없습니다."
     ],
     [
-     "Discretization lays a grid of spacing δ so the problem becomes an ordinary graph search.",
-     "이산화는 간격 δ 격자를 깔아 문제를 평범한 그래프 탐색으로 바꾼다.",
-     1,
-     "맞습니다. 격자를 깔면 이웃이 옆 칸이라 유한해져서 3장의 그래프 탐색을 그대로 씁니다. 다만 δ를 줄이면 정밀해지는 대신 칸이 폭발해서, 2차원에서 δ를 절반으로 줄이면 칸이 4배가 됩니다."
+     "Discretization with a smaller grid spacing δ makes the search both more precise and cheaper.",
+     "이산화에서 격자 간격 δ를 줄이면 더 정밀해지고 비용도 줄어든다.",
+     0,
+     "틀렸습니다. δ를 줄이면 정밀해지는 대신 칸이 폭발합니다. 2차원에서 δ를 절반으로 줄이면 칸이 4배가 됩니다."
     ],
     [
-     "Gradient descent updates the state by x ← x − α·∇f(x).",
-     "경사 하강은 x ← x − α·∇f(x)로 상태를 갱신한다.",
-     1,
-     "맞습니다. ∇f(x)는 f가 가장 가파르게 증가하는 방향이어서 최소화에서는 그 반대로 한 발 갑니다. f(x) = x², α = 0.1, x = 10에서 시작하면 10, 8, 6.4로 줄어 0에 수렴합니다."
+     "To minimize f, gradient descent updates the state by x ← x + α∇f(x).",
+     "f를 최소화할 때 경사 하강은 x ← x + α∇f(x)로 상태를 갱신한다.",
+     0,
+     "틀렸습니다. ∇f(x)는 f가 가장 가파르게 증가하는 방향이라 최소화에서는 반대로 x ← x − α∇f(x)로 갑니다. f(x) = x², α = 0.1, x = 10에서 시작하면 10, 8, 6.4로 줄어듭니다."
     ],
     [
      "In a non-convex space, gradient descent and Newton-Raphson can get trapped in a local optimum.",
@@ -3466,10 +3466,10 @@ window.DATA = {
      "맞습니다. 담금질·모멘텀 같은 장치로 탈출합니다."
     ],
     [
-     "Newton-Raphson uses the inverse Hessian as an optimal step size.",
-     "뉴턴-랩슨은 헤시안 역행렬을 최적 보폭으로 쓴다.",
-     1,
-     "맞습니다. 경사 하강은 보폭을 숫자 하나 α로 정하지만 뉴턴-랩슨은 곡면이 얼마나 휘었는지를 담은 헤시안을 써서 곡률까지 봅니다. 볼록 함수에서는 더 빨리 수렴하지만 k차원이면 k × k 행렬을 뒤집어야 해서 k가 크면 비쌉니다."
+     "Newton-Raphson uses the same fixed step size α as gradient descent and ignores curvature.",
+     "뉴턴-랩슨은 경사 하강과 같은 고정 보폭 α를 쓰고 곡률은 보지 않는다.",
+     0,
+     "틀렸습니다. 뉴턴-랩슨은 헤시안 역행렬을 보폭으로 써서 곡면이 얼마나 휘었는지까지 봅니다. 그래서 k차원이면 k × k 행렬을 뒤집어야 하고 k가 크면 비쌉니다."
     ]
    ],
    "e": "연속 공간은 이웃이 무한하므로 '이산화' 또는 '기울기(경사)'로 다룹니다. 비볼록이면 경사법도 지역 최적에 갇힙니다."
@@ -3588,16 +3588,16 @@ window.DATA = {
      "틀렸습니다. 확률적 전이 함수에는 고정 계획이 통하지 않고, 지각에 따라 달라지는 조건부 계획(전략/정책)이 필요합니다."
     ],
     [
-     "The agent must track every state it could be in — the belief state.",
-     "가능한 모든 상태를 추적해야 한다 — 믿음 상태.",
-     1,
-     "맞습니다. 행동이 비결정적이거나 관찰이 불완전하면 지금 있을 수 있는 상태가 여럿 남습니다. 예를 들어 Results(s1, a) = {s2, s4, s5}이면 행동 뒤 에이전트는 이 셋 중 하나에 있다는 것만 압니다."
+     "Because the state is uncertain, the agent tracks the single most likely state.",
+     "상태가 불확실하므로 에이전트는 가장 그럴듯한 상태 하나를 추적한다.",
+     0,
+     "틀렸습니다. 지금 있을 수 있는 모든 상태의 집합인 믿음 상태를 추적합니다. Results(s1, a) = {s2, s4, s5}이면 셋을 다 남겨 둡니다."
     ],
     [
-     "A conditional plan (strategy/policy) depends on the percepts.",
-     "조건부 계획(전략/정책)은 지각에 의존한다.",
-     1,
-     "맞습니다. 두 번째 행동을 무엇으로 할지가 첫 행동의 결과에 달려 있어서 미리 짠 행동 순열은 통하지 않습니다. 내비가 길을 놓쳤을 때 유턴하는 것처럼 지각에 따라 갈라지는 계획이 필요합니다."
+     "A conditional plan is fixed in advance and does not depend on the percepts.",
+     "조건부 계획은 미리 정해져 있어 지각에 따라 달라지지 않는다.",
+     0,
+     "틀렸습니다. 조건부 계획은 지각에 따라 갈라집니다. 두 번째 행동이 첫 행동의 결과에 달려 있어서 미리 짠 행동 순열로는 안 됩니다."
     ]
    ],
    "e": "불확실성의 두 출처(비결정적 행동, 부분 관찰) 모두에서 해는 고정 순열이 아니라 조건부 계획이고, belief state를 추적해야 합니다."
@@ -3702,10 +3702,10 @@ window.DATA = {
      "맞습니다. 이때 Results(1, Right) = {1, 2}라서 Right를 해도 상태 1에 남을 수 있습니다. 순환을 failure로 보는 AND-OR 탐색은 이 세계에서 비순환 해를 찾지 못합니다."
     ],
     [
-     "In the slippery world there is no acyclic solution from state 1, so basic AND-OR search returns failure.",
-     "미끄러운 세계에서는 상태 1에서 출발하는 비순환 해가 없어 기본 AND-OR 탐색은 실패를 반환한다.",
-     1,
-     "맞습니다. IS-CYCLE 검사 때문입니다. 그래서 순환 해(while)가 필요합니다."
+     "In the slippery world, basic AND-OR search finds an acyclic solution from state 1.",
+     "미끄러운 세계에서 기본 AND-OR 탐색은 상태 1에서 출발하는 비순환 해를 찾는다.",
+     0,
+     "틀렸습니다. 이동이 실패하면 같은 상태로 돌아오는데 기본 AND-OR 탐색은 IS-CYCLE 검사로 순환을 실패로 봅니다. 그래서 비순환 해를 찾지 못하고 실패를 반환합니다."
     ],
     [
      "A cyclic solution like [Suck, while State=5 do Right, Suck] can solve the slippery world.",
@@ -3714,10 +3714,10 @@ window.DATA = {
      "맞습니다. 이동이 성공할 때까지 Right를 반복하면 됩니다. 매번 실패할 확률이 1보다 작다면 영원히 실패할 확률은 0이어서 언젠가 성공합니다. 그래서 계획에 분기뿐 아니라 반복이 들어가고 계획은 리스트보다 프로그램에 가깝습니다."
     ],
     [
-     "This is why a plan is better thought of as a program than as a list.",
-     "그래서 계획을 리스트보다 프로그램으로 보는 것이 낫다.",
-     1,
-     "맞습니다. 분기와 반복이 필요합니다."
+     "Because of this, a plan is better thought of as a fixed list of actions than as a program.",
+     "그래서 계획은 프로그램보다 고정된 행동 리스트로 보는 것이 낫다.",
+     0,
+     "틀렸습니다. 변덕스러운 세계에는 분기(if), 미끄러운 세계에는 반복(while)이 들어가야 해서 계획은 리스트보다 프로그램에 가깝습니다."
     ]
    ],
    "e": "변덕스러운 세계는 분기(if)가, 미끄러운 세계는 반복(while)이 필요합니다. 그래서 '계획 = 프로그램'입니다."
@@ -3816,22 +3816,22 @@ window.DATA = {
    "k": "믿음 상태와 그 좁히기에 대해 옳은 것을 모두 고르시오.",
    "o": [
     [
-     "An action can reduce the number of possible states in the belief state.",
-     "행동이 믿음 상태의 가능한 상태 수를 줄일 수 있다.",
-     1,
-     "맞습니다. 관찰 불가 진공 세계에서 처음 믿음 상태는 상태 8개 전부이고, Right를 하면 {2, 4, 6, 8}로, Suck을 하면 {4, 8}로 줄어듭니다. 관찰이 없어도 행동 자체가 정보를 줍니다."
+     "Without observations, actions cannot reduce the number of possible states in the belief state.",
+     "관찰이 없으면 행동으로는 믿음 상태의 가능한 상태 수를 줄일 수 없다.",
+     0,
+     "틀렸습니다. 관찰이 없어도 행동이 가능성을 줄입니다. 관찰 불가 진공 세계에서 처음 상태 8개가 Right 뒤 {2, 4, 6, 8}, Suck 뒤 {4, 8}로 줄어듭니다."
     ],
     [
-     "In the unobservable vacuum world, after Right the states where the agent was on the left collapse onto the others.",
-     "관찰 불가 진공 세계에서 Right 후 왼쪽에 있던 상태들이 나머지에 합쳐진다.",
-     1,
-     "맞습니다. 왼쪽에 있던 상태 1, 3, 5, 7은 오른쪽으로 옮겨 2, 4, 6, 8이 되고, 이미 오른쪽에 있던 상태는 벽에 막혀 그대로입니다. 그래서 가능성이 {2, 4, 6, 8}로 줄어 오른쪽에 있다는 것이 확정됩니다."
+     "In the unobservable vacuum world, after Right the belief state still contains all 8 states.",
+     "관찰 불가 진공 세계에서 Right 뒤에도 믿음 상태에는 상태 8개가 모두 남는다.",
+     0,
+     "틀렸습니다. 왼쪽에 있던 상태 1, 3, 5, 7은 오른쪽으로 옮겨 2, 4, 6, 8이 되고 오른쪽에 있던 상태는 벽에 막혀 그대로입니다. 그래서 {2, 4, 6, 8} 네 개만 남습니다."
     ],
     [
-     "The belief-state space is the power set of the N states, so its size is 2^N.",
-     "믿음 상태 공간은 N개 상태의 멱집합이라 크기가 2^N이다.",
-     1,
-     "맞습니다. 상태가 8개이면 부분집합이 2^8 = 256개입니다. 하지만 행동으로 실제 도달 가능한 믿음 상태는 12개뿐이어서, 초기 믿음 상태에서 출발해 도달 가능한 것만 탐색합니다."
+     "The belief-state space of N states has size N², one belief state per pair of states.",
+     "N개 상태의 믿음 상태 공간은 상태 쌍마다 하나씩이라 크기가 N²이다.",
+     0,
+     "틀렸습니다. 믿음 상태는 상태들의 부분집합이라 믿음 상태 공간은 멱집합이고 크기는 2^N입니다. 상태가 8개이면 2^8 = 256개입니다."
     ],
     [
      "All 2^N belief states are typically reachable by acting.",
@@ -3856,16 +3856,16 @@ window.DATA = {
    "k": "지각과 예측/갱신 주기에 대해 옳은 것을 모두 고르시오.",
    "o": [
     [
-     "Fully observable means Percept(s) = s; sensorless means Percept(s) = None.",
-     "완전 관찰은 Percept(s)=s, 무감각은 Percept(s)=None이다.",
-     1,
-     "맞습니다. 지각 함수 Percept(s)는 상태 s에서 에이전트가 무엇을 관찰하는지 알려 주고, 이 식 하나로 관찰 가능성의 세 단계를 통일합니다. 부분 관찰은 Percept(s) = o로 상태의 일부만 보입니다."
+     "Fully observable means Percept(s) = None; sensorless means Percept(s) = s.",
+     "완전 관찰은 Percept(s)=None, 무감각은 Percept(s)=s이다.",
+     0,
+     "틀렸습니다. 반대입니다. 완전 관찰은 상태가 그대로 보이니 Percept(s) = s이고, 무감각은 아무것도 안 보이니 Percept(s) = None입니다."
     ],
     [
-     "Predict uses an action to get the resulting belief state; update keeps only states consistent with the observation.",
-     "예측은 행동으로 결과 믿음 상태를 얻고, 갱신은 관찰과 모순 없는 상태만 남긴다.",
-     1,
-     "맞습니다. 예측은 b̂ = RESULT(b, a)로 행동의 결과 믿음 상태를 만들고, 갱신은 PERCEPT(s) = o인 상태만 남깁니다. 에이전트는 행동한 뒤 관찰을 받으므로 예측이 항상 먼저입니다."
+     "Predict removes the states that do not match the observation; update applies the action to get the next belief state.",
+     "예측은 관찰과 맞지 않는 상태를 지우고, 갱신은 행동을 적용해 다음 믿음 상태를 얻는다.",
+     0,
+     "틀렸습니다. 둘이 바뀌었습니다. 예측은 b̂ = RESULT(b, a)로 행동의 결과 믿음 상태를 만들고, 갱신은 PERCEPT(s) = o인 상태만 남깁니다."
     ],
     [
      "Update always comes before predict.",
@@ -4054,16 +4054,16 @@ window.DATA = {
      "맞습니다. untried[s]는 상태 s에서 아직 안 해 본 행동의 목록입니다. 처음 보는 상태에서 채워지고 하나씩 꺼내 쓰다 비면 막다른 곳이라 되돌아갑니다. 오프라인 탐색에서 프런티어가 하던 일입니다."
     ],
     [
-     "When it reaches a dead end, it physically walks back along the way it came (backtracking).",
-     "막다른 곳에 이르면 왔던 길을 따라 실제로 걸어서 되돌아간다(백트래킹).",
-     1,
-     "맞습니다. 순간이동이 안 되므로 unbacktracked에 기록한 곳으로 실제로 걸어서 돌아갑니다."
+     "When it reaches a dead end, it jumps straight back to an earlier state, as an offline search would.",
+     "막다른 곳에 이르면 오프라인 탐색처럼 앞의 상태로 바로 건너간다.",
+     0,
+     "틀렸습니다. 온라인 에이전트는 순간이동을 못 해서 왔던 길을 따라 실제로 걸어서 되돌아갑니다. 오프라인 탐색은 머릿속 계산이라 프런티어의 어느 노드로든 바로 갈 수 있었습니다."
     ],
     [
-     "It remembers where it came from so it can backtrack later.",
-     "나중에 되돌아가려고 어디서 왔는지 기억한다.",
-     1,
-     "맞습니다(unbacktracked)."
+     "It does not record where it came from, since backtracking is not part of the algorithm.",
+     "되돌아가기가 알고리즘에 없으므로 어디서 왔는지 적어 두지 않는다.",
+     0,
+     "틀렸습니다. 되돌아가기(백트래킹)는 이 알고리즘의 한 부분입니다. 막다른 곳에서 되돌아가려면 어디서 왔는지 알아야 해서 unbacktracked에 앞 상태를 적어 둡니다."
     ]
    ],
    "e": "온라인 DFS는 전이를 모르니 직접 해 보며 result 표를 채웁니다. 막히면 순간이동 대신 왔던 길로 실제로 되돌아갑니다."
@@ -4544,10 +4544,10 @@ window.DATA = {
      "맞습니다. 행동 하나 = 변수 하나 채우기입니다."
     ],
     [
-     "The goal test only checks that every variable has a value.",
-     "목표 검사는 모든 변수에 값이 있는지만 확인한다.",
-     0,
-     "틀렸습니다. 완전할 뿐 아니라 모든 제약을 만족해야 합니다."
+     "The goal test checks not only that every variable has a value but also that all constraints are satisfied.",
+     "목표 검사는 모든 변수에 값이 있는지뿐 아니라 모든 제약을 만족하는지도 확인한다.",
+     1,
+     "맞습니다. 해는 완전한 배정이면서 모든 제약을 만족하는 배정입니다. 값을 다 채웠다는 것만으로는 해가 되지 않습니다."
     ],
     [
      "With n variables, every solution is at depth n of the search tree.",
@@ -4572,16 +4572,16 @@ window.DATA = {
    "k": "CSP에 그냥 BFS나 DFS를 돌리는 것에 대한 설명으로 옳은 것을 모두 고르시오.",
    "o": [
     [
-     "BFS is bad because all solutions are at the bottom of the tree, so it has to go through almost the whole tree.",
-     "모든 해가 트리 맨 아래에 있으므로 BFS는 트리 거의 전체를 거쳐야 해서 나쁘다.",
-     1,
-     "맞습니다. 변수 1개 배정, 2개 배정…을 다 만든 뒤에야 깊이 n에 닿습니다."
+     "BFS is a good fit, because the solutions sit near the top of the tree.",
+     "해가 트리 위쪽에 있으므로 BFS가 잘 맞는다.",
+     0,
+     "틀렸습니다. 모든 해는 변수를 n개 다 배정한 트리 맨 아래 깊이 n에 있습니다. BFS는 변수 1개 배정, 2개 배정을 다 만든 뒤에야 깊이 n에 닿으므로 트리 거의 전체를 거칩니다."
     ],
     [
-     "DFS at least starts by checking complete assignments.",
-     "DFS는 적어도 완전한 배정을 검사하는 것부터 시작한다.",
-     1,
-     "맞습니다. 한 줄로 끝까지 내려가 곧바로 완전 배정을 만듭니다."
+     "DFS first has to build every partial assignment of one variable before reaching a complete one.",
+     "DFS는 완전 배정에 닿기 전에 변수 하나짜리 부분 배정을 모두 먼저 만들어야 한다.",
+     0,
+     "틀렸습니다. 층마다 다 만드는 쪽은 BFS입니다. DFS는 한 줄로 끝까지 내려가 곧바로 완전 배정을 만들고 그것부터 검사합니다."
     ],
     [
      "Plain DFS notices that {WA = R, NT = R} violates a constraint as soon as NT is assigned.",
@@ -5330,10 +5330,10 @@ window.DATA = {
    "k": "기대최대(expectimax) 탐색에 대한 설명으로 옳은 것을 모두 고르시오.",
    "o": [
     [
-     "The value of a chance node is the probability-weighted average of the values of its children.",
-     "우연 노드의 값은 자식 값의 확률 가중 평균이다.",
-     1,
-     "맞습니다. exp-value가 하는 일입니다."
+     "The value of a chance node is the value of its most likely child.",
+     "우연 노드의 값은 확률이 가장 높은 자식의 값이다.",
+     0,
+     "틀렸습니다. 우연 노드는 자식 값을 확률로 가중 평균합니다. exp-value는 자식마다 확률 × 값을 더해 나가므로 확률이 낮은 자식도 값에 들어갑니다."
     ],
     [
      "Each chance node takes the minimum of its children, because expectimax assumes the worst case.",
@@ -5708,16 +5708,16 @@ window.DATA = {
      "맞습니다. 경우에 따라 R(s)나 R(s')만 쓰기도 합니다."
     ],
     [
-     "A fixed plan: the sequence of actions from the start to the goal",
-     "고정된 계획: 시작에서 목표까지의 행동 순서",
-     0,
-     "틀렸습니다. 계획은 정의에 들어가지 않고, MDP의 답도 계획이 아닌 정책입니다."
+     "A start state, and possibly a terminal state",
+     "시작 상태, 그리고 있으면 종료 상태",
+     1,
+     "맞습니다. 강의안의 MDP 정의에는 시작 상태와 (있으면) 종료 상태도 들어 있습니다. 레이싱에서는 Overheated가 종료 상태입니다."
     ],
     [
-     "A heuristic h(n) that estimates the distance to the goal",
-     "목표까지 거리를 어림하는 휴리스틱 h(n)",
-     0,
-     "틀렸습니다. 휴리스틱은 3장 정보 탐색의 도구입니다."
+     "A set of actions A",
+     "행동의 집합 A",
+     1,
+     "맞습니다. 그리드 월드에서는 북, 남, 동, 서 네 행동이고 레이싱에서는 Slow와 Fast입니다. 행동은 탐색 문제와 같고 결과만 확률로 갈립니다."
     ]
    ],
    "e": "MDP = 상태 S, 행동 A, 전이 T(s, a, s'), 보상 R(s, a, s'), 시작 상태, (있으면) 종료 상태. 할인율 γ도 함께 씁니다."
@@ -5782,10 +5782,10 @@ window.DATA = {
      "맞습니다. 정책은 상태를 받아 행동을 돌려주는 함수라서 표로 적어 두면 그대로 반사 에이전트가 됩니다. 계획과 달리 어느 상태에 떨어져도 할 행동이 정해져 있습니다."
     ],
     [
-     "An optimal policy maximizes expected utility if followed.",
-     "최적 정책은 따랐을 때 기대 효용을 최대로 하는 정책이다.",
-     1,
-     "맞습니다. 기대 효용은 확률로 갈리는 결과의 평균입니다. 최악의 경우를 보는 미니맥스와 달리 평균적인 경우를 기준으로 가장 큰 값을 내는 정책이 최적입니다."
+     "An optimal policy maximizes the worst-case utility, like minimax.",
+     "최적 정책은 미니맥스처럼 최악의 경우의 효용을 최대로 하는 정책이다.",
+     0,
+     "틀렸습니다. 최적 정책은 따랐을 때 기대 효용을 최대로 합니다. 기대 효용은 확률로 갈리는 결과의 평균이라 최악의 경우만 보는 미니맥스와 다릅니다."
     ],
     [
      "Expectimax search computed the entire policy for every state.",
@@ -5856,16 +5856,16 @@ window.DATA = {
      "맞습니다. 이 MDP에서 Overheated는 더 이상 행동이 없는 끝난 상태입니다. 상태 공간은 셋뿐이지만 과열하지 않는 한 끝나지 않아서 탐색 트리는 무한히 커집니다."
     ],
     [
-     "From Warm, Fast leads to Overheated with probability 1.0 and reward -10.",
-     "Warm에서 Fast를 하면 확률 1.0으로 Overheated가 되고 보상은 -10이다.",
-     1,
-     "맞습니다. 전이가 확률 1.0이라 결과가 정해져 있고 -10은 레이싱 MDP의 가장 큰 벌점입니다. 그래서 가치 반복 결과에서 Warm은 Slow를 고릅니다."
+     "From Warm, Fast leads to Overheated with probability 0.5 and reward -10.",
+     "Warm에서 Fast를 하면 확률 0.5로 Overheated가 되고 보상은 -10이다.",
+     0,
+     "틀렸습니다. Warm에서 Fast는 확률 1.0으로 Overheated가 됩니다. 결과가 정해져 있고 -10은 레이싱 MDP의 가장 큰 벌점이라 가치 반복 결과에서 Warm은 Slow를 고릅니다."
     ],
     [
-     "From Cool, Slow stays in Cool with probability 1.0 and reward +1.",
-     "Cool에서 Slow를 하면 확률 1.0으로 Cool에 남고 보상은 +1이다.",
-     1,
-     "맞습니다. Slow는 안전한 행동이라 Cool에 그대로 남고 보상은 +1입니다. 같은 Cool에서 Fast는 보상 +2이지만 절반은 Warm으로 갑니다."
+     "From Cool, Slow stays in Cool with probability 1.0 and reward +2.",
+     "Cool에서 Slow를 하면 확률 1.0으로 Cool에 남고 보상은 +2이다.",
+     0,
+     "틀렸습니다. Cool에서 Slow의 보상은 +1입니다. +2는 Fast의 보상이고, Fast는 절반 확률로 Warm으로 갑니다."
     ],
     [
      "From Cool, Fast always leads to Warm.",
@@ -5890,22 +5890,22 @@ window.DATA = {
    "k": "할인에 대한 설명으로 옳은 것을 모두 고르시오.",
    "o": [
     [
-     "Each time we descend a level, we multiply in the discount once.",
-     "한 층 내려갈 때마다 할인율을 한 번 곱한다.",
-     1,
-     "맞습니다. U([r₀, r₁, r₂]) = r₀ + γr₁ + γ²r₂이므로 r₂에는 두 층을 내려온 만큼 γ가 두 번 곱해집니다. 가까운 보상을 더 쳐 줍니다."
+     "Each time we descend a level, we add the discount once.",
+     "한 층 내려갈 때마다 할인율을 한 번 더한다.",
+     0,
+     "틀렸습니다. 더하지 않고 곱합니다. U([r₀, r₁, r₂]) = r₀ + γr₁ + γ²r₂이므로 r₂에는 두 층을 내려온 만큼 γ가 두 번 곱해집니다."
     ],
     [
-     "Discounting also helps our algorithms converge.",
-     "할인은 알고리즘이 수렴하는 데도 도움이 된다.",
-     1,
-     "맞습니다. γ < 1이면 k층 아래의 보상은 γ^k로 작아져 보상의 합이 유한해집니다. 7-2의 가치 반복에서 값이 수렴하는 이유도 이것입니다."
+     "Discounting has nothing to do with whether our algorithms converge.",
+     "할인은 알고리즘이 수렴하는지와 관계가 없다.",
+     0,
+     "틀렸습니다. 강의안은 할인이 알고리즘 수렴에도 도움이 된다고 적었습니다. γ < 1이면 k층 아래의 보상은 γ^k로 작아져 보상의 합이 유한해지고, 7-2의 가치 반복도 그래서 수렴합니다."
     ],
     [
-     "With γ = 0.5, U([1, 2, 3]) = 1 + 0.5 × 2 + 0.25 × 3 = 2.75.",
-     "γ = 0.5이면 U([1, 2, 3]) = 1 + 0.5 × 2 + 0.25 × 3 = 2.75다.",
-     1,
-     "맞습니다. [3, 2, 1]은 4.25로 더 큽니다."
+     "With γ = 0.5, U([1, 2, 3]) = 1 + 0.5 × 2 + 0.5 × 3 = 3.5.",
+     "γ = 0.5이면 U([1, 2, 3]) = 1 + 0.5 × 2 + 0.5 × 3 = 3.5다.",
+     0,
+     "틀렸습니다. r₂는 두 층 아래라 γ² = 0.25를 곱합니다. 1 + 0.5 × 2 + 0.25 × 3 = 2.75입니다."
     ],
     [
      "A smaller γ means a longer horizon: the agent focuses on the far future.",
@@ -5976,10 +5976,10 @@ window.DATA = {
      "맞습니다. V*는 상태마다 하나씩 있는 값이라 어떤 상태가 좋은지를 알려 줍니다. 시작해서 이후 계속 최적으로 행동한다는 가정이 들어 있습니다."
     ],
     [
-     "Q*(s, a) is defined only when a is the optimal action.",
-     "Q*(s, a)는 a가 최적 행동일 때만 정의된다.",
-     0,
-     "틀렸습니다. 강의안 주의: a가 좋은 행동일 필요는 없습니다. 행동마다 Q*가 있습니다."
+     "Q*(s, a) is defined for every action a, not only the optimal one.",
+     "Q*(s, a)는 최적 행동뿐 아니라 모든 행동 a에 정의된다.",
+     1,
+     "맞습니다. 강의안 주의: a가 좋은 행동일 필요는 없습니다. 행동 a를 한 번 한 뒤부터 최적으로 행동할 때의 기대 효용이라 행동마다 Q*가 있습니다."
     ],
     [
      "V*(s) = max over a of Q*(s, a).",
@@ -5994,10 +5994,10 @@ window.DATA = {
      "맞습니다. 강의안 29쪽 그대로입니다. 칸마다 행동별 Q*(s, a)가 넷 있으니 가장 큰 것을 고르면 그 행동이 답입니다. V*(s)는 칸마다 숫자 하나라서 행동을 고르려면 전이 확률과 이웃 칸 값으로 한 번 더 계산해야 합니다."
     ],
     [
-     "π*(s) is the action with the smallest Q*(s, a).",
-     "π*(s)는 Q*(s, a)가 가장 작은 행동이다.",
-     0,
-     "틀렸습니다. 가장 큰 행동입니다."
+     "π*(s) is the action with the largest Q*(s, a).",
+     "π*(s)는 Q*(s, a)가 가장 큰 행동이다.",
+     1,
+     "맞습니다. 상태 s에서 Q*가 가장 큰 행동을 하면 그 값이 V*(s)가 됩니다. 그래서 Q*를 알면 비교만으로 최적 행동을 고릅니다."
     ]
    ],
    "e": "V*(s) = max<sub>a</sub> Q*(s, a), π*(s) = Q*(s, a)를 가장 크게 하는 a. Q*는 나쁜 행동에도 정의됩니다."
@@ -6153,10 +6153,10 @@ window.DATA = {
      "틀렸습니다. U = r₀ + γ × r₁ + γ² × r₂ = 4 + 0.1 × 2 + 0.01 × 0 = 4.2."
     ],
     [
-     "With γ = 0.1, an agent that maximizes discounted utility prefers sequence B.",
-     "γ = 0.1일 때 할인 효용을 최대화하는 에이전트는 수열 B를 선호한다.",
-     1,
-     "맞습니다. U(A) = 0.24, U(B) = 4.2이므로 B가 더 큽니다."
+     "With γ = 0.1, an agent that maximizes discounted utility prefers sequence A.",
+     "γ = 0.1일 때 할인 효용을 최대화하는 에이전트는 수열 A를 선호한다.",
+     0,
+     "틀렸습니다. U(A) = 0.24, U(B) = 4.2이므로 B를 선호합니다. γ가 작으면 큰 보상이 앞에 있는 수열이 유리합니다."
     ],
     [
      "With γ = 0.1, the discounted utility of the sequence A = [0, 2, 4] is 0.74.",
@@ -6292,16 +6292,16 @@ window.DATA = {
      "맞습니다. 강의안 7쪽의 두 단계입니다. 1단계는 지금 올바른 첫 행동을 하는 것이고, 2단계는 그 뒤 떨어진 상태에서 계속 최적으로 행동하는 것입니다. 2단계가 다시 같은 문제라서 재귀가 됩니다."
     ],
     [
-     "V*(s) = max over a of Q*(s, a).",
-     "V*(s)는 Q*(s, a) 중 가장 큰 값이다.",
-     1,
-     "맞습니다. 상태 노드는 기대최대 트리의 MAX 노드와 같아서 행동마다 Q*를 구해 그중 가장 큰 값을 고릅니다. 강의안은 이 한 걸음 앞보기 관계를 벨만 방정식이라고 부릅니다."
+     "V*(s) is the average of Q*(s, a) over all actions.",
+     "V*(s)는 모든 행동의 Q*(s, a)를 평균한 값이다.",
+     0,
+     "틀렸습니다. 상태 노드는 기대최대 트리의 MAX 노드라서 행동마다 Q*를 구해 그중 가장 큰 값을 고릅니다. 평균은 행동 뒤의 우연 노드에서 냅니다."
     ],
     [
-     "Q*(s, a) = Σ over s' of T(s, a, s') [R(s, a, s') + γV*(s')].",
-     "Q*(s, a) = Σ<sub>s'</sub> T(s, a, s') [R(s, a, s') + γV*(s')]이다.",
-     1,
-     "맞습니다. 행동 a를 한 뒤 우연 노드에서 떨어질 s'마다 즉시 보상 R과 할인된 다음 값 γV*(s')를 더하고 확률 T로 가중 평균합니다."
+     "Q*(s, a) = max over s' of [R(s, a, s') + γV*(s')].",
+     "Q*(s, a) = max<sub>s'</sub> [R(s, a, s') + γV*(s')]이다.",
+     0,
+     "틀렸습니다. 행동 a 뒤에 어느 s'에 떨어질지는 에이전트가 고르지 못하는 우연 노드라서 T(s, a, s')로 가중 평균합니다. Q*(s, a) = Σ<sub>s'</sub> T(s, a, s') [R(s, a, s') + γV*(s')]입니다."
     ],
     [
      "Written as equations, they are an algorithm that directly computes V*.",
@@ -6406,22 +6406,22 @@ window.DATA = {
    "k": "가치 반복의 수렴에 대한 설명으로 옳은 것을 모두 고르시오.",
    "o": [
     [
-     "If the tree has maximum depth M, then V<sub>M</sub> holds the actual untruncated values.",
-     "트리의 최대 깊이가 M이면 V<sub>M</sub>이 잘리지 않은 실제 값을 담는다.",
-     1,
-     "맞습니다. 강의안 15쪽의 경우 1입니다. 깊이 M 아래로는 더 갈 곳이 없으니 M번 반복하면 트리 전체를 다 본 셈이고, 그 뒤로는 값이 바뀌지 않습니다."
+     "With maximum depth M, V<sub>M</sub> holds the actual values if γ < 1, but not if γ = 1.",
+     "트리의 최대 깊이가 M이면 γ < 1일 때는 V<sub>M</sub>이 실제 값을 담지만 γ = 1이면 그렇지 않다.",
+     0,
+     "틀렸습니다. 강의안 15쪽의 경우 1은 할인과 상관없습니다. 깊이 M 아래로는 더 갈 곳이 없으니 γ = 1이어도 M번 반복하면 트리 전체를 다 본 셈입니다. γ < 1은 따로 떨어진 경우 2입니다."
     ],
     [
-     "If the discount is less than 1, the values converge.",
-     "할인율이 1보다 작으면 값이 수렴한다.",
-     1,
-     "맞습니다. 강의안 15쪽의 경우 2입니다. γ < 1이면 k걸음 아래의 보상에는 γ<sup>k</sup>가 곱해져 점점 작아지므로, 반복할수록 V<sub>k</sub>가 바뀌는 폭이 0에 가까워집니다."
+     "With no discount (γ = 1), the values converge even if the tree has no maximum depth.",
+     "할인이 없으면(γ = 1) 트리에 최대 깊이가 없어도 값이 수렴한다.",
+     0,
+     "틀렸습니다. γ = 1이고 트리가 끝없이 깊으면 보상이 계속 쌓여 값이 수렴하지 않을 수 있습니다. 강의안 15쪽은 최대 깊이가 있거나 할인율이 1보다 작을 때 수렴한다고 적었습니다."
     ],
     [
-     "V<sub>k</sub> and V<sub>k+1</sub> differ by at most γ<sup>k</sup> max|R|.",
-     "V<sub>k</sub>와 V<sub>k+1</sub>의 차이는 많아야 γ<sup>k</sup> max|R|이다.",
-     1,
-     "맞습니다. V<sub>k</sub>와 V<sub>k+1</sub>은 트리 맨 아래 층에서만 다릅니다. 그 층의 보상은 γ<sup>k</sup>로 할인되고 크기가 max|R|을 넘지 않으므로, k가 커지면 차이가 0으로 갑니다."
+     "V<sub>k</sub> and V<sub>k+1</sub> can differ by up to k × max|R|, which grows with k.",
+     "V<sub>k</sub>와 V<sub>k+1</sub>의 차이는 k × max|R|까지 날 수 있고 k가 클수록 커진다.",
+     0,
+     "틀렸습니다. 둘은 트리 맨 아래 층에서만 다르고 그 층의 보상은 γ<sup>k</sup>로 할인됩니다. 차이는 많아야 γ<sup>k</sup> max|R|이라 k가 커지면 0으로 갑니다."
     ],
     [
      "V<sub>k</sub> and V<sub>k+1</sub> differ only in the top layer of the tree.",
@@ -6452,10 +6452,10 @@ window.DATA = {
      "맞습니다. V*는 상태마다 하나라서 어느 칸이 좋은지를 보여 주고, Q*는 행동마다 하나라서 그 칸에서 어느 방향이 좋은지를 보여 줍니다."
     ],
     [
-     "In every state one Q-value equals the state's value, and that action is optimal.",
-     "모든 상태에서 Q값 하나는 그 상태의 값과 같고, 그 행동이 최적이다.",
-     1,
-     "맞습니다. 가장 큰 Q값이 곧 V*이고 그 값을 내는 행동이 π*입니다. 나머지 행동의 Q값은 그보다 작거나 같습니다."
+     "In every state all Q-values equal the state's value.",
+     "모든 상태에서 Q값은 모두 그 상태의 값과 같다.",
+     0,
+     "틀렸습니다. 가장 큰 Q값 하나만 V*와 같고 그 값을 내는 행동이 π*입니다. 나머지 행동의 Q값은 그보다 작거나 같습니다."
     ],
     [
      "We can draw Q-values on a map only because these actions are directions.",
@@ -6504,16 +6504,16 @@ window.DATA = {
      "맞습니다. Warm의 Slow는 보상이 +1이고 Cool과 Warm으로 반반 갑니다. 각각 V₁(Cool) = 2와 V₁(Warm) = 1을 더해 ½(1 + 2) + ½(1 + 1) = 2.5입니다."
     ],
     [
-     "At V₂, Warm should take Fast because it gives double reward.",
-     "V₂에서 Warm은 보상이 두 배인 Fast를 해야 한다.",
-     0,
-     "틀렸습니다. Warm의 Fast는 확률 1.0으로 과열(-10)이라 이길 수 없습니다."
+     "At V₂, Warm should not take Fast: it overheats with probability 1.0 for -10.",
+     "V₂에서 Warm은 Fast를 하면 안 된다: 확률 1.0으로 과열되어 -10을 받는다.",
+     1,
+     "맞습니다. Warm의 Fast는 -10 + V₁(Overheated) = -10이라 Slow의 2.5를 이길 수 없습니다. 보상이 +2인 쪽은 Cool의 Fast입니다."
     ],
     [
-     "V<sub>k</sub>(Overheated) grows with k like the other states.",
-     "V<sub>k</sub>(Overheated)도 다른 상태처럼 k에 따라 커진다.",
-     0,
-     "틀렸습니다. 끝난 상태라 행동이 없어서 언제나 0입니다."
+     "V<sub>k</sub>(Overheated) stays 0 for every k.",
+     "V<sub>k</sub>(Overheated)는 k와 상관없이 언제나 0이다.",
+     1,
+     "맞습니다. Overheated는 끝난 상태라 할 행동이 없어서 받을 보상도 없습니다. 그래서 V₀, V₁, V₂ 모두 0입니다."
     ]
    ],
    "e": "V₀ = 0, 0, 0 / V₁ = 2, 1, 0 / V₂ = 3.5, 2.5, 0. 정책은 Cool이면 Fast, Warm이면 Slow.",
