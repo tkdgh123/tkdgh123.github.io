@@ -9,9 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../../frame/strip.css">
 <link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
 </head>
 <body>
 
@@ -57,33 +58,63 @@
 <section id="k1">
 <h2>데이터 모델의 이해</h2>
 <p class="where">출제기준 1과목 데이터 모델링의 이해, 데이터 모델의 이해</p>
-<h3>모델링과 관점</h3>
-<ul>
-<li>데이터 모델링은 현실의 업무를 추상화해서 데이터베이스 구조로 나타내는 일이에요. 특징은 추상화, 단순화, 명확화예요.</li>
-<li>세 가지 관점으로 봐요. 데이터 관점(무엇을 다루나), 프로세스 관점(무엇을 하나), 데이터와 프로세스의 상관 관점(처리가 데이터에 미치는 영향)이에요.</li>
-<li>모델링 유의점은 중복 배제, 업무 변화에 유연한 구조, 일관된 표현이에요.</li>
-</ul>
-<h3>모델링 3단계와 3단계 스키마</h3>
+<p class="gist">데이터 모델링은 현실의 업무를 <b>표 구조로 옮기는 일</b>이에요. 개념, 논리, 물리 순서로 구체적이 되고 사용자가 보는 화면은 저장 구조가 바뀌어도 그대로여야 해요.</p>
+
+<h3>같은 업무를 세 번 그려요</h3>
+<p>쇼핑몰에서 고객이 주문하는 업무 하나를 세 단계로 따라가 봐요. 단계가 내려갈수록 DBMS에 가까워지고 적는 내용이 늘어요.</p>
+<p class="tip">보기에 "특정 DBMS", "인덱스", "저장 구조"가 보이면 물리적 모델링이고 "DBMS와 무관"이면 개념적이에요. 정규화와 키 확정은 논리적이에요.</p>
+<figure class="ex">
+<figcaption>주문 업무의 개념, 논리, 물리 모델</figcaption>
 <div class="tbl"><table>
-<thead><tr><th>모델링 단계</th><th>하는 일</th></tr></thead>
+<thead><tr><th>단계</th><th>이 업무에서 적는 것</th></tr></thead>
 <tbody>
-<tr><th>개념적</th><td>업무 중심으로 핵심 엔터티와 관계를 뽑아 전체 윤곽을 잡아요. DBMS와 무관해요</td></tr>
-<tr><th>논리적</th><td>키, 속성, 관계를 상세히 정하고 정규화해요. 재사용성이 높아요</td></tr>
-<tr><th>물리적</th><td>특정 DBMS에 맞춰 테이블, 인덱스, 저장 구조를 정해요. 성능을 따져요</td></tr>
+<tr><th>개념적</th><td>엔터티 둘, 고객과 주문. 관계는 "고객이 주문한다"</td></tr>
+<tr><th>논리적</th><td>고객(<u>고객번호</u>, 이름), 주문(<u>주문번호</u>, 주문일, 고객번호). 주문의 고객번호는 고객을 가리키는 FK</td></tr>
+<tr><th>물리적</th><td>고객번호는 NUMBER(10), 이름은 VARCHAR2(30)으로 정하고 주문의 고객번호에 인덱스를 만들어요</td></tr>
 </tbody></table></div>
+<p>개념 단계에서는 고객번호가 있는지도 정하지 않았어요. 논리 단계에서 키와 속성이 생기고 이때 정규화도 끝내요. 물리 단계에서 처음으로 칼럼 타입과 인덱스가 나와요.</p>
+<pre class="run" data-tool="SQL">CREATE TABLE 고객 (고객번호 NUMBER(10) PRIMARY KEY, 이름 VARCHAR2(30) NOT NULL);
+CREATE TABLE 주문 (주문번호 NUMBER(10) PRIMARY KEY, 주문일 DATE, 고객번호 NUMBER(10) REFERENCES 고객);
+CREATE INDEX 주문_고객_IX ON 주문 (고객번호);</pre>
+</figure>
+
+<h3>세 가지 관점으로 같은 업무를 봐요</h3>
+<figure class="ex">
+<figcaption>주문 접수를 세 관점으로 나누기</figcaption>
 <div class="tbl"><table>
-<thead><tr><th>스키마(ANSI/SPARC)</th><th>관점</th></tr></thead>
+<thead><tr><th>관점</th><th>묻는 것</th><th>주문 접수에서</th></tr></thead>
 <tbody>
-<tr><th>외부 스키마</th><td>사용자와 응용 프로그램이 보는 개별 뷰</td></tr>
-<tr><th>개념 스키마</th><td>조직 전체의 통합된 논리 구조</td></tr>
-<tr><th>내부 스키마</th><td>물리적 저장 구조</td></tr>
+<tr><th>데이터</th><td>무엇을 다루나</td><td>고객, 주문, 상품</td></tr>
+<tr><th>프로세스</th><td>무엇을 하나</td><td>주문 접수, 결제, 배송 요청</td></tr>
+<tr><th>상관</th><td>처리가 데이터에 어떤 영향을 주나</td><td>결제가 끝나면 주문의 상태가 "결제완료"로 바뀌어요</td></tr>
 </tbody></table></div>
-<p>외부와 개념 사이의 독립성이 논리적 독립성이고 개념과 내부 사이의 독립성이 물리적 독립성이에요.</p>
-<h3>ERD 작성 순서</h3>
-<ul>
-<li>엔터티를 그리고 배치하고 관계를 설정한 뒤 관계명을 적고 관계의 참여도(차수)와 필수 여부를 적어요.</li>
-<li>표기법은 IE(까마귀발)와 Barker가 많이 쓰여요.</li>
-</ul>
+<p>모델링 자체의 특징은 추상화(공통된 것만 뽑기), 단순화(이해하기 쉽게 줄이기), 명확화(한 가지로 읽히게 적기)예요. 만들 때 지킬 점은 중복 배제, 업무 변화에 유연한 구조, 일관된 표현이에요. 고객 주소를 주문마다 적으면 중복이고 나중에 주소 체계가 바뀔 때 주문 표까지 고쳐야 하니 유연하지도 않아요.</p>
+</figure>
+
+<h3>3단계 스키마는 서로 영향을 안 줘요</h3>
+<p>ANSI/SPARC의 세 스키마는 사용자가 보는 외부, 조직 전체의 논리 구조인 개념, 저장 구조인 내부예요. 이 구조의 목적은 한 층을 바꿔도 위층이 안 흔들리는 독립성이에요. 외부와 개념 사이가 논리적 독립성이고 개념과 내부 사이가 물리적 독립성이에요.</p>
+<p>외부 스키마는 뷰로 만들어 볼 수 있어요. 사원 표에 칼럼을 하나 더해도 뷰를 쓰는 쪽은 바뀐 줄 몰라요.</p>
+<figure class="ex">
+<figcaption>개념 스키마를 바꿔도 외부 스키마는 그대로</figcaption>
+<pre class="run" data-tool="SQL">CREATE VIEW 사원명단 AS SELECT ENAME, DEPTNO FROM EMP;
+ALTER TABLE EMP ADD COLUMN EMAIL VARCHAR(50);
+SELECT * FROM 사원명단 WHERE DEPTNO = 30;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DEPTNO</th></tr></thead><tbody><tr><td>강도윤</td><td>30</td></tr><tr><td>윤서아</td><td>30</td></tr></tbody></table>
+<p>EMP에 EMAIL을 더하는 건 개념 스키마의 변경이에요. 뷰로 읽는 응용 프로그램의 질의는 한 글자도 안 고쳐도 같은 결과가 나와요. 이것이 논리적 독립성이에요. 같은 질의에 인덱스만 더하거나 저장 위치를 옮기는 건 내부 스키마의 변경이고 이때 지켜지는 것이 물리적 독립성이에요.</p>
+</figure>
+
+<h3>ERD는 이 순서로 그려요</h3>
+<p>엔터티를 그리고 배치한 뒤 관계를 설정하고 관계명을 적고 관계의 참여도(차수)와 필수 여부를 적어요. 표기법은 IE(까마귀발)와 Barker가 많이 쓰여요. 고객과 주문으로 한 번 따라가 봐요.</p>
+<figure class="ex">
+<figcaption>"고객은 주문을 여러 번 할 수 있고 주문은 한 고객이 해요"를 ERD로</figcaption>
+<ol class="steps">
+<li>엔터티를 그려요. 고객, 주문.</li>
+<li>두 엔터티를 가까이 배치하고 선으로 이어 관계를 설정해요.</li>
+<li>관계명을 적어요. 고객 쪽에서는 "주문한다", 주문 쪽에서는 "주문받는다".</li>
+<li>참여도(차수)를 적어요. 고객 한 명에 주문이 여러 건이라 1:N이에요. 선의 주문 쪽 끝에 까마귀발을 그려요.</li>
+<li>필수 여부를 적어요. 주문은 고객 없이 못 생기니 고객 쪽은 필수이고 고객은 아직 주문이 없어도 되니 주문 쪽은 선택이에요.</li>
+</ol>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=TN4syS7dyEk">데이터모델링의 개념과 특징</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 20분. 모델링의 관점과 유의사항을 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=U8wRBVE_SEM">모델링의 세 단계와 3단계 스키마</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 11분. 개념, 논리, 물리 모델링과 외부, 개념, 내부 스키마를 다뤄요</span></li>
@@ -93,23 +124,84 @@
 <section id="k2">
 <h2>엔터티와 속성</h2>
 <p class="where">출제기준 1과목 데이터 모델링의 이해, 엔터티, 속성</p>
-<h3>엔터티</h3>
-<ul>
-<li>업무에서 필요로 하는 정보를 담은 데이터의 집합이에요. 인스턴스가 두 개 이상이어야 하고 식별자로 구분되며 속성을 가져요. 다른 엔터티와 관계가 하나 이상 있어야 해요(통계나 코드성 엔터티는 예외가 있어요).</li>
-<li>이름은 현업 용어로 단수 명사로 짓고 모델 안에서 유일하게 해요. 약어는 피해요.</li>
-</ul>
+<p class="gist">엔터티는 <b>인스턴스가 여럿이고 속성과 식별자가 있는 것</b>이에요. 사원 표 한 장에서 엔터티, 인스턴스, 속성, 속성값이 각각 어디인지 짚을 수 있으면 이 단원은 끝이에요.</p>
+
+<h3>표 한 장에서 네 낱말 찾기</h3>
+<p>이 단원과 이어지는 단원의 예제는 사원(EMP) 표를 써요. 사원 9명이 칸마다 정보를 담고 있어요.</p>
+<figure class="ex">
+<figcaption>사원 표에서 엔터티, 인스턴스, 속성, 속성값</figcaption>
 <div class="tbl"><table>
-<thead><tr><th>분류 기준</th><th>종류</th></tr></thead>
+<thead><tr><th class="pk">EMPNO</th><th>ENAME</th><th>JOB</th><th>MGR</th><th>SAL</th><th>COMM</th><th>DEPTNO</th></tr></thead>
 <tbody>
-<tr><th>유무형</th><td>유형(사원, 상품), 개념(부서, 계좌), 사건(주문, 청구)</td></tr>
-<tr><th>발생 시점</th><td>기본(독립 생성: 고객, 상품), 중심(기본에서 파생: 주문), 행위(둘 이상에서 발생: 주문목록, 변경이력)</td></tr>
+<tr><td>1</td><td>한대표</td><td>CEO</td><td>NULL</td><td>900</td><td>NULL</td><td>10</td></tr>
+<tr><td>2</td><td class="hit">김민수</td><td>MANAGER</td><td>1</td><td>500</td><td>50</td><td>10</td></tr>
+<tr><td>3</td><td>이서연</td><td>MANAGER</td><td>1</td><td>520</td><td>NULL</td><td>20</td></tr>
+<tr><td colspan="7">... 6명 더</td></tr>
 </tbody></table></div>
-<h3>속성</h3>
 <ul>
-<li>엔터티가 가진 더 나눌 수 없는 정보의 최소 단위예요. 한 인스턴스에서 속성은 값을 하나만 가져요(원자성).</li>
-<li>특성으로 나누면 기본 속성(업무에서 나온 값), 설계 속성(설계하며 추가한 일련번호 등), 파생 속성(합계처럼 계산해 만든 값)이에요.</li>
-<li>구성 방식으로 나누면 PK, FK, 일반 속성이에요. 도메인은 속성이 가질 수 있는 값의 범위예요.</li>
+<li>표 전체가 사원 <strong>엔터티</strong>예요. 사원 9명이라는 인스턴스의 집합이에요.</li>
+<li>김민수가 든 줄 하나가 <strong>인스턴스</strong>예요. 한 명의 사원이에요.</li>
+<li>ENAME 같은 칼럼 하나가 <strong>속성</strong>이고 파란 칸의 "김민수"가 <strong>속성값</strong>이에요.</li>
 </ul>
+</figure>
+
+<h3>엔터티가 되려면</h3>
+<p class="tip">엔터티 조건을 고르는 문제는 "인스턴스가 하나뿐인 것"이나 "식별자가 없는 것"을 오답으로 끼워 넣어요. 이름 규칙은 현업 용어, 단수 명사, 유일, 약어 금지예요.</p>
+<p>엔터티는 업무에 필요한 정보를 담은 데이터의 집합이에요. 인스턴스가 두 개 이상이고 식별자로 구분되며 속성을 가져야 하고 다른 엔터티와 관계가 하나 이상 있어야 해요. 통계나 코드성 엔터티는 관계가 없어도 돼요.</p>
+<figure class="ex">
+<figcaption>후보를 하나씩 따져 보기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>후보</th><th>인스턴스</th><th>식별자</th><th>판정</th></tr></thead>
+<tbody>
+<tr><th>사원</th><td>9명</td><td>EMPNO</td><td>엔터티예요</td></tr>
+<tr><th>부서</th><td>4개</td><td>DEPTNO</td><td>엔터티예요</td></tr>
+<tr><th>우리 회사 이름</th><td class="hit">1개</td><td>없음</td><td>속성값 하나예요</td></tr>
+<tr><th>사원 평균 월급</th><td class="hit">1개</td><td>없음</td><td>계산해서 나오는 값이라 파생 속성이에요</td></tr>
+</tbody></table></div>
+<p>회사가 하나뿐인 업무에서 "회사"는 인스턴스가 하나라 엔터티가 안 돼요. 여러 회사를 다루는 그룹사 업무라면 인스턴스가 여럿이라 엔터티가 돼요. 같은 낱말이라도 업무 범위가 판정을 바꿔요.</p>
+</figure>
+
+<h3>엔터티 분류는 쇼핑몰로 외워요</h3>
+<figure class="ex">
+<figcaption>쇼핑몰 엔터티를 유무형과 발생 시점으로 나누기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>엔터티</th><th>유무형</th><th>발생 시점</th><th>이유</th></tr></thead>
+<tbody>
+<tr><th>상품</th><td>유형</td><td>기본</td><td>눈에 보이고 다른 엔터티 없이 독립으로 생겨요</td></tr>
+<tr><th>고객</th><td>유형</td><td>기본</td><td>독립으로 생겨요</td></tr>
+<tr><th>쿠폰</th><td>개념</td><td>기본</td><td>눈에 안 보이는 업무상 개념이에요</td></tr>
+<tr><th>주문</th><td>사건</td><td>중심</td><td>고객과 상품에서 파생돼요. 업무 중에 일어나는 일이에요</td></tr>
+<tr><th>주문목록</th><td>사건</td><td>행위</td><td>주문과 상품 둘 이상에서 생겨요</td></tr>
+<tr><th>주문변경이력</th><td>사건</td><td>행위</td><td>주문이 바뀔 때마다 쌓여요</td></tr>
+</tbody></table></div>
+<p>유무형은 유형(사원, 상품), 개념(부서, 계좌), 사건(주문, 청구)이에요. 발생 시점은 기본(독립 생성), 중심(기본에서 파생), 행위(둘 이상에서 발생)예요.</p>
+</figure>
+
+<h3>속성은 이름, 설계, 파생으로 나뉘어요</h3>
+<p>속성은 엔터티가 가진 더 나눌 수 없는 정보의 최소 단위이고 한 인스턴스에서 값을 하나만 가져요. 특성으로 나누면 기본 속성(업무에서 나온 값), 설계 속성(설계하며 추가한 일련번호 등), 파생 속성(계산해 만든 값)이에요.</p>
+<figure class="ex">
+<figcaption>주문목록 속성의 분류</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>속성</th><th>예시 값</th><th>특성</th><th>구성</th></tr></thead>
+<tbody>
+<tr><th>주문목록번호</th><td>1</td><td>설계 속성(일련번호)</td><td>PK</td></tr>
+<tr><th>주문번호</th><td>O-501</td><td>기본 속성</td><td>FK</td></tr>
+<tr><th>수량</th><td>2</td><td>기본 속성</td><td>일반</td></tr>
+<tr><th>단가</th><td>12000</td><td>기본 속성</td><td>일반</td></tr>
+<tr><th>금액</th><td class="hit">24000</td><td>파생 속성(수량 × 단가)</td><td>일반</td></tr>
+</tbody></table></div>
+<p>구성 방식으로 나누면 PK, FK, 일반 속성이에요. 도메인은 속성이 가질 수 있는 값의 범위예요. 수량의 도메인이 1 이상의 정수라면 -3이나 2.5는 들어갈 수 없어요. 금액처럼 계산으로 얻는 값을 저장해 두면 수량을 고칠 때 금액도 고쳐야 해서 어긋날 위험이 있어요.</p>
+</figure>
+
+<h3>한 칸에 값은 하나</h3>
+<figure class="ex">
+<figcaption>속성의 원자성</figcaption>
+<div class="pair">
+<div class="t"><b>어긋난 설계</b><table><thead><tr><th>EMPNO</th><th>전화번호</th></tr></thead><tbody><tr><td>2</td><td class="hit">010-1111, 010-2222</td></tr></tbody></table></div>
+<div class="t"><b>값마다 한 줄</b><table><thead><tr><th>EMPNO</th><th>전화번호</th></tr></thead><tbody><tr><td>2</td><td>010-1111</td></tr><tr><td>2</td><td>010-2222</td></tr></tbody></table></div>
+</div>
+<p>한 칸에 번호 둘을 넣으면 "010-2222를 가진 사원"을 찾기 어렵고 일부만 지우기도 번거로워요. 번호를 별도 엔터티로 빼서 사원 한 명에 번호 여러 개가 붙는 1:N 관계로 만들어요.</p>
+</figure>
 <div class="mix"><h4>헷갈리는 것</h4>
 <ul>
 <li>엔터티는 인스턴스의 집합이고 인스턴스는 그 하나하나(한 명의 사원)예요.</li>
@@ -124,22 +216,79 @@
 <section id="k3">
 <h2>관계와 식별자</h2>
 <p class="where">출제기준 1과목 데이터 모델링의 이해, 관계, 식별자</p>
-<h3>관계</h3>
-<ul>
-<li>엔터티 사이의 연결이에요. 차수(cardinality)는 1:1, 1:N, M:N이고 선택성(optionality)은 필수와 선택이에요.</li>
-<li>M:N은 테이블로 바로 못 만들어서 교차(연결) 엔터티를 두고 두 개의 1:N으로 풀어요.</li>
-<li>한 엔터티가 자기 자신과 맺는 관계를 순환(재귀) 관계라 하고 조회할 때 셀프 조인이나 계층형 질의를 써요.</li>
-</ul>
-<h3>식별자</h3>
-<ul>
-<li>주식별자의 조건은 유일성, 최소성, 불변성, 존재성(NULL 불가)이에요.</li>
-<li>분류는 대표성(주식별자, 보조식별자), 생성 위치(내부, 외부), 속성 수(단일, 복합), 대체 여부(본질, 인조)로 해요.</li>
-</ul>
+<p class="gist">관계는 엔터티를 <b>1:N, M:N</b>으로 잇고 식별자는 행 하나를 <b>유일하게 가리키는</b> 속성이에요. M:N은 표로 못 만들어서 가운데 엔터티를 하나 더 끼워 1:N 두 개로 풀어요.</p>
+
+<h3>관계의 차수와 선택성</h3>
+<p>차수(cardinality)는 한쪽 인스턴스 하나에 반대쪽이 몇 개 붙는지고 선택성(optionality)은 반대쪽이 없어도 되는지예요. 부서와 사원 표로 읽어 봐요.</p>
+<figure class="ex">
+<figcaption>부서마다 사원이 몇 명인가</figcaption>
+<pre class="run" data-tool="SQL">SELECT D.DEPTNO, D.DNAME, COUNT(E.EMPNO) AS 사원수
+  FROM DEPT D LEFT OUTER JOIN EMP E ON E.DEPTNO = D.DEPTNO
+ GROUP BY D.DEPTNO, D.DNAME
+ ORDER BY D.DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>DNAME</th><th>사원수</th></tr></thead><tbody><tr><td>10</td><td>영업</td><td>4</td></tr><tr><td>20</td><td>개발</td><td>3</td></tr><tr><td>30</td><td>인사</td><td>2</td></tr><tr><td>40</td><td>기획</td><td>0</td></tr></tbody></table>
+<p>부서 한 곳에 사원이 여럿이니 부서와 사원은 1:N이에요. 사원은 부서가 하나뿐이에요. 기획(40)은 사원이 0명이라 부서 쪽에서 본 사원은 선택이에요. 반대로 사원의 DEPTNO가 NOT NULL이라면 사원 쪽에서 본 부서는 필수예요.</p>
+</figure>
+
+<h3>M:N은 교차 엔터티로 풀어요</h3>
+<p class="tip">M:N 관계를 테이블로 바로 옮길 수 없다는 점과 해법(교차 엔터티로 1:N 둘)이 한 짝이에요.</p>
+<p>학생 한 명이 과목 여럿을 듣고 과목 하나를 학생 여럿이 들으니 학생과 과목은 M:N이에요. 어느 한쪽 표에 칸을 더하면 값이 여러 개 들어가야 해서 안 돼요. 수강이라는 교차 엔터티를 두면 학생과 수강, 과목과 수강이 각각 1:N이 돼요.</p>
+<figure class="ex">
+<figcaption>학생, 과목, 수강</figcaption>
+<div class="pair">
+<div class="t"><b>학생</b><table><thead><tr><th class="pk">학번</th><th>이름</th></tr></thead><tbody><tr><td>2026001</td><td>김민수</td></tr><tr><td>2026002</td><td>이서연</td></tr></tbody></table></div>
+<div class="t"><b>과목</b><table><thead><tr><th class="pk">과목코드</th><th>과목명</th></tr></thead><tbody><tr><td>C101</td><td>자료구조</td></tr><tr><td>C102</td><td>이산수학</td></tr></tbody></table></div>
+<div class="t"><b>수강(교차 엔터티)</b><table><thead><tr><th class="pk">학번</th><th class="pk">과목코드</th><th>성적</th></tr></thead><tbody><tr><td>2026001</td><td>C101</td><td>A</td></tr><tr><td>2026001</td><td>C102</td><td>B+</td></tr><tr><td>2026002</td><td>C101</td><td>B</td></tr></tbody></table></div>
+</div>
+<p>김민수는 수강에 두 줄이고 자료구조(C101)는 수강에 두 줄이에요. 한 학생과 한 과목의 짝이 한 줄이라 성적처럼 "그 학생이 그 과목에서 받은" 속성이 자리를 잡아요.</p>
+</figure>
+
+<h3>자기 자신과 맺는 순환 관계</h3>
+<p>사원은 관리자도 사원이에요. EMP의 MGR이 같은 표의 EMPNO를 가리키는 관계를 순환(재귀) 관계라 해요. 읽을 때는 같은 표에 별칭 둘을 붙인 셀프 조인이나 계층형 질의를 써요.</p>
+<figure class="ex">
+<figcaption>사원과 관리자를 한 줄에</figcaption>
+<pre class="run" data-tool="SQL">SELECT E.ENAME AS 사원, M.ENAME AS 관리자
+  FROM EMP E LEFT OUTER JOIN EMP M ON E.MGR = M.EMPNO
+ ORDER BY E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>사원</th><th>관리자</th></tr></thead><tbody><tr><td>한대표</td><td>NULL</td></tr><tr><td>김민수</td><td>한대표</td></tr><tr><td>이서연</td><td>한대표</td></tr><tr><td>박지훈</td><td>김민수</td></tr><tr><td>최유진</td><td>이서연</td></tr><tr><td>정하늘</td><td>이서연</td></tr><tr><td>강도윤</td><td>한대표</td></tr><tr><td>윤서아</td><td>강도윤</td></tr><tr><td>임수빈</td><td>김민수</td></tr></tbody></table>
+<p>한대표는 MGR이 NULL이라 관리자가 비어 있어요. 이 NULL 때문에 INNER JOIN이 아닌 LEFT OUTER JOIN으로 써야 한대표가 결과에 남아요.</p>
+</figure>
+
+<h3>주식별자가 되는 조건</h3>
+<p>주식별자는 유일성(행마다 다른 값), 최소성(꼭 필요한 속성만), 불변성(한번 정해지면 안 바뀜), 존재성(NULL 불가)을 지켜야 해요.</p>
+<figure class="ex">
+<figcaption>사원 표의 후보를 조건으로 거르기</figcaption>
 <div class="tbl"><table>
-<thead><tr><th>관계 종류</th><th>FK의 위치</th><th>ERD</th></tr></thead>
+<thead><tr><th>후보</th><th>어긋나는 조건</th><th>이유</th></tr></thead>
 <tbody>
-<tr><th>식별자 관계</th><td>부모 PK가 자식 PK의 일부가 돼요</td><td>실선</td></tr>
-<tr><th>비식별자 관계</th><td>부모 PK가 자식의 일반 속성이 돼요</td><td>점선</td></tr>
+<tr><th>EMPNO</th><td>없음</td><td>모든 조건을 지켜요. 주식별자예요</td></tr>
+<tr><th>ENAME</th><td>유일성</td><td>동명이인이 들어오면 겹쳐요</td></tr>
+<tr><th>(EMPNO, ENAME)</th><td>최소성</td><td>EMPNO만으로 유일하니 ENAME은 군더더기예요</td></tr>
+<tr><th>COMM</th><td>존재성, 유일성</td><td>NULL이 있고 0이 겹칠 수 있어요</td></tr>
+<tr><th>DEPTNO</th><td>유일성, 불변성</td><td>같은 부서 사원이 여럿이고 부서를 옮기면 값이 바뀌어요</td></tr>
+</tbody></table></div>
+</figure>
+
+<h3>식별자 관계와 비식별자 관계</h3>
+<p>부모의 PK가 자식의 PK 일부가 되면 식별자 관계(ERD에서 실선)이고 자식의 일반 속성이 되면 비식별자 관계(점선)예요. 수강에서는 학번과 과목코드가 FK이면서 PK의 일부이고 사원에서는 DEPTNO가 FK이지만 PK가 아니에요.</p>
+<figure class="ex">
+<figcaption>같은 FK가 PK에 들어가는지 아닌지</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 수강 (
+  학번 NUMBER, 과목코드 CHAR(4), 성적 VARCHAR2(2),
+  PRIMARY KEY (학번, 과목코드)   -- FK가 PK의 일부: 식별자 관계
+);
+CREATE TABLE 사원 (
+  EMPNO NUMBER PRIMARY KEY,
+  DEPTNO NUMBER REFERENCES DEPT   -- FK가 일반 속성: 비식별자 관계
+);</pre>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>식별자 분류 기준</th><th>종류</th></tr></thead>
+<tbody>
+<tr><th>대표성</th><td>주식별자(행을 대표), 보조식별자(참고용)</td></tr>
+<tr><th>생성 위치</th><td>내부(엔터티 안에서 생김), 외부(다른 엔터티에서 FK로 옴)</td></tr>
+<tr><th>속성 수</th><td>단일(속성 1개), 복합(여러 개, 수강의 학번과 과목코드)</td></tr>
+<tr><th>대체 여부</th><td>본질(업무에서 생김), 인조(일련번호 같은 인공 속성)</td></tr>
 </tbody></table></div>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=6E494qAtZ9Y">식별자 관계와 비식별자 관계</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 12분. 두 관계의 차이와 ERD 표기를 다뤄요</span></li>
@@ -149,23 +298,108 @@
 <section id="k4">
 <h2>정규화</h2>
 <p class="where">출제기준 1과목 데이터 모델링의 이해, 데이터 모델과 SQL(정규화)</p>
-<h3>정규형</h3>
+<p class="gist">정규화는 한 사실이 <b>한 곳에만</b> 적히게 표를 쪼개는 일이에요. 쪼개기 전 표에서 무엇이 꼬이는지 먼저 보면 단계가 저절로 외워져요.</p>
+
+<h3>쪼개기 전 표가 꼬이는 세 가지</h3>
+<p class="tip">이상 현상 이름과 상황을 짝짓는 문제가 나와요. 넣고 싶은데 못 넣으면 삽입 이상, 지웠더니 다른 사실까지 사라지면 삭제 이상이에요.</p>
+<p>학생이 과목을 신청할 때마다 한 줄씩 적는 수강 표예요. 밑줄 친 학번과 과목코드 둘이 합쳐서 기본키예요.</p>
+<figure class="ex">
+<figcaption>쪼개기 전 수강 표</figcaption>
 <div class="tbl"><table>
-<thead><tr><th>정규형</th><th>제거하는 것</th></tr></thead>
+<thead><tr><th class="pk">학번</th><th>이름</th><th>학과</th><th>학과 사무실</th><th class="pk">과목코드</th><th>과목명</th><th>성적</th></tr></thead>
 <tbody>
-<tr><th>제1정규형</th><td>한 칼럼의 다중값(속성의 원자성을 지킴)</td></tr>
-<tr><th>제2정규형</th><td>복합 PK의 일부에만 종속된 속성(부분 함수 종속)</td></tr>
-<tr><th>제3정규형</th><td>일반 속성이 다른 일반 속성을 결정하는 구조(이행 함수 종속)</td></tr>
-<tr><th>BCNF</th><td>결정자인데 후보키가 아닌 속성</td></tr>
+<tr><td>2026001</td><td>김민수</td><td class="hit">AI소프트웨어</td><td class="hit">정보관 301</td><td>C101</td><td>자료구조</td><td>A</td></tr>
+<tr><td>2026001</td><td>김민수</td><td class="hit">AI소프트웨어</td><td class="hit">정보관 301</td><td>C102</td><td>이산수학</td><td>B+</td></tr>
+<tr><td>2026002</td><td>이서연</td><td>경영</td><td>경상관 201</td><td>C101</td><td>자료구조</td><td>B</td></tr>
 </tbody></table></div>
-<ul>
-<li>정규화는 중복을 줄이고 삽입, 삭제, 갱신 이상을 막지만 테이블이 쪼개져 조인이 늘어요.</li>
-<li>반정규화는 조회 성능을 위해 일부러 중복을 허용해요. 방법은 테이블 병합, 테이블 분할(수직, 수평), 중복 칼럼 추가, 파생 칼럼 추가, 이력과 통계 테이블 추가예요. 데이터 일관성이 깨질 위험이 있어요.</li>
-</ul>
-<h3>슈퍼타입과 서브타입</h3>
-<ul>
-<li>서브타입을 물리 테이블로 만드는 방식은 세 가지예요. 개별 테이블(조인 많음), 슈퍼타입 + 서브타입 테이블(Plus Type), 하나의 테이블로 통합(Single Table, 조인은 줄지만 NULL이 많아짐)이에요.</li>
-</ul>
+<ol>
+<li><strong>갱신 이상.</strong> 김민수가 전과하면 파란 칸 두 줄을 다 고쳐야 해요. 한 줄만 고치면 한 사람이 학과 둘에 다니게 돼요.</li>
+<li><strong>삽입 이상.</strong> 아직 아무 과목도 안 들은 신입생은 기본키인 과목코드가 비어서 넣을 수 없어요.</li>
+<li><strong>삭제 이상.</strong> 이서연이 자료구조를 취소해서 줄을 지우면 이서연이 경영학과라는 사실도 같이 사라져요.</li>
+</ol>
+</figure>
+
+<h3>제1정규형<span class="sub">한 칸에 값 하나</span></h3>
+<p>한 칸에 "C101, C102"처럼 값을 여러 개 넣은 표는 제1정규형이 아니에요. 값마다 줄을 나누면 위 수강 표처럼 돼요. 칸마다 더 쪼갤 수 없는 값 하나만 두는 걸 속성의 원자성이라 해요.</p>
+<figure class="ex">
+<figcaption>값이 여러 개인 칸을 줄로 나누기</figcaption>
+<div class="pair">
+<div class="t"><b>나누기 전</b><table><thead><tr><th>학번</th><th>과목코드</th></tr></thead><tbody><tr><td>2026001</td><td class="hit">C101, C102</td></tr></tbody></table></div>
+<div class="t"><b>제1정규형</b><table><thead><tr><th class="pk">학번</th><th class="pk">과목코드</th></tr></thead><tbody><tr><td>2026001</td><td>C101</td></tr><tr><td>2026001</td><td>C102</td></tr></tbody></table></div>
+</div>
+</figure>
+
+<h3>제2정규형<span class="sub">키의 일부에만 붙은 칸을 떼요</span></h3>
+<p class="tip">보기에 "기본키의 일부에만 종속"이 보이면 제2정규형이에요. 기본키가 칸 하나뿐인 표는 부분 종속이 생길 수 없어서 제1정규형이면 곧 제2정규형이에요.</p>
+<p>이름과 학과는 학번만 알면 정해지고 과목명은 과목코드만 알면 정해져요. 기본키 둘 중 하나에만 기대는 이런 칸을 <strong>부분 함수 종속</strong>이라 해요. 둘 다 있어야 정해지는 칸은 성적 하나뿐이에요. 이런 칸은 완전 함수 종속이라 해요. 부분 종속 칸을 다른 표로 떼면 제2정규형이에요.</p>
+<figure class="ex">
+<figcaption>수강 표를 셋으로 쪼갠 결과</figcaption>
+<div class="pair">
+<div class="t"><b>학생</b><table><thead><tr><th class="pk">학번</th><th>이름</th><th>학과</th><th>학과 사무실</th></tr></thead><tbody><tr><td>2026001</td><td>김민수</td><td>AI소프트웨어</td><td>정보관 301</td></tr><tr><td>2026002</td><td>이서연</td><td>경영</td><td>경상관 201</td></tr></tbody></table></div>
+<div class="t"><b>과목</b><table><thead><tr><th class="pk">과목코드</th><th>과목명</th></tr></thead><tbody><tr><td>C101</td><td>자료구조</td></tr><tr><td>C102</td><td>이산수학</td></tr></tbody></table></div>
+<div class="t"><b>수강</b><table><thead><tr><th class="pk">학번</th><th class="pk">과목코드</th><th>성적</th></tr></thead><tbody><tr><td>2026001</td><td>C101</td><td>A</td></tr><tr><td>2026001</td><td>C102</td><td>B+</td></tr><tr><td>2026002</td><td>C101</td><td>B</td></tr></tbody></table></div>
+</div>
+<p>이제 김민수가 전과하면 학생 표의 한 칸만 고쳐요. 신입생도 학생 표에 바로 넣을 수 있어요. 원래 모양이 필요하면 조인으로 다시 합쳐요.</p>
+<pre class="run" data-tool="SQL">SELECT s.이름, s.학과, c.과목명, e.성적
+  FROM 수강 e
+  JOIN 학생 s ON s.학번 = e.학번
+  JOIN 과목 c ON c.과목코드 = e.과목코드;</pre>
+<table class="grid"><thead><tr><th>이름</th><th>학과</th><th>과목명</th><th>성적</th></tr></thead><tbody><tr><td>김민수</td><td>AI소프트웨어</td><td>자료구조</td><td>A</td></tr><tr><td>김민수</td><td>AI소프트웨어</td><td>이산수학</td><td>B+</td></tr><tr><td>이서연</td><td>경영</td><td>자료구조</td><td>B</td></tr></tbody></table>
+</figure>
+
+<h3>제3정규형<span class="sub">키가 아닌 칸끼리 기대는 것을 떼요</span></h3>
+<p class="tip">"A가 B를 정하고 B가 C를 정한다"는 꼴이면 이행 함수 종속이고 제3정규형에서 없애요.</p>
+<p>학생 표의 학과 사무실은 학과를 따라가요. 학번이 학과를 정하고 학과가 사무실을 정하니까 사무실은 학번에서 한 다리 건너 정해져요. 이걸 <strong>이행 함수 종속</strong>이라 해요. 학과 표로 떼면 제3정규형이에요.</p>
+<figure class="ex">
+<figcaption>학생 표에서 학과 표 떼기</figcaption>
+<div class="pair">
+<div class="t"><b>학생</b><table><thead><tr><th class="pk">학번</th><th>이름</th><th>학과</th></tr></thead><tbody><tr><td>2026001</td><td>김민수</td><td>AI소프트웨어</td></tr><tr><td>2026002</td><td>이서연</td><td>경영</td></tr></tbody></table></div>
+<div class="t"><b>학과</b><table><thead><tr><th class="pk">학과</th><th>학과 사무실</th></tr></thead><tbody><tr><td>AI소프트웨어</td><td>정보관 301</td></tr><tr><td>경영</td><td>경상관 201</td></tr></tbody></table></div>
+</div>
+<p>학과 사무실이 옮겨 가면 학과 표의 한 줄만 고쳐요. 학생이 천 명이어도 마찬가지예요.</p>
+</figure>
+
+<h3>BCNF<span class="sub">무언가를 정하는 칸은 모두 후보키</span></h3>
+<p>교수 한 명이 과목 하나만 가르치는 학교의 수강(학번, 과목, 교수) 표예요. 기본키는 학번과 과목인데 교수만 알아도 과목이 정해져요. 교수처럼 다른 칸을 정하는 칸을 결정자라 해요. 교수는 결정자이면서 후보키가 아니에요. 이런 결정자를 떼어 내면 BCNF예요.</p>
+<figure class="ex">
+<figcaption>교수가 과목을 정하는 표 쪼개기</figcaption>
+<div class="pair">
+<div class="t"><b>쪼개기 전</b><table><thead><tr><th class="pk">학번</th><th class="pk">과목</th><th>교수</th></tr></thead><tbody><tr><td>2026001</td><td class="hit">자료구조</td><td class="hit">박교수</td></tr><tr><td>2026002</td><td class="hit">자료구조</td><td class="hit">박교수</td></tr><tr><td>2026002</td><td>이산수학</td><td>최교수</td></tr></tbody></table></div>
+<div class="t"><b>담당</b><table><thead><tr><th class="pk">교수</th><th>과목</th></tr></thead><tbody><tr><td>박교수</td><td>자료구조</td></tr><tr><td>최교수</td><td>이산수학</td></tr></tbody></table></div>
+<div class="t"><b>수강</b><table><thead><tr><th class="pk">학번</th><th class="pk">교수</th></tr></thead><tbody><tr><td>2026001</td><td>박교수</td></tr><tr><td>2026002</td><td>박교수</td></tr><tr><td>2026002</td><td>최교수</td></tr></tbody></table></div>
+</div>
+<p>쪼개기 전에는 "박교수가 자료구조를 맡는다"는 사실이 수강생 수만큼 적혀요. 쪼갠 뒤에는 담당 표에 한 번만 적혀요.</p>
+</figure>
+<div class="memo"><b>도부이결다조</b><p>정규형 차례를 외우는 말이에요. 도메인이 원자값(제1정규형), 부분 함수 종속 제거(제2정규형), 이행 함수 종속 제거(제3정규형), 결정자가 모두 후보키(BCNF), 다치 종속 제거(제4정규형), 조인 종속 제거(제5정규형)예요.</p></div>
+
+<h3>반정규화<span class="sub">일부러 다시 겹치게</span></h3>
+<p class="tip">반정규화는 조회 성능을 위해 중복을 허용하는 일이에요. "데이터 일관성이 좋아진다"는 보기는 틀린 말이에요.</p>
+<p>정규화하면 표가 쪼개져서 조회할 때 조인이 늘어요. 자주 여는 화면이 느리면 일부러 중복을 허용하는데 이걸 반정규화라 해요. 방법은 테이블 병합, 테이블 분할(수직, 수평), 중복 칼럼 추가, 파생 칼럼 추가, 이력과 통계 테이블 추가예요.</p>
+<figure class="ex">
+<figcaption>게시글 목록에 댓글 수 붙이기</figcaption>
+<pre class="run" data-tool="SQL"><span class="c">-- 반정규화 전: 목록을 열 때마다 댓글을 세요</span>
+SELECT p.제목, COUNT(c.댓글번호) AS 댓글수
+  FROM 게시글 p
+  LEFT JOIN 댓글 c ON c.글번호 = p.글번호
+ GROUP BY p.글번호, p.제목;
+
+<span class="c">-- 반정규화 뒤: 게시글 표에 적어 둔 댓글수(파생 칼럼)를 읽어요</span>
+SELECT 제목, 댓글수 FROM 게시글;</pre>
+<p>대신 댓글을 달거나 지울 때마다 게시글의 댓글수도 같이 고쳐야 해요. 한 곳을 잊으면 숫자가 실제와 어긋나요. 이게 반정규화가 치르는 일관성 위험이에요.</p>
+</figure>
+
+<h3>슈퍼타입과 서브타입을 표로 바꾸는 세 방식</h3>
+<p>학생을 학부생과 대학원생으로 나눈 모델이 있어요. 학부생만 학년이 있고 대학원생만 지도교수가 있어요.</p>
+<figure class="ex">
+<figcaption>같은 모델, 표 모양 셋</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>방식</th><th>만든 표</th><th>대가</th></tr></thead>
+<tbody>
+<tr><th>개별 테이블 (One to One Type)</th><td>학생(학번, 이름)<br>학부생(학번, 학년)<br>대학원생(학번, 지도교수)</td><td>학부생 이름을 보려면 학생 표와 조인해요</td></tr>
+<tr><th>슈퍼타입 + 서브타입 (Plus Type)</th><td>학부생(학번, 이름, 학년)<br>대학원생(학번, 이름, 지도교수)</td><td>학생 전체 목록은 두 표를 UNION 해야 나와요</td></tr>
+<tr><th>하나로 통합 (Single Type)</th><td>학생(학번, 이름, 구분, 학년, 지도교수)</td><td>조인은 없지만 학부생 줄의 지도교수, 대학원생 줄의 학년이 NULL로 비어요</td></tr>
+</tbody></table></div>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=T5mYcnW25Fo">정규화 절차</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 36분. 이상 현상과 제1정규형부터 BCNF까지 단계를 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=2jGGytoKHXU">슈퍼타입, 서브타입 관계 테이블 병합</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 15분. 서브타입을 테이블로 바꾸는 방식을 다뤄요</span></li>
@@ -175,38 +409,130 @@
 <section id="k5">
 <h2>관계, 조인, 트랜잭션</h2>
 <p class="where">출제기준 1과목 데이터 모델링의 이해, 데이터 모델과 SQL(관계와 조인의 이해, 모델이 표현하는 트랜잭션의 이해)</p>
-<h3>관계와 조인</h3>
-<ul>
-<li>조인은 엔터티 사이의 관계를 따라 두 테이블의 행을 잇는 거예요. 관계가 잘못 모델링되면 조인이 복잡해지거나 결과가 어긋나요.</li>
-<li>순환 관계는 같은 테이블을 별칭 둘로 조인하는 셀프 조인으로 조회해요.</li>
-</ul>
-<h3>트랜잭션(ACID)</h3>
+<p class="gist">조인은 엔터티 사이의 <b>관계를 따라 행을 잇는 일</b>이고 트랜잭션은 한 업무 단위를 전부 아니면 전무로 처리하는 묶음이에요. 모델이 맞으면 조인이 짧아지고 트랜잭션이 업무와 맞아떨어져요.</p>
+
+<h3>관계를 따라 조인해요</h3>
+<p>사원과 부서의 1:N 관계는 사원의 DEPTNO가 부서의 DEPTNO를 가리키는 FK로 구현돼요. 조인은 이 연결을 SQL로 쓴 거예요.</p>
+<figure class="ex">
+<figcaption>사원마다 부서 이름 붙이기</figcaption>
+<pre class="run" data-tool="SQL">SELECT E.ENAME, D.DNAME
+  FROM EMP E JOIN DEPT D ON E.DEPTNO = D.DEPTNO
+ ORDER BY E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DNAME</th></tr></thead><tbody><tr><td>한대표</td><td>영업</td></tr><tr><td>김민수</td><td>영업</td></tr><tr><td>이서연</td><td>개발</td></tr><tr><td>박지훈</td><td>영업</td></tr><tr><td>최유진</td><td>개발</td></tr><tr><td>정하늘</td><td>개발</td></tr><tr><td>강도윤</td><td>인사</td></tr><tr><td>윤서아</td><td>인사</td></tr><tr><td>임수빈</td><td>영업</td></tr></tbody></table>
+<p>사원 9명이 9줄로 나와요. 사원 줄 하나에 부서 줄이 정확히 하나 붙기 때문이에요.</p>
+</figure>
+
+<h3>관계가 어긋나면 조인 결과도 어긋나요</h3>
+<p class="tip">"조인했더니 행이 늘었다"는 문제는 한쪽 키가 유일하지 않다는 뜻이에요.</p>
+<p>부서 표에 영업(10)이 실수로 두 줄 들어갔다고 해 봐요. 부서 쪽 DEPTNO가 유일하다는 약속이 깨진 거예요.</p>
+<figure class="ex">
+<figcaption>부서 키가 중복되면</figcaption>
+<pre class="run" data-tool="SQL">INSERT INTO DEPT VALUES (10, '영업2팀', '대전');
+SELECT E.ENAME, D.DNAME
+  FROM EMP E JOIN DEPT D ON E.DEPTNO = D.DEPTNO
+ WHERE E.DEPTNO = 10
+ ORDER BY E.EMPNO, D.DNAME;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DNAME</th></tr></thead><tbody><tr><td>한대표</td><td>영업</td></tr><tr><td>한대표</td><td>영업2팀</td></tr><tr><td>김민수</td><td>영업</td></tr><tr><td>김민수</td><td>영업2팀</td></tr><tr><td>박지훈</td><td>영업</td></tr><tr><td>박지훈</td><td>영업2팀</td></tr><tr><td>임수빈</td><td>영업</td></tr><tr><td>임수빈</td><td>영업2팀</td></tr></tbody></table>
+<p>10번 부서 사원 4명이 8줄로 늘었어요. 사원마다 DEPTNO 10인 부서 줄 둘이 모두 붙었어요. 부서 표의 DEPTNO에 PRIMARY KEY가 있었다면 두 번째 INSERT가 막혔을 거예요. 모델에서 키를 정하는 일이 조인 결과를 지켜요.</p>
+</figure>
+
+<h3>순환 관계는 별칭 둘로 조인해요</h3>
+<figure class="ex">
+<figcaption>김민수 밑의 사원 찾기</figcaption>
+<pre class="run" data-tool="SQL">SELECT E.ENAME AS 사원
+  FROM EMP E JOIN EMP M ON E.MGR = M.EMPNO
+ WHERE M.ENAME = '김민수';</pre>
+<table class="grid"><thead><tr><th>사원</th></tr></thead><tbody><tr><td>박지훈</td></tr><tr><td>임수빈</td></tr></tbody></table>
+<p>같은 EMP 표를 E(부하)와 M(관리자)로 두 번 읽어요. M에서 김민수(EMPNO 2)를 고르고 MGR이 2인 E 줄을 이으면 박지훈과 임수빈이 나와요.</p>
+</figure>
+
+<h3>트랜잭션은 계좌이체로 봐요</h3>
+<p>트랜잭션은 한 업무 단위(주문, 이체)를 하나로 묶은 거예요. ACID 네 성질을 계좌 A에서 B로 100을 보내는 이체에 대어 봐요.</p>
+<figure class="ex">
+<figcaption>이체 도중에 문제가 생기면 전부 취소</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 계좌 (번호 VARCHAR(2), 잔액 INT);
+INSERT INTO 계좌 VALUES ('A', 1000), ('B', 1000);
+-- 이체 시작: A에서 100을 빼요
+UPDATE 계좌 SET 잔액 = 잔액 - 100 WHERE 번호 = 'A';
+SELECT * FROM 계좌;</pre>
+<table class="grid"><thead><tr><th>번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>900</td></tr><tr><td>B</td><td>1000</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">-- B에 100을 더하기 전에 서버가 멈췄어요
+ROLLBACK;
+SELECT * FROM 계좌;</pre>
+<table class="grid"><thead><tr><th>번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>1000</td></tr><tr><td>B</td><td>1000</td></tr></tbody></table>
+<p>위쪽 표가 이체 중간 상태예요. A에서 100을 빼고 B에 더하기 전에 멈췄으니 ROLLBACK으로 A의 차감도 되돌려요. 아래쪽 표처럼 둘 다 1000으로 돌아와요. 이게 원자성이에요.</p>
+</figure>
 <div class="tbl"><table>
-<thead><tr><th>성질</th><th>뜻</th></tr></thead>
+<thead><tr><th>성질</th><th>이체에서</th></tr></thead>
 <tbody>
-<tr><th>원자성(Atomicity)</th><td>전부 반영되거나 전부 취소돼요</td></tr>
-<tr><th>일관성(Consistency)</th><td>실행 전후에 데이터가 제약을 지키는 상태예요</td></tr>
-<tr><th>고립성(Isolation)</th><td>동시에 실행돼도 서로 간섭하지 않아요</td></tr>
-<tr><th>지속성(Durability)</th><td>커밋한 결과는 장애가 나도 남아요</td></tr>
+<tr><th>원자성(Atomicity)</th><td>A 차감과 B 가산이 둘 다 반영되거나 둘 다 취소돼요</td></tr>
+<tr><th>일관성(Consistency)</th><td>이체 전후에 A와 B의 합이 2000이고 잔액이 음수가 아니라는 제약을 지켜요</td></tr>
+<tr><th>고립성(Isolation)</th><td>이체 중간의 A 900, B 1000을 다른 사용자가 읽지 못해요</td></tr>
+<tr><th>지속성(Durability)</th><td>COMMIT한 이체는 정전이 나도 남아요</td></tr>
 </tbody></table></div>
-<p>모델은 한 업무 단위(주문, 이체)가 한 트랜잭션으로 일관되게 처리되는 구조여야 해요.</p>
+<p>모델은 한 업무 단위가 한 트랜잭션으로 일관되게 처리되는 구조여야 해요. 이체라면 계좌 한 표 안에서 두 줄을 고치는 구조라 트랜잭션 하나로 끝나요.</p>
 </section>
 
 <section id="k6">
 <h2>NULL과 식별자 종류</h2>
 <p class="where">출제기준 1과목 데이터 모델링의 이해, 데이터 모델과 SQL(Null 속성의 이해, 본질식별자 vs 인조식별자)</p>
-<h3>NULL</h3>
-<ul>
-<li>NULL은 값이 없거나 알 수 없다는 뜻이에요. 0이나 빈 문자열과 달라요.</li>
-<li>NULL이 들어간 산술 연산은 NULL이에요. 비교는 UNKNOWN이라서 WHERE를 통과하지 못해요. 검사할 때는 <code>IS NULL</code>을 써요.</li>
-<li>집계 함수(SUM, AVG, MAX, MIN, COUNT(칼럼))는 NULL을 무시해요. <code>COUNT(*)</code>는 NULL 행도 세요.</li>
-<li><code>NOT IN</code> 서브쿼리 결과에 NULL이 하나라도 있으면 결과가 비어요.</li>
-</ul>
+<p class="gist">NULL은 <b>모르는 값</b>이에요. 0도 빈 글자도 아니라서 NULL과 더하거나 비교하면 결과도 모르는 값이 돼요.</p>
+
+<h3>NULL과 계산하면 NULL</h3>
+<p>2단원의 사원(EMP) 표로 풀어요. COMM(커미션)이 김민수는 50, 박지훈은 0으로 정해졌고 이서연은 아직 정해지지 않아서 NULL이에요.</p>
+<figure class="ex">
+<figcaption>월급과 커미션 더하기</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL, COMM, SAL + COMM AS 합
+  FROM EMP
+ WHERE EMPNO IN (2, 3, 4);</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>COMM</th><th>합</th></tr></thead><tbody><tr><td>김민수</td><td>500</td><td>50</td><td>550</td></tr><tr><td>이서연</td><td>520</td><td>NULL</td><td>NULL</td></tr><tr><td>박지훈</td><td>300</td><td>0</td><td>300</td></tr></tbody></table>
+<p>이서연의 합은 NULL이에요. 월급 520은 알아도 커미션을 모르니 합도 몰라요. 커미션이 없으면 0으로 치고 싶을 때는 <code>NVL(COMM, 0)</code>(Oracle)이나 <code>ISNULL(COMM, 0)</code>(SQL Server), 어디서나 되는 <code>COALESCE(COMM, 0)</code>을 써요. 그러면 이서연의 합이 520으로 나와요.</p>
+</figure>
+
+<h3>집계 함수는 NULL을 빼고 세요</h3>
+<p class="tip">AVG 문제는 분모부터 세요. NULL인 줄은 분모에서도 빠져요.</p>
+<figure class="ex">
+<figcaption>사원 9명의 커미션 세고 평균 내기</figcaption>
+<pre class="run" data-tool="SQL">SELECT COUNT(*), COUNT(COMM), SUM(COMM), AVG(COMM) FROM EMP;</pre>
+<table class="grid"><thead><tr><th>COUNT(*)</th><th>COUNT(COMM)</th><th>SUM(COMM)</th><th>AVG(COMM)</th></tr></thead><tbody><tr><td>9</td><td>3</td><td>70</td><td>23.33</td></tr></tbody></table>
+<p><code>COUNT(*)</code>는 줄 수라서 9이고 <code>COUNT(COMM)</code>은 NULL 여섯 줄을 빼서 3이에요. 커미션이 있는 사람은 김민수 50, 박지훈 0, 정하늘 20이라 AVG는 70 / 3 = 23.33이에요. 아홉 명으로 나눠 7.78로 적으면 틀려요. 0인 박지훈은 값이 있어서 분모에 들어가요.</p>
+</figure>
+
+<h3>NULL과 비교하면 참도 거짓도 아니에요</h3>
+<p class="tip"><code>WHERE COMM = NULL</code>도 실행은 되고 결과가 0줄이에요. 보기에 이 꼴이 나오면 "아무것도 안 나온다"가 답이에요.</p>
+<p>NULL과 비교한 결과는 UNKNOWN이고 WHERE는 TRUE인 줄만 통과시켜요. NULL을 찾을 때는 <code>IS NULL</code>을 써요.</p>
+<figure class="ex">
+<figcaption>커미션이 정해지지 않은 사원 찾기</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP WHERE COMM = NULL;
+<samp>(0줄)</samp>
+SELECT ENAME FROM EMP WHERE COMM IS NULL;
+<samp>한대표, 이서연, 최유진, 강도윤, 윤서아, 임수빈 (6줄)</samp></pre>
+</figure>
+<figure class="ex">
+<figcaption>관리자가 아닌 사원을 NOT IN으로 찾으면</figcaption>
+<p>MGR 칸은 그 사원의 관리자 번호예요. 관리자 번호 목록에 없는 사원이 곧 아무도 관리하지 않는 사원이에요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP
+ WHERE EMPNO NOT IN (SELECT MGR FROM EMP);
+<samp>(0줄)</samp></pre>
+<p>서브쿼리 결과는 1, 2, 3, 7, NULL이에요. 대표 한대표는 관리자가 없어서 MGR이 NULL이거든요. 박지훈(4번)으로 따져 보면 <code>4 &lt;&gt; 1 AND … AND 4 &lt;&gt; NULL</code>이에요. 앞은 모두 TRUE인데 마지막이 UNKNOWN이라 전체가 UNKNOWN이고 그래서 박지훈도 빠져요. 목록에 NULL이 하나라도 섞이면 NOT IN은 늘 0줄이에요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP
+ WHERE EMPNO NOT IN (SELECT MGR FROM EMP WHERE MGR IS NOT NULL);
+<samp>박지훈, 최유진, 정하늘, 윤서아, 임수빈 (5줄)</samp></pre>
+<p>서브쿼리에서 NULL을 걸러 내면 원하던 다섯 명이 나와요. <code>NOT EXISTS</code>로 바꿔 써도 같은 다섯 명이 나와요.</p>
+</figure>
+
 <h3>본질식별자와 인조식별자</h3>
-<ul>
-<li>본질식별자는 업무에서 자연히 생기는 식별자예요(주문번호 등). 인조식별자는 본질식별자가 복잡할 때 인위로 붙인 일련번호예요.</li>
-<li>인조식별자는 키가 짧아 조인이 단순해지지만 업무상 같은 데이터가 중복 입력될 수 있어서 본래 식별자에 유니크 제약을 따로 걸어요.</li>
-</ul>
+<p>본질식별자는 업무에서 저절로 생기는 식별자예요. 주문 상품 표라면 주문번호와 상품번호를 합친 것이 본질식별자예요. 이게 길고 복잡하면 1, 2, 3처럼 일련번호를 붙이는데 이걸 인조식별자라 해요.</p>
+<figure class="ex">
+<figcaption>인조식별자만 두면 생기는 중복</figcaption>
+<div class="tbl"><table>
+<thead><tr><th class="pk">주문상품번호</th><th>주문번호</th><th>상품번호</th><th>수량</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="hit">O-501</td><td class="hit">P-12</td><td>2</td></tr>
+<tr><td>2</td><td class="hit">O-501</td><td class="hit">P-12</td><td>2</td></tr>
+</tbody></table></div>
+<p>주문 단추를 두 번 눌러 같은 줄이 두 번 들어가도 주문상품번호가 1과 2로 달라서 기본키 검사에 걸리지 않아요. 그래서 인조식별자를 쓸 때는 본래 식별자인 (주문번호, 상품번호)에 UNIQUE 제약을 따로 걸어요. 인조식별자는 키가 짧아 조인이 단순해지는 대신 이런 중복을 막는 일을 따로 해야 해요.</p>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=C6_TyTzBGPI">NULL과의 연산</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 14분. NULL이 들어간 연산과 집계 결과를 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=o3uni3cDOJE">본질식별자와 인조식별자</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 16분. 두 식별자의 차이와 쓰는 법을 다뤄요</span></li>
@@ -216,22 +542,70 @@
 <section id="k7">
 <h2>관계형 DB와 SELECT 문</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 기본(관계형 데이터베이스 개요, SELECT 문)</p>
-<h3>SQL 분류</h3>
+<p class="gist">SELECT는 적은 순서와 <b>실행되는 순서가 달라요</b>. FROM으로 표를 잡고 WHERE로 거르고 묶고 SELECT에서 칼럼을 고르니 별칭은 ORDER BY에서만 보여요.</p>
+
+<h3>표, 행, 열의 다른 이름</h3>
+<p>관계형 DB는 데이터를 표로 두고 키로 표끼리 이어요. 용어가 두 벌이라 시험에서 섞여 나와요.</p>
+<figure class="ex">
+<figcaption>사원 표의 한 줄과 한 칸을 두 가지 이름으로</figcaption>
 <div class="tbl"><table>
-<thead><tr><th>분류</th><th>명령</th></tr></thead>
+<thead><tr><th class="pk">EMPNO</th><th>ENAME</th><th>SAL</th></tr></thead>
 <tbody>
-<tr><th>DML</th><td>SELECT, INSERT, UPDATE, DELETE, MERGE</td></tr>
-<tr><th>DDL</th><td>CREATE, ALTER, DROP, RENAME, TRUNCATE</td></tr>
-<tr><th>DCL</th><td>GRANT, REVOKE</td></tr>
-<tr><th>TCL</th><td>COMMIT, ROLLBACK, SAVEPOINT</td></tr>
+<tr><td>2</td><td>김민수</td><td class="hit">500</td></tr>
+<tr><td>3</td><td>이서연</td><td>520</td></tr>
 </tbody></table></div>
-<h3>SELECT 기본</h3>
-<ul>
-<li>관계형 DB는 테이블(릴레이션)에 행(튜플)과 열(속성)로 데이터를 담고 키로 테이블을 연결해요.</li>
-<li>논리적 처리 순서는 FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY예요. 그래서 ORDER BY에서만 SELECT의 별칭을 쓸 수 있어요.</li>
-<li><code>DISTINCT</code>는 SELECT 목록 전체 조합의 중복을 없애요. 별칭에 공백이 있으면 큰따옴표로 감싸요.</li>
-<li>문자열 연결은 Oracle이 <code>||</code>, SQL Server가 <code>+</code>예요. 테이블 없이 계산할 때 Oracle은 <code>FROM DUAL</code>을 붙여요.</li>
-</ul>
+<p>표 전체는 테이블 또는 릴레이션이에요. 김민수가 든 줄 하나는 행 또는 튜플이고 SAL 같은 세로 줄은 열 또는 속성이에요. 파란 칸 하나는 속성값이에요. EMPNO가 키라서 다른 표가 사원을 이 값으로 가리켜요.</p>
+</figure>
+
+<h3>SQL 문장 분류</h3>
+<p class="tip">TRUNCATE는 지우는 일을 하지만 DDL이에요. MERGE는 DML이고 COMMIT은 TCL이에요. 분류를 묻는 보기는 이 셋에서 갈려요.</p>
+<figure class="ex">
+<figcaption>문장을 보고 분류 맞히기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>문장</th><th>분류</th></tr></thead>
+<tbody>
+<tr><td><code>SELECT ENAME FROM EMP</code></td><td>DML</td></tr>
+<tr><td><code>UPDATE EMP SET SAL = 0</code></td><td>DML (INSERT, DELETE, MERGE도)</td></tr>
+<tr><td><code>CREATE TABLE T (...)</code></td><td>DDL (ALTER, DROP, RENAME도)</td></tr>
+<tr><td><code>TRUNCATE TABLE EMP</code></td><td class="hit">DDL</td></tr>
+<tr><td><code>GRANT SELECT ON EMP TO 이서연</code></td><td>DCL (REVOKE도)</td></tr>
+<tr><td><code>COMMIT</code></td><td>TCL (ROLLBACK, SAVEPOINT도)</td></tr>
+</tbody></table></div>
+</figure>
+
+<h3>적는 순서와 실행 순서</h3>
+<p>적는 순서는 SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY예요. 논리적 실행은 FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY예요. 아래 쿼리를 단계마다 몇 줄이 남는지로 따라가 봐요.</p>
+<figure class="ex">
+<figcaption>300 이상 받는 사원이 3명 이상인 부서</figcaption>
+<pre class="run" data-tool="SQL">SELECT DEPTNO, COUNT(*) AS CNT
+  FROM EMP
+ WHERE SAL &gt;= 300
+ GROUP BY DEPTNO
+HAVING COUNT(*) &gt;= 3
+ ORDER BY CNT DESC;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>CNT</th></tr></thead><tbody><tr><td>10</td><td>3</td></tr></tbody></table>
+<ol class="steps">
+<li>FROM EMP. 사원 9줄을 가져와요.</li>
+<li>WHERE SAL &gt;= 300. 월급 280인 정하늘과 250인 임수빈이 빠져 7줄이 남아요.</li>
+<li>GROUP BY DEPTNO. 10번 3명, 20번 2명, 30번 2명으로 묶여요.</li>
+<li>HAVING COUNT(*) &gt;= 3. 묶은 뒤에 거르니 10번만 남아요.</li>
+<li>SELECT에서 DEPTNO와 COUNT(*)를 CNT라는 이름으로 골라요.</li>
+<li>ORDER BY CNT DESC. SELECT가 끝난 뒤라서 이제야 별칭 CNT를 쓸 수 있어요.</li>
+</ol>
+<p>WHERE에 <code>CNT &gt;= 3</code>을 쓰면 아직 SELECT 전이라 CNT를 모르고 집계 함수도 쓸 수 없어서 오류예요(Oracle은 ORA-00904). GROUP BY에도 별칭을 못 써요.</p>
+</figure>
+
+<h3>DISTINCT, 별칭, 문자열 연결</h3>
+<figure class="ex">
+<figcaption>DISTINCT는 선택한 칼럼 조합 전체로 중복을 없애요</figcaption>
+<pre class="run" data-tool="SQL">SELECT DISTINCT JOB, DEPTNO FROM EMP ORDER BY DEPTNO, JOB;</pre>
+<table class="grid"><thead><tr><th>JOB</th><th>DEPTNO</th></tr></thead><tbody><tr><td>CEO</td><td>10</td></tr><tr><td>CLERK</td><td>10</td></tr><tr><td>MANAGER</td><td>10</td></tr><tr><td>CLERK</td><td>20</td></tr><tr><td>MANAGER</td><td>20</td></tr><tr><td>CLERK</td><td>30</td></tr><tr><td>MANAGER</td><td>30</td></tr></tbody></table>
+<p>JOB만 고르면 3가지(CEO, MANAGER, CLERK)지만 DEPTNO까지 고르면 조합이 7개예요. DISTINCT는 DEPTNO에만 걸리지 않고 목록 전체에 걸려요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME || '(' || JOB || ')' AS "이름 직무", SAL * 12 AS 연봉
+  FROM EMP WHERE EMPNO &lt;= 3;</pre>
+<table class="grid"><thead><tr><th>이름 직무</th><th>연봉</th></tr></thead><tbody><tr><td>한대표(CEO)</td><td>10800</td></tr><tr><td>김민수(MANAGER)</td><td>6000</td></tr><tr><td>이서연(MANAGER)</td><td>6240</td></tr></tbody></table>
+<p>별칭에 공백이 있으면 큰따옴표로 감싸요. 문자열 연결은 Oracle이 <code>||</code>이고 SQL Server가 <code>+</code>예요. 테이블 없이 계산만 할 때 Oracle은 <code>SELECT 1 + 2 FROM DUAL</code>처럼 FROM DUAL을 붙여요.</p>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=abGrgFCEC-w">관계형 데이터베이스</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 15분. 테이블, 키, SQL 분류를 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=81rLHf1WUkQ">SELECT 문</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 18분. SELECT의 기본 구성과 처리 순서를 다뤄요</span></li>
@@ -241,6 +615,61 @@
 <section id="k8">
 <h2>함수</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 기본(함수)</p>
+<p class="gist">함수는 문자, 숫자, 날짜, 변환, NULL로 나뉘고 시험에서는 <b>결과값을 직접 계산</b>하게 해요. 아래 예제의 값을 손으로 한 번 따라가 보면 반올림, 나머지, 말일 규칙이 몸에 붙어요.</p>
+
+<h3>문자 함수</h3>
+<p class="tip">SUBSTR의 시작 위치는 1부터이고 0을 줘도 1처럼 처리돼요. 길이를 생략하면 끝까지예요.</p>
+<figure class="ex">
+<figcaption>문자열 가공 결과 읽기</figcaption>
+<pre class="run" data-tool="SQL">SELECT UPPER('sqld') AS A, LENGTH('데이터') AS B, SUBSTR('SQLDeveloper', 4, 3) AS C,
+       INSTR('HELLO', 'L') AS D, LPAD('7', 3, '0') AS E, REPLACE('a-b-c', '-', '/') AS F
+  FROM DUAL;</pre>
+<table class="grid"><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead><tbody><tr><td>SQLD</td><td>3</td><td>Dev</td><td>3</td><td>007</td><td>a/b/c</td></tr></tbody></table>
+<p>SUBSTR의 4번째 글자부터 3글자가 Dev예요. INSTR은 처음 L이 나오는 위치 3을 돌려줘요. LPAD는 왼쪽을 0으로 채워 길이 3을 맞추니 007이에요. SQL Server에서는 LENGTH가 LEN, SUBSTR이 SUBSTRING, INSTR이 CHARINDEX예요.</p>
+<pre class="run" data-tool="SQL">SELECT TRIM('  x  ') AS BOTH_SIDES, TRIM(LEADING 'x' FROM 'xxabcxx') AS LEAD_ONLY
+  FROM DUAL;</pre>
+<table class="grid"><thead><tr><th>BOTH_SIDES</th><th>LEAD_ONLY</th></tr></thead><tbody><tr><td>x</td><td>abcxx</td></tr></tbody></table>
+<p>TRIM은 기본이 양쪽 공백 제거예요. <code>LEADING</code>은 앞쪽만, <code>TRAILING</code>은 뒤쪽만 지워요. 앞쪽 x 두 개만 사라져서 abcxx가 남아요.</p>
+</figure>
+
+<h3>숫자 함수</h3>
+<p class="tip">ROUND의 음수 자리는 소수점 왼쪽이에요. MOD는 나누어지는 수의 부호를 따라서 MOD(-7, 3)이 -1이에요.</p>
+<figure class="ex">
+<figcaption>반올림, 올림, 내림, 나머지</figcaption>
+<pre class="run" data-tool="SQL">SELECT ROUND(1234.567, 1) AS R1, ROUND(1234.567, -2) AS R2,
+       TRUNC(1234.567, 1) AS T1, CEIL(-1.5) AS C, FLOOR(-1.5) AS F,
+       MOD(10, 3) AS M1, MOD(-7, 3) AS M2
+  FROM DUAL;</pre>
+<table class="grid"><thead><tr><th>R1</th><th>R2</th><th>T1</th><th>C</th><th>F</th><th>M1</th><th>M2</th></tr></thead><tbody><tr><td>1234.6</td><td>1200</td><td>1234.5</td><td>-1</td><td>-2</td><td>1</td><td>-1</td></tr></tbody></table>
+<p>ROUND(1234.567, -2)는 소수점 왼쪽 두 자리에서 반올림해 1200이에요. TRUNC는 반올림 없이 자르니 1234.5예요. 음수에서 CEIL은 0 쪽인 -1, FLOOR는 멀어지는 -2예요. SQL Server는 MOD 대신 <code>%</code>, CEIL 대신 CEILING을 써요.</p>
+</figure>
+
+<h3>날짜 함수</h3>
+<figure class="ex">
+<figcaption>말일 처리</figcaption>
+<pre class="run" data-tool="SQL">SELECT ADD_MONTHS(DATE '2024-01-31', 1) AS ADDM,
+       LAST_DAY(DATE '2024-02-10') AS LASTD,
+       MONTHS_BETWEEN(DATE '2024-04-15', DATE '2024-01-15') AS MB
+  FROM DUAL;</pre>
+<table class="grid"><thead><tr><th>ADDM</th><th>LASTD</th><th>MB</th></tr></thead><tbody><tr><td>2024-02-29</td><td>2024-02-29</td><td>3</td></tr></tbody></table>
+<p>1월 31일에 한 달을 더하면 2월에 31일이 없어서 2월 말일인 2024-02-29가 나와요(2024년은 윤년이에요). MONTHS_BETWEEN은 앞 날짜에서 뒤 날짜를 뺀 개월 수라서 앞이 더 늦으면 양수예요. SQL Server는 GETDATE, DATEADD, DATEDIFF를 써요.</p>
+</figure>
+
+<h3>NULL 함수와 CASE</h3>
+<figure class="ex">
+<figcaption>NVL, NULLIF와 CASE, DECODE를 한 표에서</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, COMM,
+       NVL(COMM, 0) AS NVL_COMM,
+       NULLIF(COMM, 0) AS NULLIF_COMM,
+       CASE WHEN SAL &gt;= 500 THEN 'A' WHEN SAL &gt;= 300 THEN 'B' END AS GRADE,
+       DECODE(DEPTNO, 10, '영업', 20, '개발', '기타') AS DNAME
+  FROM EMP WHERE EMPNO IN (2, 3, 4, 6, 7, 9);</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>COMM</th><th>NVL_COMM</th><th>NULLIF_COMM</th><th>GRADE</th><th>DNAME</th></tr></thead><tbody><tr><td>김민수</td><td>50</td><td>50</td><td>50</td><td>A</td><td>영업</td></tr><tr><td>이서연</td><td>NULL</td><td>0</td><td>NULL</td><td>A</td><td>개발</td></tr><tr><td>박지훈</td><td>0</td><td>0</td><td>NULL</td><td>B</td><td>영업</td></tr><tr><td>정하늘</td><td>20</td><td>20</td><td>20</td><td>NULL</td><td>개발</td></tr><tr><td>강도윤</td><td>NULL</td><td>0</td><td>NULL</td><td>B</td><td>기타</td></tr><tr><td>임수빈</td><td>NULL</td><td>0</td><td>NULL</td><td>NULL</td><td>영업</td></tr></tbody></table>
+<p>NVL은 NULL이면 0으로 바꿔서 이서연의 NULL이 0이 돼요. NULLIF(COMM, 0)은 두 값이 같으면 NULL이라 박지훈의 0이 NULL로 돌아가요. COALESCE는 처음 NULL이 아닌 값이에요.</p>
+<p>CASE는 위에서부터 처음 맞는 WHEN에서 멈춰요. 월급 520인 이서연은 첫 조건에서 A가 되고 두 번째까지 가지 않아요. 임수빈(250)과 정하늘(280)은 어느 WHEN도 안 맞고 ELSE도 없어서 NULL이에요. DECODE(값, 비교1, 결과1, ..., 기본값)는 CASE의 단순형과 같아서 마지막 인자 '기타'가 ELSE 구실을 해요.</p>
+</figure>
+
+<h3>함수 한눈에</h3>
 <div class="tbl"><table>
 <thead><tr><th>종류</th><th>Oracle</th><th>SQL Server</th></tr></thead>
 <tbody>
@@ -250,14 +679,7 @@
 <tr><th>변환</th><td>TO_CHAR, TO_NUMBER, TO_DATE</td><td>CAST, CONVERT</td></tr>
 <tr><th>NULL</th><td>NVL, NULLIF, COALESCE</td><td>ISNULL, NULLIF, COALESCE</td></tr>
 </tbody></table></div>
-<ul>
-<li><code>SUBSTR(문자열, 시작, 길이)</code>의 시작은 1부터예요. <code>ROUND(1234.567, -2)</code>는 1200이에요. 음수 자리는 소수점 왼쪽이에요.</li>
-<li><code>MOD(-7, 3)</code>은 -1이에요. 나머지의 부호가 나누어지는 수를 따라요.</li>
-<li><code>ADD_MONTHS</code>는 말일이거나 결과 달에 그 날짜가 없으면 결과 달의 말일을 돌려줘요. <code>ADD_MONTHS(DATE '2024-01-31', 1)</code>은 2024-02-29예요.</li>
-<li><code>NULLIF(a, b)</code>는 같으면 NULL, 다르면 a예요. <code>COALESCE</code>는 처음 NULL이 아닌 값이에요.</li>
-<li>CASE는 위에서부터 처음 맞는 WHEN에서 멈춰요. Oracle의 <code>DECODE(값, 비교1, 결과1, ..., 기본값)</code>은 CASE의 단순형과 같아요.</li>
-<li>암시적 형 변환은 오류의 원인이 되니 TO_CHAR 같은 함수로 직접 바꿔요.</li>
-</ul>
+<p>암시적 형 변환은 오류의 원인이 되니 TO_CHAR 같은 함수로 직접 바꿔요.</p>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=Q0r1uoLQZn0">TRIM과 SQL 함수</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 12분. 문자 함수와 TRIM 옵션을 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=yhaAjBUttK0">NULL 관련 함수</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 12분. NVL, NULLIF, COALESCE, ISNULL을 다뤄요</span></li>
@@ -267,22 +689,67 @@
 <section id="k9">
 <h2>WHERE, GROUP BY, ORDER BY</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 기본(WHERE 절, GROUP BY와 HAVING 절, ORDER BY 절)</p>
-<h3>WHERE</h3>
-<ul>
-<li>비교, <code>BETWEEN a AND b</code>(양 끝 포함), <code>IN</code>, <code>LIKE</code>(<code>%</code>는 0개 이상, <code>_</code>는 정확히 한 글자, <code>ESCAPE</code>로 기호 자체를 찾음), <code>IS NULL</code>이 있어요.</li>
-<li>연산자 우선순위는 비교, NOT, AND, OR 순이라서 <code>A OR B AND C</code>는 <code>A OR (B AND C)</code>예요.</li>
-<li>NULL과의 비교는 UNKNOWN이라 행이 빠져요. <code>SAL &lt;&gt; 300</code>에서 SAL이 NULL이면 안 나와요.</li>
-</ul>
-<h3>GROUP BY, HAVING</h3>
-<ul>
-<li>SELECT에는 GROUP BY에 쓴 칼럼과 집계 함수만 써요. WHERE는 묶기 전 행을 거르고 HAVING은 묶은 뒤 집계 결과를 걸러요.</li>
-<li>집계 함수는 WHERE에 못 써요. GROUP BY에는 SELECT의 별칭을 못 써요.</li>
-</ul>
-<h3>ORDER BY</h3>
-<ul>
-<li>기본은 ASC예요. 칼럼 번호나 별칭을 써도 돼요.</li>
-<li>Oracle은 NULL을 가장 큰 값으로 봐요. ASC면 NULL이 맨 뒤, DESC면 맨 앞이에요(<code>NULLS FIRST</code>, <code>NULLS LAST</code>로 바꿔요). SQL Server는 NULL을 가장 작은 값으로 봐요.</li>
-</ul>
+<p class="gist">WHERE는 <b>묶기 전 행</b>을 거르고 HAVING은 묶은 뒤 그룹을 걸러요. NULL이 낀 비교와 AND, OR 우선순위가 결과 줄 수를 바꿔서 시험에 많이 나와요.</p>
+
+<h3>LIKE와 ESCAPE</h3>
+<p><code>%</code>는 0글자 이상, <code>_</code>는 정확히 한 글자예요. BETWEEN은 양 끝을 포함해요.</p>
+<figure class="ex">
+<figcaption>이름 패턴으로 찾기</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP WHERE ENAME LIKE '_민%';</pre>
+<table class="grid"><thead><tr><th>ENAME</th></tr></thead><tbody><tr><td>김민수</td></tr></tbody></table>
+<p>'_민%'는 첫 글자는 아무거나 하나, 둘째 글자가 민, 그 뒤는 뭐든 되는 패턴이에요. 김민수만 맞아요. '민%'이면 민으로 시작해야 해서 0줄이에요.</p>
+<pre class="run" data-tool="SQL">CREATE TABLE 상품 (이름 VARCHAR(20));
+INSERT INTO 상품 VALUES ('100% 주스'), ('100개 묶음');
+SELECT 이름 FROM 상품 WHERE 이름 LIKE '100\%%' ESCAPE '\';</pre>
+<table class="grid"><thead><tr><th>이름</th></tr></thead><tbody><tr><td>100% 주스</td></tr></tbody></table>
+<p>% 글자 자체를 찾을 때는 앞에 ESCAPE 문자를 붙여요. '100\%%'에서 앞의 <code>\%</code>는 글자 % 하나, 뒤의 <code>%</code>는 와일드카드예요. ESCAPE 없이 '100%%'로 찾으면 두 줄이 다 걸려요.</p>
+</figure>
+
+<h3>AND와 OR 우선순위</h3>
+<p class="tip">괄호가 없으면 AND가 OR보다 먼저예요. <code>A OR B AND C</code>는 <code>A OR (B AND C)</code>예요.</p>
+<figure class="ex">
+<figcaption>괄호 하나로 달라지는 결과</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, DEPTNO, SAL FROM EMP
+ WHERE DEPTNO = 10 OR DEPTNO = 20 AND SAL &gt;= 500
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DEPTNO</th><th>SAL</th></tr></thead><tbody><tr><td>한대표</td><td>10</td><td>900</td></tr><tr><td>김민수</td><td>10</td><td>500</td></tr><tr><td>이서연</td><td>20</td><td>520</td></tr><tr><td>박지훈</td><td>10</td><td>300</td></tr><tr><td>임수빈</td><td>10</td><td>250</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT ENAME, DEPTNO, SAL FROM EMP
+ WHERE (DEPTNO = 10 OR DEPTNO = 20) AND SAL &gt;= 500
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DEPTNO</th><th>SAL</th></tr></thead><tbody><tr><td>한대표</td><td>10</td><td>900</td></tr><tr><td>김민수</td><td>10</td><td>500</td></tr><tr><td>이서연</td><td>20</td><td>520</td></tr></tbody></table>
+<p>위쪽은 10번 부서 사원 전부(300인 박지훈과 250인 임수빈도 포함)와 20번 부서에서 500 이상 받는 이서연을 가져와요. 아래쪽은 괄호 때문에 먼저 10이나 20번 부서를 고르고 그중 500 이상만 남겨서 박지훈과 임수빈이 빠져요.</p>
+</figure>
+
+<h3>NULL과 비교하면 행이 빠져요</h3>
+<figure class="ex">
+<figcaption>COMM이 50이 아닌 사원</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, COMM FROM EMP WHERE COMM &lt;&gt; 50 ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>COMM</th></tr></thead><tbody><tr><td>박지훈</td><td>0</td></tr><tr><td>정하늘</td><td>20</td></tr></tbody></table>
+<p>COMM이 NULL인 6명은 NULL과 50의 비교가 UNKNOWN이라 안 나와요. "50이 아닌 사원"이 8명일 것 같아도 결과는 박지훈(0)과 정하늘(20) 둘이에요. NULL까지 넣으려면 <code>COMM &lt;&gt; 50 OR COMM IS NULL</code>로 써요.</p>
+</figure>
+
+<h3>WHERE와 HAVING의 자리</h3>
+<p>SELECT에는 GROUP BY에 쓴 칼럼과 집계 함수만 써요. 집계 함수는 WHERE에 못 써요.</p>
+<figure class="ex">
+<figcaption>부서별 평균 월급, 거르는 때에 따라</figcaption>
+<pre class="run" data-tool="SQL">SELECT DEPTNO, COUNT(*) AS CNT, ROUND(AVG(SAL), 1) AS AVG_SAL
+  FROM EMP WHERE SAL &gt;= 300
+ GROUP BY DEPTNO ORDER BY DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>CNT</th><th>AVG_SAL</th></tr></thead><tbody><tr><td>10</td><td>3</td><td>566.7</td></tr><tr><td>20</td><td>2</td><td>410</td></tr><tr><td>30</td><td>2</td><td>375</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT DEPTNO, COUNT(*) AS CNT, ROUND(AVG(SAL), 1) AS AVG_SAL
+  FROM EMP
+ GROUP BY DEPTNO HAVING AVG(SAL) &gt;= 400 ORDER BY DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>CNT</th><th>AVG_SAL</th></tr></thead><tbody><tr><td>10</td><td>4</td><td>487.5</td></tr></tbody></table>
+<p>첫 쿼리는 묶기 전에 300 미만 사원을 버려서 20번 부서가 3명에서 2명으로 줄고 평균도 그 2명(520과 300)으로 계산해 410이에요. 둘째 쿼리는 사원 전체로 평균을 낸 다음 그룹을 걸러요. 평균이 10번 487.5, 20번 366.7, 30번 375라서 400 이상인 10번만 남아요.</p>
+</figure>
+
+<h3>ORDER BY와 NULL</h3>
+<figure class="ex">
+<figcaption>Oracle은 NULL을 가장 큰 값으로 봐요</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, COMM FROM EMP ORDER BY COMM DESC, EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>COMM</th></tr></thead><tbody><tr><td>한대표</td><td>NULL</td></tr><tr><td>이서연</td><td>NULL</td></tr><tr><td>최유진</td><td>NULL</td></tr><tr><td>강도윤</td><td>NULL</td></tr><tr><td>윤서아</td><td>NULL</td></tr><tr><td>임수빈</td><td>NULL</td></tr><tr><td>김민수</td><td>50</td></tr><tr><td>정하늘</td><td>20</td></tr><tr><td>박지훈</td><td>0</td></tr></tbody></table>
+<p>내림차순이면 가장 큰 값인 NULL이 맨 앞에 와요. 오름차순이면 맨 뒤예요. 순서를 바꾸려면 <code>NULLS FIRST</code>나 <code>NULLS LAST</code>를 붙여요. SQL Server는 NULL을 가장 작은 값으로 봐서 오름차순에서 맨 앞이에요. ORDER BY는 기본이 ASC이고 칼럼 번호(<code>ORDER BY 2</code>)와 별칭도 돼요.</p>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=qexvDBcvXNs">WHERE 절</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 12분. 연산자와 LIKE, 비교 조건을 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=eNR5t7UXLlU">GROUP BY 절</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 14분. 그룹 함수와 HAVING을 다뤄요</span></li>
@@ -292,6 +759,91 @@
 <section id="k10">
 <h2>조인</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 기본(조인, 표준 조인)</p>
+<p class="gist">조인은 두 표의 행을 이어 붙이는 일이고 시험은 <b>짝이 없는 행이 어떻게 되는지</b>를 물어요. INNER는 버리고 OUTER는 NULL을 채워 남겨요.</p>
+
+<h3>INNER와 OUTER의 차이는 기획 부서 한 줄</h3>
+<p>부서 표에는 사원이 한 명도 없는 기획(40)이 있어요. 조인 방식에 따라 이 부서가 결과에 보이기도 하고 사라지기도 해요.</p>
+<p class="tip">"왼쪽 표의 모든 행을 보존"이면 LEFT OUTER JOIN이에요. 어느 표가 왼쪽인지는 FROM에 먼저 적은 쪽이에요.</p>
+<figure class="ex">
+<figcaption>인사와 기획 부서를 사원과 조인</figcaption>
+<pre class="run" data-tool="SQL">SELECT D.DNAME, E.ENAME
+  FROM DEPT D INNER JOIN EMP E ON D.DEPTNO = E.DEPTNO
+ WHERE D.DEPTNO IN (30, 40)
+ ORDER BY D.DEPTNO, E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th><th>ENAME</th></tr></thead><tbody><tr><td>인사</td><td>강도윤</td></tr><tr><td>인사</td><td>윤서아</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT D.DNAME, E.ENAME
+  FROM DEPT D LEFT OUTER JOIN EMP E ON D.DEPTNO = E.DEPTNO
+ WHERE D.DEPTNO IN (30, 40)
+ ORDER BY D.DEPTNO, E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th><th>ENAME</th></tr></thead><tbody><tr><td>인사</td><td>강도윤</td></tr><tr><td>인사</td><td>윤서아</td></tr><tr><td>기획</td><td>NULL</td></tr></tbody></table>
+<p>INNER JOIN은 짝이 있는 인사의 두 줄만 남기고 기획은 버려요. LEFT OUTER JOIN은 왼쪽인 DEPT의 모든 행을 남기고 짝이 없는 기획의 사원 칸을 NULL로 채워요. RIGHT는 오른쪽 표를 남기고 FULL은 양쪽 다 남겨요.</p>
+</figure>
+
+<h3>Oracle 옛 문법 (+)</h3>
+<p>(+)는 짝이 없을 때 NULL로 채울 쪽에 붙여요. 위쪽 LEFT OUTER JOIN과 같은 결과를 내는 옛 문장이에요.</p>
+<figure class="ex">
+<figcaption>(+)로 쓴 같은 쿼리</figcaption>
+<pre class="run" data-tool="SQL">SELECT D.DNAME, E.ENAME
+  FROM DEPT D, EMP E
+ WHERE D.DEPTNO = E.DEPTNO(+)
+   AND D.DEPTNO IN (30, 40)
+ ORDER BY D.DEPTNO, E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th><th>ENAME</th></tr></thead><tbody><tr><td>인사</td><td>강도윤</td></tr><tr><td>인사</td><td>윤서아</td></tr><tr><td>기획</td><td>NULL</td></tr></tbody></table>
+<p><code>E.DEPTNO(+)</code>의 (+)가 E 쪽에 붙었으니 E에 NULL을 채우고 D의 행을 전부 보존해요. 표준 문법으로는 <code>D LEFT OUTER JOIN E</code>예요.</p>
+</figure>
+
+<h3>OUTER JOIN에서 ON과 WHERE는 달라요</h3>
+<p class="tip">오른쪽 표의 조건을 WHERE에 쓰면 OUTER JOIN이 INNER JOIN처럼 돼요. 짝 없는 행을 남기려면 ON에 써요.</p>
+<figure class="ex">
+<figcaption>월급 500 이상 사원이라는 조건을 어디에 쓰나</figcaption>
+<pre class="run" data-tool="SQL">SELECT D.DNAME, E.ENAME
+  FROM DEPT D LEFT OUTER JOIN EMP E
+    ON D.DEPTNO = E.DEPTNO AND E.SAL &gt;= 500
+ ORDER BY D.DEPTNO, E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th><th>ENAME</th></tr></thead><tbody><tr><td>영업</td><td>한대표</td></tr><tr><td>영업</td><td>김민수</td></tr><tr><td>개발</td><td>이서연</td></tr><tr><td>인사</td><td>NULL</td></tr><tr><td>기획</td><td>NULL</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT D.DNAME, E.ENAME
+  FROM DEPT D LEFT OUTER JOIN EMP E ON D.DEPTNO = E.DEPTNO
+ WHERE E.SAL &gt;= 500
+ ORDER BY D.DEPTNO, E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th><th>ENAME</th></tr></thead><tbody><tr><td>영업</td><td>한대표</td></tr><tr><td>영업</td><td>김민수</td></tr><tr><td>개발</td><td>이서연</td></tr></tbody></table>
+<p>위쪽은 조건이 조인할 짝을 고르는 데 쓰여서 짝을 못 찾은 인사와 기획이 NULL 한 줄씩 남아요. 아래쪽은 조인을 다 하고 나서 WHERE가 거르는데 인사의 강도윤은 450이라 탈락하고 기획의 NULL은 <code>NULL &gt;= 500</code>이 UNKNOWN이라 탈락해요. 결과가 INNER JOIN과 똑같아졌어요.</p>
+</figure>
+
+<h3>COUNT(*)와 COUNT(칼럼)</h3>
+<figure class="ex">
+<figcaption>사원이 없는 부서를 0으로 세려면</figcaption>
+<pre class="run" data-tool="SQL">SELECT D.DNAME, COUNT(*) AS CNT_STAR, COUNT(E.EMPNO) AS CNT_EMP
+  FROM DEPT D LEFT OUTER JOIN EMP E ON D.DEPTNO = E.DEPTNO
+ GROUP BY D.DEPTNO, D.DNAME
+ ORDER BY D.DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th><th>CNT_STAR</th><th>CNT_EMP</th></tr></thead><tbody><tr><td>영업</td><td>4</td><td>4</td></tr><tr><td>개발</td><td>3</td><td>3</td></tr><tr><td>인사</td><td>2</td><td>2</td></tr><tr><td>기획</td><td>1</td><td>0</td></tr></tbody></table>
+<p>기획은 NULL 한 줄이 결과에 있어서 <code>COUNT(*)</code>가 1이에요. <code>COUNT(E.EMPNO)</code>는 NULL을 세지 않아서 0이에요. 사원 수를 센다면 뒤쪽이 맞아요.</p>
+</figure>
+
+<h3>NON-EQUI, CROSS, NATURAL</h3>
+<figure class="ex">
+<figcaption>월급 등급표로 범위 잇기</figcaption>
+<div class="pair"><div class="t"><b>GRADE</b><table><thead><tr><th>GRADE</th><th>LOSAL</th><th>HISAL</th></tr></thead><tbody><tr><td>A</td><td>500</td><td>999</td></tr><tr><td>B</td><td>300</td><td>499</td></tr><tr><td>C</td><td>0</td><td>299</td></tr></tbody></table></div></div>
+<pre class="run" data-tool="SQL">SELECT E.ENAME, E.SAL, G.GRADE
+  FROM EMP E JOIN GRADE G ON E.SAL BETWEEN G.LOSAL AND G.HISAL
+ ORDER BY E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>GRADE</th></tr></thead><tbody><tr><td>한대표</td><td>900</td><td>A</td></tr><tr><td>김민수</td><td>500</td><td>A</td></tr><tr><td>이서연</td><td>520</td><td>A</td></tr><tr><td>박지훈</td><td>300</td><td>B</td></tr><tr><td>최유진</td><td>300</td><td>B</td></tr><tr><td>정하늘</td><td>280</td><td>C</td></tr><tr><td>강도윤</td><td>450</td><td>B</td></tr><tr><td>윤서아</td><td>300</td><td>B</td></tr><tr><td>임수빈</td><td>250</td><td>C</td></tr></tbody></table>
+<p>사원 월급이 GRADE 표의 LOSAL과 HISAL 사이에 들어가는 줄로 이어요. 한대표 900은 A, 정하늘 280은 C예요. 값이 같은지 보지 않고 범위로 잇는 조인이라 NON-EQUI JOIN이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>CROSS JOIN은 모든 조합</figcaption>
+<pre class="run" data-tool="SQL">SELECT COUNT(*) AS 행수 FROM EMP CROSS JOIN DEPT;</pre>
+<table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>36</td></tr></tbody></table>
+<p>사원 9명과 부서 4개의 모든 조합이라 9 × 4 = 36줄이에요. 3개 표를 조인하는데 조건이 하나뿐이면 조건이 최소 N-1개(여기선 2개)라는 규칙을 어겨서 카티션 곱이 섞여요.</p>
+</figure>
+<figure class="ex">
+<figcaption>NATURAL JOIN과 USING</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, DEPTNO, DNAME FROM EMP NATURAL JOIN DEPT WHERE EMPNO &lt;= 3 ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DEPTNO</th><th>DNAME</th></tr></thead><tbody><tr><td>한대표</td><td>10</td><td>영업</td></tr><tr><td>김민수</td><td>10</td><td>영업</td></tr><tr><td>이서연</td><td>20</td><td>개발</td></tr></tbody></table>
+<p>두 표에 이름이 같은 칼럼은 DEPTNO 하나라서 자동으로 <code>E.DEPTNO = D.DEPTNO</code>로 이어요. <code>USING (DEPTNO)</code>도 같은 결과고 공통 칼럼은 결과에 한 번만 나와요. 이 공통 칼럼에 <code>E.DEPTNO</code>처럼 표 이름을 붙이면 Oracle은 오류예요.</p>
+</figure>
+
+<h3>조인 종류 한눈에</h3>
 <div class="tbl"><table>
 <thead><tr><th>종류</th><th>설명</th></tr></thead>
 <tbody>
@@ -302,13 +854,6 @@
 <tr><th>SELF JOIN</th><td>같은 테이블에 별칭 둘을 붙여 이어요</td></tr>
 <tr><th>NATURAL JOIN</th><td>이름이 같은 칼럼으로 자동으로 이어요</td></tr>
 </tbody></table></div>
-<ul>
-<li><code>ON</code>은 조건을 직접 적어요. <code>USING (칼럼)</code>과 NATURAL JOIN의 공통 칼럼에는 테이블 이름이나 별칭을 붙일 수 없어요(오류).</li>
-<li>N개 테이블을 조인하려면 조건이 최소 N-1개 필요해요.</li>
-<li>Oracle 옛 문법 <code>E.DEPTNO(+) = D.DEPTNO</code>는 (+) 붙은 쪽 E에 NULL을 채우고 D 행을 전부 보존해요. 표준으로는 <code>D LEFT OUTER JOIN E</code>예요.</li>
-<li>OUTER JOIN에서 오른쪽 테이블 조건을 WHERE에 쓰면 NULL 행이 걸러져서 INNER JOIN처럼 돼요. ON에 써야 짝 없는 행이 남아요.</li>
-<li><code>COUNT(E.EMPNO)</code>는 NULL을 세지 않고 <code>COUNT(*)</code>는 NULL 행도 세요.</li>
-</ul>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=y-L9EJx4Hck">조인</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 17분. INNER, OUTER, CROSS JOIN을 다뤄요</span></li>
 <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Joins.html">Joins</a><span>Oracle Database 19c SQL Language Reference, 영어 글. NATURAL JOIN과 USING 절의 공통 칼럼 규칙이 나와요</span></li>
@@ -318,14 +863,93 @@
 <section id="k11">
 <h2>서브쿼리</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 활용(서브쿼리)</p>
-<ul>
-<li>위치에 따라 스칼라 서브쿼리(SELECT 절, 한 행 한 칼럼), 인라인 뷰(FROM 절), 중첩 서브쿼리(WHERE, HAVING)예요. GROUP BY 절에는 못 써요.</li>
-<li>단일행 서브쿼리는 <code>=</code>, <code>&gt;</code> 같은 비교 연산자와 쓰고 결과가 2행 이상이면 오류예요. 다중행은 <code>IN</code>, <code>ANY</code>, <code>ALL</code>, <code>EXISTS</code>를 써요.</li>
-<li><code>&gt; ALL</code>은 모든 값보다 클 때, <code>&gt; ANY</code>는 어느 하나보다 클 때 참이에요.</li>
-<li><code>EXISTS</code>는 서브쿼리가 한 행이라도 돌려주면 참이에요. <code>NOT EXISTS</code>는 반대예요.</li>
-<li>연관(상관) 서브쿼리는 안쪽이 바깥쪽 칼럼을 참조해서 바깥 행마다 실행돼요. 바깥이 안쪽 칼럼을 참조할 수는 없어요.</li>
-<li>서브쿼리의 ORDER BY는 인라인 뷰가 아니면 못 써요. <code>NOT IN</code>에 NULL이 섞이면 결과가 비어요.</li>
-</ul>
+<p class="gist">서브쿼리는 괄호 안의 SELECT예요. 결과가 <b>한 행이냐 여러 행이냐</b>에 맞는 연산자를 고르고 NOT IN에 NULL이 끼면 결과가 비는 것까지 봐요.</p>
+
+<h3>위치에 따른 세 종류</h3>
+<figure class="ex">
+<figcaption>SELECT 절, FROM 절, WHERE 절에 넣은 서브쿼리</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL, (SELECT MAX(SAL) FROM EMP) AS MAX_SAL
+  FROM EMP WHERE EMPNO &lt;= 3;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>MAX_SAL</th></tr></thead><tbody><tr><td>한대표</td><td>900</td><td>900</td></tr><tr><td>김민수</td><td>500</td><td>900</td></tr><tr><td>이서연</td><td>520</td><td>900</td></tr></tbody></table>
+<p>SELECT 절의 서브쿼리는 스칼라 서브쿼리예요. 한 행 한 칼럼이어야 하고 바깥 행마다 같은 값 900이 붙어요.</p>
+<pre class="run" data-tool="SQL">SELECT DEPTNO, AVG_SAL
+  FROM (SELECT DEPTNO, AVG(SAL) AS AVG_SAL FROM EMP GROUP BY DEPTNO)
+ WHERE AVG_SAL &gt;= 400;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>AVG_SAL</th></tr></thead><tbody><tr><td>10</td><td>487.5</td></tr></tbody></table>
+<p>FROM 절은 인라인 뷰예요. 안쪽이 만든 가상의 표에 다시 WHERE를 걸어요. 집계 결과인 AVG_SAL에 WHERE로 조건을 걸 수 있는 게 장점이에요. 인라인 뷰 안에서는 ORDER BY를 쓸 수 있어요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ WHERE SAL &gt; (SELECT AVG(SAL) FROM EMP)
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>한대표</td><td>900</td></tr><tr><td>김민수</td><td>500</td></tr><tr><td>이서연</td><td>520</td></tr><tr><td>강도윤</td><td>450</td></tr></tbody></table>
+<p>WHERE와 HAVING 안의 서브쿼리는 중첩 서브쿼리예요. 평균은 3800 / 9로 422.2이고 그보다 많이 받는 4명이 나와요. GROUP BY 절에는 서브쿼리를 못 써요.</p>
+</figure>
+
+<h3>단일행과 다중행</h3>
+<p class="tip">단일행 연산자(<code>=</code>, <code>&gt;</code>)에 여러 행이 돌아오면 오류예요. 여러 행이 올 수 있으면 IN, ANY, ALL, EXISTS를 써요.</p>
+<figure class="ex">
+<figcaption>안쪽이 여러 행을 돌려주면</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP
+ WHERE SAL = (SELECT SAL FROM EMP WHERE DEPTNO = 20);
+<samp>ORA-01427: single-row subquery returns more than one row</samp></pre>
+<p>20번 부서에는 520, 300, 280 세 값이 있어서 <code>=</code> 한 값과 비교할 수 없어요. <code>IN</code>으로 바꾸면 돌아요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ WHERE SAL IN (SELECT SAL FROM EMP WHERE DEPTNO = 20)
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>이서연</td><td>520</td></tr><tr><td>박지훈</td><td>300</td></tr><tr><td>최유진</td><td>300</td></tr><tr><td>정하늘</td><td>280</td></tr><tr><td>윤서아</td><td>300</td></tr></tbody></table>
+<p>20번 부서의 월급 520, 300, 280 중 하나와 같으면 통과해요. 이서연, 박지훈, 최유진, 정하늘, 윤서아가 나와요. 박지훈과 윤서아는 다른 부서지만 월급 300이 같아서 따라 들어와요.</p>
+</figure>
+
+<h3>ANY와 ALL은 비교 방향으로 읽어요</h3>
+<figure class="ex">
+<figcaption>30번 부서 월급은 450과 300</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ WHERE SAL &gt; ALL (SELECT SAL FROM EMP WHERE DEPTNO = 30)
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>한대표</td><td>900</td></tr><tr><td>김민수</td><td>500</td></tr><tr><td>이서연</td><td>520</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ WHERE SAL &gt; ANY (SELECT SAL FROM EMP WHERE DEPTNO = 30)
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>한대표</td><td>900</td></tr><tr><td>김민수</td><td>500</td></tr><tr><td>이서연</td><td>520</td></tr><tr><td>강도윤</td><td>450</td></tr></tbody></table>
+<p><code>&gt; ALL</code>은 두 값보다 다 커야 하니 450 초과인 세 명만 나와요. <code>&gt; ANY</code>는 어느 하나보다 크면 되니 300 초과면 돼서 강도윤(450)까지 들어와요. 값이 작은 쪽이 기준이 되는 게 ANY, 큰 쪽이 기준이 되는 게 ALL이에요.</p>
+</figure>
+
+<h3>EXISTS와 연관 서브쿼리</h3>
+<p>연관 서브쿼리는 안쪽이 바깥쪽 칼럼을 참조해서 바깥 행마다 안쪽을 새로 실행해요. 바깥에서 안쪽 칼럼을 참조하는 건 안 돼요.</p>
+<figure class="ex">
+<figcaption>사원이 있는 부서와 없는 부서</figcaption>
+<pre class="run" data-tool="SQL">SELECT D.DNAME FROM DEPT D
+ WHERE EXISTS (SELECT 1 FROM EMP E WHERE E.DEPTNO = D.DEPTNO)
+ ORDER BY D.DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th></tr></thead><tbody><tr><td>영업</td></tr><tr><td>개발</td></tr><tr><td>인사</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT D.DNAME FROM DEPT D
+ WHERE NOT EXISTS (SELECT 1 FROM EMP E WHERE E.DEPTNO = D.DEPTNO)
+ ORDER BY D.DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DNAME</th></tr></thead><tbody><tr><td>기획</td></tr></tbody></table>
+<p>EXISTS는 안쪽이 한 행이라도 돌려주면 참이에요. 안쪽 SELECT의 내용은 상관없어서 1을 써요. 영업, 개발, 인사는 사원이 있어 위쪽에, 기획은 아래쪽 NOT EXISTS에 나와요.</p>
+</figure>
+<figure class="ex">
+<figcaption>자기 부서 평균보다 많이 받는 사원</figcaption>
+<pre class="run" data-tool="SQL">SELECT E.ENAME, E.DEPTNO, E.SAL FROM EMP E
+ WHERE E.SAL &gt; (SELECT AVG(SAL) FROM EMP WHERE DEPTNO = E.DEPTNO)
+ ORDER BY E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DEPTNO</th><th>SAL</th></tr></thead><tbody><tr><td>한대표</td><td>10</td><td>900</td></tr><tr><td>김민수</td><td>10</td><td>500</td></tr><tr><td>이서연</td><td>20</td><td>520</td></tr><tr><td>강도윤</td><td>30</td><td>450</td></tr></tbody></table>
+<p>한대표는 10번 부서 평균 487.5와 비교하고 이서연은 20번 평균 366.7과 비교해요. 안쪽의 <code>E.DEPTNO</code>가 바깥 행의 값이라 바깥 행이 바뀔 때마다 평균도 바뀌어요.</p>
+</figure>
+
+<h3>NOT IN과 NULL</h3>
+<p class="tip">NOT IN 목록에 NULL이 하나라도 있으면 결과가 0줄이에요. 서브쿼리 결과에 NULL이 섞일 수 있는지 먼저 봐요.</p>
+<figure class="ex">
+<figcaption>관리자가 아닌 사원 찾기</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP
+ WHERE EMPNO NOT IN (SELECT MGR FROM EMP);
+<samp>(0줄)</samp></pre>
+<p>MGR 열에는 1, 2, 3, 7이 있고 한대표의 NULL도 있어요. 목록이 (1, 2, 3, 7, NULL)이라 모든 사원이 <code>&lt;&gt; NULL</code>에서 UNKNOWN이 돼서 0줄이에요. 아래처럼 NULL을 빼거나 NOT EXISTS로 바꿔요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP
+ WHERE EMPNO NOT IN (SELECT MGR FROM EMP WHERE MGR IS NOT NULL)
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th></tr></thead><tbody><tr><td>박지훈</td></tr><tr><td>최유진</td></tr><tr><td>정하늘</td></tr><tr><td>윤서아</td></tr><tr><td>임수빈</td></tr></tbody></table>
+<p>부하가 없는 5명(박지훈, 최유진, 정하늘, 윤서아, 임수빈)이 나와요. 서브쿼리의 ORDER BY는 인라인 뷰 말고는 쓸 수 없어요.</p>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=80q2RvQpyLw">서브쿼리</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 9분. 스칼라, 인라인 뷰, 중첩 서브쿼리를 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=hKXNg-H1YZk">중첩 서브쿼리</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 15분. 단일행, 다중행, 다중 칼럼 서브쿼리를 다뤄요</span></li>
@@ -335,6 +959,56 @@
 <section id="k12">
 <h2>집합 연산자</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 활용(집합 연산자)</p>
+<p class="gist">집합 연산자는 두 SELECT 결과를 집합처럼 합치고 겹치고 빼요. <b>중복을 남기는 건 UNION ALL 하나</b>이고 나머지는 중복을 없애요.</p>
+
+<h3>두 집합으로 네 연산자를 다 보기</h3>
+<p>10번 부서의 JOB 목록과 20번 부서의 JOB 목록 두 개를 놓고 연산자만 바꿔 볼게요.</p>
+<figure class="ex">
+<figcaption>재료가 되는 두 결과</figcaption>
+<div class="pair">
+<div class="t"><b>10번 부서 JOB</b><table><thead><tr><th>JOB</th></tr></thead><tbody><tr><td>CEO</td></tr><tr><td>MANAGER</td></tr><tr><td>CLERK</td></tr><tr><td>CLERK</td></tr></tbody></table></div>
+<div class="t"><b>20번 부서 JOB</b><table><thead><tr><th>JOB</th></tr></thead><tbody><tr><td>MANAGER</td></tr><tr><td>CLERK</td></tr><tr><td>CLERK</td></tr></tbody></table></div>
+</div>
+<p>CLERK이 10번에 두 줄, 20번에 두 줄 있어요. 이 중복이 연산자마다 어떻게 되는지가 핵심이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>UNION과 UNION ALL</figcaption>
+<pre class="run" data-tool="SQL">SELECT JOB FROM EMP WHERE DEPTNO = 10
+UNION
+SELECT JOB FROM EMP WHERE DEPTNO = 20
+ORDER BY JOB;</pre>
+<table class="grid"><thead><tr><th>JOB</th></tr></thead><tbody><tr><td>CEO</td></tr><tr><td>CLERK</td></tr><tr><td>MANAGER</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT JOB FROM EMP WHERE DEPTNO = 10
+UNION ALL
+SELECT JOB FROM EMP WHERE DEPTNO = 20
+ORDER BY JOB;</pre>
+<table class="grid"><thead><tr><th>JOB</th></tr></thead><tbody><tr><td>CEO</td></tr><tr><td>CLERK</td></tr><tr><td>CLERK</td></tr><tr><td>CLERK</td></tr><tr><td>CLERK</td></tr><tr><td>MANAGER</td></tr><tr><td>MANAGER</td></tr></tbody></table>
+<p>UNION은 합집합이고 중복을 없애서 세 줄이에요. UNION ALL은 4줄과 3줄을 그대로 붙여 7줄이에요. 중복을 없애려면 정렬이나 비교가 필요해서 UNION ALL이 더 빨라요.</p>
+</figure>
+<figure class="ex">
+<figcaption>INTERSECT와 MINUS</figcaption>
+<pre class="run" data-tool="SQL">SELECT JOB FROM EMP WHERE DEPTNO = 10
+INTERSECT
+SELECT JOB FROM EMP WHERE DEPTNO = 20
+ORDER BY JOB;</pre>
+<table class="grid"><thead><tr><th>JOB</th></tr></thead><tbody><tr><td>CLERK</td></tr><tr><td>MANAGER</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT JOB FROM EMP WHERE DEPTNO = 10
+MINUS
+SELECT JOB FROM EMP WHERE DEPTNO = 20;</pre>
+<table class="grid"><thead><tr><th>JOB</th></tr></thead><tbody><tr><td>CEO</td></tr></tbody></table>
+<p>INTERSECT는 양쪽에 다 있는 MANAGER와 CLERK만 한 번씩 남겨요. MINUS는 앞쪽에서 뒤쪽에 있는 것을 뺀 차집합이라 10번에만 있는 CEO만 남아요. 순서를 뒤집으면 20번에만 있는 JOB이 없어서 0줄이에요. SQL Server와 표준 SQL은 MINUS 대신 EXCEPT를 써요.</p>
+</figure>
+
+<h3>칼럼 규칙</h3>
+<p class="tip">결과의 칼럼 이름은 항상 첫 SELECT를 따라요. ORDER BY도 마지막 SELECT 뒤에 한 번만 써요.</p>
+<figure class="ex">
+<figcaption>이름이 다른 칼럼도 합칠 수 있어요</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME AS 이름 FROM EMP WHERE EMPNO = 1
+UNION ALL
+SELECT DNAME FROM DEPT WHERE DEPTNO = 40;</pre>
+<table class="grid"><thead><tr><th>이름</th></tr></thead><tbody><tr><td>한대표</td></tr><tr><td>기획</td></tr></tbody></table>
+<p>사원 이름과 부서 이름이 한 칼럼에 합쳐지고 머리글은 첫 SELECT의 별칭 "이름"이에요. 칼럼 개수가 같고 대응하는 타입이 호환되기만 하면 돼요. 한쪽이 칼럼 두 개이고 다른 쪽이 하나이면 오류예요.</p>
+</figure>
 <div class="tbl"><table>
 <thead><tr><th>연산자</th><th>결과</th></tr></thead>
 <tbody>
@@ -343,10 +1017,6 @@
 <tr><th>INTERSECT</th><td>교집합. 중복 없이</td></tr>
 <tr><th>MINUS(Oracle) / EXCEPT(SQL Server, 표준)</th><td>차집합. 중복 없이</td></tr>
 </tbody></table></div>
-<ul>
-<li>두 SELECT의 칼럼 개수가 같고 대응 칼럼의 데이터 타입이 호환돼야 해요. 칼럼 이름은 달라도 되고 결과 이름은 첫 SELECT를 따라요.</li>
-<li>ORDER BY는 마지막 SELECT 뒤에 한 번만 써요.</li>
-</ul>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/The-UNION-ALL-INTERSECT-MINUS-Operators.html">UNION, INTERSECT, MINUS</a><span>Oracle Database 19c SQL Language Reference, 영어 글. 집합 연산자의 규칙과 결과 정렬이 나와요</span></li>
 </ul>
@@ -355,6 +1025,67 @@
 <section id="k13">
 <h2>그룹 함수</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 활용(그룹 함수)</p>
+<p class="gist">ROLLUP, CUBE, GROUPING SETS는 <b>소계와 총계를 한 번에</b> 만드는 GROUP BY예요. 결과가 몇 줄이고 어느 칼럼이 NULL인지를 손으로 세는 문제가 나와요.</p>
+
+<h3>ROLLUP은 오른쪽부터 한 칼럼씩 벗겨요</h3>
+<p>ROLLUP(A, B)는 (A, B), (A), 전체 세 가지로 묶어요. 사원 표를 부서와 직무로 묶어 월급 합계를 구해 볼게요.</p>
+<figure class="ex">
+<figcaption>ROLLUP(DEPTNO, JOB)</figcaption>
+<pre class="run" data-tool="SQL">SELECT DEPTNO, JOB, SUM(SAL) AS SUM_SAL
+  FROM EMP
+ GROUP BY ROLLUP(DEPTNO, JOB)
+ ORDER BY DEPTNO, JOB;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>JOB</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>10</td><td>CEO</td><td>900</td></tr><tr><td>10</td><td>CLERK</td><td>550</td></tr><tr><td>10</td><td>MANAGER</td><td>500</td></tr><tr><td>10</td><td>NULL</td><td>1950</td></tr><tr><td>20</td><td>CLERK</td><td>580</td></tr><tr><td>20</td><td>MANAGER</td><td>520</td></tr><tr><td>20</td><td>NULL</td><td>1100</td></tr><tr><td>30</td><td>CLERK</td><td>300</td></tr><tr><td>30</td><td>MANAGER</td><td>450</td></tr><tr><td>30</td><td>NULL</td><td>750</td></tr><tr><td>NULL</td><td>NULL</td><td>3800</td></tr></tbody></table>
+<p>10번 부서의 CEO, CLERK, MANAGER 세 줄 뒤에 JOB이 NULL인 줄(1950)이 10번 부서 소계예요. 맨 아래 DEPTNO와 JOB이 둘 다 NULL인 줄(3800)이 총계예요. 11줄이에요. 칼럼이 n개면 n+1가지로 묶여서 여기서는 (DEPTNO, JOB), (DEPTNO), 전체 세 가지예요.</p>
+</figure>
+
+<h3>순서를 바꾸면 소계가 달라져요</h3>
+<figure class="ex">
+<figcaption>ROLLUP(JOB, DEPTNO)</figcaption>
+<pre class="run" data-tool="SQL">SELECT JOB, DEPTNO, SUM(SAL) AS SUM_SAL
+  FROM EMP
+ GROUP BY ROLLUP(JOB, DEPTNO)
+ ORDER BY JOB, DEPTNO;</pre>
+<table class="grid"><thead><tr><th>JOB</th><th>DEPTNO</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>CEO</td><td>10</td><td>900</td></tr><tr><td>CEO</td><td>NULL</td><td>900</td></tr><tr><td>CLERK</td><td>10</td><td>550</td></tr><tr><td>CLERK</td><td>20</td><td>580</td></tr><tr><td>CLERK</td><td>30</td><td>300</td></tr><tr><td>CLERK</td><td>NULL</td><td>1430</td></tr><tr><td>MANAGER</td><td>10</td><td>500</td></tr><tr><td>MANAGER</td><td>20</td><td>520</td></tr><tr><td>MANAGER</td><td>30</td><td>450</td></tr><tr><td>MANAGER</td><td>NULL</td><td>1470</td></tr><tr><td>NULL</td><td>NULL</td><td>3800</td></tr></tbody></table>
+<p>이번에는 부서별 소계 대신 직무별 소계가 나와요. CLERK 소계는 1430이에요. 앞 예제의 부서별 CLERK 550, 580, 300을 합친 값이에요. 칼럼 순서를 바꾸면 소계의 의미가 달라지니 순서가 중요해요.</p>
+</figure>
+
+<h3>CUBE는 모든 조합</h3>
+<p class="tip">칼럼이 n개면 ROLLUP은 n+1가지, CUBE는 2의 n제곱 가지예요. 둘 다 2개면 3가지와 4가지예요.</p>
+<figure class="ex">
+<figcaption>CUBE(DEPTNO, JOB)와 GROUPING 함수</figcaption>
+<pre class="run" data-tool="SQL">SELECT DEPTNO, JOB, SUM(SAL) AS SUM_SAL,
+       GROUPING(DEPTNO) AS G_DEPT, GROUPING(JOB) AS G_JOB
+  FROM EMP
+ GROUP BY CUBE(DEPTNO, JOB)
+ ORDER BY DEPTNO, JOB;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>JOB</th><th>SUM_SAL</th><th>G_DEPT</th><th>G_JOB</th></tr></thead><tbody><tr><td>10</td><td>CEO</td><td>900</td><td>0</td><td>0</td></tr><tr><td>10</td><td>CLERK</td><td>550</td><td>0</td><td>0</td></tr><tr><td>10</td><td>MANAGER</td><td>500</td><td>0</td><td>0</td></tr><tr><td>10</td><td>NULL</td><td>1950</td><td>0</td><td>1</td></tr><tr><td>20</td><td>CLERK</td><td>580</td><td>0</td><td>0</td></tr><tr><td>20</td><td>MANAGER</td><td>520</td><td>0</td><td>0</td></tr><tr><td>20</td><td>NULL</td><td>1100</td><td>0</td><td>1</td></tr><tr><td>30</td><td>CLERK</td><td>300</td><td>0</td><td>0</td></tr><tr><td>30</td><td>MANAGER</td><td>450</td><td>0</td><td>0</td></tr><tr><td>30</td><td>NULL</td><td>750</td><td>0</td><td>1</td></tr><tr><td>NULL</td><td>CEO</td><td>900</td><td>1</td><td>0</td></tr><tr><td>NULL</td><td>CLERK</td><td>1430</td><td>1</td><td>0</td></tr><tr><td>NULL</td><td>MANAGER</td><td>1470</td><td>1</td><td>0</td></tr><tr><td>NULL</td><td>NULL</td><td>3800</td><td>1</td><td>1</td></tr></tbody></table>
+<p>ROLLUP의 11줄에 JOB별 합계(DEPTNO가 NULL인 CEO 900, CLERK 1430, MANAGER 1470) 세 줄이 더해져 14줄이에요. 묶음은 (DEPTNO, JOB), (DEPTNO), (JOB), 전체 네 가지예요. GROUPING(칼럼)은 그 줄에서 칼럼이 집계에서 빠졌으면 1이에요. 원래 값이 NULL인 줄과 소계 줄을 이 값으로 구분해요.</p>
+</figure>
+
+<h3>GROUPING SETS는 적은 것만</h3>
+<figure class="ex">
+<figcaption>부서별 합계와 직무별 합계만 따로</figcaption>
+<pre class="run" data-tool="SQL">SELECT DEPTNO, JOB, SUM(SAL) AS SUM_SAL
+  FROM EMP
+ GROUP BY GROUPING SETS (DEPTNO, JOB)
+ ORDER BY DEPTNO, JOB;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>JOB</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>10</td><td>NULL</td><td>1950</td></tr><tr><td>20</td><td>NULL</td><td>1100</td></tr><tr><td>30</td><td>NULL</td><td>750</td></tr><tr><td>NULL</td><td>CEO</td><td>900</td></tr><tr><td>NULL</td><td>CLERK</td><td>1430</td></tr><tr><td>NULL</td><td>MANAGER</td><td>1470</td></tr></tbody></table>
+<p>적어 준 두 묶음, 부서별 3줄과 직무별 3줄이 합쳐 6줄이에요. 총계 줄은 안 만들어요. 순서를 바꿔 적어도 같은 결과예요.</p>
+</figure>
+
+<h3>GROUPING으로 소계에 이름 붙이기</h3>
+<figure class="ex">
+<figcaption>NULL 대신 "소계", "총계" 글자</figcaption>
+<pre class="run" data-tool="SQL">SELECT CASE WHEN GROUPING(DEPTNO) = 1 THEN '총계' ELSE TO_CHAR(DEPTNO) END AS 부서,
+       CASE WHEN GROUPING(JOB) = 1 THEN '소계' ELSE JOB END AS 직무,
+       SUM(SAL) AS SUM_SAL
+  FROM EMP
+ GROUP BY ROLLUP(DEPTNO, JOB)
+ ORDER BY GROUPING(DEPTNO), DEPTNO, GROUPING(JOB), JOB;</pre>
+<table class="grid"><thead><tr><th>부서</th><th>직무</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>10</td><td>CEO</td><td>900</td></tr><tr><td>10</td><td>CLERK</td><td>550</td></tr><tr><td>10</td><td>MANAGER</td><td>500</td></tr><tr><td>10</td><td>소계</td><td>1950</td></tr><tr><td>20</td><td>CLERK</td><td>580</td></tr><tr><td>20</td><td>MANAGER</td><td>520</td></tr><tr><td>20</td><td>소계</td><td>1100</td></tr><tr><td>30</td><td>CLERK</td><td>300</td></tr><tr><td>30</td><td>MANAGER</td><td>450</td></tr><tr><td>30</td><td>소계</td><td>750</td></tr><tr><td>총계</td><td>소계</td><td>3800</td></tr></tbody></table>
+<p>총계 줄은 두 칼럼 모두 집계에서 빠져서 부서에는 "총계", 직무에는 "소계"가 같이 찍혀요. 부서 소계 줄은 부서 값이 있고 직무만 "소계"예요. SQL Server의 옛 문법은 <code>GROUP BY A, B WITH ROLLUP</code>이에요.</p>
+</figure>
 <div class="tbl"><table>
 <thead><tr><th>구문</th><th>집계 단위</th></tr></thead>
 <tbody>
@@ -362,11 +1093,6 @@
 <tr><th><code>CUBE(A, B)</code></th><td>(A, B), (A), (B), 전체. 2의 n제곱 가지</td></tr>
 <tr><th><code>GROUPING SETS(A, B)</code></th><td>적어 준 그룹만 따로따로. 순서는 상관없어요</td></tr>
 </tbody></table></div>
-<ul>
-<li>소계와 총계 행에서는 집계에서 빠진 칼럼이 NULL로 나와요. <code>GROUPING(칼럼)</code>은 그 행에서 칼럼이 집계에서 빠졌으면 1, 아니면 0이에요. 원래 NULL인 데이터와 구분할 때 써요.</li>
-<li><code>ROLLUP(A, B)</code>와 <code>ROLLUP(B, A)</code>는 결과가 달라요.</li>
-<li>SQL Server의 옛 문법은 <code>GROUP BY A, B WITH ROLLUP</code>이에요.</li>
-</ul>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=UC3mf3nnr-Q">그룹 함수</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 16분. ROLLUP, CUBE, GROUPING SETS, GROUPING을 다뤄요</span></li>
 </ul>
@@ -375,7 +1101,98 @@
 <section id="k14">
 <h2>윈도우 함수</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 활용(윈도우 함수)</p>
-<pre><code>함수(인자) OVER ([PARTITION BY 칼럼] [ORDER BY 칼럼] [ROWS | RANGE 범위])</code></pre>
+<p class="gist">윈도우 함수는 <b>행을 합치지 않고</b> 각 행 옆에 순위나 누적 같은 계산 결과를 붙여요. GROUP BY가 9줄을 3줄로 줄인다면 윈도우 함수는 9줄을 9줄 그대로 두고 칼럼만 더해요.</p>
+<pre class="run" data-tool="문법">함수(인자) OVER ([PARTITION BY 칼럼] [ORDER BY 칼럼] [ROWS | RANGE 범위])</pre>
+
+<h3>순위 함수는 동점 처리가 달라요</h3>
+<p class="tip">월급 300이 셋이면 RANK는 5, 5, 5 다음에 8이에요. DENSE_RANK는 6이고 ROW_NUMBER는 동점이어도 다 달라요.</p>
+<figure class="ex">
+<figcaption>월급이 많은 순서로 세 가지 순위</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL,
+       RANK() OVER (ORDER BY SAL DESC) AS RNK,
+       DENSE_RANK() OVER (ORDER BY SAL DESC) AS DRNK,
+       ROW_NUMBER() OVER (ORDER BY SAL DESC, EMPNO) AS RN
+  FROM EMP
+ ORDER BY SAL DESC, EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>RNK</th><th>DRNK</th><th>RN</th></tr></thead><tbody><tr><td>한대표</td><td>900</td><td>1</td><td>1</td><td>1</td></tr><tr><td>이서연</td><td>520</td><td>2</td><td>2</td><td>2</td></tr><tr><td>김민수</td><td>500</td><td>3</td><td>3</td><td>3</td></tr><tr><td>강도윤</td><td>450</td><td>4</td><td>4</td><td>4</td></tr><tr><td>박지훈</td><td>300</td><td>5</td><td>5</td><td>5</td></tr><tr><td>최유진</td><td>300</td><td>5</td><td>5</td><td>6</td></tr><tr><td>윤서아</td><td>300</td><td>5</td><td>5</td><td>7</td></tr><tr><td>정하늘</td><td>280</td><td>8</td><td>6</td><td>8</td></tr><tr><td>임수빈</td><td>250</td><td>9</td><td>7</td><td>9</td></tr></tbody></table>
+<p>박지훈, 최유진, 윤서아가 같은 300이라 RANK와 DENSE_RANK 모두 셋을 5등으로 매겨요. 다음 사람인 정하늘(280)이 RANK에서는 8등이에요. 5등이 셋이라 6, 7등을 건너뛰어요. DENSE_RANK에서는 6등이에요. ROW_NUMBER는 동점에 임의로 번호를 주기 때문에 EMPNO를 ORDER BY에 더해 순서를 고정했어요. NTILE(n)은 줄을 n등분해 1부터 n까지 구간 번호를 붙이는 함수예요.</p>
+</figure>
+
+<h3>PARTITION BY는 그룹을 나누되 줄을 안 합쳐요</h3>
+<figure class="ex">
+<figcaption>부서별 합계와 부서 안 순위를 사원 옆에</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, DEPTNO, SAL,
+       SUM(SAL) OVER (PARTITION BY DEPTNO) AS DEPT_SUM,
+       RANK() OVER (PARTITION BY DEPTNO ORDER BY SAL DESC) AS DEPT_RNK
+  FROM EMP
+ ORDER BY DEPTNO, SAL DESC, EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DEPTNO</th><th>SAL</th><th>DEPT_SUM</th><th>DEPT_RNK</th></tr></thead><tbody><tr><td>한대표</td><td>10</td><td>900</td><td>1950</td><td>1</td></tr><tr><td>김민수</td><td>10</td><td>500</td><td>1950</td><td>2</td></tr><tr><td>박지훈</td><td>10</td><td>300</td><td>1950</td><td>3</td></tr><tr><td>임수빈</td><td>10</td><td>250</td><td>1950</td><td>4</td></tr><tr><td>이서연</td><td>20</td><td>520</td><td>1100</td><td>1</td></tr><tr><td>최유진</td><td>20</td><td>300</td><td>1100</td><td>2</td></tr><tr><td>정하늘</td><td>20</td><td>280</td><td>1100</td><td>3</td></tr><tr><td>강도윤</td><td>30</td><td>450</td><td>750</td><td>1</td></tr><tr><td>윤서아</td><td>30</td><td>300</td><td>750</td><td>2</td></tr></tbody></table>
+<p>사원 9줄이 그대로 남고 10번 부서 사원 네 줄에는 모두 1950이 붙어요. 순위는 부서가 바뀔 때 다시 1부터 시작해요. <code>GROUP BY DEPTNO</code>로 같은 합계를 구하면 부서 3줄만 남고 사원 이름은 쓸 수 없어요.</p>
+</figure>
+
+<h3>누적 합계와 범위</h3>
+<p class="tip">집계 함수에 ORDER BY를 주면 기본 범위가 "처음부터 현재 행까지"예요. 이때 값이 같은 행은 한 덩어리로 묶여요.</p>
+<figure class="ex">
+<figcaption>월급이 적은 순서로 쌓기</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL,
+       SUM(SAL) OVER (ORDER BY SAL, EMPNO ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS ROWS_CUM,
+       SUM(SAL) OVER (ORDER BY SAL) AS DEFAULT_CUM,
+       SUM(SAL) OVER (ORDER BY SAL, EMPNO ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS LAST_TWO
+  FROM EMP
+ ORDER BY SAL, EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>ROWS_CUM</th><th>DEFAULT_CUM</th><th>LAST_TWO</th></tr></thead><tbody><tr><td>임수빈</td><td>250</td><td>250</td><td>250</td><td>250</td></tr><tr><td>정하늘</td><td>280</td><td>530</td><td>530</td><td>530</td></tr><tr><td>박지훈</td><td>300</td><td>830</td><td>1430</td><td>580</td></tr><tr><td>최유진</td><td>300</td><td>1130</td><td>1430</td><td>600</td></tr><tr><td>윤서아</td><td>300</td><td>1430</td><td>1430</td><td>600</td></tr><tr><td>강도윤</td><td>450</td><td>1880</td><td>1880</td><td>750</td></tr><tr><td>김민수</td><td>500</td><td>2380</td><td>2380</td><td>950</td></tr><tr><td>이서연</td><td>520</td><td>2900</td><td>2900</td><td>1020</td></tr><tr><td>한대표</td><td>900</td><td>3800</td><td>3800</td><td>1420</td></tr></tbody></table>
+<p>ROWS_CUM은 한 줄씩 더해 가서 박지훈 830, 최유진 1130, 윤서아 1430이에요. DEFAULT_CUM은 ORDER BY만 줬을 때의 기본 범위(RANGE)라서 SAL이 같은 300 세 명이 한꺼번에 묶여 모두 1430이에요. LAST_TWO는 바로 앞 행과 현재 행 두 줄의 합이라 정하늘은 280 + 250 = 530이고 박지훈은 300 + 280 = 580이에요. ROWS는 물리적 행 수로 세고 RANGE는 값이 같은 행을 함께 묶어요.</p>
+</figure>
+
+<h3>앞뒤 행과 처음, 마지막 값</h3>
+<figure class="ex">
+<figcaption>LAG, LEAD와 부서의 최고, 최저</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL,
+       LAG(SAL) OVER (ORDER BY EMPNO) AS PREV_SAL,
+       LEAD(SAL) OVER (ORDER BY EMPNO) AS NEXT_SAL
+  FROM EMP
+ WHERE EMPNO &lt;= 4
+ ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>PREV_SAL</th><th>NEXT_SAL</th></tr></thead><tbody><tr><td>한대표</td><td>900</td><td>NULL</td><td>500</td></tr><tr><td>김민수</td><td>500</td><td>900</td><td>520</td></tr><tr><td>이서연</td><td>520</td><td>500</td><td>300</td></tr><tr><td>박지훈</td><td>300</td><td>520</td><td>NULL</td></tr></tbody></table>
+<p>LAG는 바로 앞 행의 값을 가져와요. 첫 줄인 한대표는 앞이 없어서 NULL이고 LEAD는 반대로 바로 뒤 행의 값을 가져와요. EMPNO 4 이하로 먼저 거른 뒤에 계산하니 마지막 줄 박지훈의 NEXT_SAL은 NULL이에요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL,
+       FIRST_VALUE(ENAME) OVER (ORDER BY SAL DESC, EMPNO) AS TOP1,
+       LAST_VALUE(ENAME) OVER (ORDER BY SAL DESC, EMPNO) AS DEFAULT_LAST,
+       LAST_VALUE(ENAME) OVER (ORDER BY SAL DESC, EMPNO
+         ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS REAL_LAST
+  FROM EMP
+ WHERE DEPTNO = 30
+ ORDER BY SAL DESC;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>TOP1</th><th>DEFAULT_LAST</th><th>REAL_LAST</th></tr></thead><tbody><tr><td>강도윤</td><td>450</td><td>강도윤</td><td>강도윤</td><td>윤서아</td></tr><tr><td>윤서아</td><td>300</td><td>강도윤</td><td>윤서아</td><td>윤서아</td></tr></tbody></table>
+<p>FIRST_VALUE는 정렬한 범위의 첫 행 값이라 30번 부서 최고 월급자인 강도윤이에요. LAST_VALUE는 기본 범위가 현재 행까지라서 그냥 쓰면 자기 이름이 나와요. 범위를 <code>UNBOUNDED FOLLOWING</code>까지 늘려야 진짜 마지막 행(윤서아)이 나와요.</p>
+</figure>
+
+<h3>비율 함수</h3>
+<figure class="ex">
+<figcaption>전체 월급 중 내 몫과 누적 분포</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL,
+       NTILE(3) OVER (ORDER BY SAL DESC, EMPNO) AS TILE,
+       ROUND(CUME_DIST() OVER (ORDER BY SAL), 2) AS CUME,
+       ROUND(RATIO_TO_REPORT(SAL) OVER (), 3) AS RATIO
+  FROM EMP
+ ORDER BY SAL DESC, EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>TILE</th><th>CUME</th><th>RATIO</th></tr></thead><tbody><tr><td>한대표</td><td>900</td><td>1</td><td>1</td><td>0.237</td></tr><tr><td>이서연</td><td>520</td><td>1</td><td>0.89</td><td>0.137</td></tr><tr><td>김민수</td><td>500</td><td>1</td><td>0.78</td><td>0.132</td></tr><tr><td>강도윤</td><td>450</td><td>2</td><td>0.67</td><td>0.118</td></tr><tr><td>박지훈</td><td>300</td><td>2</td><td>0.56</td><td>0.079</td></tr><tr><td>최유진</td><td>300</td><td>2</td><td>0.56</td><td>0.079</td></tr><tr><td>윤서아</td><td>300</td><td>3</td><td>0.56</td><td>0.079</td></tr><tr><td>정하늘</td><td>280</td><td>3</td><td>0.22</td><td>0.074</td></tr><tr><td>임수빈</td><td>250</td><td>3</td><td>0.11</td><td>0.066</td></tr></tbody></table>
+<p>NTILE(3)은 9줄을 3줄씩 세 구간으로 나눠요. CUME_DIST는 "나보다 같거나 작은 줄의 비율"이라 가장 높은 한대표는 1이에요. RATIO_TO_REPORT는 SAL을 전체 합 3800으로 나눈 값이라 한대표는 900 / 3800 = 0.237이에요. PERCENT_RANK는 (순위 - 1) / (전체 줄 수 - 1)이에요.</p>
+</figure>
+
+<h3>WHERE에서는 못 써요</h3>
+<p>윈도우 함수는 SELECT 절과 ORDER BY 절에서만 써요. 순위 조건을 걸려면 인라인 뷰로 한 번 감싸요.</p>
+<figure class="ex">
+<figcaption>부서별 월급 상위 2명</figcaption>
+<pre class="run" data-tool="SQL">SELECT * FROM (
+  SELECT ENAME, DEPTNO, SAL,
+         RANK() OVER (PARTITION BY DEPTNO ORDER BY SAL DESC) AS RNK
+    FROM EMP)
+ WHERE RNK &lt;= 2
+ ORDER BY DEPTNO, RNK;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>DEPTNO</th><th>SAL</th><th>RNK</th></tr></thead><tbody><tr><td>한대표</td><td>10</td><td>900</td><td>1</td></tr><tr><td>김민수</td><td>10</td><td>500</td><td>2</td></tr><tr><td>이서연</td><td>20</td><td>520</td><td>1</td></tr><tr><td>최유진</td><td>20</td><td>300</td><td>2</td></tr><tr><td>강도윤</td><td>30</td><td>450</td><td>1</td></tr><tr><td>윤서아</td><td>30</td><td>300</td><td>2</td></tr></tbody></table>
+<p>안쪽에서 순위를 먼저 만들고 바깥 WHERE가 그 칼럼을 걸러요. <code>WHERE RANK() OVER (...) &lt;= 2</code>처럼 바로 쓰면 오류예요.</p>
+</figure>
 <div class="tbl"><table>
 <thead><tr><th>분류</th><th>함수</th></tr></thead>
 <tbody>
@@ -384,11 +1201,6 @@
 <tr><th>행 순서</th><td>FIRST_VALUE, LAST_VALUE, LAG(앞 행), LEAD(뒤 행)</td></tr>
 <tr><th>비율</th><td>CUME_DIST, PERCENT_RANK, RATIO_TO_REPORT</td></tr>
 </tbody></table></div>
-<ul>
-<li><code>PARTITION BY</code>는 그룹을 나누되 행을 합치지 않아요. 각 행에 그룹 계산 결과가 붙어요.</li>
-<li><code>ROWS BETWEEN 1 PRECEDING AND CURRENT ROW</code>는 바로 앞 행과 현재 행을 범위로 해요. ROWS는 물리적 행 수, RANGE는 값이 같은 행까지 묶는 논리적 범위예요.</li>
-<li>윈도우 함수는 SELECT 절과 ORDER BY 절에서만 써요. WHERE에서 조건으로 쓰려면 인라인 뷰로 한 번 감싸요.</li>
-</ul>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=l85_DNmI1UM">윈도우 함수</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 14분. RANK, DENSE_RANK, ROW_NUMBER, PARTITION BY를 다뤄요</span></li>
 </ul>
@@ -397,6 +1209,89 @@
 <section id="k15">
 <h2>Top N 쿼리</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 활용(Top N 쿼리)</p>
+<p class="gist">Top N 쿼리는 <b>정렬한 뒤 위에서 N개</b>를 자르는 거예요. Oracle의 ROWNUM은 정렬보다 먼저 붙어서 인라인 뷰에 정렬을 넣어야 해요.</p>
+
+<h3>ROWNUM은 ORDER BY보다 먼저 붙어요</h3>
+<p class="tip">"ROWNUM &lt;= 3과 ORDER BY를 같은 쿼리에 쓰면 결과는?"가 함정이에요. 먼저 3줄을 집은 뒤에 정렬해요.</p>
+<p>월급이 가장 적은 3명을 찾는 문제예요. 사원 표는 EMPNO 순서로 저장돼 있다고 해 봐요.</p>
+<figure class="ex">
+<figcaption>같은 쿼리에 ROWNUM과 ORDER BY</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ WHERE ROWNUM &lt;= 3
+ ORDER BY SAL;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>김민수</td><td>500</td></tr><tr><td>이서연</td><td>520</td></tr><tr><td>한대표</td><td>900</td></tr></tbody></table>
+<p>ROWNUM은 WHERE를 통과하는 행에 1부터 번호를 붙이는 값이라서 먼저 한대표, 김민수, 이서연 3줄을 집고 나서 SAL로 정렬해요. 진짜 월급이 적은 임수빈이나 정하늘은 후보에도 못 들어와요.</p>
+</figure>
+<figure class="ex">
+<figcaption>정렬을 인라인 뷰에 넣고 바깥에서 ROWNUM</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL
+  FROM (SELECT ENAME, SAL FROM EMP ORDER BY SAL, EMPNO)
+ WHERE ROWNUM &lt;= 3;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>임수빈</td><td>250</td></tr><tr><td>정하늘</td><td>280</td></tr><tr><td>박지훈</td><td>300</td></tr></tbody></table>
+<p>안쪽에서 월급순으로 정렬한 표에 바깥이 번호를 붙이니 가장 적은 3명(임수빈 250, 정하늘 280, 박지훈 300)이 나와요. 월급 300이 셋이라 EMPNO를 정렬 기준에 더해 누가 들어올지 고정했어요.</p>
+</figure>
+
+<h3>ROWNUM 조건이 비는 경우</h3>
+<figure class="ex">
+<figcaption>ROWNUM = 2, ROWNUM &gt; 1</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME FROM EMP WHERE ROWNUM = 1;
+<samp>한대표</samp>
+SELECT ENAME FROM EMP WHERE ROWNUM = 2;
+<samp>(0줄)</samp>
+SELECT ENAME FROM EMP WHERE ROWNUM &gt; 1;
+<samp>(0줄)</samp></pre>
+<p>ROWNUM은 조건을 통과한 줄에만 번호가 붙어요. 첫 줄은 ROWNUM이 1이라 <code>= 2</code>와 <code>&gt; 1</code>을 통과하지 못하고 탈락해요. 그러면 다음 줄이 다시 1번을 받아 또 탈락하니 끝까지 한 줄도 안 남아요. <code>ROWNUM = 1</code>이나 <code>&lt;= n</code>은 첫 줄부터 통과해서 돼요.</p>
+</figure>
+
+<h3>12c 이상의 FETCH FIRST와 동점</h3>
+<figure class="ex">
+<figcaption>인라인 뷰 없이 한 문장으로</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ ORDER BY SAL DESC, EMPNO
+ FETCH FIRST 3 ROWS ONLY;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>한대표</td><td>900</td></tr><tr><td>이서연</td><td>520</td></tr><tr><td>김민수</td><td>500</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ ORDER BY SAL, EMPNO
+ OFFSET 2 ROWS FETCH NEXT 3 ROWS ONLY;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>박지훈</td><td>300</td></tr><tr><td>최유진</td><td>300</td></tr><tr><td>윤서아</td><td>300</td></tr></tbody></table>
+<p>위쪽은 월급이 많은 3명이에요. 아래쪽 OFFSET은 앞 2줄(임수빈, 정하늘)을 건너뛰고 3줄을 가져와서 월급이 적은 순으로 3등부터 5등까지예요.</p>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM EMP
+ ORDER BY SAL
+ FETCH FIRST 4 ROWS WITH TIES;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>임수빈</td><td>250</td></tr><tr><td>정하늘</td><td>280</td></tr><tr><td>박지훈</td><td>300</td></tr><tr><td>윤서아</td><td>300</td></tr><tr><td>최유진</td><td>300</td></tr></tbody></table>
+<p>WITH TIES는 마지막 줄과 값이 같은 줄을 더 가져와요. 4번째가 300이라서 300을 받는 나머지 두 명까지 5줄이 나와요. SQL Server는 <code>SELECT TOP 4 WITH TIES ...</code>이고 ORDER BY가 꼭 있어야 해요.</p>
+</figure>
+
+<h3>순위 함수로 자르기</h3>
+<figure class="ex">
+<figcaption>RANK와 ROW_NUMBER로 4등까지</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL FROM
+  (SELECT ENAME, SAL, RANK() OVER (ORDER BY SAL) AS RNK FROM EMP)
+ WHERE RNK &lt;= 4
+ ORDER BY SAL, ENAME;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>임수빈</td><td>250</td></tr><tr><td>정하늘</td><td>280</td></tr><tr><td>박지훈</td><td>300</td></tr><tr><td>윤서아</td><td>300</td></tr><tr><td>최유진</td><td>300</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT ENAME, SAL, RN FROM
+  (SELECT ENAME, SAL, ROW_NUMBER() OVER (ORDER BY SAL, EMPNO) AS RN FROM EMP)
+ WHERE RN &lt;= 4
+ ORDER BY RN;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th><th>RN</th></tr></thead><tbody><tr><td>임수빈</td><td>250</td><td>1</td></tr><tr><td>정하늘</td><td>280</td><td>2</td></tr><tr><td>박지훈</td><td>300</td><td>3</td></tr><tr><td>최유진</td><td>300</td><td>4</td></tr></tbody></table>
+<p>RANK는 동점을 같은 순위로 매겨서 300이 셋 모두 3등이라 5줄이에요. ROW_NUMBER는 동점도 번호를 따로 줘서 정확히 4줄이에요. 동점을 다 가져올지 정확히 N줄로 자를지에 따라 고르면 돼요.</p>
+</figure>
+
+<h3>NULL이 맨 앞에 와요</h3>
+<figure class="ex">
+<figcaption>보너스(COMM)가 많은 3명</figcaption>
+<pre class="run" data-tool="SQL">SELECT ENAME, COMM FROM EMP
+ ORDER BY COMM DESC, EMPNO
+ FETCH FIRST 3 ROWS ONLY;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>COMM</th></tr></thead><tbody><tr><td>한대표</td><td>NULL</td></tr><tr><td>이서연</td><td>NULL</td></tr><tr><td>최유진</td><td>NULL</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT ENAME, COMM FROM EMP
+ WHERE COMM IS NOT NULL
+ ORDER BY COMM DESC
+ FETCH FIRST 3 ROWS ONLY;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>COMM</th></tr></thead><tbody><tr><td>김민수</td><td>50</td></tr><tr><td>정하늘</td><td>20</td></tr><tr><td>박지훈</td><td>0</td></tr></tbody></table>
+<p>Oracle의 내림차순은 NULL이 맨 앞이라 보너스가 없는 사람이 먼저 나와요. 상위 N건에 NULL이 끼면 <code>WHERE COMM IS NOT NULL</code>을 같이 써요. 그러면 김민수(50), 정하늘(20), 박지훈(0)이 나와요.</p>
+</figure>
 <div class="tbl"><table>
 <thead><tr><th>DBMS</th><th>방법</th></tr></thead>
 <tbody>
@@ -404,11 +1299,6 @@
 <tr><th>SQL Server</th><td><code>TOP n</code>, 동점 포함은 <code>TOP n WITH TIES</code>(ORDER BY 필요)</td></tr>
 <tr><th>공통</th><td>순위 함수(RANK, ROW_NUMBER)로 번호를 매겨 거르기</td></tr>
 </tbody></table></div>
-<ul>
-<li>ROWNUM은 ORDER BY보다 먼저 붙어요. 정렬한 결과의 상위 n건은 정렬을 인라인 뷰에 넣고 바깥에서 <code>ROWNUM &lt;= n</code>을 걸어요.</li>
-<li><code>ROWNUM = 1</code>은 되지만 <code>ROWNUM = 2</code>나 <code>ROWNUM &gt; 1</code>은 첫 행이 1이라 탈락하고 이어서 모두 탈락해서 결과가 없어요.</li>
-<li>Oracle에서 <code>ORDER BY SAL DESC</code>는 NULL이 맨 앞에 와요. 상위 N건에 NULL이 끼면 <code>WHERE SAL IS NOT NULL</code>을 같이 써요.</li>
-</ul>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=G2qS0Zn6h4g">Top N 쿼리</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 11분. ROWNUM과 순위 함수로 상위 N건을 뽑는 법을 다뤄요</span></li>
 <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ROWNUM-Pseudocolumn.html">ROWNUM Pseudocolumn</a><span>Oracle Database 19c SQL Language Reference, 영어 글. ROWNUM이 붙는 시점과 `ROWNUM &gt; 1` 조건이 비는 이유가 나와요</span></li>
@@ -418,19 +1308,99 @@
 <section id="k16">
 <h2>계층형 질의와 셀프 조인</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 활용(계층형 질의와 셀프 조인)</p>
-<pre><code>SELECT LEVEL, NAME
-FROM ORG
-START WITH MGR IS NULL
-CONNECT BY PRIOR ID = MGR
-ORDER SIBLINGS BY ID</code></pre>
-<ul>
-<li><code>START WITH</code>가 루트 행을 정하고 <code>CONNECT BY</code>가 부모와 자식의 연결 조건을 정해요. <code>PRIOR</code>가 붙은 쪽이 부모예요.</li>
-<li><code>PRIOR ID = MGR</code>은 부모(ID)에서 자식(MGR이 같은 행)으로 내려가는 순방향이에요. <code>ID = PRIOR MGR</code>이면 자식에서 부모로 올라가는 역방향이에요.</li>
-<li><code>LEVEL</code>은 루트가 1이에요. <code>SYS_CONNECT_BY_PATH(칼럼, '/')</code>는 루트에서 현재 행까지의 경로, <code>CONNECT_BY_ISLEAF</code>는 말단이면 1, <code>CONNECT_BY_ROOT</code>는 루트 값이에요. <code>ORDER SIBLINGS BY</code>는 같은 부모 아래에서만 정렬해요.</li>
-<li>WHERE 조건은 계층을 다 펼친 뒤에 적용돼서 행만 빠지고 그 아래 자식은 남아요.</li>
-<li>SQL Server는 CONNECT BY가 없고 재귀 CTE(<code>WITH ... UNION ALL</code>)로 구현해요.</li>
-<li>셀프 조인은 같은 테이블에 별칭 둘(E, M)을 붙이고 <code>E.MGR = M.EMPNO</code>로 이어서 사원과 관리자를 한 행에 놓아요.</li>
-</ul>
+<p class="gist">계층형 질의는 <b>START WITH로 뿌리</b>를 잡고 <b>CONNECT BY PRIOR</b>로 부모에서 자식으로 내려가요. 사원 표의 MGR 칼럼이 부모를 가리키는 이 구조가 바로 순환 관계예요.</p>
+
+<h3>조직도를 위에서 아래로 펼쳐요</h3>
+<p>사원 표의 MGR은 관리자의 EMPNO예요. 한대표(1) 밑에 김민수(2), 이서연(3), 강도윤(7)이 있고 김민수 밑에 박지훈(4), 임수빈(9)이 있어요. 한대표는 MGR이 NULL이라 뿌리예요.</p>
+<figure class="ex">
+<figcaption>한대표에서 시작해 부하 쪽으로 내려가기</figcaption>
+<pre class="run" data-tool="SQL">SELECT LEVEL, ENAME, EMPNO, MGR
+  FROM EMP
+ START WITH MGR IS NULL
+ CONNECT BY PRIOR EMPNO = MGR
+ ORDER SIBLINGS BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>LEVEL</th><th>ENAME</th><th>EMPNO</th><th>MGR</th></tr></thead><tbody><tr><td>1</td><td>한대표</td><td>1</td><td>NULL</td></tr><tr><td>2</td><td>김민수</td><td>2</td><td>1</td></tr><tr><td>3</td><td>박지훈</td><td>4</td><td>2</td></tr><tr><td>3</td><td>임수빈</td><td>9</td><td>2</td></tr><tr><td>2</td><td>이서연</td><td>3</td><td>1</td></tr><tr><td>3</td><td>최유진</td><td>5</td><td>3</td></tr><tr><td>3</td><td>정하늘</td><td>6</td><td>3</td></tr><tr><td>2</td><td>강도윤</td><td>7</td><td>1</td></tr><tr><td>3</td><td>윤서아</td><td>8</td><td>7</td></tr></tbody></table>
+<p><code>START WITH MGR IS NULL</code>이 뿌리 행(한대표)을 골라요. <code>CONNECT BY PRIOR EMPNO = MGR</code>은 "앞 단계 행의 EMPNO가 지금 행의 MGR과 같다"는 뜻이라 부모의 EMPNO를 자식의 MGR에서 찾아 내려가요. 결과는 깊이 우선으로 김민수 밑을 먼저 다 보고 이서연으로 가요. LEVEL은 뿌리가 1이에요.</p>
+</figure>
+
+<h3>PRIOR 위치로 방향이 갈려요</h3>
+<p class="tip">PRIOR가 붙은 쪽이 부모예요. <code>PRIOR EMPNO = MGR</code>은 아래로, <code>PRIOR MGR = EMPNO</code>(또는 <code>EMPNO = PRIOR MGR</code>)는 위로 가요.</p>
+<figure class="ex">
+<figcaption>박지훈에서 시작해 관리자 쪽으로 올라가기</figcaption>
+<pre class="run" data-tool="SQL">SELECT LEVEL, ENAME
+  FROM EMP
+ START WITH ENAME = '박지훈'
+ CONNECT BY PRIOR MGR = EMPNO;</pre>
+<table class="grid"><thead><tr><th>LEVEL</th><th>ENAME</th></tr></thead><tbody><tr><td>1</td><td>박지훈</td></tr><tr><td>2</td><td>김민수</td></tr><tr><td>3</td><td>한대표</td></tr></tbody></table>
+<p>박지훈(MGR 2)의 부모는 EMPNO가 2인 김민수이고 김민수의 부모는 한대표예요. 박지훈이 1, 김민수가 2, 한대표가 3이에요. 시작 행에서 뿌리로 올라가는 역방향이라 LEVEL은 시작한 행이 1이에요.</p>
+</figure>
+
+<h3>경로, 말단, 뿌리 알아내기</h3>
+<figure class="ex">
+<figcaption>SYS_CONNECT_BY_PATH, CONNECT_BY_ISLEAF, CONNECT_BY_ROOT</figcaption>
+<pre class="run" data-tool="SQL">SELECT LEVEL, SYS_CONNECT_BY_PATH(ENAME, '/') AS PATH,
+       CONNECT_BY_ISLEAF AS ISLEAF, CONNECT_BY_ROOT ENAME AS ROOT_NAME
+  FROM EMP
+ START WITH MGR IS NULL
+ CONNECT BY PRIOR EMPNO = MGR
+ ORDER SIBLINGS BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>LEVEL</th><th>PATH</th><th>ISLEAF</th><th>ROOT_NAME</th></tr></thead><tbody><tr><td>1</td><td>/한대표</td><td>0</td><td>한대표</td></tr><tr><td>2</td><td>/한대표/김민수</td><td>0</td><td>한대표</td></tr><tr><td>3</td><td>/한대표/김민수/박지훈</td><td>1</td><td>한대표</td></tr><tr><td>3</td><td>/한대표/김민수/임수빈</td><td>1</td><td>한대표</td></tr><tr><td>2</td><td>/한대표/이서연</td><td>0</td><td>한대표</td></tr><tr><td>3</td><td>/한대표/이서연/최유진</td><td>1</td><td>한대표</td></tr><tr><td>3</td><td>/한대표/이서연/정하늘</td><td>1</td><td>한대표</td></tr><tr><td>2</td><td>/한대표/강도윤</td><td>0</td><td>한대표</td></tr><tr><td>3</td><td>/한대표/강도윤/윤서아</td><td>1</td><td>한대표</td></tr></tbody></table>
+<p>PATH는 뿌리부터 현재 행까지 이름을 <code>/</code>로 이은 경로예요. ISLEAF는 자식이 없는 말단이면 1이라 박지훈, 임수빈, 최유진, 정하늘, 윤서아가 1이에요. ROOT_NAME은 이 행이 속한 가지의 뿌리 값이고 모든 행이 한대표예요.</p>
+</figure>
+
+<h3>WHERE와 CONNECT BY 조건은 달라요</h3>
+<p class="tip">WHERE는 계층을 다 펼친 뒤에 행만 빼서 그 아래 자식이 남아요. CONNECT BY에 쓴 조건은 그 행에서 가지가 끊겨 아래도 사라져요.</p>
+<figure class="ex">
+<figcaption>김민수를 빼는 두 가지 방법</figcaption>
+<pre class="run" data-tool="SQL">SELECT LEVEL, ENAME FROM EMP
+ WHERE ENAME &lt;&gt; '김민수'
+ START WITH MGR IS NULL
+ CONNECT BY PRIOR EMPNO = MGR
+ ORDER SIBLINGS BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>LEVEL</th><th>ENAME</th></tr></thead><tbody><tr><td>1</td><td>한대표</td></tr><tr><td>3</td><td>박지훈</td></tr><tr><td>3</td><td>임수빈</td></tr><tr><td>2</td><td>이서연</td></tr><tr><td>3</td><td>최유진</td></tr><tr><td>3</td><td>정하늘</td></tr><tr><td>2</td><td>강도윤</td></tr><tr><td>3</td><td>윤서아</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">SELECT LEVEL, ENAME FROM EMP
+ START WITH MGR IS NULL
+ CONNECT BY PRIOR EMPNO = MGR AND ENAME &lt;&gt; '김민수'
+ ORDER SIBLINGS BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>LEVEL</th><th>ENAME</th></tr></thead><tbody><tr><td>1</td><td>한대표</td></tr><tr><td>2</td><td>이서연</td></tr><tr><td>3</td><td>최유진</td></tr><tr><td>3</td><td>정하늘</td></tr><tr><td>2</td><td>강도윤</td></tr><tr><td>3</td><td>윤서아</td></tr></tbody></table>
+<p>위쪽은 8줄이에요. 김민수 한 줄만 빠지고 그 부하인 박지훈과 임수빈은 LEVEL 3으로 남았어요. 아래쪽은 6줄이에요. 김민수에게 내려가는 길이 끊겨서 박지훈과 임수빈도 같이 사라졌어요.</p>
+</figure>
+
+<h3>같은 부모 안에서만 정렬해요</h3>
+<figure class="ex">
+<figcaption>ORDER SIBLINGS BY SAL DESC</figcaption>
+<pre class="run" data-tool="SQL">SELECT LEVEL, ENAME, SAL FROM EMP
+ START WITH MGR IS NULL
+ CONNECT BY PRIOR EMPNO = MGR
+ ORDER SIBLINGS BY SAL DESC;</pre>
+<table class="grid"><thead><tr><th>LEVEL</th><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>1</td><td>한대표</td><td>900</td></tr><tr><td>2</td><td>이서연</td><td>520</td></tr><tr><td>3</td><td>최유진</td><td>300</td></tr><tr><td>3</td><td>정하늘</td><td>280</td></tr><tr><td>2</td><td>김민수</td><td>500</td></tr><tr><td>3</td><td>박지훈</td><td>300</td></tr><tr><td>3</td><td>임수빈</td><td>250</td></tr><tr><td>2</td><td>강도윤</td><td>450</td></tr><tr><td>3</td><td>윤서아</td><td>300</td></tr></tbody></table>
+<p>한대표 밑의 세 사람이 월급 순으로 이서연(520), 김민수(500), 강도윤(450) 차례로 나와요. 이서연 밑 부하는 최유진(300), 정하늘(280) 순이에요. 그냥 ORDER BY SAL DESC를 쓰면 계층 구조가 깨지고 월급 순으로 한 줄로 늘어서요. <code>ORDER SIBLINGS BY</code>는 부모는 그대로 두고 형제끼리만 정렬해요.</p>
+</figure>
+
+<h3>셀프 조인으로 한 단계씩 읽기</h3>
+<figure class="ex">
+<figcaption>사원, 관리자, 관리자의 관리자</figcaption>
+<pre class="run" data-tool="SQL">SELECT E.ENAME AS 사원, M.ENAME AS 관리자, MM.ENAME AS 관리자의_관리자
+  FROM EMP E
+  LEFT OUTER JOIN EMP M  ON E.MGR = M.EMPNO
+  LEFT OUTER JOIN EMP MM ON M.MGR = MM.EMPNO
+ ORDER BY E.EMPNO;</pre>
+<table class="grid"><thead><tr><th>사원</th><th>관리자</th><th>관리자의_관리자</th></tr></thead><tbody><tr><td>한대표</td><td>NULL</td><td>NULL</td></tr><tr><td>김민수</td><td>한대표</td><td>NULL</td></tr><tr><td>이서연</td><td>한대표</td><td>NULL</td></tr><tr><td>박지훈</td><td>김민수</td><td>한대표</td></tr><tr><td>최유진</td><td>이서연</td><td>한대표</td></tr><tr><td>정하늘</td><td>이서연</td><td>한대표</td></tr><tr><td>강도윤</td><td>한대표</td><td>NULL</td></tr><tr><td>윤서아</td><td>강도윤</td><td>한대표</td></tr><tr><td>임수빈</td><td>김민수</td><td>한대표</td></tr></tbody></table>
+<p>같은 EMP를 별칭 E, M, MM으로 세 번 읽어요. 단계가 정해져 있을 때는 이렇게 셀프 조인이 간단하고 몇 단계인지 모를 때는 CONNECT BY가 맞아요. 한대표는 관리자가 없어 뒤 두 칼럼이 NULL이고 김민수는 관리자인 한대표에게 관리자가 없어서 마지막 칼럼만 NULL이에요.</p>
+</figure>
+
+<h3>SQL Server는 재귀 CTE</h3>
+<figure class="ex">
+<figcaption>CONNECT BY와 같은 결과를 내는 WITH</figcaption>
+<pre class="run" data-tool="SQL">WITH ORG (EMPNO, ENAME, LV) AS (
+  SELECT EMPNO, ENAME, 1 FROM EMP WHERE MGR IS NULL
+  UNION ALL
+  SELECT E.EMPNO, E.ENAME, ORG.LV + 1
+    FROM EMP E JOIN ORG ON E.MGR = ORG.EMPNO)
+SELECT LV, ENAME FROM ORG ORDER BY LV, EMPNO;</pre>
+<table class="grid"><thead><tr><th>LV</th><th>ENAME</th></tr></thead><tbody><tr><td>1</td><td>한대표</td></tr><tr><td>2</td><td>김민수</td></tr><tr><td>2</td><td>이서연</td></tr><tr><td>2</td><td>강도윤</td></tr><tr><td>3</td><td>박지훈</td></tr><tr><td>3</td><td>최유진</td></tr><tr><td>3</td><td>정하늘</td></tr><tr><td>3</td><td>윤서아</td></tr><tr><td>3</td><td>임수빈</td></tr></tbody></table>
+<p>첫 SELECT가 뿌리, UNION ALL 뒤 SELECT가 자기 자신(ORG)을 읽어 한 단계 아래를 붙여요. START WITH가 첫 SELECT에, CONNECT BY가 조인 조건에 해당해요. 결과는 레벨순으로 정렬해서 CONNECT BY의 깊이 우선 순서와 달라요.</p>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=4ygIqSkcU6c">계층형 질의 예제</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 22분. CONNECT BY PRIOR로 순방향과 역방향 전개를 다뤄요</span></li>
 <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Hierarchical-Queries.html">Hierarchical Queries</a><span>Oracle Database 19c SQL Language Reference, 영어 글. START WITH, CONNECT BY, PRIOR, LEVEL이 나와요</span></li>
@@ -440,12 +1410,63 @@ ORDER SIBLINGS BY ID</code></pre>
 <section id="k17">
 <h2>PIVOT, UNPIVOT, 정규 표현식</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, SQL 활용(PIVOT 절과 UNPIVOT 절, 정규 표현식)</p>
-<pre><code>SELECT * FROM (SELECT REGION, PRODUCT, AMT FROM SALES)
-PIVOT (SUM(AMT) FOR PRODUCT IN ('A' AS A, 'B' AS B))</code></pre>
-<ul>
-<li>PIVOT은 행의 값을 열로 돌려요. 집계 함수가 필요하고 해당하는 값이 없는 칸은 NULL이에요.</li>
-<li>UNPIVOT은 열을 행으로 돌려요. <code>UNPIVOT (값칼럼 FOR 구분칼럼 IN (열1, 열2))</code> 꼴이고 공식 문서대로 생략하면 NULL인 값은 행으로 만들지 않아요(<code>EXCLUDE NULLS</code>). <code>INCLUDE NULLS</code>를 붙이면 남겨요.</li>
-</ul>
+<p class="gist">PIVOT은 <b>행의 값을 열 머리글로</b> 돌리고 UNPIVOT은 열을 다시 행으로 돌려요. 정규 표현식은 LIKE로 못 하는 글자 모양 검사를 해요.</p>
+
+<h3>PIVOT은 집계해서 열로 펼쳐요</h3>
+<p class="tip">PIVOT 안에는 집계 함수가 꼭 있어야 해요. 해당 값이 없는 칸은 NULL이에요.</p>
+<p>직무별로 부서마다 월급 합계를 구하되 부서 10, 20, 30을 열 머리글로 세워 볼게요.</p>
+<figure class="ex">
+<figcaption>직무별 부서별 월급 합계를 가로로</figcaption>
+<pre class="run" data-tool="SQL">SELECT * FROM (SELECT JOB, DEPTNO, SAL FROM EMP)
+ PIVOT (SUM(SAL) FOR DEPTNO IN (10 AS D10, 20 AS D20, 30 AS D30))
+ ORDER BY JOB;</pre>
+<table class="grid"><thead><tr><th>JOB</th><th>D10</th><th>D20</th><th>D30</th></tr></thead><tbody><tr><td>CEO</td><td>900</td><td>NULL</td><td>NULL</td></tr><tr><td>CLERK</td><td>550</td><td>580</td><td>300</td></tr><tr><td>MANAGER</td><td>500</td><td>520</td><td>450</td></tr></tbody></table>
+<p>안쪽 SELECT가 고른 칼럼 중 PIVOT에 쓰지 않은 JOB이 묶음 기준이에요. <code>FOR DEPTNO IN (...)</code>에 적은 10, 20, 30이 열이 되고 칸에는 <code>SUM(SAL)</code>이 들어가요. CEO는 10번 부서에만 있어서 나머지 두 칸이 NULL이에요.</p>
+<p>안쪽 SELECT에 EMPNO 같은 칼럼을 하나 더 넣으면 그 칼럼도 묶음 기준이 돼서 줄이 사원 단위로 흩어져요. 필요한 칼럼만 고른 서브쿼리를 PIVOT 앞에 두는 이유예요.</p>
+</figure>
+
+<h3>UNPIVOT은 열을 행으로 풀어요</h3>
+<p class="tip">UNPIVOT은 기본이 EXCLUDE NULLS라서 NULL인 칸은 행이 안 생겨요. 남기려면 INCLUDE NULLS를 붙여요.</p>
+<p>방금 만든 가로 표를 PV라고 부르고 D10, D20, D30 열을 다시 세로로 풀어 볼게요.</p>
+<figure class="ex">
+<figcaption>D10, D20, D30 열을 DEPT와 SUM_SAL로</figcaption>
+<pre class="run" data-tool="SQL">SELECT * FROM PV
+ UNPIVOT (SUM_SAL FOR DEPT IN (D10, D20, D30))
+ ORDER BY JOB, DEPT;</pre>
+<table class="grid"><thead><tr><th>JOB</th><th>DEPT</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>CEO</td><td>D10</td><td>900</td></tr><tr><td>CLERK</td><td>D10</td><td>550</td></tr><tr><td>CLERK</td><td>D20</td><td>580</td></tr><tr><td>CLERK</td><td>D30</td><td>300</td></tr><tr><td>MANAGER</td><td>D10</td><td>500</td></tr><tr><td>MANAGER</td><td>D20</td><td>520</td></tr><tr><td>MANAGER</td><td>D30</td><td>450</td></tr></tbody></table>
+<p>3줄에 열 3개면 9칸이지만 결과는 7줄이에요. CEO의 D20과 D30이 NULL이라 행으로 만들어지지 않았어요. DEPT 칼럼에는 열 이름 문자열(D10 등)이 값으로 들어가요.</p>
+<pre class="run" data-tool="SQL">SELECT * FROM PV
+ UNPIVOT INCLUDE NULLS (SUM_SAL FOR DEPT IN (D10, D20, D30))
+ WHERE JOB = 'CEO'
+ ORDER BY DEPT;</pre>
+<table class="grid"><thead><tr><th>JOB</th><th>DEPT</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>CEO</td><td>D10</td><td>900</td></tr><tr><td>CEO</td><td>D20</td><td>NULL</td></tr><tr><td>CEO</td><td>D30</td><td>NULL</td></tr></tbody></table>
+<p>INCLUDE NULLS를 붙이면 CEO의 NULL 두 칸도 행으로 남아서 CEO가 3줄이에요.</p>
+</figure>
+
+<h3>정규 표현식 함수</h3>
+<p>LIKE의 <code>%</code>와 <code>_</code>로는 "A 다음에 숫자만"처럼 글자 모양을 못 적어요. Oracle의 REGEXP 함수 다섯 개를 상품 코드 목록으로 써 볼게요.</p>
+<figure class="ex">
+<figcaption>코드 목록</figcaption>
+<div class="pair">
+<div class="t"><b>코드</b><table><thead><tr><th>CODE</th></tr></thead><tbody><tr><td>A101</td></tr><tr><td>a22</td></tr><tr><td>B7</td></tr><tr><td>A9X</td></tr><tr><td>100</td></tr></tbody></table></div>
+</div>
+<pre class="run" data-tool="SQL">SELECT CODE FROM 코드 WHERE REGEXP_LIKE(CODE, '^A[0-9]+$');</pre>
+<table class="grid"><thead><tr><th>CODE</th></tr></thead><tbody><tr><td>A101</td></tr></tbody></table>
+<p><code>^A</code>는 A로 시작, <code>[0-9]+</code>는 숫자가 하나 이상, <code>$</code>는 거기서 끝이라는 뜻이에요. A9X는 끝이 X라서 탈락하고 소문자 a22는 A가 아니라서 탈락해요. 대소문자를 무시하려면 매개변수 <code>'i'</code>를 줘요.</p>
+<pre class="run" data-tool="SQL">SELECT CODE FROM 코드 WHERE REGEXP_LIKE(CODE, '^A[0-9]+$', 'i');</pre>
+<table class="grid"><thead><tr><th>CODE</th></tr></thead><tbody><tr><td>A101</td></tr><tr><td>a22</td></tr></tbody></table>
+<p>'i'를 주면 소문자 a22도 통과해서 두 줄이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>꺼내고, 바꾸고, 위치와 횟수 구하기</figcaption>
+<pre class="run" data-tool="SQL">SELECT REGEXP_SUBSTR('A9X', '[0-9]+') AS SUBSTR_R,
+       REGEXP_REPLACE('010-1234-5678', '[^0-9]', '') AS REPLACE_R,
+       REGEXP_INSTR('abc123', '[0-9]') AS INSTR_R,
+       REGEXP_COUNT('a1b22c333', '[0-9]+') AS COUNT_R
+  FROM DUAL;</pre>
+<table class="grid"><thead><tr><th>SUBSTR_R</th><th>REPLACE_R</th><th>INSTR_R</th><th>COUNT_R</th></tr></thead><tbody><tr><td>9</td><td>01012345678</td><td>4</td><td>3</td></tr></tbody></table>
+<p>REGEXP_SUBSTR는 맞는 부분 문자열을 꺼내요. A9X에서 숫자 덩어리 9가 나와요. REGEXP_REPLACE는 숫자가 아닌 글자(<code>[^0-9]</code>)를 빈 글자로 바꿔서 하이픈이 지워져요. REGEXP_INSTR는 맞는 부분이 시작하는 위치 4를, REGEXP_COUNT는 맞는 횟수를 세서 1, 22, 333 세 덩어리라 3이에요.</p>
+</figure>
 <div class="tbl"><table>
 <thead><tr><th>Oracle 정규식 함수</th><th>하는 일</th></tr></thead>
 <tbody>
@@ -455,10 +1476,7 @@ PIVOT (SUM(AMT) FOR PRODUCT IN ('A' AS A, 'B' AS B))</code></pre>
 <tr><th><code>REGEXP_INSTR</code></th><td>맞는 부분의 위치를 돌려요</td></tr>
 <tr><th><code>REGEXP_COUNT</code></th><td>맞는 횟수를 세요</td></tr>
 </tbody></table></div>
-<ul>
-<li>메타문자는 <code>.</code>(아무 한 글자), <code>*</code>(0회 이상), <code>+</code>(1회 이상), <code>?</code>(0 또는 1회), <code>^</code>(시작), <code>$</code>(끝), <code>[ ]</code>(문자 집합), <code>[^ ]</code>(제외), <code>|</code>(또는), <code>( )</code>(묶음), <code>{n,m}</code>(횟수)이에요.</li>
-<li><code>'^A[0-9]+$'</code>는 A로 시작하고 숫자가 하나 이상 이어진 뒤 끝나는 값이에요. 대소문자 무시는 매개변수 <code>'i'</code>를 줘요.</li>
-</ul>
+<p>메타문자는 <code>.</code>(아무 한 글자), <code>*</code>(0회 이상), <code>+</code>(1회 이상), <code>?</code>(0 또는 1회), <code>^</code>(시작), <code>$</code>(끝), <code>[ ]</code>(문자 집합), <code>[^ ]</code>(제외), <code>|</code>(또는), <code>( )</code>(묶음), <code>{n,m}</code>(횟수)예요.</p>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=FINRIH6Bmq0">PIVOT, UNPIVOT 절</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 16분. 행과 열을 바꾸는 쿼리를 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=CtMWy1fVLSE">정규 표현식</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 18분. 메타문자와 REGEXP 함수를 다뤄요</span></li>
@@ -468,20 +1486,89 @@ PIVOT (SUM(AMT) FOR PRODUCT IN ('A' AS A, 'B' AS B))</code></pre>
 <section id="k18">
 <h2>DML과 TCL</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, 관리 구문(DML, TCL)</p>
-<ul>
-<li><code>INSERT INTO T (칼럼들) VALUES (...)</code>에서 칼럼 목록을 생략하면 모든 칼럼 순서대로 값을 줘야 해요. 안 준 칼럼은 DEFAULT나 NULL이에요. <code>INSERT ... SELECT</code>로 여러 행을 넣어요.</li>
-<li><code>UPDATE T SET 칼럼 = 값 WHERE ...</code>에서 SET에 서브쿼리를 쓸 수 있어요. WHERE를 빼면 전체 행이 바뀌어요.</li>
-<li><code>MERGE</code>는 조건이 맞으면 UPDATE, 맞지 않으면 INSERT를 한 문장으로 해요(<code>WHEN MATCHED THEN UPDATE</code>, <code>WHEN NOT MATCHED THEN INSERT</code>).</li>
-<li>TCL은 COMMIT(확정), ROLLBACK(취소), SAVEPOINT(저장점)이고 <code>ROLLBACK TO 저장점</code>은 그 이후 변경만 취소해요.</li>
-</ul>
+<p class="gist">DML은 <b>ROLLBACK으로 되돌릴 수 있고</b> TRUNCATE와 DROP은 Oracle에서 못 되돌려요. WHERE를 빼먹은 UPDATE와 DELETE가 표 전체를 바꾸는 것도 같이 봐요.</p>
+
+<h3>INSERT는 칼럼 목록 유무가 달라요</h3>
+<p>칼럼 목록을 쓰면 적은 칼럼에만 값을 넣고 안 준 칼럼은 DEFAULT나 NULL이에요. 목록을 생략하면 모든 칼럼에 순서대로 값을 줘야 해요.</p>
+<figure class="ex">
+<figcaption>부서 표에 두 가지 방법으로 넣기</figcaption>
+<pre class="run" data-tool="SQL">INSERT INTO DEPT (DEPTNO, DNAME) VALUES (50, '법무');
+INSERT INTO DEPT VALUES (60, '감사', '대전');
+SELECT * FROM DEPT ORDER BY DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>DNAME</th><th>LOC</th></tr></thead><tbody><tr><td>10</td><td>영업</td><td>서울</td></tr><tr><td>20</td><td>개발</td><td>판교</td></tr><tr><td>30</td><td>인사</td><td>서울</td></tr><tr><td>40</td><td>기획</td><td>부산</td></tr><tr><td>50</td><td>법무</td><td>NULL</td></tr><tr><td>60</td><td>감사</td><td>대전</td></tr></tbody></table>
+<p>법무(50)는 LOC를 안 줘서 NULL이에요. 감사(60)는 칼럼 목록이 없으니 세 값을 DEPTNO, DNAME, LOC 순서대로 모두 줬어요. 값이 두 개뿐이면 오류예요. <code>INSERT INTO T SELECT ...</code>로 SELECT 결과 여러 줄을 한 번에 넣을 수도 있어요.</p>
+</figure>
+
+<h3>UPDATE와 WHERE</h3>
+<p class="tip">UPDATE나 DELETE에 WHERE가 없으면 표 전체가 대상이에요. 보기에서 WHERE 없는 문장의 영향 줄 수를 물어요.</p>
+<figure class="ex">
+<figcaption>WHERE가 있을 때와 없을 때</figcaption>
+<pre class="run" data-tool="SQL">UPDATE EMP SET SAL = SAL + 50 WHERE DEPTNO = 30;
+SELECT ENAME, SAL FROM EMP WHERE DEPTNO = 30 ORDER BY EMPNO;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>강도윤</td><td>500</td></tr><tr><td>윤서아</td><td>350</td></tr></tbody></table>
+<p>30번 부서의 두 명(강도윤, 윤서아)만 50씩 올라서 500, 350이에요.</p>
+<pre class="run" data-tool="SQL">UPDATE EMP SET COMM = 0;
+SELECT COUNT(*) AS COMM이_0인_사원 FROM EMP WHERE COMM = 0;</pre>
+<table class="grid"><thead><tr><th>COMM이_0인_사원</th></tr></thead><tbody><tr><td>9</td></tr></tbody></table>
+<p>WHERE를 빼면 9명 전부의 COMM이 0이 돼요. 원래 NULL이던 사람까지 0으로 덮여요.</p>
+<pre class="run" data-tool="SQL">UPDATE EMP
+   SET SAL = (SELECT MAX(SAL) FROM EMP WHERE DEPTNO = 30)
+ WHERE EMPNO = 9;
+SELECT ENAME, SAL FROM EMP WHERE EMPNO = 9;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>임수빈</td><td>450</td></tr></tbody></table>
+<p>SET 오른쪽에는 서브쿼리를 쓸 수 있어요. 30번 부서 최고 월급 450이 임수빈에게 들어가요.</p>
+</figure>
+
+<h3>DELETE는 되돌려지고 TRUNCATE는 안 돌아와요</h3>
+<figure class="ex">
+<figcaption>DELETE 뒤 ROLLBACK</figcaption>
+<pre class="run" data-tool="SQL">DELETE FROM EMP WHERE DEPTNO = 30;
+SELECT COUNT(*) AS 사원수 FROM EMP;</pre>
+<table class="grid"><thead><tr><th>사원수</th></tr></thead><tbody><tr><td>7</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">ROLLBACK;
+SELECT COUNT(*) AS 사원수 FROM EMP;</pre>
+<table class="grid"><thead><tr><th>사원수</th></tr></thead><tbody><tr><td>9</td></tr></tbody></table>
+<p>30번 부서 사원 둘을 지우면 7명이고 ROLLBACK을 하면 9명으로 돌아와요. DELETE는 DML이라 COMMIT 전에는 되돌릴 수 있어요. 같은 일을 <code>TRUNCATE TABLE EMP</code>로 했다면 Oracle에서는 ROLLBACK이 안 먹어요(공식 문서).</p>
+</figure>
 <div class="tbl"><table>
-<thead><tr><th>명령</th><th>분류</th><th>특징</th></tr></thead>
+<thead><tr><th>명령</th><th>분류</th><th>9명이 든 EMP에 쓰면</th></tr></thead>
 <tbody>
-<tr><th>DELETE</th><td>DML</td><td>조건으로 일부 삭제. ROLLBACK 가능. 공간은 그대로예요</td></tr>
-<tr><th>TRUNCATE</th><td>DDL</td><td>전체 삭제. Oracle에서는 ROLLBACK 불가(공식 문서)이고 공간을 반납해요</td></tr>
-<tr><th>DROP</th><td>DDL</td><td>테이블 구조까지 삭제해요</td></tr>
+<tr><th>DELETE FROM EMP WHERE DEPTNO = 30</th><td>DML</td><td>조건에 맞는 2줄만 지워요. ROLLBACK 가능. 공간은 그대로예요</td></tr>
+<tr><th>TRUNCATE TABLE EMP</th><td>DDL</td><td>9줄 전부 지워요. Oracle에서는 ROLLBACK 불가이고 공간을 반납해요</td></tr>
+<tr><th>DROP TABLE EMP</th><td>DDL</td><td>줄과 테이블 구조까지 사라져요</td></tr>
 </tbody></table></div>
-<p>Oracle은 DDL 앞뒤로 암묵적 COMMIT을 해요(공식 문서). SQL Server는 기본이 자동 커밋이고 <code>BEGIN TRAN</code>으로 트랜잭션을 시작해요.</p>
+<p>Oracle은 DDL 앞뒤로 암묵적 COMMIT을 해요(공식 문서). TRUNCATE를 실행하는 순간 그 앞에 하던 DML도 함께 확정돼요. SQL Server는 기본이 자동 커밋이고 <code>BEGIN TRAN</code>으로 트랜잭션을 시작해요.</p>
+
+<h3>MERGE는 있으면 고치고 없으면 넣어요</h3>
+<figure class="ex">
+<figcaption>새 부서 목록을 기존 부서 표에 합치기</figcaption>
+<div class="pair">
+<div class="t"><b>NEWD(새 목록)</b><table><thead><tr><th>DEPTNO</th><th>DNAME</th><th>LOC</th></tr></thead><tbody><tr><td>30</td><td>인사팀</td><td>서울</td></tr><tr><td>50</td><td>법무</td><td>대전</td></tr></tbody></table></div>
+</div>
+<pre class="run" data-tool="SQL">MERGE INTO DEPT D
+USING NEWD N ON (D.DEPTNO = N.DEPTNO)
+WHEN MATCHED THEN UPDATE SET D.DNAME = N.DNAME
+WHEN NOT MATCHED THEN INSERT (DEPTNO, DNAME, LOC) VALUES (N.DEPTNO, N.DNAME, N.LOC);
+SELECT * FROM DEPT ORDER BY DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>DNAME</th><th>LOC</th></tr></thead><tbody><tr><td>10</td><td>영업</td><td>서울</td></tr><tr><td>20</td><td>개발</td><td>판교</td></tr><tr><td>30</td><td>인사팀</td><td>서울</td></tr><tr><td>40</td><td>기획</td><td>부산</td></tr><tr><td>50</td><td>법무</td><td>대전</td></tr></tbody></table>
+<p>30번은 DEPT에 이미 있으니 MATCHED 쪽이 실행돼서 이름이 인사에서 인사팀으로 바뀌었어요. 50번은 없으니 NOT MATCHED 쪽이 실행돼서 새 줄로 들어갔어요.</p>
+</figure>
+
+<h3>SAVEPOINT는 중간까지만 되돌려요</h3>
+<figure class="ex">
+<figcaption>저장점을 지나 ROLLBACK TO</figcaption>
+<pre class="run" data-tool="SQL">BEGIN;
+UPDATE EMP SET SAL = SAL + 100 WHERE DEPTNO = 10;
+SAVEPOINT S1;
+UPDATE EMP SET SAL = SAL + 100 WHERE DEPTNO = 20;
+SELECT DEPTNO, SUM(SAL) AS SUM_SAL FROM EMP GROUP BY DEPTNO ORDER BY DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>10</td><td>2350</td></tr><tr><td>20</td><td>1400</td></tr><tr><td>30</td><td>750</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">ROLLBACK TO S1;
+COMMIT;
+SELECT DEPTNO, SUM(SAL) AS SUM_SAL FROM EMP GROUP BY DEPTNO ORDER BY DEPTNO;</pre>
+<table class="grid"><thead><tr><th>DEPTNO</th><th>SUM_SAL</th></tr></thead><tbody><tr><td>10</td><td>2350</td></tr><tr><td>20</td><td>1100</td></tr><tr><td>30</td><td>750</td></tr></tbody></table>
+<p>첫 번째 결과는 10번 부서와 20번 부서의 월급을 모두 100씩 올린 상태(1950에서 2350, 1100에서 1400)예요. <code>ROLLBACK TO S1</code>은 S1 이후의 변경인 20번 부서 인상만 취소해서 10번 부서의 2350은 그대로이고 20번은 1100으로 돌아가요. 이어서 COMMIT을 하면 10번 부서 인상만 확정돼요. 그냥 <code>ROLLBACK</code>이었다면 둘 다 취소돼요.</p>
+</figure>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=QdxlFODVXyg">트랜잭션</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 18분. ACID와 TCL을 다뤄요</span></li>
 <li><a href="https://www.youtube.com/watch?v=m2v2NjuSU8Q">DROP, TRUNCATE, DELETE의 차이</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 9분. 세 명령의 분류와 되돌리기 가능 여부를 다뤄요</span></li>
@@ -491,6 +1578,108 @@ PIVOT (SUM(AMT) FOR PRODUCT IN ('A' AS A, 'B' AS B))</code></pre>
 <section id="k19">
 <h2>DDL과 제약조건</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, 관리 구문(DDL)</p>
+<p class="gist">제약조건은 <b>잘못된 값이 들어오는 걸 막는 규칙</b>이에요. 어떤 값이 막히고 어떤 값이 통과하는지, 특히 NULL이 어떻게 다뤄지는지가 시험에 나와요.</p>
+
+<h3>회원 표 하나에 제약을 다 걸어 보기</h3>
+<p>PRIMARY KEY, UNIQUE, CHECK, NOT NULL, DEFAULT가 한 표에 모여 있어요.</p>
+<figure class="ex">
+<figcaption>제약조건을 건 회원 표와 들어간 세 줄</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 회원 (
+  ID    NUMBER PRIMARY KEY,
+  EMAIL VARCHAR2(50) UNIQUE,
+  AGE   NUMBER CHECK (AGE &gt;= 0),
+  NAME  VARCHAR2(20) NOT NULL,
+  GRADE VARCHAR2(10) DEFAULT 'BASIC'
+);
+INSERT INTO 회원 (ID, EMAIL, AGE, NAME) VALUES (1, 'a@x.com', 20, '김민수');
+INSERT INTO 회원 (ID, EMAIL, AGE, NAME) VALUES (2, NULL, NULL, '이서연');
+INSERT INTO 회원 (ID, EMAIL, AGE, NAME) VALUES (3, NULL, 30, '박지훈');
+SELECT * FROM 회원 ORDER BY ID;</pre>
+<table class="grid"><thead><tr><th>ID</th><th>EMAIL</th><th>AGE</th><th>NAME</th><th>GRADE</th></tr></thead><tbody><tr><td>1</td><td>a@x.com</td><td>20</td><td>김민수</td><td>BASIC</td></tr><tr><td>2</td><td>NULL</td><td>NULL</td><td>이서연</td><td>BASIC</td></tr><tr><td>3</td><td>NULL</td><td>30</td><td>박지훈</td><td>BASIC</td></tr></tbody></table>
+<p>GRADE는 값을 안 줘서 DEFAULT인 BASIC이 들어갔어요. 이서연과 박지훈은 EMAIL이 둘 다 NULL인데 UNIQUE를 통과했어요. Oracle의 UNIQUE는 NULL을 여러 번 허용해요. SQL Server는 NULL도 한 번만 허용해서 박지훈의 줄이 거부돼요. 이서연의 AGE는 NULL인데 CHECK도 통과했어요. CHECK는 조건이 거짓일 때만 막고 UNKNOWN은 통과시켜요.</p>
+</figure>
+
+<h3>어긴 값은 이렇게 막혀요</h3>
+<p class="tip">PRIMARY KEY와 UNIQUE 위반은 같은 ORA-00001이에요. 오류 번호로 둘을 가를 수 없고 메시지에 나온 제약조건 이름으로 가려요.</p>
+<figure class="ex">
+<figcaption>같은 회원 표에 넣어 보는 네 가지 잘못된 줄</figcaption>
+<pre class="run" data-tool="SQL">INSERT INTO 회원 (ID, EMAIL, AGE, NAME) VALUES (1, 'b@x.com', 20, '중복번호');
+<samp>ORA-00001: unique constraint violated</samp>
+INSERT INTO 회원 (ID, EMAIL, AGE, NAME) VALUES (4, 'a@x.com', 20, '중복메일');
+<samp>ORA-00001: unique constraint violated</samp>
+INSERT INTO 회원 (ID, EMAIL, AGE, NAME) VALUES (5, 'c@x.com', -1, '음수나이');
+<samp>ORA-02290: check constraint violated</samp>
+INSERT INTO 회원 (ID, EMAIL, AGE, NAME) VALUES (6, 'd@x.com', 1, NULL);
+<samp>ORA-01400: cannot insert NULL</samp></pre>
+<p>ID 1은 이미 있어서 기본키가 막고 a@x.com도 이미 있어서 UNIQUE가 막아요. AGE -1은 CHECK가 거짓이라 막고 NAME의 NULL은 NOT NULL이 막아요.</p>
+</figure>
+
+<h3>외래키 옵션은 부모를 지울 때 달라져요</h3>
+<p>팀 1번(개발)에 팀원 둘이 있고 2번에 한 명이 있어요. 팀 1번을 지울 때 팀원을 어떻게 할지를 FK 옵션이 정해요.</p>
+<figure class="ex">
+<figcaption>ON DELETE CASCADE</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 팀 (팀번호 NUMBER PRIMARY KEY, 팀이름 VARCHAR2(20));
+CREATE TABLE 팀원 (사번 NUMBER PRIMARY KEY, 이름 VARCHAR2(20),
+  팀번호 NUMBER REFERENCES 팀 (팀번호) ON DELETE CASCADE);
+INSERT INTO 팀 VALUES (1, '개발'), (2, '디자인');
+INSERT INTO 팀원 VALUES (101, '김민수', 1), (102, '이서연', 1), (103, '박지훈', 2);
+DELETE FROM 팀 WHERE 팀번호 = 1;
+SELECT * FROM 팀원;</pre>
+<table class="grid"><thead><tr><th>사번</th><th>이름</th><th>팀번호</th></tr></thead><tbody><tr><td>103</td><td>박지훈</td><td>2</td></tr></tbody></table>
+<p>CASCADE는 부모를 지우면 자식도 같이 지워요. 김민수와 이서연이 사라지고 박지훈만 남았어요.</p>
+</figure>
+<figure class="ex">
+<figcaption>ON DELETE SET NULL과 기본 동작</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 팀 (팀번호 NUMBER PRIMARY KEY, 팀이름 VARCHAR2(20));
+CREATE TABLE 팀원 (사번 NUMBER PRIMARY KEY, 이름 VARCHAR2(20),
+  팀번호 NUMBER REFERENCES 팀 (팀번호) ON DELETE SET NULL);
+INSERT INTO 팀 VALUES (1, '개발'), (2, '디자인');
+INSERT INTO 팀원 VALUES (101, '김민수', 1), (102, '이서연', 1), (103, '박지훈', 2);
+DELETE FROM 팀 WHERE 팀번호 = 1;
+SELECT * FROM 팀원;</pre>
+<table class="grid"><thead><tr><th>사번</th><th>이름</th><th>팀번호</th></tr></thead><tbody><tr><td>101</td><td>김민수</td><td>NULL</td></tr><tr><td>102</td><td>이서연</td><td>NULL</td></tr><tr><td>103</td><td>박지훈</td><td>2</td></tr></tbody></table>
+<p>SET NULL은 자식 줄은 남기고 FK 칸만 NULL로 만들어요. 김민수와 이서연의 팀번호가 NULL이에요. 옵션을 아무것도 안 주면 자식이 있는 부모는 지울 수 없어요.</p>
+<pre class="run" data-tool="SQL">DELETE FROM 팀 WHERE 팀번호 = 1;
+<samp>ORA-02292: integrity constraint violated - child record found</samp>
+INSERT INTO 팀원 VALUES (104, '최유진', 9);
+<samp>ORA-02291: integrity constraint violated - parent key not found</samp></pre>
+<p>자식이 있는 부모를 지우려 하면 ORA-02292이고 없는 부모를 가리키는 자식을 넣으려 하면 ORA-02291이에요.</p>
+</figure>
+
+<h3>구조를 고치는 ALTER</h3>
+<figure class="ex">
+<figcaption>칼럼을 더하면 기존 줄은 NULL</figcaption>
+<pre class="run" data-tool="SQL">ALTER TABLE EMP ADD (EMAIL VARCHAR2(50));
+SELECT EMPNO, ENAME, EMAIL FROM EMP WHERE EMPNO &lt;= 2;</pre>
+<table class="grid"><thead><tr><th>EMPNO</th><th>ENAME</th><th>EMAIL</th></tr></thead><tbody><tr><td>1</td><td>한대표</td><td>NULL</td></tr><tr><td>2</td><td>김민수</td><td>NULL</td></tr></tbody></table>
+<p>새 칼럼은 이미 있는 모든 줄에 NULL로 채워져요. 타입을 바꾸는 문장은 Oracle이 <code>ALTER TABLE EMP MODIFY (ENAME VARCHAR2(60))</code>이고 SQL Server가 <code>ALTER TABLE EMP ALTER COLUMN ENAME VARCHAR(60)</code>이에요. 칼럼 삭제는 둘 다 <code>DROP COLUMN</code>이에요.</p>
+</figure>
+
+<h3>CTAS와 뷰</h3>
+<figure class="ex">
+<figcaption>표를 복사하고 가상 표 만들기</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE EMP10 AS SELECT * FROM EMP WHERE DEPTNO = 10;
+SELECT COUNT(*) AS 복사된_줄 FROM EMP10;</pre>
+<table class="grid"><thead><tr><th>복사된_줄</th></tr></thead><tbody><tr><td>4</td></tr></tbody></table>
+<p><code>CREATE TABLE ... AS SELECT</code>(CTAS)는 데이터와 칼럼 정의를 복사하고 제약조건은 NOT NULL만 가져와요. 원본의 PRIMARY KEY는 따라오지 않아요. SQL Server는 <code>SELECT ... INTO EMP10 FROM EMP</code>예요.</p>
+<pre class="run" data-tool="SQL">CREATE VIEW V_DEPT30 AS SELECT ENAME, SAL FROM EMP WHERE DEPTNO = 30;
+UPDATE EMP SET SAL = SAL + 100 WHERE ENAME = '윤서아';
+SELECT * FROM V_DEPT30 ORDER BY ENAME;</pre>
+<table class="grid"><thead><tr><th>ENAME</th><th>SAL</th></tr></thead><tbody><tr><td>강도윤</td><td>450</td></tr><tr><td>윤서아</td><td>400</td></tr></tbody></table>
+<p>뷰는 SELECT에 이름을 붙인 가상 테이블이라 자기 데이터가 없어요. 원본 EMP의 윤서아 월급을 올리면 뷰를 읽을 때 바뀐 400이 보여요. 보안(보여 줄 칼럼만 고름)과 편의(긴 쿼리를 이름 하나로)를 위해 써요.</p>
+</figure>
+
+<h3>CHAR와 VARCHAR2</h3>
+<figure class="ex">
+<figcaption>'AB'를 넣었을 때</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>칼럼 타입</th><th>저장되는 값</th><th>LENGTH</th></tr></thead>
+<tbody>
+<tr><th>CHAR(5)</th><td>'AB' 뒤에 공백 3개를 채워요</td><td class="hit">5</td></tr>
+<tr><th>VARCHAR2(5)</th><td>'AB' 그대로</td><td class="hit">2</td></tr>
+</tbody></table></div>
+<p>CHAR는 고정 길이라 남는 자리를 공백으로 채우고 VARCHAR2는 가변 길이라 넣은 만큼만 저장해요. CHAR(5)에 든 'AB'를 VARCHAR2 값 'AB'와 비교하면 뒤 공백 때문에 같지 않다고 나와요. SQL Server는 VARCHAR, INT, DATETIME을 써요.</p>
+</figure>
 <div class="tbl"><table>
 <thead><tr><th>제약조건</th><th>설명</th></tr></thead>
 <tbody>
@@ -501,12 +1690,6 @@ PIVOT (SUM(AMT) FOR PRODUCT IN ('A' AS A, 'B' AS B))</code></pre>
 <tr><th>FOREIGN KEY</th><td>부모 키를 참조해요. <code>ON DELETE CASCADE</code>(자식 연쇄 삭제), <code>SET NULL</code>(자식 FK를 NULL로), 기본은 자식이 있으면 부모 삭제를 막아요</td></tr>
 <tr><th>DEFAULT</th><td>값을 안 주면 쓰는 기본값</td></tr>
 </tbody></table></div>
-<ul>
-<li><code>ALTER TABLE T ADD (칼럼 타입)</code>, 타입 변경은 Oracle <code>MODIFY</code>, SQL Server <code>ALTER COLUMN</code>, 삭제는 <code>DROP COLUMN</code>이에요.</li>
-<li><code>CREATE TABLE B AS SELECT * FROM A</code>(CTAS)는 데이터와 칼럼 정의를 복사하고 제약조건은 NOT NULL만 가져와요. SQL Server는 <code>SELECT ... INTO B FROM A</code>예요.</li>
-<li>데이터 타입은 Oracle이 CHAR(고정), VARCHAR2(가변), NUMBER, DATE이고 SQL Server는 VARCHAR, INT, DATETIME이에요.</li>
-<li>뷰는 SELECT에 이름을 붙인 가상 테이블이에요. 보안과 편의를 위해 쓰고 <code>CREATE VIEW 이름 AS SELECT ...</code>로 만들어요.</li>
-</ul>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=aFnUm1Tzx90">참조 무결성 제약조건</a><span>아이리포 SQLD 모든 것 재생목록, 한국어 영상 12분. CASCADE, SET NULL 같은 외래키 옵션을 다뤄요</span></li>
 </ul>
@@ -515,14 +1698,69 @@ PIVOT (SUM(AMT) FOR PRODUCT IN ('A' AS A, 'B' AS B))</code></pre>
 <section id="k20">
 <h2>DCL</h2>
 <p class="where">출제기준 2과목 SQL 기본 및 활용, 관리 구문(DCL)</p>
-<ul>
-<li><code>GRANT 권한 ON 객체 TO 사용자</code>로 주고 <code>REVOKE 권한 ON 객체 FROM 사용자</code>로 회수해요.</li>
-<li><code>WITH GRANT OPTION</code>을 붙여 받은 사람은 그 객체 권한을 다른 사람에게 줄 수 있어요. 시스템 권한과 ROLE에는 <code>WITH ADMIN OPTION</code>을 써요.</li>
-<li>Oracle에서 객체 권한을 회수하면 그 사람이 다시 준 권한도 연쇄로 회수돼요(공식 문서).</li>
-<li>시스템 권한은 <code>CREATE SESSION</code>, <code>CREATE TABLE</code>처럼 작업 자체를 허용하고 객체 권한은 <code>SELECT ON EMP</code>처럼 특정 객체에 대한 권한이에요.</li>
-<li>ROLE은 권한을 묶은 이름이에요. <code>CREATE ROLE</code> 후 권한을 담고 <code>GRANT 롤 TO 사용자</code>로 줘요. Oracle 기본 롤은 CONNECT, RESOURCE, DBA예요.</li>
-<li>SQL Server에는 권한을 명시적으로 막는 <code>DENY</code>가 따로 있어요.</li>
-</ul>
+<p class="gist">GRANT는 권한을 주고 REVOKE는 거둬요. <b>WITH GRANT OPTION</b>으로 받은 권한은 다시 남에게 줄 수 있고 거두면 그 아래 사람 권한도 같이 사라져요.</p>
+
+<h3>권한을 주고받는 한 줄기</h3>
+<p>EMP 표의 주인 이서연이 김민수에게 SELECT 권한을 주면서 WITH GRANT OPTION을 붙였어요. 김민수가 다시 박지훈에게 줘요.</p>
+<figure class="ex">
+<figcaption>이서연, 김민수, 박지훈 사이의 권한 이동</figcaption>
+<pre class="run" data-tool="SQL*Plus">-- 이서연이 실행
+SQL&gt; GRANT SELECT ON EMP TO 김민수 WITH GRANT OPTION;
+<samp>Grant succeeded.</samp>
+-- 김민수가 실행
+SQL&gt; GRANT SELECT ON 이서연.EMP TO 박지훈;
+<samp>Grant succeeded.</samp>
+-- 박지훈이 실행
+SQL&gt; SELECT COUNT(*) FROM 이서연.EMP;
+<samp>  COUNT(*)
+----------
+         9</samp></pre>
+<p>박지훈은 이서연에게 직접 받지 않았지만 김민수를 거쳐 읽을 수 있어요. 김민수가 WITH GRANT OPTION을 받았기 때문에 가능해요. 이 옵션이 없었다면 김민수의 GRANT가 오류였을 거예요.</p>
+</figure>
+
+<h3>회수하면 아래 사람도 같이 잃어요</h3>
+<p class="tip">객체 권한은 연쇄로 회수돼요. REVOKE는 내가 직접 준 사람에게만 쓸 수 있어서 박지훈에게 준 김민수만 박지훈의 권한을 직접 거둘 수 있어요.</p>
+<figure class="ex">
+<figcaption>김민수의 권한을 거두면</figcaption>
+<pre class="run" data-tool="SQL*Plus">-- 이서연이 실행
+SQL&gt; REVOKE SELECT ON EMP FROM 김민수;
+<samp>Revoke succeeded.</samp>
+-- 박지훈이 다시 실행
+SQL&gt; SELECT COUNT(*) FROM 이서연.EMP;
+<samp>ORA-00942: table or view does not exist</samp></pre>
+<p>이서연이 거둔 건 김민수 몫뿐인데 김민수가 준 박지훈의 권한도 사라져서 박지훈의 조회가 막혀요(Oracle 공식 문서). 권한이 없는 표는 "없는 표"처럼 보여서 ORA-00942가 나와요.</p>
+</figure>
+
+<h3>시스템 권한과 ROLE</h3>
+<p>객체 권한은 "EMP를 읽는다"처럼 특정 객체를 다루는 권한이고 시스템 권한은 <code>CREATE SESSION</code>, <code>CREATE TABLE</code>처럼 작업 자체를 허용하는 권한이에요. 시스템 권한과 ROLE에는 WITH GRANT OPTION 대신 <code>WITH ADMIN OPTION</code>을 써요.</p>
+<figure class="ex">
+<figcaption>권한 묶음 ROLE 만들어 주기</figcaption>
+<pre class="run" data-tool="SQL*Plus">-- DBA가 실행
+SQL&gt; CREATE ROLE 조회팀;
+<samp>Role created.</samp>
+SQL&gt; GRANT SELECT ON 이서연.EMP TO 조회팀;
+<samp>Grant succeeded.</samp>
+SQL&gt; GRANT 조회팀 TO 박지훈;
+<samp>Grant succeeded.</samp>
+SQL&gt; GRANT CREATE SESSION TO 박지훈;
+<samp>Grant succeeded.</samp></pre>
+<p>ROLE은 권한을 묶은 이름이에요. 권한을 ROLE에 담아 두고 사람에게는 ROLE만 주면 사람이 바뀔 때 한 줄로 끝나요. CREATE SESSION이 없으면 로그인 자체가 안 돼서 박지훈에게 따로 줬어요. Oracle 기본 ROLE은 CONNECT, RESOURCE, DBA예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>시스템 권한이 없을 때</figcaption>
+<pre class="run" data-tool="SQL*Plus">-- 박지훈이 실행(CREATE SESSION만 있음)
+SQL&gt; CREATE TABLE T (A NUMBER);
+<samp>ORA-01031: insufficient privileges</samp></pre>
+<p>CREATE TABLE 시스템 권한이 없어서 거부돼요. SQL Server에는 권한을 명시적으로 막는 <code>DENY</code>가 따로 있어요. GRANT로 준 권한과 DENY가 겹치면 DENY가 이겨요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>문장</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>GRANT 권한 ON 객체 TO 사용자</code></th><td>객체 권한을 줘요</td></tr>
+<tr><th><code>REVOKE 권한 ON 객체 FROM 사용자</code></th><td>회수해요</td></tr>
+<tr><th><code>WITH GRANT OPTION</code></th><td>받은 객체 권한을 남에게 다시 줄 수 있어요</td></tr>
+<tr><th><code>WITH ADMIN OPTION</code></th><td>시스템 권한과 ROLE을 남에게 다시 줄 수 있어요</td></tr>
+</tbody></table></div>
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/REVOKE.html">REVOKE</a><span>Oracle Database 19c SQL Language Reference, 영어 글. 권한 회수와 연쇄 회수가 나와요</span></li>
 </ul>
@@ -532,6 +1770,7 @@ PIVOT (SUM(AMT) FOR PRODUCT IN ('A' AS A, 'B' AS B))</code></pre>
 </div>
 
 <!-- 출제기준 출처: KDATA 공식 페이지 https://www.dataq.or.kr/www/sub/a_04.do (시험주요내용, 출제문항 및 배점, 응시자격 및 합격기준) 2026-12-10 확인. 문법은 Oracle 기준이고 SQL Server가 다른 곳은 따로 적었어요. Oracle 동작은 Oracle Database 19c SQL Language Reference로 확인했어요(ADD_MONTHS, ROWNUM, ORDER BY NULL 순서, UNPIVOT, USING과 NATURAL JOIN, TRUNCATE, REVOKE, DDL 암묵적 COMMIT) -->
+<script src="../../frame/notes.js" defer></script>
 <script src="../../frame/last.js" defer></script>
 <script src="../../../hub/back.js" data-cat="study" defer></script>
 </body>
