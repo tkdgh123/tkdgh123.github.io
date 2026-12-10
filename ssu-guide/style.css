@@ -79,7 +79,7 @@ button, input, select { font: inherit; color: inherit; }
 
 main { background: var(--paper); padding-bottom: 120px; min-width: 0; }
 /* 본문 칸은 가운데 한 줄로, 맨 위 판과 갈래 머리는 본문 폭을 꽉 채운다 */
-main > .panel, main > .split, main > .end { width: min(100% - 2 * var(--gut), var(--content)); margin-inline: auto; }
+main > .panel, main > .end { width: min(100% - 2 * var(--gut), var(--content)); margin-inline: auto; }
 
 /* 맨 위 판: 왼쪽 숭실 파랑 면에 제목, 오른쪽 정문 사진 */
 .head {
@@ -110,21 +110,20 @@ main > .panel, main > .split, main > .end { width: min(100% - 2 * var(--gut), va
 /* 칸 */
 .panel { margin-bottom: var(--section-gap); }
 .panel > h2 { margin: 0 0 10px; font-size: var(--fs-section); font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; }
-.panel > .lead { margin: 0 0 28px; max-width: 62ch; font-size: 17px; color: var(--ink-2); }
+.panel > .lead { margin: 0 0 28px; max-width: 62ch; font-size: 17px; color: var(--ink-2); text-wrap: pretty; }
 .panel h3 { margin: 48px 0 14px; font-size: var(--fs-sub); font-weight: 700; letter-spacing: -0.01em; }
 .panel > h2 + h3, .panel > .lead + h3, .split > div > h3:first-child { margin-top: 8px; }
 .panel p { margin: 0 0 12px; max-width: 68ch; }
 .panel ul, .panel ol { margin: 0 0 12px; padding-left: 1.25em; max-width: 72ch; }
 .panel li { margin: 6px 0; }
 .panel li::marker { color: var(--ssu-mid); }
+.panel a { color: var(--ssu); }
+.panel a:hover { text-decoration-thickness: 2px; }
 .note { color: var(--muted); font-size: var(--fs-small); }
 .panel p.note { margin-top: 14px; }
 
 /* 두 칸 */
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; align-items: start; }
-main > .split { margin-bottom: var(--section-gap); }
-.split > .panel { margin-bottom: 0; }
-.split > .panel > h2 { font-size: 22px; }
 .panel .split { margin-bottom: 12px; }
 
 /* 이름과 값 */
@@ -144,7 +143,11 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th { text-align: left; font-weight: 500; color: var(--muted); font-size: var(--fs-label); padding: 8px 14px 8px 0; border-bottom: 1.5px solid var(--line-strong); white-space: nowrap; }
 td { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 th.n, td.n { text-align: right; }
+/* 칸이 적고 값이 짧은 표는 내용 폭만큼만 써서 이름과 값이 멀어지지 않게 */
+table.narrow { width: auto; min-width: min(100%, 560px); }
 tbody tr:last-child td { border-bottom: 0; }
+/* 넓은 화면에서 이름 칸(경우, 등급, 부서)이 꺾이지 않게 */
+@media (min-width: 641px) { .panel table:not(.courses) td:first-child { white-space: nowrap; } }
 
 /* 학사일정: 달마다 묶고, today.js가 붙인 past, now, next로 오늘 기준 표시 */
 table.agenda td { padding-left: 14px; }
@@ -205,6 +208,7 @@ ol.steps b { color: var(--ink); }
   border-right: 2px solid var(--ssu); border-bottom: 2px solid var(--ssu); transform: rotate(45deg); transition: transform .15s;
 }
 .faq summary:hover { color: var(--ssu); }
+.faq details[open] { background: #e2f0f4; }
 .faq details[open] summary { color: var(--ssu); }
 .faq details[open] summary::after { transform: rotate(-135deg); top: 26px; }
 .faq details > div { padding: 0 0 18px; max-width: 72ch; }
@@ -223,6 +227,12 @@ ol.steps b { color: var(--ink); }
 .field input, .field select {
   height: 46px; border: 1px solid var(--control); border-radius: var(--radius-control);
   background-color: #fff; padding: 0 12px; min-width: 0; font-size: 15px;
+}
+/* 고르기 칸도 입력 칸과 같은 모양으로, 꺾쇠만 숭실 파랑 */
+.field select {
+  appearance: none; padding-right: 34px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2300587c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
 }
 .field input:focus, .field select:focus { border-color: var(--ssu); outline: 1px solid var(--ssu); outline-offset: 0; }
 .field input::placeholder { color: #85909a; }
@@ -385,12 +395,20 @@ footer.end p { margin: 0 0 8px; max-width: 88ch; }
   table.agenda td, table.agenda td:first-child { padding-left: 0; border-left: 0; }
   table.agenda tr.now, table.agenda tr.next { background: var(--tint); border-left-color: var(--ssu); }
   table.agenda tr.now td, table.agenda tr.next td { background: none; }
-  .unis summary { grid-template-columns: minmax(0, 1fr) auto 12px; }
-  .unis summary .u-term, .unis summary .u-fee { display: none; }
+  /* 휴대폰 대학 줄: 이름과 과목 수 / 그 아래 수업 기간과 수강료 */
+  .unis summary { grid-template-columns: auto minmax(0, 1fr) auto 12px; grid-template-areas: "name name n arrow" "term fee fee ."; gap: 2px 12px; }
+  .unis summary .u-name { grid-area: name; }
+  .unis summary .u-n { grid-area: n; }
+  .unis summary .u-term { grid-area: term; }
+  .unis summary .u-fee { grid-area: fee; }
+  .unis summary .u-term, .unis summary .u-fee { font-size: var(--fs-small); color: var(--ink-2); }
+  .unis summary::after { grid-area: arrow; }
   .unis .u-head { display: none; }
   .unis details > div { padding: 14px 14px 6px; }
-  .ladder span { height: 66px; padding: 6px 5px; font-size: 11px; }
-  .ladder span b { font-size: 18px; }
+  /* 휴대폰: 여덟 칸을 네 칸씩 두 줄로 놓아 "1학년 1학기"가 한 줄에 들어가게 */
+  .ladder { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ladder span { height: 68px; padding: 8px; font-size: 12px; }
+  .ladder span b { font-size: 20px; }
   .year { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 8px; }
   .faq details { padding: 0 14px; }
 }
