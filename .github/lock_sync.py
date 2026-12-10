@@ -178,6 +178,21 @@ def accept_request(req, key, current, max_age=900):
     return sorted(set(pages))
 
 
+# 잠긴 페이지를 고친 커밋은 공개 기록에 첫 줄을 "잠긴 작업 갱신"으로만 남기고, 진짜 설명은 암호문으로 꼬리말에 넣는다.
+# 노트북의 git 훅이 seal_note로 숨기고, 바뀐 곳 목록(changes.py)이 open_note로 풀어 열쇠 있는 기기에만 보인다.
+NOTE_TRAILER = "Locked-Note"
+
+
+def seal_note(key, text):
+    iv = secrets.token_bytes(12)
+    return base64.b64encode(iv + AESGCM(key).encrypt(iv, text.encode(), b"changupsil-commit-note")).decode()
+
+
+def open_note(key, sealed):
+    b = base64.b64decode(sealed)
+    return AESGCM(key).decrypt(b[:12], b[12:], b"changupsil-commit-note").decode()
+
+
 if __name__ == "__main__":
     L = json.loads((ROOT / "lock" / "list.json").read_text(encoding="utf-8"))
     if os.environ.get("LOCK_REQUEST"):  # 잠금 설정 화면 → workflow_dispatch로 온 서명된 요청
