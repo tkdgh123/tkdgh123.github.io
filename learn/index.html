@@ -4,158 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>공부 칸</title>
-<meta name="description" content="논문 열여덟 편, 게임 단원 열네 개, 자격증 공부, 코드 따라가기를 하는 곳이에요. 마지막으로 연 화면에서 바로 이어 할 수 있어요.">
+<meta name="description" content="논문 열여덟 편, IT 자격증 열 개, 게임 단원 열네 개, 코드 따라가기를 큰 판 위에 펼쳐 둔 곳이에요. 끌어서 옮기고 확대해서 골라요.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="frame/strip.css">
-<link rel="stylesheet" href="frame/list.css">
-<link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="canvas.css">
+<!-- 스크립트가 켜져 있으면 판으로 보여요. 꺼져 있거나 GSAP을 못 받으면 같은 내용이 위에서 아래로 쌓인 목록으로 보여요. -->
+<script>document.documentElement.classList.add(localStorage.getItem("learn:view") === "list" ? "list-view" : "board-view")</script>
 </head>
 <body>
 
-<header class="strip">
-<a class="out" href="../#study"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>창업실</span></a>
+<header class="bar">
+<!-- id가 cu-home이면 hub/back.js가 왼쪽 아래 창업실 단추를 따로 만들지 않아요. 판을 가리지 않게 여기 하나만 둬요 -->
+<a class="out" id="cu-home" href="../#study"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>창업실</span></a>
 <h1>공부 칸</h1>
-<nav aria-label="다른 곳">
-<a href="../map/study/">공부 지도</a>
+<nav class="isles" aria-label="갈래로 가기">
+<a href="#papers">논문</a>
+<a href="#certs">자격증</a>
+<a href="#games">게임</a>
+<a href="#basics">코드 기초</a>
 </nav>
+<a class="map" href="../map/study/">공부 지도</a>
+<div class="view" role="group" aria-label="보는 방식">
+<button type="button" data-view="board">판</button>
+<button type="button" data-view="list">목록</button>
+</div>
+<!-- 이 기기에서 연 화면이 없으면 이 시작 화면이 그대로 보여요. canvas.js가 마지막으로 연 화면으로 바꿔요 -->
+<a class="resume" href="f1/pass1.html"><span class="go">시작하기</span><span class="what">Adam 1회독</span></a>
 </header>
 
-<!-- 공부 칸 첫 화면. 맨 위는 이 기기에서 마지막으로 연 공부 화면(desk.js가 frame/last.js의 기록을 읽어 채워요),
-     그 아래는 갈래마다 판 하나예요. 갈래에 단원이나 논문을 더하면 그 판의 목록에 한 줄을 더하고 .count의 수를 고쳐요. -->
-<main class="list desk">
+<!-- 판. 섬(.isle) 넷의 자리는 canvas.css의 --x, --y에 있어요. 섬 안의 글과 링크는 모두 여기 손으로 적어요.
+     논문이나 단원을 더하면 그 섬의 목록에 한 줄을 더하고, 섬 이름 옆의 수를 고쳐요. -->
+<div class="stage" id="stage">
+<main class="board" id="board">
 
-<div class="row">
-<section class="panel resume" aria-labelledby="resume-h">
-<div class="now">
-<h2 id="resume-h">이어서 하기</h2>
-<!-- 이 기기에서 처음 열면 아래 시작 화면이 그대로 보여요 -->
-<p class="pick"><a href="f1/pass1.html">Adam 논문 1회독 훑기</a></p>
-<p class="where">처음이면 논문 읽는 법부터 시작해요</p>
-<p><a class="button first" href="f1/pass1.html">시작하기</a></p>
-</div>
-<div class="recent">
-<h3 id="recent-h">다른 갈래로 시작하려면</h3>
-<ol id="recent"></ol>
-<!-- 그 전에 연 화면이 없을 때만 보이는 다른 갈래의 시작점 셋 -->
-<ul class="starts">
-<li><a href="game/h1.html">노드와 씬</a><span class="meta">게임, 공 하나를 코드로 옮기기</span></li>
-<li><a href="a1/read.html">한 줄씩 따라가기 읽기</a><span class="meta">코드 기초, C 반복문이 도는 순서</span></li>
-<li><a href="cert/programming/notes.html">프로그래밍기능사 요점</a><span class="meta">자격증, 필기 일곱 단원</span></li>
-</ul>
-<template id="recent-row"><li><a></a><span class="meta"></span></li></template>
-</div>
-</section>
-
-<section class="panel exams" aria-labelledby="exams-h">
-<h2 id="exams-h">다가오는 시험</h2>
-<!-- 날짜는 2026-12-09에 Q-Net, KAIT 공식 일정에서 읽었어요. data-from, data-to는 접수 기간이고 desk.js가 남은 날을 세요 -->
-<ul>
-<li data-from="2027-01-05" data-to="2027-01-08">
-<a href="cert/#programming">프로그래밍기능사 필기</a>
-<span class="when">접수 1월 5일~8일, 시험 1월 19일~23일</span>
-<span class="left"></span>
-</li>
-<li>
-<a href="cert/#linux2">리눅스마스터 2급 1차</a>
-<span class="when">2027년 일정이 아직 안 나왔어요. 2026년에는 1월 말에 접수했어요</span>
-</li>
-</ul>
-<p class="foot"><a href="cert/">자격증 칸에서 왜 따는지 보기</a></p>
-</section>
-</div>
-
-<section class="panel band" aria-labelledby="papers-h">
-<div class="head">
-<h2 id="papers-h">논문</h2>
-<p class="count">인공지능입문 권장 논문 18편. 10편은 세 번 읽기와 질문 연습이 있고 8편은 만드는 중이에요</p>
-<p class="more"><a href="papers/">논문 칸 전체</a></p>
-</div>
-<!-- 첫 쪽 그림은 papers/img/에 있어요. 화면을 만든 논문은 class 없이, 아직이면 class="soon" -->
+<section class="isle papers" id="papers" aria-labelledby="papers-h">
+<div class="label"><h2 id="papers-h">논문 <small>18편, 읽을 차례대로</small></h2><a href="papers/">논문 칸 전체</a></div>
+<p class="note">10편은 세 번 읽기와 질문 연습까지 있고 8편은 만드는 중이에요</p>
+<!-- 첫 쪽 그림은 papers/img/에 있어요. 화면이 아직 없는 논문은 class="soon" -->
 <ol class="covers">
-<li><a href="papers/#f1"><img src="papers/img/f1.webp" alt="" width="192" height="272" loading="lazy"><span>Adam</span></a></li>
-<li><a href="papers/#f2"><img src="papers/img/f2.webp" alt="" width="192" height="248" loading="lazy"><span>AlexNet</span></a></li>
-<li><a href="papers/#f3"><img src="papers/img/f3.webp" alt="" width="192" height="248" loading="lazy"><span>Batch Norm</span></a></li>
-<li><a href="papers/#f4"><img src="papers/img/f4.webp" alt="" width="192" height="248" loading="lazy"><span>ResNet</span></a></li>
-<li><a href="papers/#f5"><img src="papers/img/f5.webp" alt="" width="192" height="248" loading="lazy"><span>U-Net</span></a></li>
-<li><a href="papers/#f6"><img src="papers/img/f6.webp" alt="" width="192" height="262" loading="lazy"><span>Faster R&#8209;CNN</span></a></li>
-<li><a href="papers/#f7"><img src="papers/img/f7.webp" alt="" width="192" height="248" loading="lazy"><span>YOLO</span></a></li>
-<li><a href="papers/#f8"><img src="papers/img/f8.webp" alt="" width="192" height="252" loading="lazy"><span>DQN</span></a></li>
-<li><a href="papers/#f9"><img src="papers/img/f9.webp" alt="" width="192" height="252" loading="lazy"><span>AlphaGo</span></a></li>
-<li class="soon"><a href="papers/#f10"><img src="papers/img/f10.webp" alt="" width="192" height="248" loading="lazy"><span>Transformer</span></a></li>
-<li class="soon"><a href="papers/#f11"><img src="papers/img/f11.webp" alt="" width="192" height="272" loading="lazy"><span>BERT</span></a></li>
-<li class="soon"><a href="papers/#f12"><img src="papers/img/f12.webp" alt="" width="192" height="248" loading="lazy"><span>GPT-3</span></a></li>
-<li class="soon"><a href="papers/#f13"><img src="papers/img/f13.webp" alt="" width="192" height="272" loading="lazy"><span>LLaMA</span></a></li>
-<li><a href="papers/#f14"><img src="papers/img/f14.webp" alt="" width="192" height="248" loading="lazy"><span>ViT</span></a></li>
-<li class="soon"><a href="papers/#f15"><img src="papers/img/f15.webp" alt="" width="192" height="248" loading="lazy"><span>CLIP</span></a></li>
-<li class="soon"><a href="papers/#f16"><img src="papers/img/f16.webp" alt="" width="192" height="248" loading="lazy"><span>Segment Anything</span></a></li>
-<li class="soon"><a href="papers/#f17"><img src="papers/img/f17.webp" alt="" width="192" height="248" loading="lazy"><span>DDPM</span></a></li>
-<li class="soon"><a href="papers/#f18"><img src="papers/img/f18.webp" alt="" width="192" height="248" loading="lazy"><span>Latent Diffusion</span></a></li>
+<li id="p-f1"><a class="cover" href="papers/#f1"><img src="papers/img/f1.webp" alt="" width="192" height="272"></a><h3><a href="papers/#f1">Adam</a></h3><p class="steps"><a href="f1/pass1.html">1회독</a><a href="f1/pass2.html">2회독</a><a href="f1/pass3.html">3회독</a><a href="f1/ask.html">질문</a></p></li>
+<li id="p-f2"><a class="cover" href="papers/#f2"><img src="papers/img/f2.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f2">AlexNet</a></h3><p class="steps"><a href="f2/pass1.html">1회독</a><a href="f2/pass2.html">2회독</a><a href="f2/pass3.html">3회독</a><a href="f2/ask.html">질문</a></p></li>
+<li id="p-f3"><a class="cover" href="papers/#f3"><img src="papers/img/f3.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f3">Batch Normalization</a></h3><p class="steps"><a href="f3/pass1.html">1회독</a><a href="f3/pass2.html">2회독</a><a href="f3/pass3.html">3회독</a><a href="f3/ask.html">질문</a></p></li>
+<li id="p-f4"><a class="cover" href="papers/#f4"><img src="papers/img/f4.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f4">ResNet</a></h3><p class="steps"><a href="f4/pass1.html">1회독</a><a href="f4/pass2.html">2회독</a><a href="f4/pass3.html">3회독</a><a href="f4/ask.html">질문</a></p></li>
+<li id="p-f5"><a class="cover" href="papers/#f5"><img src="papers/img/f5.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f5">U-Net</a></h3><p class="steps"><a href="f5/pass1.html">1회독</a><a href="f5/pass2.html">2회독</a><a href="f5/pass3.html">3회독</a><a href="f5/ask.html">질문</a></p></li>
+<li id="p-f6"><a class="cover" href="papers/#f6"><img src="papers/img/f6.webp" alt="" width="192" height="262"></a><h3><a href="papers/#f6">Faster R&#8209;CNN</a></h3><p class="steps"><a href="f6/pass1.html">1회독</a><a href="f6/pass2.html">2회독</a><a href="f6/pass3.html">3회독</a><a href="f6/ask.html">질문</a></p></li>
+<li id="p-f7"><a class="cover" href="papers/#f7"><img src="papers/img/f7.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f7">YOLO</a></h3><p class="steps"><a href="f7/pass1.html">1회독</a><a href="f7/pass2.html">2회독</a><a href="f7/pass3.html">3회독</a><a href="f7/ask.html">질문</a></p></li>
+<li id="p-f8"><a class="cover" href="papers/#f8"><img src="papers/img/f8.webp" alt="" width="192" height="252"></a><h3><a href="papers/#f8">DQN</a></h3><p class="steps"><a href="f8/pass1.html">1회독</a><a href="f8/pass2.html">2회독</a><a href="f8/pass3.html">3회독</a><a href="f8/ask.html">질문</a></p></li>
+<li id="p-f9"><a class="cover" href="papers/#f9"><img src="papers/img/f9.webp" alt="" width="192" height="252"></a><h3><a href="papers/#f9">AlphaGo</a></h3><p class="steps"><a href="f9/pass1.html">1회독</a><a href="f9/pass2.html">2회독</a><a href="f9/pass3.html">3회독</a><a href="f9/ask.html">질문</a></p></li>
+<li id="p-f10" class="soon"><a class="cover" href="papers/#f10"><img src="papers/img/f10.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f10">Transformer</a></h3><p class="steps">만드는 중</p></li>
+<li id="p-f11" class="soon"><a class="cover" href="papers/#f11"><img src="papers/img/f11.webp" alt="" width="192" height="272"></a><h3><a href="papers/#f11">BERT</a></h3><p class="steps">만드는 중</p></li>
+<li id="p-f12" class="soon"><a class="cover" href="papers/#f12"><img src="papers/img/f12.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f12">GPT-3</a></h3><p class="steps">만드는 중</p></li>
+<li id="p-f13" class="soon"><a class="cover" href="papers/#f13"><img src="papers/img/f13.webp" alt="" width="192" height="272"></a><h3><a href="papers/#f13">LLaMA</a></h3><p class="steps">만드는 중</p></li>
+<li id="p-f14"><a class="cover" href="papers/#f14"><img src="papers/img/f14.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f14">ViT</a></h3><p class="steps"><a href="f14/pass1.html">1회독</a><a href="f14/pass2.html">2회독</a><a href="f14/pass3.html">3회독</a><a href="f14/ask.html">질문</a></p></li>
+<li id="p-f15" class="soon"><a class="cover" href="papers/#f15"><img src="papers/img/f15.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f15">CLIP</a></h3><p class="steps">만드는 중</p></li>
+<li id="p-f16" class="soon"><a class="cover" href="papers/#f16"><img src="papers/img/f16.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f16">Segment Anything</a></h3><p class="steps">만드는 중</p></li>
+<li id="p-f17" class="soon"><a class="cover" href="papers/#f17"><img src="papers/img/f17.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f17">DDPM</a></h3><p class="steps">만드는 중</p></li>
+<li id="p-f18" class="soon"><a class="cover" href="papers/#f18"><img src="papers/img/f18.webp" alt="" width="192" height="248"></a><h3><a href="papers/#f18">Latent Diffusion</a></h3><p class="steps">만드는 중</p></li>
 </ol>
 </section>
 
-<section class="panel band" aria-labelledby="game-h">
-<div class="head">
-<h2 id="game-h">게임</h2>
-<p class="count">GDScript와 Unity C# 코드를 한두 줄 고쳐 돌려 보는 단원 14개</p>
-<p class="more"><a href="game/">게임 단원 전체</a><a href="play/">코드 놀이터</a></p>
-</div>
-<div class="units">
-<div>
-<h3>엔진 기초</h3>
-<ol>
-<li><a href="game/h1.html">노드와 씬</a></li>
-<li><a href="game/h2.html">_process와 delta</a></li>
-<li><a href="game/h3.html">입력</a></li>
-<li><a href="game/h4.html">시그널과 이벤트</a></li>
-<li><a href="game/h5.html">물리 몸체</a></li>
-<li><a href="game/h6.html">씬 찍어내기</a></li>
-</ol>
-</div>
-<div>
-<h3>게임에 쓰기</h3>
-<ol>
-<li><a href="game/g1.html">벡터로 움직이기</a></li>
-<li><a href="game/g2.html">게임 루프와 틱</a></li>
-<li><a href="game/g4.html">충돌 판정</a></li>
-<li><a href="game/g3.html">길 찾기</a></li>
-<li><a href="game/g7.html">상태 기계</a></li>
-<li><a href="game/g5.html">강화학습</a></li>
-<li><a href="game/g6.html">noise로 지형 만들기</a></li>
-<li><a href="game/g8.html">확률로 수치 만들기</a></li>
-</ol>
-</div>
-</div>
-</section>
-
-<div class="row">
-<section class="panel band certs" aria-labelledby="cert-h">
-<div class="head">
-<h2 id="cert-h">자격증</h2>
-<p class="count">2027년까지 넷, 4학년에 하나를 딸 차례예요. 둘은 요점, 퀴즈, 모의시험까지 있어요</p>
-<p class="more"><a href="cert/">왜 따는지와 걸리는 시간</a></p>
-</div>
-<div class="tickets">
-<div class="ticket">
-<h3>프로그래밍기능사 <span class="when">2026년 겨울방학</span></h3>
-<p><a href="cert/programming/notes.html">요점</a><a href="cert/programming/quiz.html">퀴즈</a><a href="cert/programming/exam.html">필기 모의시험</a><a href="cert/programming/practical.html">실기</a></p>
-</div>
-<div class="ticket">
-<h3>리눅스마스터 2급 <span class="when">2027년 여름방학</span></h3>
-<p><a href="cert/linux2/notes.html">요점</a><a href="cert/linux2/quiz.html">퀴즈</a><a href="cert/linux2/exam.html">1차 모의시험</a></p>
-</div>
-<ul class="others">
-<li><a href="cert/#adsp">ADsP</a><span class="when">2027년 여름방학</span></li>
-<li><a href="cert/#sqld">SQLD</a><span class="when">2027년 2학기</span></li>
-<li><a href="cert/#engineer-info">정보처리기사</a><span class="when">4학년</span></li>
-<li><span><a href="cert/#engineer-security">정보보안기사</a>, <a href="cert/#network-admin">네트워크관리사</a>, <a href="cert/#aws-clf">AWS</a>, <a href="cert/#computer-skills">컴활</a></span><span class="when">진로가 정해지면</span></li>
+<section class="isle certs" id="certs" aria-labelledby="certs-h">
+<div class="label"><h2 id="certs-h">자격증 <small>10개, 딸 차례대로</small></h2><a href="cert/">왜 따는지와 걸리는 시간</a></div>
+<!-- 날짜는 2026-12-09에 Q-Net, KAIT 공식 일정에서 읽었어요. data-from, data-to는 접수 기간이고 canvas.js가 남은 날을 세요 -->
+<ul class="soonest">
+<li data-from="2027-01-05" data-to="2027-01-08"><a href="cert/#programming">프로그래밍기능사 필기</a><span class="left"></span><span class="when">접수 1월 5일~8일, 시험 1월 19일~23일</span></li>
+<li><a href="cert/#linux2">리눅스마스터 2급 1차</a><span class="when">2027년 일정이 아직 안 나왔어요. 2026년에는 1월 말에 접수했어요</span></li>
 </ul>
-</div>
+<!-- 시험지 한 장이 자격증 하나예요. data-exam은 모의시험의 기록 이름(exam.html의 main data-exam)이고 canvas.js가 이 기기에 남은 마지막 점수를 .score에 적어요 -->
+<ol class="sheets">
+<li id="c-programming" data-exam="programming-exam">
+<h3><a href="cert/#programming">프로그래밍기능사</a></h3><p class="kind">국가기술, 2026년 겨울방학</p>
+<ul><li><a href="cert/programming/notes.html">요점</a><span>7단원</span></li><li><a href="cert/programming/quiz.html">단원 퀴즈</a><span>52문항</span></li><li><a href="cert/programming/exam.html">필기 모의시험</a><span>60문항 60분</span></li><li><a href="cert/programming/practical.html">실기 필답형</a><span>11문항 90분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-adsp" data-exam="adsp-exam">
+<h3><a href="cert/#adsp">ADsP</a></h3><p class="kind">국가공인, 2027년 여름방학</p>
+<ul><li><a href="cert/adsp/notes.html">요점</a><span>15단원</span></li><li><a href="cert/adsp/quiz.html">단원 퀴즈</a><span>81문항</span></li><li><a href="cert/adsp/exam.html">모의시험</a><span>50문항 90분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-linux2" data-exam="linux2-exam">
+<h3><a href="cert/#linux2">리눅스마스터 2급</a></h3><p class="kind">국가공인, 2027년 여름방학</p>
+<ul><li><a href="cert/linux2/notes.html">요점</a><span>9단원</span></li><li><a href="cert/linux2/quiz.html">단원 퀴즈</a><span>58문항</span></li><li><a href="cert/linux2/exam.html">1차 모의시험</a><span>50문항 60분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-sqld" data-exam="sqld-exam">
+<h3><a href="cert/#sqld">SQLD</a></h3><p class="kind">국가공인, 2027년 2학기</p>
+<ul><li><a href="cert/sqld/notes.html">요점</a><span>20단원</span></li><li><a href="cert/sqld/quiz.html">단원 퀴즈</a><span>84문항</span></li><li><a href="cert/sqld/exam.html">모의시험</a><span>50문항 90분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-engineer-info" data-exam="engineer-info-exam">
+<h3><a href="cert/#engineer-info">정보처리기사</a></h3><p class="kind">국가기술, 4학년</p>
+<ul><li><a href="cert/engineer-info/notes.html">요점</a><span>21단원</span></li><li><a href="cert/engineer-info/quiz.html">단원 퀴즈</a><span>87문항</span></li><li><a href="cert/engineer-info/exam.html">필기 모의시험</a><span>80문항 120분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-linux1" data-exam="linux1-exam">
+<h3><a href="cert/#linux1">리눅스마스터 1급</a></h3><p class="kind">국가공인, 2급을 딴 뒤</p>
+<ul><li><a href="cert/linux1/notes.html">요점</a><span>12단원</span></li><li><a href="cert/linux1/quiz.html">단원 퀴즈</a><span>86문항</span></li><li><a href="cert/linux1/exam.html">1차 모의시험</a><span>100문항 100분</span></li><li><a href="cert/linux1/practical.html">2차 연습</a><span>16문항</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-engineer-security" data-exam="engineer-security-exam">
+<h3><a href="cert/#engineer-security">정보보안기사</a></h3><p class="kind">국가기술, 보안 쪽으로 갈 때</p>
+<ul><li><a href="cert/engineer-security/notes.html">요점</a><span>10단원</span></li><li><a href="cert/engineer-security/quiz.html">단원 퀴즈</a><span>99문항</span></li><li><a href="cert/engineer-security/exam.html">필기 모의시험</a><span>100문항 150분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-network-admin" data-exam="network-admin-exam">
+<h3><a href="cert/#network-admin">네트워크관리사 2급</a></h3><p class="kind">공인민간, 네트워크 쪽으로 갈 때</p>
+<ul><li><a href="cert/network-admin/notes.html">요점</a><span>8단원</span></li><li><a href="cert/network-admin/quiz.html">단원 퀴즈</a><span>67문항</span></li><li><a href="cert/network-admin/exam.html">필기 모의시험</a><span>50문항 50분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-aws-clf" data-exam="aws-clf-exam">
+<h3><a href="cert/#aws-clf">AWS Cloud Practitioner</a></h3><p class="kind">AWS, 회사가 요구할 때</p>
+<ul><li><a href="cert/aws-clf/notes.html">요점</a><span>14단원</span></li><li><a href="cert/aws-clf/quiz.html">단원 퀴즈</a><span>73문항</span></li><li><a href="cert/aws-clf/exam.html">모의시험</a><span>65문항 90분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+<li id="c-computer-skills" data-exam="computer-skills-1-exam">
+<h3><a href="cert/#computer-skills">컴퓨터활용능력</a></h3><p class="kind">국가기술, 공기업 사무직에 낼 때</p>
+<ul><li><a href="cert/computer-skills/notes.html">요점</a><span>18단원</span></li><li><a href="cert/computer-skills/quiz.html">단원 퀴즈</a><span>126문항</span></li><li><a href="cert/computer-skills/exam.html">1급 모의시험</a><span>60문항 60분</span></li><li><a href="cert/computer-skills/exam2.html">2급 모의시험</a><span>40문항 40분</span></li></ul>
+<p class="score">모의시험을 아직 안 봤어요</p></li>
+</ol>
 </section>
 
-<section class="panel basics" aria-labelledby="basics-h">
-<h2 id="basics-h">코드 기초</h2>
-<p class="count">이 코드가 도는 순서를 그림으로 읽고 걸음마다 i와 sum을 표에 적어 봐요</p>
+<section class="isle games" id="games" aria-labelledby="games-h">
+<div class="label"><h2 id="games-h">게임 단원 <small>14개, 코드 한두 줄을 고쳐 돌려 봐요</small></h2><a href="game/">게임 단원 전체</a><a href="play/">코드 놀이터</a></div>
+<h3 class="group">엔진 기초</h3>
+<ol class="units">
+<li id="g-h1"><a href="game/h1.html"><b>노드와 씬</b><span>공 하나의 위치, 크기, 색을 코드로 바꿔요.</span><code>position, scale</code></a></li>
+<li id="g-h2"><a href="game/h2.html"><b>_process와 delta</b><span>프레임마다 불리는 함수에서 delta를 곱해 속도를 맞춰요.</span><code>_process(delta)</code></a></li>
+<li id="g-h3"><a href="game/h3.html"><b>입력</b><span>방향키 코드의 틀린 방향과 대각선 속도를 고쳐요.</span><code>Input.is_action_pressed</code></a></li>
+<li id="g-h4"><a href="game/h4.html"><b>시그널과 이벤트</b><span>벽에 닿았다는 알림을 듣는 쪽에 이어 붙여요.</span><code>signal, emit, connect</code></a></li>
+<li id="g-h5"><a href="game/h5.html"><b>물리 몸체</b><span>중력과 반발 값으로 공이 튕기게 해요.</span><code>RigidBody2D, bounce</code></a></li>
+<li id="g-h6"><a href="game/h6.html"><b>씬 찍어내기</b><span>총알 하나를 복사해서 대포가 쏘게 해요.</span><code>instantiate(), add_child()</code></a></li>
+</ol>
+<h3 class="group">게임에 쓰기</h3>
+<ol class="units">
+<li id="g-g1"><a href="game/g1.html"><b>벡터로 움직이기</b><span>방향 벡터, 중력, 속력 상한을 고쳐요.</span><code>velocity, normalized()</code></a></li>
+<li id="g-g2"><a href="game/g2.html"><b>게임 루프와 틱</b><span>프레임과 물리 틱이 1초에 몇 번 불리는지 보고 바꿔요.</span><code>_physics_process</code></a></li>
+<li id="g-g4"><a href="game/g4.html"><b>충돌 판정</b><span>두 네모가 닿았는지 가르는 조건을 고쳐요.</span><code>overlaps(a, b)</code></a></li>
+<li id="g-g3"><a href="game/g3.html"><b>길 찾기</b><span>어림 값 한 줄로 BFS를 A*로 바꾸고 막힌 길을 알아봐요.</span><code>heuristic()</code></a></li>
+<li id="g-g7"><a href="game/g7.html"><b>상태 기계</b><span>기다리기, 걷기, 돌아서기, 잠들기를 이어 붙여요.</span><code>match state</code></a></li>
+<li id="g-g5"><a href="game/g5.html"><b>강화학습</b><span>낭떠러지 옆을 걷는 길을 Q 값으로 배우게 해요.</span><code>alpha, gamma, episodes</code></a></li>
+<li id="g-g6"><a href="game/g6.html"><b>noise로 지형 만들기</b><span>noise 값으로 바다와 땅을 칠해요.</span><code>get_noise_2d()</code></a></li>
+<li id="g-g8"><a href="game/g8.html"><b>확률로 수치 만들기</b><span>주사위 합의 분포와 확률표 뽑기를 고쳐요.</span><code>randi_range(), pick_weighted()</code></a></li>
+</ol>
+</section>
+
+<section class="isle basics" id="basics" aria-labelledby="basics-h">
+<div class="label"><h2 id="basics-h">코드 기초 <small>C 반복문이 도는 순서</small></h2></div>
 <pre><code>int sum = 0;
 for (int i = 1; i &lt;= 4; i++) {
     if (i % 2 == 0) {
@@ -163,13 +151,29 @@ for (int i = 1; i &lt;= 4; i++) {
     }
 }
 printf("%d\n", sum);</code></pre>
-<p class="steps"><a class="button" href="a1/read.html">읽기</a><a class="button" href="a1/trace.html">따라가기 표</a></p>
+<p class="steps"><a href="a1/read.html">그림으로 읽기</a><a href="a1/trace.html">걸음마다 표에 적기</a></p>
 </section>
+
+<!-- 마지막으로 연 화면을 두르는 파란 상자. canvas.js가 자리를 잡아요 -->
+<div class="sel" id="sel" hidden><i></i><i></i><i></i><i></i><b>이어서</b></div>
+</main>
 </div>
 
-</main>
+<div class="tools" aria-label="판 보기">
+<p class="hint">끌어서 옮기고 Ctrl+휠로 확대해요</p>
+<div class="mini" id="mini" aria-hidden="true"><span class="view"></span></div>
+<div class="zoom">
+<button type="button" data-zoom="out" aria-label="작게 보기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button type="button" data-zoom="one" class="pct" aria-label="100%로 보기">50%</button>
+<button type="button" data-zoom="in" aria-label="크게 보기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button type="button" data-zoom="fit" class="fit">전체 보기</button>
+</div>
+</div>
 
-<script src="desk.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/Draggable.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/InertiaPlugin.min.js" defer></script>
+<script src="canvas.js" defer></script>
 <script src="../hub/back.js" data-cat="study" defer></script>
 </body>
 </html>

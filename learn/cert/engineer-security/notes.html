@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>정보보안기사 요점</title>
+<meta name="description" content="정보보안기사 필기 2027년 적용 출제기준 5과목 순서로 정리한 요점">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>정보보안기사</h1>
+<nav aria-label="요점, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="page">요점</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>단원</h2>
+<ol>
+<li><a href="#k1">시스템과 운영체제</a></li>
+<li><a href="#k2">시스템 위협, 공격, 대응, 도구</a></li>
+<li><a href="#k3">네트워크 일반</a></li>
+<li><a href="#k4">네트워크 공격과 보안 기술</a></li>
+<li><a href="#k5">서비스 보안 (FTP, 메일, DNS, DB)</a></li>
+<li><a href="#k6">웹, 전자상거래, 개발 보안</a></li>
+<li><a href="#k7">인증, 접근통제, 키 분배, 전자서명</a></li>
+<li><a href="#k8">암호학, 해시, 최신 동향</a></li>
+<li><a href="#k9">정보보호 관리, 위험평가, 사고 대응, 인증제도</a></li>
+<li><a href="#k10">윤리와 법규</a></li>
+<li class="tail"><a href="quiz.html">단원 퀴즈로</a></li>
+<li><a href="exam.html">모의시험으로</a></li>
+</ol>
+</aside>
+<main>
+<section id="k1">
+<h2>시스템과 운영체제</h2>
+<p class="where">출제기준 1과목 시스템보안, 정보 시스템의 범위 및 이해(단말 및 서버, 운영체제, 시스템 정보)</p>
+<h3>시스템 유형과 클라우드</h3>
+<ul>
+<li>서버에는 DB, DNS, 메일, WEB/WAS, 파일 서버, 보안 제품이 있고 단말에는 PC, 모바일, 프린터, IoT가 있어요.</li>
+<li>클라우드는 IaaS(가상 서버를 빌려요), PaaS(실행 환경을 빌려요), SaaS(완성된 앱을 빌려요)로 나눠요. 공급자와 고객이 책임을 나누는 공유 책임 모델에서 IaaS는 OS 이상을 고객이 지켜요. PaaS는 앱과 데이터, SaaS는 데이터와 접근 권한이 고객 몫이에요.</li>
+<li>컨테이너는 호스트 커널을 공유하는 프로세스 격리이고 가상 머신은 게스트 OS를 따로 둬요. 격리는 가상 머신이 더 강해요.</li>
+<li>클라우드 인스턴스의 메타데이터 서비스는 <code>169.254.169.254</code>에서 인스턴스 설정과 임시 자격 증명을 줘요. SSRF 공격의 단골 목표예요.</li>
+</ul>
+
+<h3>Unix와 Linux</h3>
+<div class="tbl"><table>
+<thead><tr><th>항목</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th><code>/etc/passwd</code></th><td>이름:비번자리(x):UID:GID:설명:홈:셸. 누구나 읽어요. UID 0이 root</td></tr>
+<tr><th><code>/etc/shadow</code></th><td>해시된 비밀번호와 만료 정보. root만 읽어요. 해시 접두사 <code>$1$</code> MD5, <code>$5$</code> SHA-256, <code>$6$</code> SHA-512</td></tr>
+<tr><th>특수 권한</th><td>SetUID(4)는 소유자 권한으로 실행, SetGID(2)는 그룹 권한으로 실행, Sticky(1)는 소유자만 지울 수 있어요(<code>/tmp</code>)</td></tr>
+<tr><th><code>umask</code></th><td>기본 권한에서 뺄 값. 파일 기본 666, 디렉터리 기본 777이라 umask 022면 파일 644, 디렉터리 755</td></tr>
+<tr><th>로그</th><td><code>utmp</code>(현재 로그인, <code>who</code>), <code>wtmp</code>(로그인 이력, <code>last</code>), <code>btmp</code>(실패, <code>lastb</code>), <code>lastlog</code>, <code>/var/log/secure</code>(RHEL) 또는 <code>auth.log</code>(Debian), syslog(UDP 514)</td></tr>
+<tr><th>PAM</th><td>인증을 모듈로 꾸미는 구조. <code>/etc/pam.d</code>. 실패 횟수 제한(faillock)과 비밀번호 복잡도를 여기서 설정해요</td></tr>
+<tr><th>TCP Wrapper</th><td><code>/etc/hosts.allow</code>, <code>/etc/hosts.deny</code>로 접속 IP를 제한해요. allow를 먼저 보고 deny를 봐요</td></tr>
+</tbody></table></div>
+<ul>
+<li>SetUID 파일은 권한 상승 통로가 되어서 정기적으로 찾아요. <code>find / -perm -4000 -type f</code></li>
+<li>기본 점검 항목은 불필요한 서비스 끄기, root 원격 로그인 막기, su 사용 그룹 제한이에요.</li>
+</ul>
+
+<h3>Windows</h3>
+<ul>
+<li>사용자는 SID로 구분하고 계정과 해시는 SAM에 저장돼요. 로그온 정보는 LSASS 프로세스가 메모리에 가져요. 레지스트리는 HKLM, HKCU 같은 루트 키로 설정을 보관해요.</li>
+<li>기본 공유는 <code>C$</code>, <code>ADMIN$</code>, <code>IPC$</code>예요. 불필요하면 끄거나 접근을 제한해요.</li>
+<li>보안 이벤트 ID는 4624(로그온 성공), 4625(로그온 실패), 4720(계정 생성), 1102(감사 로그 삭제)예요.</li>
+<li>UAC는 관리자 권한이 필요한 작업에서 승인을 한 번 더 물어요. NTFS는 ACL로 파일 권한을 관리해요.</li>
+</ul>
+
+<h3>모바일</h3>
+<ul>
+<li>Android는 Linux 커널 위에서 앱마다 UID를 줘서 샌드박스로 가둬요. iOS는 코드 서명과 App Store 심사, 샌드박스로 지켜요. 루팅과 탈옥은 이 보호를 풀어서 위험해요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>wtmp는 로그인 이력, btmp는 로그인 실패, utmp는 지금 로그인한 사용자예요.</li>
+<li>umask 022는 기본 권한에서 뺄 값이라서 파일은 644가 돼요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=sCXJcBPaV4o">23년 2회 정보보안기사 필기(시스템보안)</a><span>임베스트TV, 한국어 영상 27분. 2023년 2회 시스템보안 문제를 푸는 영상이라 옛 출제기준이에요. 유닉스와 윈도우 문제 꼴을 보는 용도예요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man5/passwd.5.html">passwd(5)</a><span>Linux man-pages, 영어 글. /etc/passwd 한 줄이 어떤 칸으로 되어 있는지 적혀 있어요</span></li>
+</ul>
+</section>
+
+<section id="k2">
+<h2>시스템 위협, 공격, 대응, 도구</h2>
+<p class="where">출제기준 1과목 시스템보안, 시스템 보안위협 및 공격기법, 예방과 대응, 분석 도구, 보안 솔루션</p>
+<h3>위협과 공격</h3>
+<ul>
+<li>관리적 위협은 보안 설정 오류, 과도한 권한, 내부자 위협이에요. 기술적 위협은 도청, 정보 유출, 위변조, 비인가 접근이에요. 클라우드와 컨테이너에서는 구성 오류(misconfiguration)와 과도한 권한이 대표적이에요.</li>
+<li>사회공학은 사람을 속여요. 피싱(메일), 스피어 피싱(특정 대상), 스미싱(문자), 파밍(가짜 사이트로 유도), 보이스피싱이 있어요. APT는 오랜 기간 한 조직을 노리는 표적 공격이에요.</li>
+<li>악성코드: 바이러스는 숙주 파일이 필요해요. 웜은 스스로 퍼져요. 트로이목마는 정상으로 위장해요. 랜섬웨어는 파일을 암호화해 돈을 요구해요. 루트킷은 존재를 숨겨요. 논리 폭탄은 조건이 맞으면 터져요.</li>
+<li>비밀번호 공격은 사전 공격, 무차별 대입, 레인보우 테이블이에요. 솔트(salt)가 레인보우 테이블을 무력하게 해요. 이미 유출된 계정을 다른 사이트에 넣어 보는 공격이 크리덴셜 스터핑이에요.</li>
+</ul>
+
+<h3>버퍼 오버플로</h3>
+<ul>
+<li>경계를 검사하지 않고 버퍼보다 많이 쓰면 인접한 메모리(반환 주소 등)를 덮어요. 스택, 힙, 포맷 스트링 형태가 있어요.</li>
+<li>위험한 함수는 <code>strcpy</code>, <code>strcat</code>, <code>gets</code>, <code>sprintf</code>, <code>scanf</code>예요. 대신 <code>strncpy</code>, <code>strncat</code>, <code>fgets</code>, <code>snprintf</code>처럼 길이를 받는 함수를 써요.</li>
+<li>대응 기술은 스택 카나리(반환 주소 앞에 검사 값을 둬요), ASLR(주소를 무작위로 배치), DEP 또는 NX(데이터 영역에서 코드 실행 금지)예요.</li>
+</ul>
+
+<h3>대응 방법</h3>
+<ul>
+<li>관리적 대응은 보안 설정 표준, 인증 강화, 보안 패치, 교육이에요. 기술적 대응은 시스템 파일 무결성 검사(Tripwire, AIDE), 접근통제, 로그 분석이에요.</li>
+<li>패치는 테스트 환경에서 확인한 뒤 배포하고 패치 관리 시스템(PMS)으로 적용 현황을 관리해요.</li>
+</ul>
+
+<h3>분석 도구</h3>
+<div class="tbl"><table>
+<thead><tr><th>도구</th><th>쓰임</th></tr></thead>
+<tbody>
+<tr><th>Nmap</th><td>포트 스캔과 서비스, OS 탐지. <code>-sS</code> SYN(half open), <code>-sT</code> connect, <code>-sU</code> UDP, <code>-sV</code> 서비스 버전, <code>-O</code> OS, <code>-p</code> 포트 지정, <code>-Pn</code> 호스트 생존 확인 생략, <code>-sN</code> <code>-sF</code> <code>-sX</code> Null, FIN, Xmas</td></tr>
+<tr><th>Nessus, OpenVAS</th><td>취약점 스캐너. 알려진 취약점(CVE)과 설정 오류를 점검해요</td></tr>
+<tr><th>Trivy</th><td>컨테이너 이미지, 파일 시스템, 인프라 코드의 취약점과 설정 오류를 찾는 도구</td></tr>
+<tr><th>ScoutSuite</th><td>AWS, Azure, GCP 같은 클라우드 계정 설정을 감사하는 도구</td></tr>
+<tr><th>John the Ripper, hashcat</th><td>비밀번호 해시 크래킹. 점검 목적으로 약한 비밀번호를 찾아요</td></tr>
+</tbody></table></div>
+
+<h3>보안 솔루션</h3>
+<ul>
+<li>백신(EPP)은 알려진 악성코드를 막고 EDR은 엔드포인트의 행위를 계속 기록하고 탐지해서 대응해요. DLP는 정보 유출을 막고 NAC는 접속하는 단말의 상태를 검사해서 허용해요.</li>
+<li>서버 접근제어와 특권 계정 관리는 관리자 접속을 한 곳으로 모으고 명령을 기록해요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>웜은 숙주 없이 네트워크로 퍼지고 바이러스는 숙주 파일에 붙어요.</li>
+<li>ASLR은 주소를 섞고 DEP는 실행을 막아요. 둘은 서로 보완해요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=hIf-OqzULmI">귀여운 오버플로우 버그는 왜 일어날까</a><span>코딩애플, 한국어 영상 5분. 오버플로 버그가 왜 생기는지 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=UZXSDVjAHbY">정보 수집, nmap 동작 원리와 꿀팁들</a><span>Normaltic Place, 한국어 영상 22분. 정보 수집 단계와 nmap의 동작 원리, 사용 요령을 다뤄요</span></li>
+<li><a href="https://nmap.org/book/man.html">Nmap Reference Guide</a><span>nmap.org, 영어 글. 스캔 옵션이 모두 정리된 공식 설명서예요</span></li>
+</ul>
+</section>
+
+<section id="k3">
+<h2>네트워크 일반</h2>
+<p class="where">출제기준 2과목 네트워크보안, 네트워크 일반(네트워크 개념 이해, 네트워크의 활용)</p>
+<h3>계층과 헤더</h3>
+<ul>
+<li>OSI 7계층은 물리, 데이터링크, 네트워크, 전송, 세션, 표현, 응용이고 TCP/IP는 링크, 인터넷, 전송, 응용 4계층이에요. 캡슐화하면 PDU가 데이터, 세그먼트, 패킷, 프레임, 비트로 바뀌어요.</li>
+<li>IPv4 헤더는 옵션이 없으면 20바이트예요. 필드는 버전, IHL(4바이트 단위 헤더 길이), 서비스 유형, 전체 길이, 식별자, 플래그(DF, MF), 단편 오프셋, TTL, 프로토콜(ICMP 1, TCP 6, UDP 17), 체크섬, 출발지, 목적지예요.</li>
+<li>TCP 헤더는 20바이트 이상이에요. 포트(각 16비트), 순서 번호와 확인 번호(각 32비트), 플래그(URG, ACK, PSH, RST, SYN, FIN), 윈도우, 체크섬이 있어요. UDP 헤더는 8바이트예요.</li>
+<li>TCP 연결은 SYN, SYN+ACK, ACK로 맺고 FIN과 ACK로 끝내요. 종료 뒤에 TIME_WAIT 상태가 남아요.</li>
+<li>ICMP type: 0 echo reply, 3 도달 불가, 5 redirect, 8 echo request, 11 시간 초과.</li>
+</ul>
+
+<h3>주소</h3>
+<ul>
+<li>MAC 주소는 48비트예요. IPv4는 32비트, IPv6는 128비트(헤더 40바이트)예요. 포트는 16비트(0 ~ 65535)예요.</li>
+<li>사설 주소는 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16이에요. NAT는 사설 주소를 공인 주소로 바꾸고 포트까지 바꾸는 방식이 PAT예요. NAT는 내부 구조를 숨겨 주지만 방화벽을 대신하지는 않아요.</li>
+<li>서브넷은 호스트 수가 <code>2<sup>호스트 비트</sup> - 2</code>예요. /26이면 62개, /27이면 30개예요. VLSM은 서브넷마다 마스크를 다르게 쓰고 CIDR은 접두사로 주소를 묶어요.</li>
+<li>브로드캐스트는 같은 네트워크 전체, 멀티캐스트는 가입한 그룹(IPv4 224.0.0.0/4, IPv6 ff00::/8), 유니캐스트는 하나예요. IPv6에는 브로드캐스트가 없어요.</li>
+</ul>
+
+<h3>장비와 서비스</h3>
+<div class="tbl"><table>
+<thead><tr><th>장비</th><th>동작</th></tr></thead>
+<tbody>
+<tr><th>허브, 리피터</th><td>1계층. 신호를 모든 포트로 보내서 도청이 쉬워요</td></tr>
+<tr><th>브리지, 스위치</th><td>2계층. MAC 테이블로 해당 포트에만 보내요</td></tr>
+<tr><th>라우터</th><td>3계층. IP로 경로를 정해요. 브로드캐스트를 막아요</td></tr>
+<tr><th>게이트웨이</th><td>서로 다른 프로토콜을 이어요</td></tr>
+</tbody></table></div>
+<ul>
+<li>NetBIOS는 UDP 137(이름), UDP 138(데이터그램), TCP 139(세션)이고 SMB는 TCP 445예요. SMB가 Windows 파일과 프린터 공유의 기본 프로토콜이에요. P2P는 서버 없이 단말끼리 직접 주고받아서 악성코드와 정보 유출 통로가 되기 쉬워요.</li>
+<li>무선 LAN은 WEP(RC4, 깨짐), WPA(TKIP), WPA2(AES-CCMP), WPA3(SAE로 오프라인 사전 공격을 막음) 순으로 강해졌어요. 무선 보안은 SSID 숨김보다 암호화가 중요해요.</li>
+<li>도구: <code>ping</code>, <code>arp -a</code>, <code>traceroute</code>(Windows는 <code>tracert</code>), <code>netstat -an</code>, <code>tcpdump</code>, Wireshark. tcpdump 필터 예는 <code>tcpdump -nn -i eth0 tcp port 80</code>이에요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>IHL 값 5는 4바이트 단위로 5개라서 5 × 4 = 20바이트예요.</li>
+<li>TTL이 0이 되면 라우터가 버리고 ICMP 시간 초과를 돌려줘요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=6l7xP7AnB64">프로토콜과 OSI 7 layer 설명</a><span>쉬운코드, 한국어 영상 24분. 프로토콜과 OSI 7계층이 어떻게 구조화되는지 다뤄요</span></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9293">RFC 9293 Transmission Control Protocol</a><span>IETF, 영어 글. TCP 헤더 필드와 상태 전이를 정의한 표준이에요</span></li>
+</ul>
+</section>
+
+<section id="k4">
+<h2>네트워크 공격과 보안 기술</h2>
+<p class="where">출제기준 2과목 네트워크보안, 네트워크 기반 공격기술의 이해 및 대응, 네트워크 보안 기술</p>
+<h3>서비스 거부 공격</h3>
+<div class="tbl"><table>
+<thead><tr><th>공격</th><th>원리와 대응</th></tr></thead>
+<tbody>
+<tr><th>Ping of Death</th><td>65,535바이트를 넘는 ICMP 패킷을 조각내 보내서 재조립 때 오버플로를 일으켜요. 패치로 막아요</td></tr>
+<tr><th>Smurf</th><td>출발지를 피해자로 위조한 ICMP echo request를 브로드캐스트 주소로 보내요. 라우터에서 directed broadcast를 막아요</td></tr>
+<tr><th>Land</th><td>출발지와 목적지 주소, 포트를 같게 위조해서 자기 자신에게 응답하게 해요</td></tr>
+<tr><th>Teardrop</th><td>단편 오프셋을 겹치게 만들어 재조립을 망가뜨려요</td></tr>
+<tr><th>SYN Flooding</th><td>SYN만 보내고 ACK를 안 보내서 연결 대기 큐(backlog)를 채워요. SYN cookie, backlog 확대, 타임아웃 단축으로 대응해요</td></tr>
+<tr><th>HTTP GET Flooding, Slowloris</th><td>정상 요청처럼 보이는 요청으로 연결과 자원을 점유해요. Slowloris는 헤더를 아주 천천히 보내요. WAF, 연결 제한으로 대응해요</td></tr>
+<tr><th>DNS, NTP 증폭(반사)</th><td>작은 질의에 큰 응답이 오는 서비스에 출발지를 피해자로 위조해서 보내요. 응답이 피해자에게 몰려요</td></tr>
+</tbody></table></div>
+<ul>
+<li>DDoS는 봇넷 여러 대가 보내요. 제어 서버(C&amp;C)가 명령을 내리고 대표 도구가 Trinoo, TFN, Stacheldraht이고 IoT 기기를 감염시킨 Mirai도 유명해요. 대응은 트래픽 정화 센터, CDN, 임계치 제한, 블랙홀 라우팅이에요.</li>
+</ul>
+
+<h3>스캐닝, 스푸핑, 스니핑</h3>
+<ul>
+<li>포트 스캔은 TCP connect(3-way 완료), SYN(half open, RST로 끊어서 로그를 덜 남겨요), FIN, NULL, Xmas(닫힌 포트가 RST로 답하고 열린 포트는 무응답, 방화벽을 통과할 수 있어요), ACK(방화벽 규칙 확인), UDP(닫힌 포트가 ICMP 도달 불가로 답해요)가 있어요.</li>
+<li>ARP 스푸핑은 거짓 ARP 응답으로 상대의 ARP 캐시를 오염시켜서 중간에서 트래픽을 가로채요. 정적 ARP(<code>arp -s</code>), 스위치의 Dynamic ARP Inspection, 포트 보안으로 막아요.</li>
+<li>MAC 플러딩은 가짜 MAC을 쏟아서 스위치 테이블을 가득 채워 허브처럼 만들어요. 포트 보안으로 포트당 MAC 개수를 제한해요. DHCP 스푸핑은 가짜 DHCP 서버를 두는 공격이라서 DHCP snooping으로 막아요.</li>
+<li>스니핑은 네트워크 카드를 무차별(promiscuous) 모드로 두고 남의 패킷을 읽어요. 암호화(HTTPS, SSH)가 가장 확실한 대응이에요. 세션 하이재킹은 연결된 세션의 순서 번호를 맞춰서 끼어들어요.</li>
+<li>원격접속 공격은 Telnet, SSH, RDP에 무차별 대입을 하는 공격이에요. 계정 잠금, 키 기반 인증, 다중 인증, 접속 IP 제한, Fail2ban으로 대응해요.</li>
+</ul>
+
+<h3>보안 프로토콜</h3>
+<div class="tbl"><table>
+<thead><tr><th>프로토콜</th><th>핵심</th></tr></thead>
+<tbody>
+<tr><th>SSL/TLS</th><td>4계층 위에서 HTTPS(443) 등을 보호해요. 핸드셰이크로 암호 모음을 합의하고 키를 교환해요. 데이터는 대칭키로 암호화하고 MAC으로 무결성을 지켜요. TLS 1.3(RFC 8446)은 정적 RSA 키 교환을 없애고 (EC)DHE로 순방향 비밀성을 줘요</td></tr>
+<tr><th>IPsec</th><td>3계층 보안. AH(프로토콜 51)는 인증과 무결성, ESP(프로토콜 50)는 기밀성에 인증까지 해요. 전송 모드는 페이로드만, 터널 모드는 원래 패킷 전체를 감싸요. 키 교환은 IKE(UDP 500), NAT 통과 시 UDP 4500이에요</td></tr>
+<tr><th>SSH</th><td>TCP 22. Telnet, FTP를 대체해요. 포트 포워딩으로 다른 프로토콜을 터널링해요</td></tr>
+<tr><th>Kerberos</th><td>티켓 기반 대칭키 인증. KDC(AS와 TGS)가 TGT와 서비스 티켓을 줘요. 시간 동기화가 필요해요</td></tr>
+<tr><th>RADIUS, TACACS+</th><td>중앙 인증 서버. RADIUS는 UDP 1812와 1813, TACACS+는 TCP 49</td></tr>
+</tbody></table></div>
+
+<h3>보안 솔루션</h3>
+<ul>
+<li>방화벽은 패킷 필터링(헤더만 봐요), 상태 검사(연결 상태를 기억해요), 응용 게이트웨이(프록시, 응용 계층 내용을 봐요)로 나뉘어요. 기본 정책은 모두 차단하고 필요한 것만 허용하는 default deny예요. 방화벽 구성은 스크린 호스트, 스크린드 서브넷(DMZ), 이중 홈 호스트가 있어요.</li>
+<li>iptables는 체인 INPUT, OUTPUT, FORWARD를 위에서 아래로 검사하고 처음 맞는 규칙을 적용해요. <code>iptables -A INPUT -p tcp --dport 22 -j ACCEPT</code></li>
+<li>IDS는 시그니처(오용) 탐지와 이상 탐지로 나뉘어요. 오용 탐지는 알려진 공격만 잡고 오탐이 적어요. 이상 탐지는 새 공격도 잡지만 오탐이 많아요. 네트워크 기반(NIDS), 호스트 기반(HIDS)이 있고 IPS는 트래픽 경로에 끼어서 차단까지 해요. Snort가 대표 오픈소스예요.</li>
+<li>VPN은 공중망에 암호화된 터널을 만들어요(IPsec VPN, SSL VPN). ESM은 여러 보안 장비를 통합 관리하고 UTM은 여러 기능을 한 장비에 넣어요. NAC는 접속 단말의 상태를 검사하고 WAF는 웹 공격을 막아요.</li>
+<li>차세대: SASE(네트워크와 보안을 클라우드 서비스로 합쳐요), ZTNA(항상 검증하고 최소한만 허용하는 제로 트러스트 접근), XDR(엔드포인트, 네트워크, 클라우드 탐지를 묶어서 분석해요)이에요.</li>
+<li>역추적은 공격 근원지를 거슬러 찾는 일이에요. 로그 분석, 패킷 마킹, 연결 역추적이 있어요. 악성코드 분석은 실행하지 않고 보는 정적 분석과 샌드박스에서 실행하며 보는 동적 분석으로 나뉘어요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>AH는 암호화하지 않아요. 기밀성은 ESP만 줘요.</li>
+<li>오용 탐지는 시그니처가 있어야 잡고 이상 탐지는 평소와 다르면 잡아요.</li>
+<li>Smurf는 ICMP 브로드캐스트, Fraggle은 같은 방식을 UDP로 해요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=3cOusjVRIig">ARP Spoofing 공격과 NAC의 원리</a><span>널널한 개발자 TV, 한국어 영상 16분. ARP Spoofing 공격과 NAC의 원리를 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=NyCtO1bTWkY">당신도 DDoS 공격으로 나락에 갈 수 있다</a><span>코딩애플, 한국어 영상 4분. DDoS 공격이 무엇인지 짧게 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=ljMB8RAt6ik">정보보안기사 시험 대비 IPSec 끝내기</a><span>IT 자격증은 스터디노트, 한국어 영상 1시간. IPSec을 정보보안기사 시험 대비로 다뤄요</span></li>
+</ul>
+</section>
+
+<section id="k5">
+<h2>서비스 보안 (FTP, 메일, DNS, DB)</h2>
+<p class="where">출제기준 3과목 어플리케이션보안, 인터넷 응용 보안(FTP, 메일, DNS, DB)</p>
+<h3>FTP</h3>
+<ul>
+<li>제어 연결은 TCP 21이에요. 능동(active) 모드는 서버가 20번 포트에서 클라이언트로 데이터 연결을 걸어서 클라이언트 쪽 방화벽에 막혀요. 수동(passive) 모드는 클라이언트가 서버가 알려 준 임시 포트로 걸어서 방화벽 환경에 알맞아요.</li>
+<li>FTP는 평문이라 SFTP(SSH 위, 22)나 FTPS(TLS)를 써요. 익명 로그인을 끄고 사용자를 홈 디렉터리에 가두고(chroot) 쓰기 권한을 최소로 줘요.</li>
+<li>FTP bounce 공격은 PORT 명령에 제3자 주소를 넣어서 서버가 대신 스캔하게 만들어요. TFTP는 UDP 69이고 인증이 없어요.</li>
+</ul>
+
+<h3>메일</h3>
+<div class="tbl"><table>
+<thead><tr><th>프로토콜</th><th>포트와 용도</th></tr></thead>
+<tbody>
+<tr><th>SMTP</th><td>25 서버 사이 전송, 587 제출(인증과 STARTTLS), 465 TLS 직접 연결</td></tr>
+<tr><th>POP3</th><td>110, TLS는 995. 기본은 내려받고 서버에서 지움</td></tr>
+<tr><th>IMAP</th><td>143, TLS는 993. 서버에 두고 동기화</td></tr>
+</tbody></table></div>
+<ul>
+<li>오픈 릴레이는 인증 없이 아무 메일이나 전달해 주는 서버예요. 스팸 경유지가 되니 막아요.</li>
+<li>SPF는 DNS TXT에 발신 허용 IP를 적어서 출발지 위조를 막고 DKIM은 메일에 서명하고 공개키를 DNS에 둬요. DMARC는 SPF와 DKIM 결과가 From 주소와 맞는지 보고 실패 때의 처리(none, quarantine, reject)를 정해요.</li>
+<li>S/MIME과 PGP는 메일 본문을 암호화하고 서명해요. SMTP의 VRFY, EXPN 명령은 사용자 확인에 쓰여서 꺼요.</li>
+</ul>
+
+<h3>DNS</h3>
+<ul>
+<li>질의는 UDP 53, 영역 전송(AXFR)은 TCP 53이에요. 영역 전송은 보조 서버에게만 허용해요(<code>allow-transfer</code>). 재귀 질의는 내부 사용자에게만 허용하고(<code>allow-recursion</code>) 버전 정보를 숨겨요.</li>
+<li>캐시 포이즈닝은 리졸버 캐시에 가짜 응답을 넣는 공격이에요. 질의 ID와 출발지 포트를 무작위로 하고 DNSSEC으로 대응해요. DNSSEC은 서명으로 응답의 출처와 무결성을 보장하고 기밀성은 주지 않아요. 레코드는 DNSKEY, RRSIG, DS, NSEC이에요.</li>
+<li>DNS 증폭 공격은 작은 질의로 큰 응답을 피해자에게 보내게 해요. 터널링은 DNS 질의에 데이터를 숨겨서 빼내요. DoH는 HTTPS(443), DoT는 TLS(853) 위에서 질의를 암호화해요.</li>
+</ul>
+
+<h3>DB</h3>
+<ul>
+<li>기본 포트는 Oracle 1521, MS SQL 1433, MySQL 3306, PostgreSQL 5432예요.</li>
+<li>보안 방법은 기본 계정 비밀번호 변경, 최소 권한(GRANT와 REVOKE), 뷰로 열 숨기기, 감사 로그, 암호화예요. 암호화 방식은 응용 프로그램에서 하는 API 방식, DB 서버에서 하는 Plug-in과 TDE 방식이 있고 TDE는 저장 파일을 투명하게 암호화해요.</li>
+<li>DB 접근제어는 게이트웨이나 에이전트로 쿼리를 중간에서 통제해요. 개인정보는 마스킹해서 보여 줘요.</li>
+<li>공격에는 SQL Injection, 권한 상승, 추론(inference), 집계(aggregation) 공격이 있어요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>DNSSEC은 변조를 막지만 감청은 못 막아요.</li>
+<li>능동 모드는 서버가 클라이언트에 연결하고 수동 모드는 클라이언트가 서버에 연결해요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=7MT1F0O3_Yw">DNS Cache Poisoning</a><span>Computerphile, 영어 영상 11분. DNS 캐시 포이즈닝이 무엇인지 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=OLLMEgeWeow">사칭 이메일 보안 대책, SPF DKIM DMARC</a><span>NQ의 행복TV, 한국어 영상 6분. 사칭 메일 대책으로 SPF, DKIM, DMARC를 다뤄요</span></li>
+</ul>
+</section>
+
+<section id="k6">
+<h2>웹, 전자상거래, 개발 보안</h2>
+<p class="where">출제기준 3과목 어플리케이션보안, Web/App 보안, 전자 상거래 보안, 어플리케이션 보안 취약점</p>
+<h3>웹 공격과 대응</h3>
+<div class="tbl"><table>
+<thead><tr><th>공격</th><th>원리와 대응</th></tr></thead>
+<tbody>
+<tr><th>SQL Injection</th><td>입력에 SQL을 섞어 질의를 바꿔요(<code>' OR '1'='1</code>, UNION, 참과 거짓과 시간 지연으로 읽는 Blind). Prepared Statement(파라미터 바인딩), 입력 검증, 최소 권한 DB 계정, 오류 메시지 숨김으로 막아요</td></tr>
+<tr><th>XSS</th><td>페이지에 악성 스크립트를 심어요. 저장형(게시글에 저장), 반사형(링크 파라미터), DOM 기반이 있어요. 출력 이스케이프(HTML 인코딩), CSP, 쿠키 HttpOnly로 막아요</td></tr>
+<tr><th>CSRF</th><td>로그인한 사용자의 브라우저가 공격자가 원하는 요청을 보내게 해요. CSRF 토큰, SameSite 쿠키, 중요 작업에서 재인증으로 막아요</td></tr>
+<tr><th>파일 업로드</th><td>웹쉘을 올려 서버를 장악해요. 확장자 화이트리스트, 업로드 폴더 실행 권한 제거, 파일명 변경으로 막아요</td></tr>
+<tr><th>디렉터리 트래버설</th><td><code>../</code>로 상위 경로를 읽어요. 경로를 정규화하고 허용 목록으로 제한해요</td></tr>
+<tr><th>OS Command Injection</th><td>입력이 셸 명령에 들어가요. 셸을 안 쓰는 API를 써요</td></tr>
+<tr><th>SSRF</th><td>서버가 공격자가 준 URL로 요청을 보내서 내부 망이나 클라우드 메타데이터를 읽어요. 허용 목록, 내부 주소 차단으로 막아요</td></tr>
+<tr><th>IDOR</th><td>번호만 바꿔서 남의 자료를 봐요. 서버에서 소유자를 확인해요</td></tr>
+</tbody></table></div>
+<ul>
+<li>HTTP 메서드 중 TRACE는 끄고 PUT, DELETE는 필요한 곳만 열어요. 쿠키는 <code>Secure</code>(HTTPS에서만), <code>HttpOnly</code>(스크립트 접근 금지), <code>SameSite</code>를 설정해요.</li>
+<li>OWASP Top 10:2025는 A01 접근통제 취약점(Broken Access Control), A02 보안 설정 오류, A03 소프트웨어 공급망 실패, A04 암호화 실패, A05 인젝션 순서로 시작해요. 2021판에서 1위였던 접근통제 취약점이 계속 1위예요.</li>
+</ul>
+
+<h3>전자상거래</h3>
+<ul>
+<li>전자상거래 보안 요소는 기밀성, 무결성, 인증, 부인방지예요. 지불 수단은 신용카드, 전자화폐, 계좌이체, 모바일 간편 결제가 있어요.</li>
+<li>SET는 카드 거래용 프로토콜이에요. 이중 서명은 주문 정보(OI)와 지불 정보(PI)의 해시를 합쳐서 서명해요. 판매자는 PI를 못 보고 은행은 OI를 못 보지만 둘이 같은 거래임을 확인해요.</li>
+<li>에스크로는 제3자가 대금을 맡았다가 거래가 끝나면 넘겨줘요. 전자서명으로 거래의 부인을 막아요.</li>
+</ul>
+
+<h3>개발 보안</h3>
+<ul>
+<li>시큐어 코딩은 개발 단계에서 취약점을 막는 코딩이에요. 행정안전부 소프트웨어 개발보안 가이드는 입력 데이터 검증 및 표현, 보안 기능, 시간 및 상태, 에러 처리, 코드 오류, 캡슐화, API 오용 일곱 분류예요.</li>
+<li>보안 개발 수명주기(SDL)는 요구사항, 설계, 구현, 시험, 배포 단계마다 보안 활동을 넣어요. 위협 모델링 STRIDE는 위장, 변조, 부인, 정보 노출, 서비스 거부, 권한 상승이에요.</li>
+<li>도구: SAST는 소스를 실행하지 않고 분석하고 DAST는 실행 중인 앱을 공격해 봐요. IAST는 둘을 섞고 SCA는 사용한 오픈소스의 취약점을 찾아요. 퍼징은 무작위 입력으로 오류를 유도해요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>XSS는 사용자의 브라우저에서 스크립트가 돌고 CSRF는 사용자의 인증 상태로 요청이 가요.</li>
+<li>SAST는 코드를 보고 DAST는 동작을 봐요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=q-xmMmKMrdI">정보보안기사 웹취약점 및 모의해킹 특강1편</a><span>임베스트TV, 한국어 영상 44분. 웹 취약점과 모의해킹을 정보보안기사 시험 대비로 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=8H9J8lSPKuw">웹 보안 개념 1. CSRF 공격</a><span>개발자 유미, 한국어 영상 14분. CSRF 공격을 다뤄요</span></li>
+<li><a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a><span>OWASP, 영어 글. 웹 앱 위험 10가지를 항목별로 설명해요</span></li>
+</ul>
+</section>
+
+<section id="k7">
+<h2>인증, 접근통제, 키 분배, 전자서명</h2>
+<p class="where">출제기준 4과목 정보보안일반, 보안요소 기술(인증, 접근통제, 키 분배 프로토콜, 디지털서명)</p>
+<h3>인증</h3>
+<ul>
+<li>인증 요소는 지식(비밀번호), 소유(OTP, 보안 토큰), 존재(생체), 위치예요. 둘 이상을 섞으면 다중 인증(MFA)이에요.</li>
+<li>OTP는 HOTP(카운터 기반, RFC 4226)와 TOTP(시간 기반, RFC 6238, 보통 30초)가 있어요. 챌린지와 응답 방식은 서버가 난수를 주고 클라이언트가 비밀과 섞은 해시로 답해서 재전송 공격을 막아요.</li>
+<li>생체 인증의 오류율은 FAR(타인을 받아들이는 비율)과 FRR(본인을 거부하는 비율)이에요. 둘이 같아지는 점이 EER이에요. 문턱을 엄격하게 하면 FAR이 낮아지고 FRR이 높아져요.</li>
+<li>SSO는 한 번 인증으로 여러 서비스를 써요. Kerberos, SAML, OAuth와 OIDC가 쓰여요. FIDO는 공개키로 비밀번호 없이 인증해요(패스키).</li>
+<li>메시지 인증은 MAC과 전자서명으로 해요. 디바이스 인증은 인증서, 802.1X, TPM으로 단말을 확인해요.</li>
+</ul>
+
+<h3>접근통제</h3>
+<div class="tbl"><table>
+<thead><tr><th>정책</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>DAC(임의적)</th><td>객체 소유자가 권한을 정해요. 유연하지만 소유자 실수에 약해요. Unix 권한, ACL</td></tr>
+<tr><th>MAC(강제적)</th><td>시스템이 보안 등급(레이블)으로 통제해요. 군사용. 소유자도 못 바꿔요</td></tr>
+<tr><th>RBAC(역할 기반)</th><td>사용자에게 역할을 주고 역할에 권한을 붙여요. 인사 이동에 강해요</td></tr>
+</tbody></table></div>
+<ul>
+<li>접근통제 행렬에서 열 단위로 객체마다 허용 주체를 적은 것이 ACL, 행 단위로 주체마다 가진 권한을 적은 것이 capability예요.</li>
+<li>Bell-LaPadula는 기밀성 모델이에요. 위로 읽기 금지(no read up)와 아래로 쓰기 금지(no write down)예요. Biba는 무결성 모델이라 반대로 아래로 읽기 금지와 위로 쓰기 금지예요. Clark-Wilson은 무결성을 위해 인가된 절차(트랜잭션)로만 데이터를 바꾸고 직무를 분리해요. Chinese Wall은 이해가 충돌하는 회사 정보를 한 사람이 못 보게 해요.</li>
+<li>최소 권한 원칙은 업무에 필요한 만큼만 주고 직무 분리는 한 사람이 처음부터 끝까지 못 하게 나눠요.</li>
+</ul>
+
+<h3>키 분배</h3>
+<ul>
+<li>대칭키는 사전에 안전하게 나눠야 해서 KDC(Kerberos)를 써요. 키는 계층으로 나눠서 마스터 키가 세션 키를 보호해요.</li>
+<li>Diffie-Hellman은 이산대수 문제로 공개 채널에서 같은 비밀 값을 합의해요. 상대 인증이 없어서 중간자 공격에 약해요. 인증서로 상대를 확인해서 보완해요.</li>
+<li>실제 통신은 공개키로 세션 키를 교환하고 이후 데이터는 대칭키로 암호화하는 하이브리드 방식이에요. 임시 키를 쓰는 (EC)DHE는 순방향 비밀성을 줘요.</li>
+</ul>
+
+<h3>전자서명과 PKI</h3>
+<ul>
+<li>전자서명은 메시지 해시를 서명자의 개인키로 암호화하고 검증자가 공개키로 확인해요. 위조 불가, 서명자 인증, 부인 방지, 변경 불가, 재사용 불가를 만족해야 해요. 알고리즘은 RSA, DSA, ECDSA, 한국의 KCDSA, EC-KCDSA예요.</li>
+<li>인증서는 X.509 v3 형식이에요. 버전, 일련번호, 서명 알고리즘, 발급자, 유효 기간, 주체, 공개키, 확장 필드에 CA의 서명이 붙어요.</li>
+<li>인증서 폐지는 CRL(목록을 주기적으로 내려받음)과 OCSP(인증서 하나의 상태를 실시간으로 물음)로 확인해요.</li>
+<li>PKI 구조는 계층형(루트 CA가 하위 CA를 보증), 네트워크형(CA끼리 상호 인증), 복합형이에요. RA는 신원 확인을 맡아요.</li>
+<li>은닉 서명은 서명자가 내용을 모른 채 서명해서 전자화폐의 익명성에 써요. 이중 서명은 SET에서 두 정보를 따로 보호해요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>Bell-LaPadula는 기밀성이고 Biba는 무결성이에요. 규칙이 서로 반대예요.</li>
+<li>CRL은 목록 전체이고 OCSP는 한 인증서를 묻는 방식이에요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=G1FWTfJsK6k">CertMike Explains The Bell LaPadula Model</a><span>Mike Chapple, 영어 영상 7분. Bell-LaPadula 모델을 다뤄요</span></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc6238">RFC 6238 TOTP</a><span>IETF, 영어 글. 시간 기반 OTP의 계산 방법이 정의돼 있어요</span></li>
+</ul>
+</section>
+
+<section id="k8">
+<h2>암호학, 해시, 최신 동향</h2>
+<p class="where">출제기준 4과목 정보보안일반, 암호학(암호 알고리즘, 해시함수), 최신 보안 동향</p>
+<h3>기본 개념과 공격</h3>
+<ul>
+<li>대칭키는 암호화와 복호화에 같은 키를 쓰고 빠르고 키 분배가 어려워요. 공개키는 키 쌍을 쓰고 느리지만 키 분배와 서명에 알맞아요.</li>
+<li>고전 암호는 치환(시저, 비제네르)과 전치예요. 샤논은 혼돈(키와 암호문 관계를 복잡하게)과 확산(평문 한 비트가 암호문 여러 곳에 퍼지게)을 설계 원칙으로 줬어요. 일회용 패드는 키가 메시지만큼 길고 한 번만 쓰면 이론상 완전한 비밀성을 줘요.</li>
+<li>공격은 암호문 단독, 기지 평문, 선택 평문, 선택 암호문 순으로 공격자의 능력이 커져요. DES에는 차분 분석과 선형 분석, 해시에는 생일 공격(n비트 해시의 충돌을 약 2<sup>n/2</sup>번에 찾아요)이 알려져 있어요.</li>
+</ul>
+
+<h3>대칭키 알고리즘</h3>
+<div class="tbl"><table>
+<thead><tr><th>알고리즘</th><th>블록, 키, 라운드</th></tr></thead>
+<tbody>
+<tr><th>DES</th><td>블록 64비트, 키 56비트(패리티 8비트 제외), 16라운드, Feistel. 키가 짧아서 전수 공격에 깨져요</td></tr>
+<tr><th>3DES</th><td>DES를 암호화, 복호화, 암호화(EDE)로 세 번. 키 길이 112 또는 168비트</td></tr>
+<tr><th>AES</th><td>블록 128비트, 키 128, 192, 256비트, 라운드 10, 12, 14, SPN 구조(Rijndael)</td></tr>
+<tr><th>SEED</th><td>블록 128비트, 키 128비트, 16라운드 Feistel. 한국 표준</td></tr>
+<tr><th>ARIA</th><td>블록 128비트, 키 128, 192, 256비트, 라운드 12, 14, 16, SPN. 한국 표준</td></tr>
+<tr><th>HIGHT</th><td>블록 64비트, 키 128비트, 32라운드. 경량 암호</td></tr>
+<tr><th>LEA</th><td>블록 128비트, 키 128, 192, 256비트, 라운드 24, 28, 32. 경량 암호</td></tr>
+<tr><th>RC4</th><td>스트림 암호. 약점이 많아 쓰지 않아요</td></tr>
+</tbody></table></div>
+<ul>
+<li>운영 모드: ECB는 같은 평문 블록이 같은 암호문이 돼서 패턴이 드러나요. CBC는 이전 암호문과 XOR하고 IV가 필요해요. CFB와 OFB는 블록 암호를 스트림처럼 쓰고 CTR은 카운터를 암호화해서 병렬 처리가 돼요. GCM은 CTR에 인증을 더한 인증 암호예요.</li>
+</ul>
+
+<h3>공개키 알고리즘</h3>
+<ul>
+<li>RSA는 큰 두 소수의 곱 <code>n = p × q</code>를 인수분해하기 어려운 문제에 기반해요. 공개키 (e, n), 개인키 d는 <code>e × d ≡ 1 (mod φ(n))</code>, 암호화 <code>c = m<sup>e</sup> mod n</code>, 복호화 <code>m = c<sup>d</sup> mod n</code>이에요. 현재 2048비트 이상을 써요.</li>
+<li>ElGamal, DSA, Diffie-Hellman은 이산대수 문제에 기반해요. ECC는 타원곡선 위의 이산대수라서 더 짧은 키로 같은 강도를 내요. ECC 256비트가 RSA 3072비트 정도예요. Rabin은 인수분해에 기반해요.</li>
+</ul>
+
+<h3>해시와 MAC, 블록체인</h3>
+<ul>
+<li>해시 요구사항은 일방향성(해시에서 입력을 못 찾아요), 약한 충돌 저항(주어진 입력과 같은 해시의 다른 입력을 못 찾아요), 강한 충돌 저항(같은 해시를 내는 아무 두 입력을 못 찾아요)이에요.</li>
+<li>MD5는 128비트로 충돌이 발견돼서 쓰지 않아요. SHA-1은 160비트이고 충돌이 실제로 만들어져서 폐기됐어요. SHA-2는 224, 256, 384, 512비트예요. SHA-3는 Keccak의 스펀지 구조예요. 한국 표준 HAS-160은 160비트예요.</li>
+<li>MAC은 비밀키를 섞은 해시로 무결성과 메시지 인증을 줘요. HMAC은 <code>H((K ⊕ opad) ‖ H((K ⊕ ipad) ‖ m))</code>이에요. 키를 둘이 나눠 가져서 부인방지는 못 줘요. 전자서명은 부인방지를 줘요.</li>
+<li>블록체인은 블록이 이전 블록의 해시를 가져서 사슬이 돼요. 머클 트리로 거래를 묶고 작업증명(PoW)은 해시 값이 목표보다 작아지는 nonce를 찾는 일이에요. 이미 이어진 블록을 바꾸려면 뒤 블록의 작업을 모두 다시 해야 해서 위변조가 어려워요.</li>
+</ul>
+
+<h3>최신 동향</h3>
+<ul>
+<li>양자 컴퓨터는 Shor 알고리즘으로 RSA와 ECC를 깨요. Grover 알고리즘은 대칭키 탐색을 제곱근 속도로 줄여서 AES-256과 같이 키를 늘리면 버텨요. 그래서 양자내성암호(PQC)를 표준화해요. NIST는 2024년에 FIPS 203(ML-KEM, 키 캡슐화), FIPS 204(ML-DSA, 서명), FIPS 205(SLH-DSA, 서명)를 확정했어요.</li>
+<li>딥페이크는 AI로 만든 가짜 영상이나 음성이에요. 탐지 모델과 콘텐츠 출처 증명(워터마킹, C2PA)으로 대응해요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>DES 키는 64비트로 쓰지만 실제 키 길이는 56비트예요.</li>
+<li>AES 블록은 항상 128비트이고 키만 128, 192, 256비트로 달라요.</li>
+<li>SEED는 키가 128비트 하나이고 ARIA와 LEA는 128, 192, 256비트 셋이에요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=MR4sCU82tgo">암호학1 4.1 비대칭키 방식, 기밀성을 위해서 사용하기</a><span>생활코딩, 한국어 영상 11분. 비대칭키(공개키) 방식을 기밀성에 쓰는 법을 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=kE-8gmEoydU">암호학 2강 RSA 암호</a><span>이상엽Math, 한국어 영상 20분. RSA 암호를 수학으로 풀어 줘요</span></li>
+<li><a href="https://csrc.nist.gov/projects/post-quantum-cryptography">NIST Post-Quantum Cryptography</a><span>NIST, 영어 글. 양자내성암호 표준화 진행 상황이에요</span></li>
+</ul>
+</section>
+
+<section id="k9">
+<h2>정보보호 관리, 위험평가, 사고 대응, 인증제도</h2>
+<p class="where">출제기준 5과목 정보보안관리 및 법규, 정보보호 관리, 위험평가, 대책 구현 및 사고대응, 인증제도</p>
+<h3>관리와 위험평가</h3>
+<ul>
+<li>정보보호의 목표는 기밀성, 무결성, 가용성이고 인증, 부인방지, 책임 추적성이 더해져요. 관리는 PDCA(계획, 실행, 점검, 개선)로 돌아가요. 정책은 위에서 아래로 정책, 표준, 지침, 절차 순서로 구체화돼요.</li>
+<li>위험은 자산 가치, 위협, 취약점이 합쳐져서 결정돼요. 절차는 자산 식별, 위협과 취약점 파악, 위험 평가, 대책 선정이에요.</li>
+<li>위험 분석 접근법은 베이스라인(표준 점검표), 상세 위험 분석, 복합 접근, 비형식적 접근이에요. 정량적 분석은 숫자로, 정성적 분석은 등급과 의견으로 평가해요(델파이, 시나리오).</li>
+<li>정량 계산: <code>SLE = 자산 가치 × 노출 계수</code>, <code>ALE = SLE × ARO</code>. 자산 1억 원, 노출 계수 30%, 연 발생 횟수 0.5면 SLE 3천만 원, ALE 1천5백만 원이에요.</li>
+<li>위험 처리는 감소(대책 적용), 회피(활동 중단), 전가(보험, 외주), 수용(감수)이에요. 대책을 적용하고 남는 위험이 잔여 위험이에요.</li>
+</ul>
+
+<h3>대책 구현과 사고 대응</h3>
+<ul>
+<li>관리적 대책은 인력 보안(채용과 퇴직 절차, 보안 서약, 교육), 내부 감사, 업무 연속성 관리예요. 물리적 대책은 출입통제, 보호구역, 항온항습, UPS, 화재 설비예요.</li>
+<li>BCP는 업무 연속성 계획이고 DRP는 정보시스템 복구 계획이에요. RTO는 복구 목표 시간, RPO는 복구 목표 시점(감수할 데이터 손실)이에요. 복구 센터는 핫(즉시), 웜, 콜드(장비 없음), 미러 사이트가 있어요. 백업은 전체, 증분(마지막 백업 이후 변경분), 차등(마지막 전체 백업 이후 변경분)이에요.</li>
+<li>사고 대응은 준비, 탐지와 분석, 격리와 제거와 복구, 사후 활동 순서예요.</li>
+<li>디지털 포렌식 원칙은 정당성, 재현성, 연계 보관성(chain of custody), 무결성, 신속성이에요. 휘발성이 높은 것부터 수집해요. 레지스터와 캐시, 메모리, 네트워크 상태와 프로세스, 디스크, 로그와 백업 순서예요. 원본은 쓰기 방지 장치로 보호하고 복제본의 해시 값으로 무결성을 증명해요.</li>
+</ul>
+
+<h3>인증제도</h3>
+<div class="tbl"><table>
+<thead><tr><th>제도</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>ISMS, ISMS-P</th><td>조직의 정보보호(와 개인정보보호) 관리체계를 인증기관(KISA 등)이 심사해요. 정보통신망법 제47조에 따른 인증 유효기간은 3년이고 매년 사후심사를 받아요</td></tr>
+<tr><th>개인정보 보호 인증</th><td>개인정보보호법 제32조의2. 유효기간 3년</td></tr>
+<tr><th>제품 인증</th><td>CC(공통평가기준, ISO/IEC 15408)는 평가 보증 등급 EAL1 ~ EAL7로 보증 수준을 나타내요. 국가정보원 KCMVP는 암호 모듈을 검증해요</td></tr>
+<tr><th>클라우드 보안인증(CSAP)</th><td>클라우드컴퓨팅법 제23조에 따라 클라우드 서비스의 보안 수준을 평가해요. 유효기간 5년에 매년 사후평가</td></tr>
+<tr><th>주요정보통신기반시설</th><td>정보통신기반보호법. 중앙행정기관의 장이 지정하고 관리기관이 정기적으로 취약점을 분석, 평가해요</td></tr>
+</tbody></table></div>
+<ul>
+<li>ISO/IEC 27001은 정보보호 관리체계의 국제 표준이고 27002는 통제 지침, 27005는 위험 관리예요.</li>
+</ul>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>RTO는 얼마 안에 되살릴지(시간), RPO는 어디까지 되돌릴지(데이터 시점)예요.</li>
+<li>증분은 직전 백업 이후, 차등은 마지막 전체 백업 이후 변경분이라서 복원 때 차등이 파일이 적게 필요해요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=as8Dl0HGGzc">디지털 포렌식 개요: 디지털 증거</a><span>DFRC, 한국어 영상 27분. 디지털 포렌식 개요와 디지털 증거를 다뤄요</span></li>
+</ul>
+</section>
+
+<section id="k10">
+<h2>윤리와 법규</h2>
+<p class="where">출제기준 5과목 정보보안관리 및 법규, 정보보호 관련 윤리 및 법규(정보보안 윤리, 정보보호 관련 법제, 개인정보보호 관련 법제)</p>
+<p>법 조문은 2026-12-10에 국가법령정보센터(law.go.kr)에서 읽은 현행 본문 기준이에요. 법은 자주 바뀌니 시험 직전에 다시 확인해요.</p>
+<h3>윤리</h3>
+<ul>
+<li>사이버 윤리는 저작권 침해, 유해 정보 유통, 사이버 폭력, 사이버 사기 같은 행위를 다뤄요. 디지털 저작권 보호 기술에는 DRM, 워터마킹(저작권자 표시), 핑거프린팅(구매자별 표시로 유통 경로 추적)이 있어요.</li>
+<li>개인정보를 처리하거나 처리했던 사람은 거짓이나 부정한 방법으로 개인정보를 취득하거나, 업무상 알게 된 개인정보를 누설하거나, 권한 없이 이용, 훼손, 변경, 위조, 유출해서는 안 돼요(개인정보보호법 제59조).</li>
+</ul>
+
+<h3>개인정보보호법</h3>
+<div class="tbl"><table>
+<thead><tr><th>조문</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>제2조</th><td>개인정보는 살아 있는 개인에 관한 정보로 쉽게 결합해서 알아볼 수 있는 것도 포함해요. 가명처리는 추가 정보 없이는 특정 개인을 알아볼 수 없게 하는 처리예요. 정보주체는 그 정보의 주체인 사람, 개인정보처리자는 업무를 위해 개인정보파일을 운용하는 자예요</td></tr>
+<tr><th>제15조</th><td>수집과 이용 근거는 동의, 법률 규정, 계약 이행, 정당한 이익 등이에요</td></tr>
+<tr><th>제21조</th><td>불필요해지면 지체 없이 파기해요. 복구 또는 재생되지 않게 해요. 다른 법령에 따라 보존하면 분리해서 보관해요</td></tr>
+<tr><th>제22조의2</th><td>만 14세 미만 아동의 개인정보는 법정대리인의 동의를 받아요</td></tr>
+<tr><th>제23조</th><td>민감정보(사상, 신념, 정치적 견해, 건강, 성생활 등)는 다른 동의와 별도로 동의를 받아야 처리해요</td></tr>
+<tr><th>제24조, 시행령 제19조</th><td>고유식별정보는 주민등록번호, 여권번호, 운전면허번호, 외국인등록번호예요. 별도 동의나 법령 근거가 있어야 처리해요</td></tr>
+<tr><th>제24조의2</th><td>주민등록번호는 법령이 요구하거나 허용한 경우 등에만 처리하고 암호화해서 보관해요. 회원 가입 때는 주민등록번호 없이 가입하는 방법을 줘야 해요</td></tr>
+<tr><th>제29조, 시행령 제30조</th><td>안전조치 의무. 내부 관리계획 수립, 접근 권한 관리, 접근통제, 암호화, 접속기록 보관과 점검, 악성프로그램 방지, 물리적 안전조치</td></tr>
+<tr><th>제30조, 제31조</th><td>개인정보 처리방침을 정해 공개해요. 개인정보 보호책임자를 지정해요</td></tr>
+<tr><th>제33조</th><td>개인정보 영향평가. 공공기관의 장이 기준에 해당하는 개인정보파일을 운용할 때 해요</td></tr>
+<tr><th>제34조, 시행령 제39조와 제40조</th><td>유출을 알게 되면 72시간 이내에 정보주체에게 알리고 1천명 이상이거나 민감정보 또는 고유식별정보가 유출됐거나 외부의 불법 접근이면 72시간 이내에 보호위원회나 한국인터넷진흥원에 신고해요</td></tr>
+<tr><th>제35조 ~ 제37조</th><td>정보주체의 열람, 정정과 삭제, 처리정지와 동의 철회 권리</td></tr>
+<tr><th>제39조</th><td>고의 또는 중대한 과실로 유출되면 법원이 손해액의 5배를 넘지 않는 범위에서 배상액을 정할 수 있어요</td></tr>
+<tr><th>제64조의2</th><td>과징금은 전체 매출액의 3% 이하예요. 반복 위반 등은 10% 이하예요</td></tr>
+</tbody></table></div>
+<ul>
+<li>가명정보는 통계 작성, 과학적 연구, 공익적 기록 보존을 위해 동의 없이 처리할 수 있어요(제28조의2).</li>
+</ul>
+
+<h3>정보통신망법과 그 밖의 법</h3>
+<div class="tbl"><table>
+<thead><tr><th>법과 조문</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>정보통신망법 제45조의3</th><td>정보보호 최고책임자(CISO)를 지정하고 신고해요</td></tr>
+<tr><th>제47조</th><td>정보보호 관리체계(ISMS) 인증. 일정 기준 이상의 사업자는 의무이고 유효기간은 3년이에요</td></tr>
+<tr><th>제48조</th><td>정당한 권한 없이 정보통신망에 침입하거나 악성프로그램을 유포하거나 대량 신호로 장애를 일으키는 행위를 금지해요</td></tr>
+<tr><th>제48조의3</th><td>정보통신서비스 제공자는 침해사고를 알게 된 때부터 24시간 이내에 과학기술정보통신부장관이나 한국인터넷진흥원에 신고해요</td></tr>
+<tr><th>제49조</th><td>정보통신망으로 처리, 보관, 전송되는 타인의 정보를 훼손하거나 비밀을 침해, 도용, 누설하지 못해요</td></tr>
+<tr><th>제50조</th><td>영리 목적의 광고성 정보는 수신자의 명시적 사전 동의를 받아 보내요. 밤 9시부터 다음 날 아침 8시까지는 별도 동의가 필요해요</td></tr>
+<tr><th>정보통신기반보호법 제8조, 제9조, 제13조</th><td>중앙행정기관의 장이 주요정보통신기반시설을 지정해요. 관리기관의 장이 정기적으로 취약점을 분석, 평가해요. 침해사고가 나면 관계기관에 통지해요</td></tr>
+<tr><th>전자서명법 제2조, 제3조</th><td>전자서명은 서명자 신원과 서명했다는 사실을 나타내는 전자적 정보예요. 전자적 형태라는 이유만으로 서명의 효력이 부인되지 않아요</td></tr>
+<tr><th>정보보호산업법 제13조</th><td>정보보호 공시. 일정 기준 이상의 사업자가 정보보호 투자와 인력 현황을 공개해요</td></tr>
+</tbody></table></div>
+<div class="mix"><h4>헷갈리는 것</h4>
+<ul>
+<li>정보통신망법의 침해사고 신고는 24시간, 개인정보보호법의 유출 통지와 신고는 72시간이에요.</li>
+<li>영향평가는 공공기관의 의무이고 민간은 적극 노력해야 해요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8%EB%B2%95">개인정보 보호법</a><span>국가법령정보센터, 한국어 글. 현행 조문 전체를 볼 수 있어요</span></li>
+<li><a href="https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EC%A0%95%EB%B3%B4%ED%86%B5%EC%8B%A0%EB%A7%9D%EC%9D%B4%EC%9A%A9%EC%B4%89%EC%A7%84%EB%B0%8F%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8%EB%93%B1%EC%97%90%EA%B4%80%ED%95%9C%EB%B2%95%EB%A5%A0">정보통신망 이용촉진 및 정보보호 등에 관한 법률</a><span>국가법령정보센터, 한국어 글. 제45조의3, 제47조, 제48조, 제48조의3이 이번 단원에 나와요</span></li>
+</ul>
+</section>
+
+</main>
+</div>
+<!-- 출제기준 출처: KCA 정보보안기사 필기 출제기준(적용 2027.1.1 ~ 2029.12.31) 파일 kca-info-security-engineer-2027-syllabus.pdf 와 KCA 안내 https://www.cq.or.kr/qh_quagm01_020.do , 2026-12-10 확인. 필기는 시스템보안, 네트워크보안, 어플리케이션보안, 정보보안일반, 정보보안관리 및 법규 5과목에 과목당 20문항 2시간 30분이고 매 과목 40점 이상에 평균 60점 이상이 합격이에요. 법 조문은 같은 날 국가법령정보센터(law.go.kr) 현행 본문을 읽어서 썼어요. 클라우드 보안인증 유효기간은 isms-p.or.kr 안내, OWASP Top 10:2025는 owasp.org 에서 확인했어요. ISMS-P 인증기준 항목 수는 공식 페이지에서 확인하지 못해서 적지 않았어요. -->
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
