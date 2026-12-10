@@ -15,13 +15,26 @@ side.addEventListener("click", (event) => {
   if (event.target.closest("a")) setMenu(false);
 });
 
+// 목차가 길어 넓은 화면에서도 스크롤되므로, 표시한 칸이 목차 밖으로 잘리지 않게 목차만 움직인다
+const NAV_MARGIN = 40;
+function keepInSide(a) {
+  const top = a.offsetTop;
+  const bottom = top + a.offsetHeight;
+  if (top < side.scrollTop + NAV_MARGIN) side.scrollTop = top - NAV_MARGIN;
+  else if (bottom > side.scrollTop + side.clientHeight - NAV_MARGIN) side.scrollTop = bottom - side.clientHeight + NAV_MARGIN;
+}
+
 // 화면 위쪽 1/3 안에 들어온 칸을 목차에서 표시한다
 const sections = navLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
 const watcher = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      for (const a of navLinks) a.setAttribute("aria-current", String(a.getAttribute("href") === `#${entry.target.id}`));
+      for (const a of navLinks) {
+        const current = a.getAttribute("href") === `#${entry.target.id}`;
+        a.setAttribute("aria-current", String(current));
+        if (current) keepInSide(a);
+      }
     }
   },
   { rootMargin: "0px 0px -66% 0px" }
