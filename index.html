@@ -755,9 +755,9 @@ Promise.all([
   chip.title = `오늘 차례: ${x.title} (${L.length}개 중 ${done.size}개 끝냄)`;
 }).catch(() => {});
 
-// 지난번 뒤로 바뀐 곳: 열쇠가 있는 기기에서만 뜬다(언제 무엇을 고쳤는지는 개인 기록이라서).
-// 목록은 main에 올라올 때마다 Actions(.github/changes.py)가 커밋 기록에서 새로 만들고, 잠금 열쇠로 암호화해 feed 가지에 둔다
-const FEED = "https://raw.githubusercontent.com/tkdgh123/tkdgh123.github.io/feed/changes.enc";
+// 지난번 뒤로 바뀐 곳: 열쇠가 있는 기기는 잠긴 작업까지 모두(changes.enc를 풀어서), 다른 기기는 공개 작품만(changes.json) 본다.
+// 두 목록은 main에 올라올 때마다 Actions(.github/changes.py)가 커밋 기록에서 새로 만들어 feed 가지에 둔다
+const FEED = "https://raw.githubusercontent.com/tkdgh123/tkdgh123.github.io/feed/";
 const SEEN = "hub-seen";        // localStorage { from: 이번 방문의 기준, hash와 time: 마지막으로 본 맨 위 커밋과 그때, told: 저절로 띄워 보여 준 맨 위 커밋 }
 const VISIT_GAP = 30 * 60e3;    // 이만큼 지나서 다시 오면 새로 들어온 것으로 친다
 const FIRST_LOOK = 3 * 864e5, FIRST_LOOK_T = "최근 사흘 동안";   // 기록이 없는 기기에서 처음 보여 줄 기간
@@ -824,7 +824,9 @@ function toggleNews(open, byItself) {
 $("openNews").onclick = () => toggleNews(true);
 $("closeNews").onclick = () => toggleNews(false);
 async function news(key) {
-  const log = await unseal(key, FEED), now = Date.now(), head = log[0].hash;
+  const log = key ? await unseal(key, FEED + "changes.enc") : await fetch(FEED + "changes.json", { cache: "no-cache" }).then(r => r.json());
+  if (!log.length) return;
+  const now = Date.now(), head = log[0].hash;
   let seen = null;
   try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch (e) {}
   if (!seen) seen = { from: { time: now - FIRST_LOOK } };
@@ -877,7 +879,7 @@ secretCards().catch(() => {}).then(() => {
   drawTabs(); drawList(); drawRooms();
   if (startCat && CATS.includes(startCat)) enter(startCat, startI, true); else leave();
   warm();
-  if (mine) news(mine).catch(() => {});
+  news(mine).catch(() => {});
 });
 
 // 분류 방 ↔ 고리
