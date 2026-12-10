@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>프로그래밍기능사 공부 5. 함수, 재귀, 변수의 범위</title>
+<meta name="description" content="프로그래밍기능사 5단원 함수, 재귀, 변수의 범위. 함수를 부르면 호출마다 자기만의 변수 칸이 새로 생기고 끝나면 사라져요. 값 전달과 변수 범위와 재귀는 모두 이 한 가지 사실로 설명돼요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>프로그래밍기능사</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 프로그래밍 언어와 번역</a></li>
+<li><a href="study2.html">2 자료형, 변수, 연산자</a></li>
+<li><a href="study3.html">3 순차, 선택, 반복 구문</a></li>
+<li><a href="study4.html">4 배열, 문자열, 포인터</a></li>
+<li class="here"><a href="study5.html" aria-current="page">5 함수, 재귀, 변수의 범위</a>
+<ol>
+<li><a href="#k5-1">함수는 이름 붙인 작업 묶음이에요</a></li>
+<li><a href="#k5-2">함수를 부르면 일어나는 일</a></li>
+<li><a href="#k5-3">값에 의한 전달</a></li>
+<li><a href="#k5-4">주소에 의한 전달</a></li>
+<li><a href="#k5-5">Java와 Python은 객체의 참조를 복사해 넘겨요</a></li>
+<li><a href="#k5-6">지역 변수와 범위</a></li>
+<li><a href="#k5-7">전역 변수</a></li>
+<li><a href="#k5-8">static 변수</a></li>
+<li><a href="#k5-9">변수의 수명과 저장 위치</a></li>
+<li><a href="#k5-10">재귀 함수의 구조</a></li>
+<li><a href="#k5-11">피보나치와 호출 트리</a></li>
+<li><a href="#k5-12">하노이의 탑</a></li>
+<li><a href="#k5-13">병합 정렬</a></li>
+<li><a href="#k5-14">퀵 정렬</a></li>
+<li><a href="#k5-15">Python 기본값 인자와 키워드 인자</a></li>
+<li><a href="#k5-16">가변 인자</a></li>
+</ol></li>
+<li><a href="study6.html">6 객체지향 개념</a></li>
+<li><a href="study7.html">7 Java로 읽는 객체지향</a></li>
+<li><a href="study8.html">8 Python으로 읽는 객체지향과 스크립트</a></li>
+<li><a href="study9.html">9 네트워크 기초</a></li>
+<li><a href="study10.html">10 데이터베이스 개념과 모델링</a></li>
+<li><a href="study11.html">11 자료구조 기본</a></li>
+<li><a href="study12.html">12 UI와 UX, UI 테스트</a></li>
+<li><a href="study13.html">13 HTML, CSS, JavaScript 기초</a></li>
+<li><a href="study14.html">14 데이터 조회 SQL</a></li>
+<li><a href="study15.html">15 데이터 정의, 수정과 트랜잭션</a></li>
+<li><a href="study16.html">16 애플리케이션 테스트와 디버깅</a></li>
+<li><a href="study17.html">17 애플리케이션 배포, DevOps와 CI/CD</a></li>
+<li><a href="study18.html">18 운영체제 개념과 기본 명령어</a></li>
+<li><a href="study19.html">19 개발환경 구축</a></li>
+<li><a href="study20.html">20 백업, 복원과 형상관리</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u5">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 4">
+<section id="k5">
+<h2>함수, 재귀, 변수의 범위</h2>
+<p class="where">출제기준 1.1 구조적 프로그래밍 기초문법 이어서. 함수와 매개변수 전달, 지역 변수와 전역 변수와 static 변수, 재귀 호출, Python 기본값 인자와 가변 인자</p>
+<p class="gist">함수를 부르면 호출마다 <b>자기만의 변수 칸</b>이 새로 생기고 끝나면 사라져요. 값 전달과 변수 범위와 재귀는 모두 이 한 가지 사실로 설명돼요.</p>
+<p>이 단원은 코드를 읽는 문제에서 틀리는 이유가 가장 많이 숨어 있는 곳이에요. 줄마다 어떤 칸이 만들어지고 어떤 칸이 바뀌는지를 호출 순서 표로 적어 가면 swap이 왜 안 되는지, static 변수가 왜 값을 기억하는지, 재귀가 왜 거꾸로 풀리는지가 같은 방식으로 풀려요. 앞 단원의 배열과 포인터가 이곳의 주소 전달로 이어지고 표를 그려 따라가는 습관은 그대로 가져와요.</p>
+
+<h3 id="k5-1">함수는 이름 붙인 작업 묶음이에요<span class="sub">정의, 호출, 매개변수, 반환</span></h3>
+<p>같은 계산을 여러 곳에서 하려면 코드를 복사해 붙이는 대신 한 번 정의해 두고 이름으로 불러 써요. 이 묶음이 함수(function)예요. 함수를 정의할 때 이름 뒤 괄호에 적는 변수가 매개변수(parameter)이고 부르는 쪽이 넘기는 값이 인자(argument)예요. 부르는 일을 호출(call)이라 하고 함수가 일을 마치고 호출한 자리로 돌려주는 값이 반환값(return value)이에요. <code>return</code>을 만나면 그 줄에서 함수가 바로 끝나서 아래 줄은 실행되지 않아요.</p>
+<p>함수로 나누면 좋은 점이 세 가지예요. 같은 코드를 한 곳에만 두어서 고칠 때 한 번만 고치면 되고 이름이 하는 일을 설명해서 읽기 쉬워지며 한 함수씩 따로 시험해 볼 수 있어요. 함수 이름은 변수 이름 규칙을 따르고 C와 Java와 Python 모두 대소문자를 구별해요. C의 <code>main</code>이 돌려주는 <code>return 0</code>은 운영체제에 "정상 종료"를 알리는 값이에요. 호출 쪽에서는 함수 호출이 값 하나로 계산되는 식이라서 <code>square(square(2))</code>처럼 안쪽 호출의 반환값을 바깥 호출의 인자로 바로 쓸 수 있어요.</p>
+<p class="tip">매개변수와 인자의 이름을 맞바꿔 묻는 낱말 문제가 나올 수 있어요. 정의 쪽이 매개변수(형식 인자)이고 호출 쪽이 인자(실인자)예요.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>C</th><th>Java</th><th>Python</th></tr></thead>
+<tbody>
+<tr><th>정의</th><td><code>int square(int x) { ... }</code></td><td><code>static int square(int x) { ... }</code></td><td><code>def square(x):</code></td></tr>
+<tr><th>값을 안 돌려줄 때</th><td>반환형 <code>void</code></td><td>반환형 <code>void</code></td><td>return이 없으면 <code>None</code>을 돌려줘요</td></tr>
+<tr><th>호출</th><td><code>square(5)</code></td><td><code>square(5)</code></td><td><code>square(5)</code></td></tr>
+<tr><th>시작점</th><td><code>main</code> 함수</td><td><code>main</code> 메서드</td><td>위에서 아래로 실행해요</td></tr>
+</tbody></table></div>
+<p>C는 함수를 쓰기 전에 모양을 알려 줘야 해요. 정의를 <code>main</code> 위에 쓰면 충분하고 아래에 쓰고 싶으면 위에 반환형과 이름과 매개변수만 적은 함수 원형(prototype) 한 줄을 적어요. 원형 끝에는 세미콜론이 붙어요. Java는 메서드를 클래스 안 어디에 두어도 되고 <code>main</code>이 <code>static</code>이라서 같은 클래스의 메서드를 이름만으로 부르려면 그 메서드도 <code>static</code>이어야 해요.</p>
+<figure class="ex">
+<figcaption>C의 함수 정의, 원형, 호출</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int square(int x);
+
+void greet(int times) {
+    for (int i = 0; i &lt; times; i++) {
+        printf("hi ");
+    }
+    printf("\n");
+}
+
+int main(void) {
+    int r = square(5);
+    greet(2);
+    printf("%d\n", r + square(2));
+    return 0;
+}
+
+int square(int x) {
+    return x * x;
+}
+<samp>hi hi
+29</samp></pre>
+<p>맨 위의 <code>int square(int x);</code>가 원형이라서 정의가 아래에 있어도 <code>main</code>이 <code>square</code>를 부를 수 있어요. <code>greet(2)</code>는 반환값이 없고 화면에 글만 찍어요. <code>square(5)</code>의 25가 r에 들어가고 마지막 줄에서 25와 <code>square(2)</code>의 4를 더해 29가 나와요.</p>
+</figure>
+<figure class="ex">
+<figcaption>Java로 쓴 같은 함수</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int square(int x) {
+        return x * x;
+    }
+
+    static void greet(int times) {
+        for (int i = 0; i &lt; times; i++) {
+            System.out.print("hi ");
+        }
+        System.out.println();
+    }
+
+    public static void main(String[] args) {
+        int r = square(5);
+        greet(2);
+        System.out.println(r + square(2));
+    }
+}
+<samp>hi hi
+29</samp></pre>
+</figure>
+<figure class="ex">
+<figcaption>Python으로 쓴 같은 함수와 return이 없는 함수</figcaption>
+<pre class="run" data-tool="Python">def square(x):
+    return x * x
+
+def greet(times):
+    print("hi " * times)
+
+r = square(5)
+greet(2)
+print(r + square(2))
+print(greet(1))
+<samp>hi hi
+29
+hi
+None</samp></pre>
+<p>마지막 줄은 <code>greet(1)</code>이 "hi "를 찍는 일을 먼저 하고 돌려받은 값을 다시 <code>print</code>해요. <code>return</code>이 없어서 돌려받는 값이 <code>None</code>이라 두 줄이 나와요.</p>
+</figure>
+<p>Python 함수는 값을 쉼표로 나열해 돌려주면 튜플 하나로 묶여 나가요. 받는 쪽은 변수를 쉼표로 나열해서 풀어 받아요. C에서 포인터 매개변수 두 개로 하던 일을 Python에서는 반환값 하나로 해결하는 셈이에요.</p>
+<figure class="ex">
+<figcaption>값 두 개를 돌려주고 풀어 받기</figcaption>
+<pre class="run" data-tool="Python">def min_max(a):
+    return min(a), max(a)
+
+lo, hi = min_max([4, 9, 2])
+print(lo, hi, min_max([4, 9, 2]))
+<samp>2 9 (2, 9)</samp></pre>
+<p>반환값 <code>(2, 9)</code>가 튜플이라서 통째로 출력하면 소괄호가 붙어요. <code>lo, hi = ...</code>로 받으면 첫 값이 lo에 둘째 값이 hi에 들어가요. 받는 변수의 개수가 반환값 개수와 다르면 <code>ValueError</code>가 나요.</p>
+</figure>
+<p>Java는 반환값을 하나만 돌려줄 수 있고 같은 이름의 메서드를 매개변수의 자료형이나 개수를 달리해 여러 개 정의할 수 있어요. 이것이 메서드 오버로딩(overloading)이고 컴파일러가 인자의 모양을 보고 어느 메서드를 부를지 골라요. 반환형만 다른 메서드는 오버로딩이 아니라서 컴파일 오류예요. 자세한 규칙은 객체지향 단원에서 이어서 다뤄요.</p>
+<p>반환값의 자료형은 함수 정의가 정해요. C에서 반환형이 <code>int</code>인 함수가 <code>3.7</code>을 돌려주려 하면 소수 부분이 잘린 3이 돌아가요. 매개변수의 자료형도 마찬가지로 호출할 때 넘긴 값이 그 자료형으로 바뀌어 들어가요. <code>(3 + 4) / 2</code>처럼 정수끼리 나눈 값을 <code>double</code> 반환형으로 돌려줘도 정수 나눗셈이 먼저 끝나서 3.0이에요.</p>
+<figure class="ex">
+<figcaption>반환형과 정수 나눗셈</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int half(double x) {
+    return x / 2;
+}
+
+double avg(int a, int b) {
+    return (a + b) / 2;
+}
+
+int main(void) {
+    printf("%d %.1f %.1f\n", half(3.7), avg(3, 4), (3 + 4) / 2.0);
+    return 0;
+}
+<samp>1 3.0 3.5</samp></pre>
+<p><code>half</code>는 3.7을 2로 나눈 1.85를 <code>int</code>로 돌려주느라 1이 돼요. <code>avg</code>는 7을 2로 나눌 때 두 피연산자가 모두 int라서 몫 3만 남고 그 3이 <code>double</code> 3.0으로 바뀌어 돌아가요. 세 번째 값은 2.0이 실수라서 3.5예요.</p>
+</figure>
+
+<div class="mix"><h4>return과 print</h4><p><code>return</code>은 값을 호출한 자리로 돌려보내고 함수를 끝내요. <code>print</code>와 <code>printf</code>는 값을 화면에 보이기만 하고 호출한 자리에는 아무것도 전하지 않아요. 함수 안에서 화면에 찍기만 하고 <code>return</code>이 없으면 Python에서 그 호출의 값은 <code>None</code>이에요. 호출 결과를 변수에 담아 계산에 쓰려면 반드시 <code>return</code>이 있어야 해요. 반대로 <code>return</code> 아래에 쓴 줄은 같은 블록 안에서 실행되지 않아요.</p></div>
+
+<h3 id="k5-2">함수를 부르면 일어나는 일<span class="sub">호출 순서 표로 따라가요</span></h3>
+<p>함수를 부르는 순간 컴퓨터는 그 함수 전용 변수 칸을 새로 만들어요. 이 칸 묶음을 스택 프레임(stack frame)이라 해요. 프레임에는 매개변수와 지역 변수와 돌아갈 자리가 들어 있어요. 함수가 끝나면 프레임이 사라지고 호출한 자리의 프레임이 다시 맨 위에 와요. 프레임은 쌓였다가 가장 나중에 쌓인 것부터 사라져서 스택(stack)이라 불러요. 호출이 겹치면 프레임이 위로 쌓여요.</p>
+<p>코드 문제는 이 쌓임을 표로 적으면 풀려요. 한 줄에 한 사건씩 적고 열은 지금 실행 중인 함수, 스택에 쌓인 프레임, 바뀐 값으로 잡아요. 다음 예제는 함수가 다른 함수를 부르는 가장 짧은 모양이에요.</p>
+<p>표를 그리는 순서는 정해 두면 편해요.</p>
+<ol class="steps">
+<li>함수 호출이 나올 때마다 새 칸 묶음을 한 열이나 한 줄로 만들어요. 매개변수에는 넘어온 값을 적어요.</li>
+<li>줄을 실행할 때마다 바뀌는 칸만 고쳐 써요. 바뀌지 않은 칸은 그대로 두어요.</li>
+<li><code>return</code>을 만나면 돌려줄 값을 적고 그 칸 묶음을 지워요. 값은 호출한 줄의 식에 넣어요.</li>
+<li>호출한 줄로 돌아와서 남은 식을 이어 계산해요.</li>
+</ol>
+<figure class="ex">
+<figcaption>함수 안에서 함수를 부르는 호출 순서</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int add(int a, int b) {
+    return a + b;
+}
+
+int twice(int x) {
+    return add(x, x);
+}
+
+int main(void) {
+    int r = twice(3) + add(1, 2);
+    printf("%d\n", r);
+    return 0;
+}
+<samp>9</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>순서</th><th>사건</th><th>스택 (위가 실행 중)</th><th>값</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>main</code> 시작</td><td>main</td><td></td></tr>
+<tr><td>2</td><td><code>twice(3)</code> 호출</td><td>main, twice</td><td>x = 3</td></tr>
+<tr><td>3</td><td><code>add(3, 3)</code> 호출</td><td>main, twice, add</td><td>a = 3, b = 3</td></tr>
+<tr><td>4</td><td><code>add</code>가 6을 돌려주고 사라짐</td><td>main, twice</td><td class="hit">6</td></tr>
+<tr><td>5</td><td><code>twice</code>가 6을 돌려주고 사라짐</td><td>main</td><td class="hit">6</td></tr>
+<tr><td>6</td><td><code>add(1, 2)</code> 호출과 반환</td><td>main, add</td><td>3</td></tr>
+<tr><td>7</td><td><code>r = 6 + 3</code></td><td>main</td><td class="hit">r = 9</td></tr>
+</tbody></table></div>
+<p>3번에서 스택이 가장 높고 이때 <code>add</code>의 a와 b는 <code>twice</code>의 x와 별개의 칸이에요. 같은 값을 복사해 받았을 뿐이에요. 이 점이 다음 두 절의 값 전달과 주소 전달을 가르는 출발점이에요.</p>
+</figure>
+
+<h3 id="k5-3">값에 의한 전달<span class="sub">매개변수는 복사본이에요</span></h3>
+<p>C에서 함수에 변수를 넘기면 그 변수의 값이 매개변수 칸에 복사돼요. 이것을 값에 의한 전달(call by value)이라 해요. 함수 안에서 매개변수를 바꿔도 바뀌는 칸은 복사본이라서 부른 쪽의 변수는 그대로예요. 두 변수의 값을 맞바꾸는 swap을 값 전달로 짜면 이 때문에 실패해요.</p>
+<p class="tip">swap이 안 되는 이유를 고르는 꼴이 대표적이에요. 매개변수에는 값의 복사본만 들어와서 함수가 끝나면 사라져요.</p>
+<figure class="ex">
+<figcaption>값을 넘기는 swap은 부른 쪽을 바꾸지 못해요</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+void swap(int a, int b) {
+    int t = a;
+    a = b;
+    b = t;
+    printf("in: %d %d\n", a, b);
+}
+
+int main(void) {
+    int x = 3, y = 7;
+    swap(x, y);
+    printf("out: %d %d\n", x, y);
+    return 0;
+}
+<samp>in: 7 3
+out: 3 7</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>시점</th><th>main의 x (1000번지)</th><th>main의 y (1004번지)</th><th>swap의 a</th><th>swap의 b</th><th>swap의 t</th></tr></thead>
+<tbody>
+<tr><td>호출 직후</td><td>3</td><td>7</td><td class="hit">3</td><td class="hit">7</td><td>없음</td></tr>
+<tr><td><code>t = a</code></td><td>3</td><td>7</td><td>3</td><td>7</td><td>3</td></tr>
+<tr><td><code>a = b</code></td><td>3</td><td>7</td><td>7</td><td>7</td><td>3</td></tr>
+<tr><td><code>b = t</code></td><td>3</td><td>7</td><td>7</td><td>3</td><td>3</td></tr>
+<tr><td>swap 끝, 프레임 사라짐</td><td class="hit">3</td><td class="hit">7</td><td class="gone">사라짐</td><td class="gone">사라짐</td><td class="gone">사라짐</td></tr>
+</tbody></table></div>
+<p>swap 안에서는 a와 b가 정말로 맞바뀌어서 첫 줄이 7 3이에요. 그러나 a와 b는 x와 y의 복사본이어서 main의 칸은 건드려지지 않았고 두 번째 줄이 3 7이에요. 함수 안의 모든 변화가 호출한 쪽에 전해지지는 않아요. 전해지는 것은 <code>return</code>으로 돌려준 값뿐이에요.</p>
+</figure>
+
+<h3 id="k5-4">주소에 의한 전달<span class="sub">원본의 주소를 넘기면 원본을 바꿀 수 있어요</span></h3>
+<p>부른 쪽 변수를 함수가 바꾸려면 변수의 주소를 넘기면 돼요. 매개변수를 포인터로 받고 <code>*</code>로 따라가면 원본 칸을 읽고 써요. 이것을 주소에 의한 전달(call by address)이라 해요. 엄밀히는 C의 모든 전달이 값 전달이고 이 경우에 복사되는 값이 주소일 뿐이에요. 그래서 참조에 의한 전달(call by reference)과 같은 효과를 내요. 호출할 때 인자에 <code>&amp;</code>를 붙이고 정의할 때 매개변수에 <code>*</code>를 붙이는 한 쌍이 짝이에요.</p>
+<figure class="ex">
+<figcaption>주소를 넘기는 swap</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+void swap(int *a, int *b) {
+    int t = *a;
+    *a = *b;
+    *b = t;
+}
+
+int main(void) {
+    int x = 3, y = 7;
+    swap(&amp;x, &amp;y);
+    printf("%d %d\n", x, y);
+    return 0;
+}
+<samp>7 3</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>시점</th><th>x (1000번지)</th><th>y (1004번지)</th><th>a</th><th>b</th><th>t</th></tr></thead>
+<tbody>
+<tr><td>호출 직후</td><td>3</td><td>7</td><td class="hit">1000</td><td class="hit">1004</td><td>없음</td></tr>
+<tr><td><code>t = *a</code></td><td>3</td><td>7</td><td>1000</td><td>1004</td><td>3</td></tr>
+<tr><td><code>*a = *b</code></td><td class="hit">7</td><td>7</td><td>1000</td><td>1004</td><td>3</td></tr>
+<tr><td><code>*b = t</code></td><td>7</td><td class="hit">3</td><td>1000</td><td>1004</td><td>3</td></tr>
+</tbody></table></div>
+<p>a와 b에는 x와 y의 주소가 들어 있어요. <code>*a = *b</code>는 1000번지 칸에 1004번지 칸의 값을 써요. a와 b라는 칸 자체는 함수가 끝나면 사라지지만 그 전에 원본 칸 두 개가 바뀌었어요. 출력은 7 3이에요.</p>
+</figure>
+<p>함수 하나가 값 두 개 이상을 돌려주고 싶을 때도 주소 전달을 써요. <code>return</code>은 값 하나만 돌려줄 수 있어서 나머지는 포인터 매개변수로 받은 자리에 써서 전해요. 대표적인 예가 몫과 나머지를 한꺼번에 구하는 함수예요.</p>
+<figure class="ex">
+<figcaption>결과 두 개를 포인터로 돌려받기</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+void divmod(int a, int b, int *q, int *r) {
+    *q = a / b;
+    *r = a % b;
+}
+
+int main(void) {
+    int q, r;
+    divmod(17, 5, &amp;q, &amp;r);
+    printf("%d %d\n", q, r);
+    return 0;
+}
+<samp>3 2</samp></pre>
+</figure>
+<p>배열을 함수에 넘길 때는 항상 주소 전달이에요. 배열 이름이 첫 칸의 주소로 바뀌어서 매개변수가 <code>int arr[]</code>로 적혀 있어도 실제로는 <code>int *arr</code>예요. 그래서 함수 안에서 배열 칸을 바꾸면 부른 쪽 배열이 바뀌고 함수 안의 <code>sizeof(arr)</code>는 포인터 크기예요. 칸 수는 따로 인자로 넘겨요.</p>
+<figure class="ex">
+<figcaption>배열 인자는 첫 칸의 주소로 들어가요</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+void fill(int arr[], int n, int v) {
+    printf("%zu ", sizeof(arr));
+    for (int i = 0; i &lt; n; i++) {
+        arr[i] = v;
+    }
+}
+
+int main(void) {
+    int a[3] = {1, 2, 3};
+    printf("%zu\n", sizeof(a));
+    fill(a + 1, 2, 9);
+    printf("%d %d %d\n", a[0], a[1], a[2]);
+    return 0;
+}
+<samp>12
+8 1 9 9</samp></pre>
+<p>main에서 <code>sizeof(a)</code>는 int 세 칸이라 12이고 함수 안의 <code>sizeof(arr)</code>는 64비트 환경의 포인터 크기 8이에요. <code>a + 1</code>은 1번 칸의 주소라서 함수는 1번과 2번 칸 두 개에 9를 써요. a의 0번 칸은 그대로 1이에요.</p>
+</figure>
+<div class="mix"><h4>값 전달과 주소 전달</h4><p>값 전달은 변수의 값을 복사해서 넘기고 함수 안의 변경이 부른 쪽에 전해지지 않아요. 주소 전달은 변수의 주소를 복사해서 넘기고 <code>*</code>로 따라가 원본을 바꿔요. 부르는 모양이 <code>f(x)</code>인지 <code>f(&amp;x)</code>인지가 구별 기준이에요. 배열 이름은 그 자체가 주소라서 <code>f(a)</code>로 써도 주소 전달이에요.</p></div>
+
+<h3 id="k5-5">Java와 Python은 객체의 참조를 복사해 넘겨요<span class="sub">기본형은 값이 바뀌지 않고 객체는 내용이 바뀌어요</span></h3>
+<p>Java는 모든 인자를 값으로 전달해요. 기본형(int 등)이면 숫자가 복사돼서 함수 안의 변경이 밖에 전해지지 않아요. 참조형(배열, 객체)이면 객체를 가리키는 참조 값이 복사돼요. 복사된 참조도 같은 객체를 가리키니까 함수가 객체의 칸을 고치면 부른 쪽에서도 보여요. 그러나 매개변수에 새 객체를 대입하면 복사본 참조만 다른 곳을 가리킬 뿐 부른 쪽의 변수는 그대로예요. <code>String</code>은 불변이라서 문자열을 바꾼 것 같은 문장도 새 문자열을 만들고 복사본 참조를 바꿀 뿐이에요.</p>
+<figure class="ex">
+<figcaption>Java의 기본형, 배열, 문자열 전달</figcaption>
+<pre class="run" data-tool="Java">import java.util.Arrays;
+
+public class Main {
+    static void change(int n, int[] arr, String s) {
+        n = 99;
+        arr[0] = 99;
+        s = s + "!";
+        arr = new int[] {0, 0, 0};
+        arr[1] = 55;
+    }
+
+    public static void main(String[] args) {
+        int n = 1;
+        int[] arr = {1, 2, 3};
+        String s = "hi";
+        change(n, arr, s);
+        System.out.println(n + " " + Arrays.toString(arr) + " " + s);
+    }
+}
+<samp>1 [99, 2, 3] hi</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>문장</th><th>바뀌는 곳</th><th>부른 쪽에 전해지나</th></tr></thead>
+<tbody>
+<tr><td><code>n = 99;</code></td><td>복사된 숫자</td><td>아니요</td></tr>
+<tr><td><code>arr[0] = 99;</code></td><td class="hit">같은 배열의 칸</td><td class="hit">예</td></tr>
+<tr><td><code>s = s + "!";</code></td><td>새 문자열을 만들어 복사된 참조에 대입</td><td>아니요</td></tr>
+<tr><td><code>arr = new int[] {...};</code></td><td>복사된 참조가 다른 배열로 이동</td><td>아니요</td></tr>
+<tr><td><code>arr[1] = 55;</code></td><td>새 배열의 칸</td><td>아니요</td></tr>
+</tbody></table></div>
+<p>배열 칸을 고친 줄만 부른 쪽에 반영돼서 <code>arr[0]</code>이 99가 돼요. 그 뒤에 새 배열을 대입하고 나서의 변경은 새 배열에만 일어나서 main의 배열은 [99, 2, 3]이에요.</p>
+</figure>
+<p>Python은 모든 값이 객체이고 변수는 객체를 가리키는 이름표예요. 함수를 부르면 매개변수 이름표가 인자와 같은 객체에 붙어요. 리스트처럼 바뀔 수 있는 객체를 <code>append</code> 같은 메서드로 고치면 부른 쪽도 같은 객체라서 보여요. 매개변수에 <code>=</code>로 다른 값을 붙이면 이름표만 옮겨 가서 부른 쪽은 그대로예요. 정수와 문자열은 불변이라서 바꾸는 것처럼 보이는 연산이 새 객체를 만들어 이름표를 옮기는 일이에요. 두 값을 맞바꾸는 swap은 값을 돌려받아서 해요.</p>
+<figure class="ex">
+<figcaption>Python에서 함수가 바꾸는 것과 못 바꾸는 것</figcaption>
+<pre class="run" data-tool="Python">def change(n, lst, s):
+    n = 99
+    lst.append(4)
+    s = s + "!"
+    lst = [0]
+    lst.append(5)
+
+def swap(a, b):
+    return b, a
+
+n, lst, s = 1, [1, 2, 3], "hi"
+change(n, lst, s)
+print(n, lst, s)
+x, y = 3, 7
+x, y = swap(x, y)
+print(x, y)
+<samp>1 [1, 2, 3, 4] hi
+7 3</samp></pre>
+<p><code>lst.append(4)</code>는 부른 쪽과 같은 리스트에 4를 붙여서 반영돼요. 그다음 <code>lst = [0]</code>은 이름표를 새 리스트로 옮기고 이후 <code>append(5)</code>는 새 리스트에만 일어나요. swap은 값 두 개를 튜플로 묶어 돌려주고 호출한 쪽이 <code>x, y = swap(x, y)</code>로 받아서 바꾸는 방식이에요.</p>
+</figure>
+<div class="mix"><h4>객체를 고치는 것과 이름표를 바꾸는 것</h4><p>함수 안에서 <code>lst.append(4)</code>나 <code>arr[0] = 99</code>는 같은 객체의 내용을 고쳐서 부른 쪽에 보여요. <code>lst = [0]</code>이나 <code>arr = new int[3]</code>은 매개변수가 가리키는 대상만 바꿔서 부른 쪽에 보이지 않아요. 문제에서 인자가 가리키는 객체를 먼저 찾고 줄마다 그 객체를 바꾸는지 대상을 바꾸는지를 구별해요.</p></div>
+
+<h3 id="k5-6">지역 변수와 범위<span class="sub">이름이 보이는 곳은 선언한 블록 안이에요</span></h3>
+<p>변수 이름을 쓸 수 있는 코드 영역을 범위(scope)라 해요. 함수나 블록 안에서 선언한 변수를 지역 변수(local variable)라 하고 범위가 선언한 줄부터 그 블록의 끝까지예요. 블록은 중괄호 한 쌍이 감싼 구역이에요. 지역 변수는 블록에 들어갈 때 만들어지고 나올 때 사라져서 다른 함수가 같은 이름을 써도 서로 다른 칸이에요. 함수 매개변수도 지역 변수와 같은 범위 규칙을 따라요.</p>
+<p>C에서 함수의 매개변수와 같은 이름을 함수 몸체 맨 바깥 블록에서 다시 선언하는 것은 오류예요. 매개변수가 그 블록과 같은 범위이기 때문이에요. 몸체 안의 안쪽 중괄호 블록에서 같은 이름을 선언하면 가리기가 일어나서 허용돼요. 이름이 같아도 범위가 다르면 서로 다른 칸이라는 점이 핵심이에요.</p>
+<p class="tip">같은 이름이 안쪽과 바깥에 둘 다 있으면 안쪽 이름이 바깥을 가려요(shadowing). 출력 문제에서는 어느 칸의 값을 읽는지를 줄마다 먼저 가려요.</p>
+<p>안쪽 블록에서 바깥과 같은 이름으로 다시 선언하면 그 블록 안에서는 새 변수가 보이고 블록이 끝나면 바깥 변수가 다시 보여요. C는 이렇게 가리는 것을 허용해요. <code>for (int x = 0; ...)</code>의 x도 for 문 안에서만 있는 지역 변수라서 바깥의 x와 별개예요.</p>
+<figure class="ex">
+<figcaption>블록 안쪽 변수가 바깥 변수를 가려요</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int main(void) {
+    int x = 10;
+    {
+        int x = 20;
+        x++;
+        printf("%d ", x);
+    }
+    for (int x = 0; x &lt; 2; x++) {
+        printf("%d ", x);
+    }
+    printf("%d\n", x);
+    return 0;
+}
+<samp>21 0 1 10</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>실행 위치</th><th>보이는 x</th><th>값</th></tr></thead>
+<tbody>
+<tr><td>바깥 블록, 처음</td><td>바깥 x</td><td>10</td></tr>
+<tr><td>중괄호 안, <code>x++</code> 뒤</td><td class="hit">안쪽 x</td><td>21</td></tr>
+<tr><td>for 문 안</td><td class="hit">for의 x</td><td>0, 1</td></tr>
+<tr><td>마지막 <code>printf</code></td><td>바깥 x</td><td>10</td></tr>
+</tbody></table></div>
+<p>중괄호 안에서 <code>x++</code>는 안쪽 x를 20에서 21로 올려요. 바깥 x는 그동안 10으로 그대로 있다가 블록이 끝나고 다시 보여서 마지막 줄이 10이에요. 지역 변수를 초기화하지 않으면 이전에 메모리에 남아 있던 값이 들어 있어요. C는 지역 변수에 자동으로 0을 넣어 주지 않아요. 함수가 지역 변수의 주소를 돌려주는 코드도 위험해요. 함수가 끝나면 그 칸이 사라져서 돌려받은 주소는 이미 없는 칸을 가리키고 쓰면 결과가 정해지지 않아요.</p>
+</figure>
+<p>Java도 블록 범위를 쓰지만 안쪽 블록에서 바깥 지역 변수와 같은 이름을 다시 선언하는 것은 컴파일 오류예요. 가려지는 경우는 지역 변수와 클래스의 필드(static 필드 포함)의 이름이 같을 때뿐이에요. 이때 지역 변수가 필드를 가려요. 반복문에서 선언한 <code>i</code>를 반복문 밖에서 쓰면 컴파일 오류예요.</p>
+<figure class="ex">
+<figcaption>Java에서 지역 변수가 static 필드를 가려요</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int x = 5;
+
+    public static void main(String[] args) {
+        int sum = 0;
+        for (int i = 0; i &lt; 3; i++) {
+            int x = i * 2;
+            sum += x;
+        }
+        System.out.println(sum + " " + x);
+    }
+}
+<samp>6 5</samp></pre>
+<p>반복 안의 <code>int x</code>는 반복마다 새로 만들어져서 0, 2, 4가 되고 sum이 6이에요. 반복 밖에서는 지역 x가 이미 사라졌으니 필드 x인 5가 읽혀요.</p>
+</figure>
+<p>Python은 블록 범위가 없고 함수 범위만 있어요. <code>for</code>와 <code>if</code> 안에서 만든 변수도 그 블록이 끝난 뒤 같은 함수 안에서 계속 살아 있어요. 이름을 찾는 순서는 LEGB예요. 현재 함수의 지역(Local), 그 바깥을 감싼 함수(Enclosing), 파일 전체의 전역(Global), 내장 이름(Built-in) 순서로 찾아요. 어디에서도 못 찾으면 <code>NameError</code>가 나요.</p>
+<figure class="ex">
+<figcaption>Python의 함수 범위와 이름 찾는 순서</figcaption>
+<pre class="run" data-tool="Python">for i in range(3):
+    last = i * 2
+print(i, last)
+
+def f():
+    y = 5
+    return y
+
+print(f())
+try:
+    print(y)
+except NameError as e:
+    print(e)
+
+x = "global"
+def outer():
+    x = "outer"
+    def inner():
+        return x
+    return inner()
+
+print(outer(), x)
+<samp>2 4
+5
+name 'y' is not defined
+outer global</samp></pre>
+<p>반복문이 끝난 뒤에도 i는 마지막 값 2이고 last는 4예요. <code>f</code> 안에서 만든 y는 함수가 끝나면 사라져서 밖에서 읽으면 <code>NameError</code>예요. <code>inner</code>는 자기 안에 x가 없어서 한 겹 바깥의 <code>outer</code>의 x를 찾고 "outer"를 얻어요. 파일 전체의 x는 "global"로 그대로예요.</p>
+</figure>
+
+<h3 id="k5-7">전역 변수<span class="sub">함수 밖에서 만들고 어디서든 보여요</span></h3>
+<p>함수 밖에서 선언한 변수가 전역 변수(global variable)예요. 프로그램이 시작할 때 만들어져 끝날 때까지 살아 있고 모든 함수가 읽고 쓸 수 있어요. C의 전역 변수는 초기값을 쓰지 않으면 0으로 시작해요. 편하지만 어느 함수가 값을 바꿨는지 찾기 어려워서 꼭 필요한 곳에만 써요. 함수 안에 같은 이름의 지역 변수가 있으면 그 함수 안에서는 지역 변수가 전역을 가려요.</p>
+<figure class="ex">
+<figcaption>전역 변수와 같은 이름의 지역 변수</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int count = 0;
+
+void hit(void) {
+    count++;
+}
+
+int get(void) {
+    return count;
+}
+
+int main(void) {
+    hit();
+    hit();
+    int count = 100;
+    hit();
+    printf("%d %d\n", count, get());
+    return 0;
+}
+<samp>100 3</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>문장</th><th>전역 count</th><th>main의 지역 count</th></tr></thead>
+<tbody>
+<tr><td><code>hit();</code> 두 번</td><td>2</td><td>아직 없음</td></tr>
+<tr><td><code>int count = 100;</code></td><td>2</td><td class="hit">100</td></tr>
+<tr><td><code>hit();</code></td><td class="hit">3</td><td>100</td></tr>
+<tr><td><code>get()</code> 반환</td><td>3</td><td>100</td></tr>
+</tbody></table></div>
+<p><code>hit</code> 함수는 자기 범위에서 보이는 전역 count를 올려요. main에서 지역 count를 만든 뒤의 <code>hit()</code>도 전역 count를 올리고 지역 count는 건드리지 않아요. <code>main</code>의 <code>printf</code>에서 이름 count는 지역을 가리켜 100이고 전역 값은 <code>get()</code>이 돌려주는 3이에요.</p>
+</figure>
+<p>Java에는 함수 밖에 선언하는 변수가 없어서 클래스의 <code>static</code> 필드가 전역 변수 역할을 해요. 같은 클래스의 모든 메서드가 이름으로 읽고 쓰고 다른 클래스에서는 <code>Main.count</code>처럼 클래스 이름을 앞에 붙여요.</p>
+<figure class="ex">
+<figcaption>Java의 static 필드가 전역 변수 역할</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int count = 0;
+
+    static void hit() {
+        count++;
+    }
+
+    public static void main(String[] args) {
+        hit();
+        hit();
+        int count = 100;
+        hit();
+        System.out.println(count + " " + Main.count);
+    }
+}
+<samp>100 3</samp></pre>
+</figure>
+<p>Python은 함수 안에서 전역 변수를 읽는 것은 그냥 되지만 <code>=</code>나 <code>+=</code>로 값을 바꾸려는 순간 그 이름을 지역 변수로 만들어요. 이름이 함수 안에서 한 번이라도 대입되면 그 함수 전체에서 지역 변수로 취급해서 대입 이전에 읽으면 <code>UnboundLocalError</code>가 나요. 전역 변수를 바꾸려면 함수 맨 앞에 <code>global 이름</code>을 선언해요.</p>
+<figure class="ex">
+<figcaption>global 선언이 있을 때와 없을 때</figcaption>
+<pre class="run" data-tool="Python">total = 0
+
+def add(n):
+    global total
+    total += n
+
+def broken(n):
+    total += n
+
+add(5)
+add(3)
+print(total)
+try:
+    broken(1)
+except UnboundLocalError as e:
+    print(type(e).__name__)
+<samp>8
+UnboundLocalError</samp></pre>
+<p><code>add</code>는 <code>global total</code> 덕분에 전역 total을 직접 바꿔서 5와 3이 쌓여 8이 돼요. <code>broken</code>은 <code>total += n</code>이 대입이라서 total을 지역 변수로 보는데 읽기 전에 값이 없어서 오류예요.</p>
+</figure>
+<div class="mix"><h4>static 지역 변수와 전역 변수</h4><p>둘 다 프로그램이 끝날 때까지 값이 남고 초기값을 안 쓰면 0이에요. 차이는 이름이 보이는 곳이에요. 전역 변수는 모든 함수에서 이름이 보이고 static 지역 변수는 선언한 함수 안에서만 보여요. 값을 한 함수만 기억하면 되는 경우는 static 지역 변수가 다른 함수의 실수로부터 안전해요.</p></div>
+<div class="mix"><h4>전역을 읽는 것과 바꾸는 것</h4><p>Python 함수는 전역 변수를 읽기만 할 때는 선언이 필요 없어요. 값을 바꾸려면 <code>global</code>이 필요해요. 리스트처럼 바꿀 수 있는 객체의 <code>append</code>는 이름에 대입하지 않고 객체의 내용을 고치는 일이라 <code>global</code> 없이도 전역 리스트가 바뀌어요.</p></div>
+
+<h3 id="k5-8">static 변수<span class="sub">함수가 끝나도 값을 기억해요</span></h3>
+<p>C에서 함수 안에 <code>static</code>을 붙여 선언한 변수는 범위는 그 함수 안이지만 수명은 프로그램 전체예요. 처음 호출될 때 딱 한 번 초기화되고 함수가 끝나도 사라지지 않아서 다음 호출 때 이전 값이 그대로 남아 있어요. 일반 지역 변수는 호출마다 새로 만들어지고 초기화도 매번 다시 해요. 이 차이가 호출 순서 표 문제의 중심이에요.</p>
+<p class="tip">같은 함수를 여러 번 부르고 반환값을 줄줄이 쓰는 꼴이에요. static 변수는 호출 사이에 값이 이어지고 일반 지역 변수는 호출마다 처음 값으로 돌아가요.</p>
+<figure class="ex">
+<figcaption>static 변수와 일반 지역 변수의 차이</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int counter(void) {
+    static int n = 0;
+    int m = 0;
+    n++;
+    m++;
+    return n * 10 + m;
+}
+
+int main(void) {
+    int a = counter();
+    int b = counter();
+    int c = counter();
+    printf("%d %d %d\n", a, b, c);
+    return 0;
+}
+<samp>11 21 31</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>호출</th><th>시작할 때 n</th><th>시작할 때 m</th><th>n++ 뒤</th><th>m++ 뒤</th><th>반환</th></tr></thead>
+<tbody>
+<tr><td>첫 번째</td><td>0 (여기서 초기화)</td><td>0</td><td>1</td><td>1</td><td>11</td></tr>
+<tr><td>두 번째</td><td class="hit">1 (이전 값)</td><td class="hit">0 (새로 만듦)</td><td>2</td><td>1</td><td>21</td></tr>
+<tr><td>세 번째</td><td class="hit">2</td><td class="hit">0</td><td>3</td><td>1</td><td>31</td></tr>
+</tbody></table></div>
+<p><code>static int n = 0;</code>은 첫 호출에서만 실행돼요. 두 번째 호출부터는 이 줄을 건너뛰고 지난번에 남긴 값을 이어 써요. 반면 m은 매번 0에서 시작해서 항상 1이에요. 그래서 반환값은 십의 자리가 호출 횟수를 따라 올라가고 일의 자리는 1에 머물러요. 같은 식에서 함수를 여러 번 부르면 어느 호출이 먼저인지 정해져 있지 않아서 <code>printf("%d %d", counter(), counter())</code> 같은 문장은 출력 문제로 낼 수 없어요. 호출을 별도 문장으로 나눠 적었어요.</p>
+</figure>
+<p>함수 밖에 <code>static</code>을 붙이면 전역 변수이긴 한데 그 소스 파일 안에서만 보여요. 다른 파일에서는 같은 이름으로 접근할 수 없어서 이름 충돌을 막는 용도예요. Java는 지역 변수에 <code>static</code>을 붙일 수 없어서 같은 일을 클래스의 static 필드가 맡아요. Python은 함수 안의 지역 변수가 호출마다 새로 생기므로 값을 이어 가려면 바깥 함수의 변수를 <code>nonlocal</code>로 받아 쓰는 클로저를 써요.</p>
+<figure class="ex">
+<figcaption>Java의 static 필드와 Python의 nonlocal로 호출 횟수 세기</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int calls = 0;
+
+    static int next() {
+        calls++;
+        return calls * 10;
+    }
+
+    public static void main(String[] args) {
+        int a = next();
+        int b = next();
+        System.out.println(a + " " + b + " " + calls);
+    }
+}
+<samp>10 20 2</samp></pre>
+<pre class="run" data-tool="Python">def make_counter():
+    n = 0
+    def inc():
+        nonlocal n
+        n += 1
+        return n
+    return inc
+
+a = make_counter()
+b = make_counter()
+print(a(), a(), a(), b())
+<samp>1 2 3 1</samp></pre>
+<p><code>make_counter()</code>를 부를 때마다 n과 <code>inc</code>가 새로 만들어져서 a와 b는 서로 다른 n을 가져요. a를 세 번 부르면 1, 2, 3이고 b는 자기 n이 처음이라 1이에요. <code>nonlocal</code>은 바깥 함수의 변수를 바꾸겠다는 선언이에요.</p>
+</figure>
+
+<h3 id="k5-9">변수의 수명과 저장 위치<span class="sub">범위와 수명은 서로 다른 말이에요</span></h3>
+<p>범위는 이름이 어디서 보이는지이고 수명(lifetime)은 칸이 메모리에 언제부터 언제까지 있는지예요. 지역 변수는 두 가지가 같아요. 전역 변수는 프로그램 전체가 범위이고 수명이에요. static 지역 변수는 범위가 함수 안이고 수명은 프로그램 전체라서 두 말이 갈라지는 대표적인 예예요. 칸이 놓이는 메모리 영역도 이에 따라 달라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>변수 종류</th><th>선언 위치</th><th>범위</th><th>수명</th><th>초기값을 안 쓰면</th><th>메모리 영역</th></tr></thead>
+<tbody>
+<tr><td>지역 변수, 매개변수</td><td>함수나 블록 안</td><td>그 블록</td><td>블록이 실행되는 동안</td><td>정해지지 않은 값</td><td>스택</td></tr>
+<tr><td>static 지역 변수</td><td>함수 안 <code>static</code></td><td>그 함수 안</td><td class="hit">프로그램 전체</td><td>0</td><td>데이터 영역</td></tr>
+<tr><td>전역 변수</td><td>함수 밖</td><td>파일 전체와 <code>extern</code> 선언한 다른 파일</td><td>프로그램 전체</td><td>0</td><td>데이터 영역</td></tr>
+<tr><td>static 전역 변수</td><td>함수 밖 <code>static</code></td><td>그 파일 안</td><td>프로그램 전체</td><td>0</td><td>데이터 영역</td></tr>
+<tr><td><code>malloc</code>으로 빌린 칸</td><td>실행 중 요청</td><td>주소를 가진 포인터가 있는 곳</td><td>free할 때까지</td><td>정해지지 않은 값</td><td>힙</td></tr>
+</tbody></table></div>
+<p>메모리는 용도별 영역으로 나뉘어요. 코드 영역에는 기계어가 있고 데이터 영역에는 전역과 static 변수가 있고 스택에는 함수 호출마다 프레임이 쌓이고 힙에는 실행 중에 빌리는 칸이 놓여요. 스택이 너무 높이 쌓이면 스택 오버플로(stack overflow)가 나고 재귀에서 종료 조건이 없을 때가 이 경우예요. C의 저장 클래스 지정자는 네 개예요. <code>auto</code>는 지역 변수의 기본값이라 거의 쓰지 않고 <code>register</code>는 레지스터에 두라는 권유이고 <code>static</code>과 <code>extern</code>은 위 표대로예요. <code>extern int g;</code>는 g가 다른 곳에 정의돼 있다고 알리기만 하고 칸을 새로 만들지 않아요.</p>
+<figure class="ex">
+<figcaption>전역과 static 변수의 자동 초기값</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int g;
+
+int main(void) {
+    static int s;
+    printf("%d %d\n", g, s);
+    return 0;
+}
+<samp>0 0</samp></pre>
+<p>전역 g와 static 지역 s는 초기값을 쓰지 않아도 0이에요. 같은 자리에 일반 지역 변수를 쓰면 값이 정해져 있지 않아서 출력 문제로 쓰지 않아요.</p>
+</figure>
+<p>재귀와 static이 만나면 둘의 성질이 함께 드러나요. 재귀 호출마다 일반 지역 변수는 프레임별로 따로 생기지만 static 지역 변수는 칸이 하나뿐이라서 모든 호출이 같은 칸을 읽고 써요. 재귀가 몇 번 일어났는지 세는 용도로 static 변수를 쓰면 호출이 서로 값을 공유한다는 점이 보여요.</p>
+<figure class="ex">
+<figcaption>재귀 호출들이 하나의 static 변수를 공유해요</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int f(int n) {
+    static int calls = 0;
+    int depth = n;
+    calls++;
+    if (n &gt; 0) {
+        f(n - 1);
+    }
+    return calls * 10 + depth;
+}
+
+int main(void) {
+    printf("%d\n", f(3));
+    return 0;
+}
+<samp>43</samp></pre>
+<p><code>f(3)</code>이 <code>f(2)</code>, <code>f(1)</code>, <code>f(0)</code>을 차례로 부르니 호출이 모두 4번이고 매번 같은 calls가 1씩 올라 4가 돼요. 바깥 <code>f(3)</code>이 돌려줄 때는 depth가 자기 프레임의 3이라서 4 × 10 + 3인 43이에요. depth는 호출마다 별개의 칸이라 안쪽 호출이 바꿔도 바깥에 영향이 없어요.</p>
+</figure>
+
+<h3 id="k5-10">재귀 함수의 구조<span class="sub">종료 조건과 한 걸음 작아지는 호출</span></h3>
+<p>함수가 자기 자신을 부르는 것을 재귀(recursion)라 해요. 문제를 같은 모양의 더 작은 문제로 나눠서 풀 때 써요. 5의 팩토리얼은 5에 4의 팩토리얼을 곱한 값이고 4의 팩토리얼은 4에 3의 팩토리얼을 곱한 값이에요. 이렇게 이어지다가 더 작아질 수 없는 지점에서 멈춰야 해요. 재귀 함수에는 반드시 두 부분이 있어요. 더 부르지 않고 답을 바로 돌려주는 종료 조건(base case)과 문제를 한 단계 줄여 자기를 다시 부르는 재귀 단계(recursive case)예요. 종료 조건이 없거나 도달할 수 없으면 호출이 끝없이 쌓여 스택이 넘쳐요.</p>
+<p class="tip">재귀 코드는 "호출이 내려가는 과정"과 "값이 돌아오며 계산되는 과정"을 나눠서 풀어요. 종료 조건에서 처음 돌아온 값이 맨 처음 계산되고 가장 먼저 부른 호출이 맨 마지막에 답을 내요.</p>
+<figure class="ex">
+<figcaption>C의 팩토리얼 재귀</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int fact(int n) {
+    if (n &lt;= 1) {
+        return 1;
+    }
+    return n * fact(n - 1);
+}
+
+int main(void) {
+    printf("%d\n", fact(4));
+    return 0;
+}
+<samp>24</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>단계</th><th>호출</th><th>하는 일</th><th>스택 (위가 실행 중)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>fact(4)</code></td><td>4 × fact(3)을 계산하려고 호출해요</td><td>fact(4)</td></tr>
+<tr><td>2</td><td><code>fact(3)</code></td><td>3 × fact(2)를 기다려요</td><td>fact(4), fact(3)</td></tr>
+<tr><td>3</td><td><code>fact(2)</code></td><td>2 × fact(1)을 기다려요</td><td>fact(4), fact(3), fact(2)</td></tr>
+<tr><td>4</td><td><code>fact(1)</code></td><td class="hit">종료 조건이라 1을 돌려줘요</td><td>fact(4), fact(3), fact(2), fact(1)</td></tr>
+<tr><td>5</td><td><code>fact(2)</code>로 복귀</td><td>2 × 1 = 2를 돌려줘요</td><td>fact(4), fact(3), fact(2)</td></tr>
+<tr><td>6</td><td><code>fact(3)</code>으로 복귀</td><td>3 × 2 = 6을 돌려줘요</td><td>fact(4), fact(3)</td></tr>
+<tr><td>7</td><td><code>fact(4)</code>로 복귀</td><td>4 × 6 = 24를 돌려줘요</td><td>fact(4)</td></tr>
+</tbody></table></div>
+<p>1번부터 4번까지 호출이 내려가고 5번부터 7번까지 값이 올라오며 곱해져요. 곱셈은 모든 호출이 끝나 가는 길에서 처음 일어나요. 매개변수 n은 호출마다 따로 있어서 fact(3)의 n이 3인 동안 fact(2)의 n은 2예요. 반환값이 int이므로 12!까지만 들어가고 13!부터는 범위를 벗어나 값이 틀려요.</p>
+</figure>
+<p>같은 팩토리얼을 Java와 Python으로 쓰면 틀만 달라요. 두 언어에서도 종료 조건과 재귀 단계의 구조는 같아요.</p>
+<figure class="ex">
+<figcaption>Java와 Python의 팩토리얼 재귀</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int fact(int n) {
+        if (n &lt;= 1) {
+            return 1;
+        }
+        return n * fact(n - 1);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(fact(4));
+    }
+}
+<samp>24</samp></pre>
+<pre class="run" data-tool="Python">def fact(n):
+    if n &lt;= 1:
+        return 1
+    return n * fact(n - 1)
+
+print(fact(4))
+<samp>24</samp></pre>
+</figure>
+<p>재귀 호출 앞에 쓴 문장은 내려가는 길에 실행되고 뒤에 쓴 문장은 올라오는 길에 실행돼요. 같은 숫자를 앞과 뒤에서 한 번씩 찍어 보면 두 길의 순서 차이가 한눈에 보여요.</p>
+<figure class="ex">
+<figcaption>호출 앞과 뒤에서 출력하기</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+void down(int n) {
+    if (n == 0) {
+        return;
+    }
+    printf("%d ", n);
+    down(n - 1);
+    printf("%d ", n);
+}
+
+int main(void) {
+    down(3);
+    printf("\n");
+    return 0;
+}
+<samp>3 2 1 1 2 3</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>순서</th><th>실행 중인 호출</th><th>하는 일</th><th>출력</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>down(3)</code></td><td>앞의 printf</td><td>3</td></tr>
+<tr><td>2</td><td><code>down(2)</code></td><td>앞의 printf</td><td>2</td></tr>
+<tr><td>3</td><td><code>down(1)</code></td><td>앞의 printf</td><td>1</td></tr>
+<tr><td>4</td><td><code>down(0)</code></td><td class="hit">종료 조건, 바로 return</td><td></td></tr>
+<tr><td>5</td><td><code>down(1)</code>로 복귀</td><td>뒤의 printf</td><td>1</td></tr>
+<tr><td>6</td><td><code>down(2)</code>로 복귀</td><td>뒤의 printf</td><td>2</td></tr>
+<tr><td>7</td><td><code>down(3)</code>으로 복귀</td><td>뒤의 printf</td><td>3</td></tr>
+</tbody></table></div>
+<p>앞의 <code>printf</code>는 내려가며 3, 2, 1을 찍고 뒤의 <code>printf</code>는 올라오며 1, 2, 3을 찍어요. 전체가 3 2 1 1 2 3이에요. 뒤의 printf가 있는 함수는 자기 호출이 끝나기를 기다렸다가 이어서 일하니 스택에 프레임이 남아 있어야 해요.</p>
+</figure>
+<p>재귀 함수를 만들 때는 세 가지를 차례로 정하면 돼요.</p>
+<ol class="steps">
+<li>더 작아질 수 없는 입력의 답을 정해요. 이것이 종료 조건이에요.</li>
+<li>입력을 한 단계 줄인 문제를 정해요. 팩토리얼이면 n에서 n - 1로 줄여요.</li>
+<li>줄인 문제의 답으로 원래 문제의 답을 만드는 식을 정해요. 팩토리얼이면 n을 곱해요.</li>
+</ol>
+<p>두 정수의 최대공약수를 구하는 유클리드 호제법도 이 틀에 들어가요. a를 b로 나눈 나머지를 r이라 하면 a와 b의 최대공약수는 b와 r의 최대공약수와 같아요. 나머지가 0이 되면 그때의 b가 답이에요.</p>
+<figure class="ex">
+<figcaption>유클리드 호제법을 재귀로 쓰기</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int gcd(int a, int b) {
+    if (b == 0) {
+        return a;
+    }
+    return gcd(b, a % b);
+}
+
+int main(void) {
+    printf("%d\n", gcd(48, 18));
+    return 0;
+}
+<samp>6</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>호출</th><th>a</th><th>b</th><th>a % b</th><th>다음 호출</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>48</td><td>18</td><td>12</td><td><code>gcd(18, 12)</code></td></tr>
+<tr><td>2</td><td>18</td><td>12</td><td>6</td><td><code>gcd(12, 6)</code></td></tr>
+<tr><td>3</td><td>12</td><td>6</td><td>0</td><td><code>gcd(6, 0)</code></td></tr>
+<tr><td>4</td><td>6</td><td class="hit">0</td><td></td><td class="hit">b가 0이라 a인 6을 돌려줘요</td></tr>
+</tbody></table></div>
+<p>재귀 호출이 반환 식의 맨 끝에 있고 올라오며 할 일이 없어서 돌려받은 값이 호출 사슬을 그대로 거슬러 올라가요. 그래서 마지막 호출의 6이 첫 호출의 반환값이 돼요. b가 처음부터 0이면 바로 a를 돌려줘서 gcd(5, 0)은 5예요.</p>
+</figure>
+<p>문자열도 재귀로 다룰 수 있어요. 첫 글자를 떼어 놓고 나머지를 뒤집은 결과 뒤에 붙이면 전체를 뒤집은 것이 돼요. 빈 문자열이 종료 조건이에요.</p>
+<figure class="ex">
+<figcaption>문자열 뒤집기 재귀</figcaption>
+<pre class="run" data-tool="Python">def rev(s):
+    if s == "":
+        return ""
+    return rev(s[1:]) + s[0]
+
+print(rev("hello"))
+<samp>olleh</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>호출</th><th>s[1:]</th><th>s[0]</th><th>돌려주는 값</th></tr></thead>
+<tbody>
+<tr><td><code>rev("hello")</code></td><td>"ello"</td><td>"h"</td><td>"olle" + "h" = "olleh"</td></tr>
+<tr><td><code>rev("ello")</code></td><td>"llo"</td><td>"e"</td><td>"oll" + "e" = "olle"</td></tr>
+<tr><td><code>rev("llo")</code></td><td>"lo"</td><td>"l"</td><td>"ol" + "l" = "oll"</td></tr>
+<tr><td><code>rev("lo")</code></td><td>"o"</td><td>"l"</td><td>"o" + "l" = "ol"</td></tr>
+<tr><td><code>rev("o")</code></td><td>""</td><td>"o"</td><td>"" + "o" = "o"</td></tr>
+<tr><td><code>rev("")</code></td><td></td><td></td><td class="hit">"" (종료 조건)</td></tr>
+</tbody></table></div>
+<p>호출은 <code>rev("hello")</code>부터 <code>rev("")</code>까지 여섯 번 쌓이고 빈 문자열에서 돌아오며 한 글자씩 뒤에 붙어요. 슬라이스 <code>s[1:]</code>는 첫 글자를 뺀 나머지라서 문자열이 호출마다 한 글자씩 짧아져요. 호출마다 새 문자열이 만들어지고 Python의 재귀 한도가 1000이라서 이 방식은 긴 문자열에는 맞지 않고 짧은 문자열을 다루는 연습에 알맞아요. 긴 문자열은 <code>s[::-1]</code>이 간단해요.</p>
+</figure>
+<p>종료 조건이 없는 재귀는 호출이 한도 없이 쌓여요. C는 스택이 넘쳐서 프로그램이 비정상 종료되고 Python은 호출 깊이를 기본 1000으로 제한해서 <code>RecursionError</code>를 일으켜요. Java는 <code>StackOverflowError</code>를 던져요.</p>
+<figure class="ex">
+<figcaption>종료 조건이 없는 Python 재귀</figcaption>
+<pre class="run" data-tool="Python">import sys
+
+def depth(n):
+    return depth(n + 1)
+
+print(sys.getrecursionlimit())
+try:
+    depth(0)
+except RecursionError as e:
+    print(type(e).__name__)
+<samp>1000
+RecursionError</samp></pre>
+</figure>
+<div class="mix"><h4>재귀와 반복문</h4><p>재귀로 풀 수 있는 문제는 반복문으로도 풀려요. 재귀는 식을 문제 정의 그대로 옮겨 읽기 쉽고 호출마다 프레임을 쌓아서 메모리와 시간을 더 써요. 반복문은 변수 몇 개로 끝나고 빠르지만 하노이나 트리 순회처럼 자기 모양이 반복되는 문제는 식이 복잡해져요.</p></div>
+
+<h3 id="k5-11">피보나치와 호출 트리<span class="sub">한 번 부르면 두 번 부르는 재귀</span></h3>
+<p>피보나치 수는 앞의 두 수를 더해 다음 수를 만드는 수열이에요. <code>fib(0)</code>은 0이고 <code>fib(1)</code>은 1이고 <code>fib(n)</code>은 <code>fib(n - 1) + fib(n - 2)</code>예요. 앞에서 본 팩토리얼은 호출 하나가 호출 하나를 낳아서 일직선으로 쌓이지만 피보나치는 호출 하나가 둘을 낳아서 나무 모양으로 퍼져요. 이를 호출 트리(call tree)라 부르고 위에서 아래로 그려요. 호출 순서는 왼쪽 가지를 끝까지 내려갔다 올라온 다음 오른쪽 가지로 가는 순서예요.</p>
+<figure class="ex">
+<figcaption>호출 횟수를 세는 피보나치</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int calls = 0;
+
+int fib(int n) {
+    calls++;
+    if (n &lt; 2) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+int main(void) {
+    int r = fib(5);
+    printf("%d %d\n", r, calls);
+    return 0;
+}
+<samp>5 15</samp></pre>
+<p><code>fib(4)</code>의 호출 트리를 호출 순서대로 나열하면 아래와 같아요. 들여쓴 정도가 깊이예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>호출 순서</th><th>호출</th><th>깊이</th><th>돌려주는 값</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>fib(4)</code></td><td>0</td><td>3</td></tr>
+<tr><td>2</td><td>&nbsp;&nbsp;<code>fib(3)</code></td><td>1</td><td>2</td></tr>
+<tr><td>3</td><td>&nbsp;&nbsp;&nbsp;&nbsp;<code>fib(2)</code></td><td>2</td><td>1</td></tr>
+<tr><td>4</td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>fib(1)</code></td><td>3</td><td class="hit">1</td></tr>
+<tr><td>5</td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<code>fib(0)</code></td><td>3</td><td class="hit">0</td></tr>
+<tr><td>6</td><td>&nbsp;&nbsp;&nbsp;&nbsp;<code>fib(1)</code></td><td>2</td><td class="hit">1</td></tr>
+<tr><td>7</td><td>&nbsp;&nbsp;<code>fib(2)</code></td><td>1</td><td>1</td></tr>
+<tr><td>8</td><td>&nbsp;&nbsp;&nbsp;&nbsp;<code>fib(1)</code></td><td>2</td><td class="hit">1</td></tr>
+<tr><td>9</td><td>&nbsp;&nbsp;&nbsp;&nbsp;<code>fib(0)</code></td><td>2</td><td class="hit">0</td></tr>
+</tbody></table></div>
+<p><code>fib(4)</code>를 계산하는 데 호출이 9번 일어나요. 두 번째 호출인 <code>fib(3)</code>이 <code>fib(2)</code>와 <code>fib(1)</code>의 합 1 + 1로 2를 돌려주고 일곱 번째 호출 <code>fib(2)</code>가 1을 돌려줘요. <code>fib(4)</code>는 2 + 1인 3이에요. 호출 횟수는 <code>calls(n) = calls(n - 1) + calls(n - 2) + 1</code>을 따라 n이 0부터 6까지 1, 1, 3, 5, 9, 15, 25로 늘어나서 위 프로그램이 <code>fib(5)</code>에서 15를 세요. <code>fib(2)</code>와 <code>fib(1)</code>처럼 같은 값을 여러 번 새로 계산하는 낭비가 있어요.</p>
+</figure>
+<p>호출 횟수나 반환값을 묻는 문제는 트리를 끝까지 그리지 않고도 풀 수 있어요. 작은 n의 값부터 표로 쌓아 올리면 돼요. 예를 들어 <code>fib(6)</code>의 값은 <code>fib(2)</code>부터 차례로 1, 2, 3, 5, 8을 구해서 마지막에 8이 나와요. 호출 횟수도 위 점화식으로 n이 작은 쪽부터 더해 가면 25번이 나와요. 값과 횟수는 서로 다른 점화식이라서 어느 쪽을 묻는지 먼저 확인해요.</p>
+<p>이 낭비는 한 번 구한 값을 기억해 두는 방법으로 줄여요. 딕셔너리에 이미 계산한 결과를 적어 두고 다음에 같은 입력이 오면 바로 꺼내 쓰는 이 방법을 메모이제이션(memoization)이라고 해요. 호출 횟수가 크게 줄어서 <code>fib(30)</code>도 금세 끝나요. 반복문으로 바꾸면 재귀 없이 같은 값을 얻어요. 두 변수 a와 b가 이웃한 두 수를 들고 있다가 한 걸음씩 옮겨 가요.</p>
+<figure class="ex">
+<figcaption>메모를 쓰는 재귀와 반복문 피보나치</figcaption>
+<pre class="run" data-tool="Python">memo = {}
+
+def fib(n):
+    if n &lt; 2:
+        return n
+    if n in memo:
+        return memo[n]
+    memo[n] = fib(n - 1) + fib(n - 2)
+    return memo[n]
+
+print(fib(30), len(memo))
+
+a, b = 0, 1
+for _ in range(7):
+    print(a, end=" ")
+    a, b = b, a + b
+print()
+<samp>832040 29
+0 1 1 2 3 5 8</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>반복</th><th>출력하는 a</th><th>a, b = b, a + b 뒤의 a</th><th>뒤의 b</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>2</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>3</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><td>4</td><td>2</td><td>3</td><td>5</td></tr>
+<tr><td>5</td><td>3</td><td>5</td><td>8</td></tr>
+<tr><td>6</td><td>5</td><td>8</td><td>13</td></tr>
+<tr><td>7</td><td>8</td><td>13</td><td>21</td></tr>
+</tbody></table></div>
+<p>메모를 쓰면 2부터 30까지 29개 값만 한 번씩 계산해서 <code>memo</code>에 29개가 남아요. <code>a, b = b, a + b</code>는 오른쪽 식 두 개를 모두 계산한 뒤에 왼쪽에 대입해서 b의 새 값에 옛 a가 쓰여요. 한 줄씩 값을 따로 대입했다면 결과가 달라져요.</p>
+</figure>
+
+<h3 id="k5-12">하노이의 탑<span class="sub">원판 n개를 옮기는 재귀</span></h3>
+<p>기둥 세 개 A, B, C가 있고 A에 크기가 다른 원판 n개가 큰 것부터 아래로 쌓여 있어요. 원판을 한 번에 하나씩만 옮기고 작은 원판 위에 큰 원판을 올리지 않으면서 모두 C로 옮기는 문제가 하노이의 탑이에요. n개를 옮기려면 맨 아래 큰 원판을 C로 보내기 전에 위의 n-1개가 B로 비켜 있어야 해요. 그래서 세 단계로 나눠요. A에서 B로 n-1개를 옮기고 가장 큰 원판 하나를 A에서 C로 옮기고 B에서 C로 n-1개를 옮겨요. n-1개를 옮기는 일은 같은 문제라서 재귀 호출 두 번으로 써요. 원판이 0개이면 할 일이 없는 것이 종료 조건이에요.</p>
+<p class="tip">함수 매개변수는 (원판 수, 출발, 경유, 도착) 순서예요. 재귀 호출 때 경유와 도착의 위치가 바뀌는 곳이 틀리기 쉬운 자리예요. 최소 이동 횟수는 원판 n개일 때 2<sup>n</sup> − 1이에요.</p>
+<figure class="ex">
+<figcaption>원판 3개의 이동 순서</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+void hanoi(int n, char from, char via, char to) {
+    if (n == 0) {
+        return;
+    }
+    hanoi(n - 1, from, to, via);
+    printf("%d:%c%c ", n, from, to);
+    hanoi(n - 1, via, from, to);
+}
+
+int main(void) {
+    hanoi(3, 'A', 'B', 'C');
+    printf("\n");
+    return 0;
+}
+<samp>1:AC 2:AB 1:CB 3:AC 1:BA 2:BC 1:AC</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>번호</th><th>옮긴 원판</th><th>이동</th><th>A</th><th>B</th><th>C</th></tr></thead>
+<tbody>
+<tr><td>처음</td><td></td><td></td><td>3 2 1</td><td></td><td></td></tr>
+<tr><td>1</td><td>1</td><td>A에서 C</td><td>3 2</td><td></td><td>1</td></tr>
+<tr><td>2</td><td>2</td><td>A에서 B</td><td>3</td><td>2</td><td>1</td></tr>
+<tr><td>3</td><td>1</td><td>C에서 B</td><td>3</td><td>2 1</td><td></td></tr>
+<tr><td>4</td><td class="hit">3</td><td>A에서 C</td><td></td><td>2 1</td><td>3</td></tr>
+<tr><td>5</td><td>1</td><td>B에서 A</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><td>6</td><td>2</td><td>B에서 C</td><td>1</td><td></td><td>3 2</td></tr>
+<tr><td>7</td><td>1</td><td>A에서 C</td><td></td><td></td><td>3 2 1</td></tr>
+</tbody></table></div>
+<p>기둥 칸의 숫자는 아래에서 위로 쌓인 순서예요. 1번부터 3번까지는 <code>hanoi(2, A, C, B)</code>가 맡아 원판 1과 2를 B로 치우고 4번이 가장 큰 원판 3을 C로 옮겨요. 5번부터 7번까지는 <code>hanoi(2, B, A, C)</code>가 B의 두 원판을 C로 옮겨요. 이동이 모두 7번이고 2<sup>3</sup> − 1과 같아요. 출력 형식을 번호가 아닌 "이동 횟수"로 바꿔 세려면 반환값으로 이동 수를 더해 가요.</p>
+</figure>
+<figure class="ex">
+<figcaption>이동 횟수를 돌려주는 하노이</figcaption>
+<pre class="run" data-tool="Python">def hanoi(n, a, b, c):
+    if n == 0:
+        return 0
+    return hanoi(n - 1, a, c, b) + 1 + hanoi(n - 1, b, a, c)
+
+print(hanoi(3, "A", "B", "C"), hanoi(4, "A", "B", "C"), hanoi(10, "A", "B", "C"))
+<samp>7 15 1023</samp></pre>
+<p>원판 n개의 횟수를 T(n)이라 하면 T(n) = 2 × T(n - 1) + 1이고 T(0)은 0이에요. T(1)은 1이고 T(2)는 3이고 T(3)은 7이고 T(4)는 15예요. 한 개 늘 때마다 횟수가 두 배보다 1 많아져요. 그래서 원판이 10개이면 1023번이에요.</p>
+</figure>
+
+<h3 id="k5-13">병합 정렬<span class="sub">반으로 나누고 정렬된 두 줄을 합쳐요</span></h3>
+<p>병합 정렬(merge sort)은 리스트를 절반씩 나눠서 길이가 1이 될 때까지 쪼갠 다음 정렬된 두 리스트를 앞에서부터 비교하며 하나로 합쳐 올라가는 정렬이에요. 길이가 1인 리스트는 이미 정렬된 상태라서 종료 조건이에요. 이렇게 문제를 나누고 풀고 합치는 방식을 분할 정복(divide and conquer)이라 해요. 2026년 3회 실기 복원에 Python 병합 정렬 함수의 결과를 쓰는 문제가 나왔어요. 합치는 부분의 두 인덱스 i와 j가 어떻게 움직이는지를 표로 적는 연습이 필요해요.</p>
+<p>리스트를 절반씩 나누는 깊이는 길이가 n일 때 log₂n 정도이고 각 깊이에서 합치는 일이 전체 n개를 한 번씩 훑어요. 그래서 시간이 n log n에 비례해요. 정렬된 결과를 담는 새 리스트가 필요해서 추가 메모리를 써요. 길이 8이면 나누는 깊이가 3이라서 비교가 많아야 8 × 3인 24번 안팎이고 길이 1000이면 깊이가 10 정도예요.</p>
+<figure class="ex">
+<figcaption>합칠 때마다 결과를 찍는 병합 정렬</figcaption>
+<pre class="run" data-tool="Python">def merge_sort(a):
+    if len(a) &lt;= 1:
+        return a
+    mid = len(a) // 2
+    left = merge_sort(a[:mid])
+    right = merge_sort(a[mid:])
+    result = []
+    i = j = 0
+    while i &lt; len(left) and j &lt; len(right):
+        if left[i] &lt;= right[j]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    result += left[i:]
+    result += right[j:]
+    print(result)
+    return result
+
+print(merge_sort([6, 2, 9, 4, 1, 7]))
+<samp>[2, 9]
+[2, 6, 9]
+[1, 7]
+[1, 4, 7]
+[1, 2, 4, 6, 7, 9]
+[1, 2, 4, 6, 7, 9]</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>단계</th><th>나누는 모양</th><th>합친 결과</th></tr></thead>
+<tbody>
+<tr><td>나누기 1</td><td>[6, 2, 9, 4, 1, 7]이 [6, 2, 9]와 [4, 1, 7]로</td><td></td></tr>
+<tr><td>나누기 2</td><td>[6, 2, 9]가 [6]과 [2, 9]로, [4, 1, 7]이 [4]와 [1, 7]로</td><td></td></tr>
+<tr><td>나누기 3</td><td>[2, 9]가 [2]와 [9]로, [1, 7]이 [1]과 [7]로</td><td></td></tr>
+<tr><td>합치기 1</td><td>[2]와 [9]</td><td class="hit">[2, 9]</td></tr>
+<tr><td>합치기 2</td><td>[6]과 [2, 9]</td><td class="hit">[2, 6, 9]</td></tr>
+<tr><td>합치기 3</td><td>[1]과 [7]</td><td class="hit">[1, 7]</td></tr>
+<tr><td>합치기 4</td><td>[4]와 [1, 7]</td><td class="hit">[1, 4, 7]</td></tr>
+<tr><td>합치기 5</td><td>[2, 6, 9]와 [1, 4, 7]</td><td class="hit">[1, 2, 4, 6, 7, 9]</td></tr>
+</tbody></table></div>
+<p>코드가 <code>print(result)</code>를 합치는 순서대로 부르니 출력은 합치기 1번부터 5번의 결과가 차례로 나오고 마지막 줄에 최종 리스트가 한 번 더 나와요. 왼쪽 절반을 끝까지 정렬한 뒤에 오른쪽 절반으로 넘어가기 때문에 [2, 9]와 [2, 6, 9]가 먼저 나오고 오른쪽 절반의 [1, 7]과 [1, 4, 7]이 뒤따라요.</p>
+<p>마지막 합치기를 줄마다 따라가면 두 인덱스의 움직임이 보여요. 왼쪽이 [2, 6, 9]이고 오른쪽이 [1, 4, 7]이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>i</th><th>j</th><th>left[i]</th><th>right[j]</th><th>고르는 값</th><th>result</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>2</td><td>1</td><td>1 (오른쪽)</td><td>[1]</td></tr>
+<tr><td>0</td><td>1</td><td>2</td><td>4</td><td>2 (왼쪽)</td><td>[1, 2]</td></tr>
+<tr><td>1</td><td>1</td><td>6</td><td>4</td><td>4 (오른쪽)</td><td>[1, 2, 4]</td></tr>
+<tr><td>1</td><td>2</td><td>6</td><td>7</td><td>6 (왼쪽)</td><td>[1, 2, 4, 6]</td></tr>
+<tr><td>2</td><td>2</td><td>9</td><td>7</td><td>7 (오른쪽)</td><td>[1, 2, 4, 6, 7]</td></tr>
+<tr><td>2</td><td>3</td><td>9</td><td class="gone">끝남</td><td>while 종료, left[2:]를 붙여요</td><td class="hit">[1, 2, 4, 6, 7, 9]</td></tr>
+</tbody></table></div>
+<p>둘 중 작은 값을 골라 result에 붙이고 고른 쪽 인덱스만 올려요. 한쪽이 먼저 바닥나면 남은 쪽의 나머지를 통째로 붙이는 마지막 두 줄이 필요해요. <code>left[i] &lt;= right[j]</code>에서 같은 값이면 왼쪽을 먼저 고르니 같은 값의 순서가 유지돼요. 이 성질을 안정 정렬이라 해요.</p>
+</figure>
+
+<h3 id="k5-14">퀵 정렬<span class="sub">기준값을 정해 작은 쪽과 큰 쪽으로 나눠요</span></h3>
+<p>퀵 정렬(quick sort)은 기준값(pivot) 하나를 정하고 기준보다 작은 값은 왼쪽에 큰 값은 오른쪽에 모은 다음 양쪽을 같은 방법으로 다시 정렬해요. 기준값이 놓인 자리는 그 자리로 확정돼요. 2026년 3회 실기 복원의 Java 퀵 정렬 문제는 이 방식의 결과를 쓰는 문제였어요. 코드마다 기준값을 고르는 위치(맨 앞, 맨 뒤)와 분할 방식이 달라서 문제에 주어진 코드를 그대로 따라가야 해요. 아래는 맨 뒤 원소를 기준으로 삼는 가장 흔한 방식이에요.</p>
+<figure class="ex">
+<figcaption>맨 뒤 원소를 기준으로 하는 Java 퀵 정렬</figcaption>
+<pre class="run" data-tool="Java">import java.util.Arrays;
+
+public class Main {
+    static void swap(int[] a, int i, int j) {
+        int t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+    }
+
+    static void quick(int[] a, int lo, int hi) {
+        if (lo &gt;= hi) {
+            return;
+        }
+        int pivot = a[hi];
+        int i = lo;
+        for (int j = lo; j &lt; hi; j++) {
+            if (a[j] &lt; pivot) {
+                swap(a, i, j);
+                i++;
+            }
+        }
+        swap(a, i, hi);
+        System.out.println(Arrays.toString(a) + " pivot " + pivot);
+        quick(a, lo, i - 1);
+        quick(a, i + 1, hi);
+    }
+
+    public static void main(String[] args) {
+        int[] a = {8, 3, 6, 1, 5, 2};
+        quick(a, 0, a.length - 1);
+        System.out.println(Arrays.toString(a));
+    }
+}
+<samp>[1, 2, 6, 8, 5, 3] pivot 2
+[1, 2, 3, 8, 5, 6] pivot 3
+[1, 2, 3, 5, 6, 8] pivot 6
+[1, 2, 3, 5, 6, 8]</samp></pre>
+<p>i는 기준보다 작은 값이 들어갈 다음 자리를 가리키고 j는 훑는 위치예요. 작은 값을 만나면 i 자리와 맞바꾸고 i를 올려요. 훑기가 끝나면 기준값을 i 자리로 보내요. 첫 구간 전체(<code>lo</code> 0, <code>hi</code> 5)의 기준은 맨 뒤의 2예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>j</th><th>a[j]</th><th>a[j] &lt; 2</th><th>배열</th><th>i</th></tr></thead>
+<tbody>
+<tr><td>처음</td><td></td><td></td><td>[8, 3, 6, 1, 5, 2]</td><td>0</td></tr>
+<tr><td>0</td><td>8</td><td>아니요</td><td>[8, 3, 6, 1, 5, 2]</td><td>0</td></tr>
+<tr><td>1</td><td>3</td><td>아니요</td><td>[8, 3, 6, 1, 5, 2]</td><td>0</td></tr>
+<tr><td>2</td><td>6</td><td>아니요</td><td>[8, 3, 6, 1, 5, 2]</td><td>0</td></tr>
+<tr><td>3</td><td>1</td><td class="hit">예, a[0]과 맞바꿔요</td><td>[1, 3, 6, 8, 5, 2]</td><td>1</td></tr>
+<tr><td>4</td><td>5</td><td>아니요</td><td>[1, 3, 6, 8, 5, 2]</td><td>1</td></tr>
+<tr><td>끝</td><td></td><td>기준 2를 a[1]과 맞바꿔요</td><td class="hit">[1, 2, 6, 8, 5, 3]</td><td>1</td></tr>
+</tbody></table></div>
+<p>2가 1번 칸에 자리를 잡고 왼쪽에는 1만 있어요. 오른쪽 구간 <code>lo</code> 2, <code>hi</code> 5의 [6, 8, 5, 3]에서는 기준이 3이에요. 이 구간에는 3보다 작은 값이 없어서 i가 2에서 멈추고 기준 3이 2번 칸으로 와서 [1, 2, 3, 8, 5, 6]이 돼요. 남은 구간 <code>lo</code> 3, <code>hi</code> 5의 [8, 5, 6]에서는 기준이 6이에요. 5만 6보다 작아서 8과 맞바꿔 [1, 2, 3, 5, 8, 6]이 되었다가 기준 6이 4번 칸으로 와서 [1, 2, 3, 5, 6, 8]이에요. 나머지 구간은 길이가 1 이하라서 <code>lo &gt;= hi</code>에서 바로 끝나요.</p>
+</figure>
+<figure class="ex">
+<figcaption>리스트 슬라이싱으로 쓴 Python 퀵 정렬</figcaption>
+<pre class="run" data-tool="Python">def qs(a):
+    if len(a) &lt;= 1:
+        return a
+    p = a[0]
+    smaller = [x for x in a[1:] if x &lt; p]
+    larger = [x for x in a[1:] if x &gt;= p]
+    return qs(smaller) + [p] + qs(larger)
+
+print(qs([8, 3, 6, 1, 5, 2]))
+<samp>[1, 2, 3, 5, 6, 8]</samp></pre>
+<p>맨 앞 원소 8을 기준으로 작은 값 [3, 6, 1, 5, 2]와 큰 값 []로 나눠요. 작은 쪽은 3을 기준으로 다시 [1, 2]와 [6, 5]로 나뉘는 식으로 이어져요. 결과가 합쳐질 때 <code>qs(smaller) + [p] + qs(larger)</code>의 순서가 정렬 순서가 돼요. 컴프리헨션 문법은 Python 단원에서 다시 다뤄요.</p>
+</figure>
+<div class="mix"><h4>병합 정렬과 퀵 정렬</h4><p>둘 다 재귀로 반을 나누는 분할 정복이에요. 병합 정렬은 나누기가 단순하고 합칠 때 일을 하며 어떤 입력이든 시간이 n log n으로 같고 같은 값의 순서가 유지돼요. 퀵 정렬은 나눌 때 기준에 따라 일을 하고 합칠 일이 없으며 평균은 n log n이지만 이미 정렬된 입력에서 맨 뒤를 기준으로 삼으면 한쪽으로만 쏠려 n²이 걸려요. 같은 값의 순서는 유지되지 않을 수 있어요.</p></div>
+
+<h3 id="k5-15">Python 기본값 인자와 키워드 인자<span class="sub">기본값은 정의할 때 한 번만 만들어져요</span></h3>
+<p>Python 함수는 매개변수에 기본값(default value)을 줄 수 있어요. <code>def power(base, exp=2)</code>에서 <code>exp</code>는 부를 때 값을 주지 않으면 2가 돼요. 기본값이 있는 매개변수는 기본값이 없는 매개변수보다 뒤에 와야 해요. 기본값이 있는 쪽을 앞에 두면 <code>SyntaxError</code>예요. 호출할 때 <code>이름=값</code> 꼴로 넘기는 것을 키워드 인자(keyword argument)라고 해요. 위치 대신 이름으로 맞춰서 순서가 자유로워요. 위치 인자는 키워드 인자보다 앞에 와야 해요. C에는 기본값 문법이 없고 Java는 같은 이름의 메서드를 매개변수만 다르게 여러 개 만드는 오버로딩으로 비슷한 효과를 내요.</p>
+<figure class="ex">
+<figcaption>기본값과 키워드 인자로 부르기</figcaption>
+<pre class="run" data-tool="Python">def power(base, exp=2):
+    return base ** exp
+
+print(power(3), power(3, 3), power(exp=3, base=2))
+<samp>9 27 8</samp></pre>
+<p><code>power(3)</code>은 exp가 기본값 2라서 3의 제곱 9예요. <code>power(3, 3)</code>은 위치대로 base가 3이고 exp가 3이라 27이에요. 세 번째는 이름으로 짝지어서 base가 2이고 exp가 3이니 8이에요.</p>
+</figure>
+<p>기본값은 함수를 정의하는 순간 딱 한 번 계산돼서 함수 객체에 붙어 있어요. 호출할 때마다 새로 만들어지는 것이 아니에요. 숫자나 문자열 같은 불변 값은 문제가 없어요. 리스트나 딕셔너리처럼 바꿀 수 있는 객체를 기본값으로 두면 같은 객체를 호출들이 돌려 써서 앞선 호출의 변경이 다음 호출에 남아요. 이것이 Python의 가변 기본값 함정이에요.</p>
+<p class="tip">리스트 기본값 <code>items=[]</code>에 <code>append</code>하는 함수를 여러 번 부르고 반환값을 쓰라는 꼴이에요. 기본값을 쓰는 호출끼리는 같은 리스트를 이어 쓰고 리스트를 직접 넘긴 호출은 별개의 리스트예요.</p>
+<figure class="ex">
+<figcaption>리스트 기본값이 호출 사이에 이어지는 모습</figcaption>
+<pre class="run" data-tool="Python">def add_item(x, items=[]):
+    items.append(x)
+    return items
+
+print(add_item(1))
+print(add_item(2))
+print(add_item(3, []))
+print(add_item(4))
+print(add_item.__defaults__)
+<samp>[1]
+[1, 2]
+[3]
+[1, 2, 4]
+([1, 2, 4],)</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>호출</th><th>쓰는 리스트</th><th>호출 뒤의 내용</th></tr></thead>
+<tbody>
+<tr><td><code>add_item(1)</code></td><td>정의 때 만든 기본값 리스트</td><td>[1]</td></tr>
+<tr><td><code>add_item(2)</code></td><td class="hit">같은 기본값 리스트</td><td>[1, 2]</td></tr>
+<tr><td><code>add_item(3, [])</code></td><td>새로 넘긴 빈 리스트</td><td>[3] (기본값 리스트는 그대로)</td></tr>
+<tr><td><code>add_item(4)</code></td><td class="hit">기본값 리스트</td><td>[1, 2, 4]</td></tr>
+</tbody></table></div>
+<p>두 번째 호출이 [2]가 아니라 [1, 2]를 돌려주는 이유는 기본값 리스트가 첫 호출의 1을 그대로 갖고 있기 때문이에요. 세 번째 호출은 리스트를 직접 넘겨서 기본값에 손대지 않아요. 마지막 줄의 <code>__defaults__</code>는 함수에 붙어 있는 기본값 묶음이고 정의 때 만든 리스트가 지금까지 쌓은 값을 그대로 보여 줘요.</p>
+</figure>
+<p>의도대로 매번 새 리스트를 쓰려면 기본값을 <code>None</code>으로 두고 함수 안에서 새로 만들어요. 기본값 인자는 재귀의 누적값을 숨겨서 전달하는 데에도 써요. 부르는 쪽은 원래 인자만 넘기고 함수는 한 번 더 일을 이어받을 때 누적값을 직접 채워 넘겨요.</p>
+<figure class="ex">
+<figcaption>None으로 고친 기본값과 누적 인자</figcaption>
+<pre class="run" data-tool="Python">def add_item(x, items=None):
+    if items is None:
+        items = []
+    items.append(x)
+    return items
+
+def total(n, acc=0):
+    if n == 0:
+        return acc
+    return total(n - 1, acc + n)
+
+print(add_item(1), add_item(2))
+print(total(4))
+<samp>[1] [2]
+10</samp></pre>
+<p><code>items is None</code>일 때마다 새 리스트를 만들어서 두 호출이 서로 영향을 주지 않고 [1]과 [2]가 나와요. <code>total(4)</code>는 acc가 0, 4, 7, 9, 10으로 쌓이다가 n이 0이 되는 호출에서 10을 돌려줘요. 돌려준 값이 맨 처음 호출까지 그대로 전해져요.</p>
+</figure>
+
+<h3 id="k5-16">가변 인자<span class="sub">인자 개수가 정해지지 않은 함수</span></h3>
+<p>인자를 몇 개 받을지 미리 모르는 함수는 가변 인자(variable arguments)로 만들어요. Python에서는 매개변수 앞에 별 하나를 붙인 <code>*args</code>가 남는 위치 인자를 튜플로 받고 별 두 개를 붙인 <code>**kwargs</code>가 남는 키워드 인자를 딕셔너리로 받아요. 이름은 관례일 뿐이고 별이 중요해요. 매개변수 순서는 일반 매개변수, 기본값 매개변수, <code>*args</code>, <code>**kwargs</code> 순서예요. 호출하는 쪽에서도 별을 쓸 수 있어요. 리스트 앞에 별 하나를 붙이면 원소를 펼쳐서 위치 인자로 넘기고 딕셔너리 앞에 별 두 개를 붙이면 키워드 인자로 펼쳐요.</p>
+<figure class="ex">
+<figcaption>*args와 **kwargs로 받고 펼쳐서 넘기기</figcaption>
+<pre class="run" data-tool="Python">def total(*nums):
+    return sum(nums), len(nums)
+
+def info(name, *tags, **extra):
+    return name, tags, extra
+
+print(total(1, 2, 3))
+print(total())
+args = [4, 5]
+print(total(*args, 6))
+print(info("x", 1, 2, k=3))
+opts = {"a": 1, "b": 2}
+print(info("y", **opts))
+print(*[1, 2, 3], sep="-")
+<samp>(6, 3)
+(0, 0)
+(15, 3)
+('x', (1, 2), {'k': 3})
+('y', (), {'a': 1, 'b': 2})
+1-2-3</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>호출</th><th>name</th><th>tags (튜플)</th><th>extra (딕셔너리)</th></tr></thead>
+<tbody>
+<tr><td><code>info("x", 1, 2, k=3)</code></td><td>"x"</td><td>(1, 2)</td><td>{'k': 3}</td></tr>
+<tr><td><code>info("y", **opts)</code></td><td>"y"</td><td>()</td><td>{'a': 1, 'b': 2}</td></tr>
+</tbody></table></div>
+<p><code>total(1, 2, 3)</code>은 nums가 (1, 2, 3)이라 합 6과 개수 3이에요. 인자 없이 부르면 nums가 빈 튜플이라 0과 0이 나와요. <code>total(*args, 6)</code>은 리스트를 4, 5로 펼치고 6을 더해 3개를 넘겨서 15와 3이에요. <code>info("x", ...)</code>에서 첫 인자는 name이 가져가고 남는 위치 인자 1과 2는 tags에 모여요. 이름을 붙인 k=3은 extra로 가요. 마지막 줄은 <code>print</code> 자체도 가변 인자를 받는 함수임을 보여 줘요. 별로 펼친 세 값이 <code>sep</code> 구분자로 이어져 출력돼요.</p>
+</figure>
+<p>Java는 매개변수 자료형 뒤에 점 세 개를 붙인 <code>int... v</code>로 가변 인자를 만들어요. 함수 안에서는 배열처럼 쓰고 호출할 때는 인자를 몇 개든 나열하거나 배열 하나를 그대로 넘겨도 돼요. 가변 인자 매개변수는 매개변수 목록의 맨 마지막이어야 해요.</p>
+<figure class="ex">
+<figcaption>Java의 가변 인자</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int sum(int... v) {
+        int s = 0;
+        for (int x : v) {
+            s += x;
+        }
+        return s;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(sum() + " " + sum(1, 2, 3) + " " + sum(new int[] {4, 5}));
+    }
+}
+<samp>0 6 9</samp></pre>
+</figure>
+<p>C는 <code>printf</code>가 가변 인자 함수의 대표예요. 직접 만들 때는 <code>stdarg.h</code>의 <code>va_list</code>, <code>va_start</code>, <code>va_arg</code>, <code>va_end</code>를 쓰고 고정 매개변수로 개수를 알려 줘야 해요. 가변 인자 부분은 개수와 자료형을 컴파일러가 확인해 주지 않아요.</p>
+<figure class="ex">
+<figcaption>C의 가변 인자 함수</figcaption>
+<pre class="run" data-tool="C">#include &lt;stdarg.h&gt;
+#include &lt;stdio.h&gt;
+
+int sum(int n, ...) {
+    va_list ap;
+    va_start(ap, n);
+    int s = 0;
+    for (int i = 0; i &lt; n; i++) {
+        s += va_arg(ap, int);
+    }
+    va_end(ap);
+    return s;
+}
+
+int main(void) {
+    printf("%d %d\n", sum(3, 1, 2, 3), sum(0));
+    return 0;
+}
+<samp>6 0</samp></pre>
+<p>첫 인자 n이 뒤에 오는 값의 개수예요. <code>sum(3, 1, 2, 3)</code>은 3개를 꺼내 더해 6이고 <code>sum(0)</code>은 꺼낼 값이 없어서 0이에요. 개수를 틀리게 알려 주면 없는 인자를 꺼내서 결과가 정해지지 않아요.</p>
+</figure>
+<div class="mix"><h4>*의 두 가지 쓰임</h4><p>정의에서 <code>def f(*args)</code>의 별은 남는 인자를 묶어서 받는 표시예요. 호출에서 <code>f(*lst)</code>의 별은 묶음을 펼쳐서 넘기는 표시예요. C의 <code>*p</code>와도 달라서 자리를 보고 구별해요. 곱셈 <code>a * b</code>와 거듭제곱 <code>a ** b</code>도 별로 적지만 연산자 자리에 있어서 구별돼요.</p></div>
+
+<div class="try">
+<p>1. 아래 코드의 출력을 쓰세요.</p>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+void inc(int n) {
+    n++;
+}
+
+void inc_p(int *n) {
+    (*n)++;
+}
+
+int main(void) {
+    int a = 5;
+    inc(a);
+    inc_p(&amp;a);
+    inc(a);
+    inc_p(&amp;a);
+    printf("%d\n", a);
+    return 0;
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 7</p>
+<p><code>inc(a)</code>는 복사본만 올려서 a가 그대로예요. <code>inc_p(&amp;a)</code>는 a의 주소로 원본을 올려서 5가 6, 7로 한 번씩 바뀌어요. 값 전달 호출 두 번은 효과가 없고 주소 전달 호출 두 번이 a를 7로 만들어요.</p>
+</details>
+</div>
+<div class="try">
+<p>2. 아래 코드의 출력을 쓰세요.</p>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int f(void) {
+    static int s = 0;
+    int t = 1;
+    s += t;
+    t += s;
+    return s + t;
+}
+
+int main(void) {
+    int a = f();
+    int b = f();
+    int c = f();
+    printf("%d %d %d\n", a, b, c);
+    return 0;
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 3 5 7</p>
+<table class="grid"><thead><tr><th>호출</th><th>시작 s</th><th>시작 t</th><th>s += t 뒤</th><th>t += s 뒤</th><th>반환</th></tr></thead><tbody>
+<tr><td>1</td><td>0</td><td>1</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><td>2</td><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td></tr>
+<tr><td>3</td><td>2</td><td>1</td><td>3</td><td>4</td><td>7</td></tr>
+</tbody></table>
+<p>s는 static이라 지난 호출의 값에서 이어지고 t는 매번 1로 다시 시작해요.</p>
+</details>
+</div>
+<div class="try">
+<p>3. 아래 코드의 출력을 쓰세요.</p>
+<pre class="run" data-tool="C">#include &lt;stdio.h&gt;
+
+int g(int n) {
+    if (n == 0) {
+        return 0;
+    }
+    return n % 2 + g(n / 2);
+}
+
+int main(void) {
+    printf("%d\n", g(13));
+    return 0;
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 3</p>
+<p>호출이 g(13), g(6), g(3), g(1), g(0)으로 내려가요. 각 호출이 더하는 n % 2는 1, 0, 1, 1이고 g(0)은 0이에요. 올라오며 0, 1, 2, 3으로 합쳐져 g(13)이 3을 돌려줘요. 13을 이진수로 쓴 1101의 1의 개수와 같아요.</p>
+</details>
+</div>
+<div class="try">
+<p>4. 아래 코드의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Python">def f(n):
+    if n &lt;= 0:
+        return ""
+    return f(n - 2) + str(n)
+
+print(f(7))</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 1357</p>
+<p>호출은 f(7), f(5), f(3), f(1), f(-1)로 내려가고 f(-1)이 빈 문자열을 돌려줘요. 올라오면서 <code>f(1)</code>은 "" + "1", <code>f(3)</code>은 "1" + "3", <code>f(5)</code>는 "13" + "5", <code>f(7)</code>은 "135" + "7"이에요. 재귀 호출이 앞에 놓이니 작은 수가 앞에 붙어요.</p>
+</details>
+</div>
+<div class="try">
+<p>5. 아래 코드의 출력을 두 줄로 쓰세요.</p>
+<pre class="run" data-tool="Python">def g(x, acc=[]):
+    acc.append(x * 2)
+    return len(acc)
+
+print(g(1), g(2), g(3))
+print(g(5, []), g(4))</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 1 2 3 과 1 4 (두 줄)</p>
+<p>첫 줄의 세 호출은 모두 같은 기본값 리스트를 써서 길이가 1, 2, 3으로 늘어요. 둘째 줄의 <code>g(5, [])</code>는 새 리스트라서 길이 1이고 기본값 리스트에는 손대지 않아요. 이어지는 <code>g(4)</code>는 기본값 리스트에 [2, 4, 6]이 있는 상태에서 8을 더해 길이 4예요.</p>
+</details>
+</div>
+<div class="try">
+<p>6. 아래 Java 코드의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Java">public class Main {
+    static int count = 0;
+
+    static int f(int n) {
+        count++;
+        if (n &lt;= 1) {
+            return 1;
+        }
+        return f(n - 1) + f(n - 2);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(f(4) + " " + count);
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 5 9</p>
+<p>f(0)과 f(1)이 모두 1이라서 f(2)는 2, f(3)은 3, f(4)는 5예요. 호출 횟수는 f(4)가 9번이에요. f(4), f(3), f(2), f(1), f(0), f(1), f(2), f(1), f(0)이 차례로 불려요. 문자열 이어 붙이기는 왼쪽부터 계산하니 <code>f(4)</code>가 먼저 끝나 count가 9가 된 다음 읽혀요.</p>
+</details>
+</div>
+<div class="try">
+<p>7. 아래 코드의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Python">x = 10
+def f():
+    x = 20
+    def g():
+        return x + 1
+    return g()
+
+print(f(), x)</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 21 10</p>
+<p><code>g</code>는 자기 안에 x가 없어서 한 겹 바깥인 <code>f</code>의 지역 x, 즉 20을 찾아 21을 돌려줘요. 전역 x는 <code>f</code> 안의 대입으로 바뀌지 않고 10 그대로예요. 이름을 찾는 순서는 지역, 감싼 함수, 전역, 내장이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>8. 원판이 4개일 때 하노이의 탑을 푸는 최소 이동 횟수와 그 식을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 15번, 식은 2<sup>n</sup> − 1</p>
+<p>T(n) = 2 × T(n - 1) + 1에서 T(1)은 1이에요. T(2)는 3이고 T(3)은 7이고 T(4)는 2 × 7 + 1인 15예요. 2<sup>4</sup> − 1을 계산해도 16 − 1로 15예요.</p>
+</details>
+</div>
+<div class="try">
+<p>9. 위 병합 정렬 예제의 함수에서 마지막 줄을 <code>merge_sort([5, 1, 4, 2])</code>로 바꾸었을 때 <code>print(result)</code>가 찍는 세 줄을 쓰세요.</p>
+<pre class="run" data-tool="Python">def merge_sort(a):
+    if len(a) &lt;= 1:
+        return a
+    mid = len(a) // 2
+    left = merge_sort(a[:mid])
+    right = merge_sort(a[mid:])
+    result = []
+    i = j = 0
+    while i &lt; len(left) and j &lt; len(right):
+        if left[i] &lt;= right[j]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    result += left[i:]
+    result += right[j:]
+    print(result)
+    return result
+
+merge_sort([5, 1, 4, 2])</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> [1, 5] 다음 줄 [2, 4] 다음 줄 [1, 2, 4, 5]</p>
+<p>[5, 1, 4, 2]가 [5, 1]과 [4, 2]로 나뉘어요. 왼쪽 [5, 1]을 먼저 [5]와 [1]로 나눠서 합치면 [1, 5]이고 첫 번째 출력이에요. 그다음 오른쪽 [4, 2]에서 [2, 4]가 두 번째 출력이에요. 마지막으로 [1, 5]와 [2, 4]를 1과 2, 4, 5 순서로 골라 [1, 2, 4, 5]가 세 번째예요.</p>
+</details>
+</div>
+<div class="try">
+<p>10. 아래 코드의 출력을 쓰세요. <code>print</code>의 인자는 왼쪽부터 계산해요.</p>
+<pre class="run" data-tool="Python">n = 5
+
+def f():
+    n = 10
+    return n
+
+def g():
+    global n
+    n += 1
+    return n
+
+print(f(), n, g(), n)</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 10 5 6 6</p>
+<p><code>f()</code>는 지역 n을 만들어 10을 돌려주고 전역 n은 그대로 5예요. 두 번째 인자 n은 이 시점의 전역 5를 읽어요. 세 번째 <code>g()</code>는 <code>global</code>로 전역 n을 6으로 올리고 6을 돌려줘요. 네 번째 n은 바뀐 뒤의 6이에요. 왼쪽부터 순서대로 읽는 것이 핵심이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>11. 빈칸에 들어갈 기호를 쓰세요. <code>def f(a, ( ① )b, ( ② )c)</code>로 정의하고 <code>f(1, 2, 3, x=4)</code>를 부르면 a는 1이고 b는 (2, 3)이고 c는 {'x': 4}예요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ① <code>*</code> ② <code>**</code></p>
+<p>남는 위치 인자 2와 3을 튜플로 모으는 것은 별 하나이고 남는 키워드 인자 x=4를 딕셔너리로 모으는 것은 별 두 개예요. 둘 다 정의의 매개변수 목록에서 일반 매개변수 뒤에 와야 하고 별 하나가 별 두 개보다 앞이에요.</p>
+</details>
+</div>
+
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=U13RjjEKYOg">프로그래밍기능사 필기 01-01-09 함수</a><span>이기적 영진닷컴 프로그래밍기능사 필기 재생목록의 C 함수 편</span></li>
+<li><a href="https://www.youtube.com/watch?v=CJhmOUrIUC0">프로그래밍기능사 필기 01-03-04 함수, try, match</a><span>같은 재생목록의 Python 함수 편</span></li>
+<li><a href="https://docs.python.org/ko/3/tutorial/controlflow.html#more-on-defining-functions">Python 공식 튜토리얼 함수 정의 더 보기</a><span>기본값 인자, 키워드 인자, 가변 인자를 설명하는 공식 문서 한국어판</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study4.html"><small>앞 단원</small>4. 배열, 문자열, 포인터</a>
+<a class="quiz" href="quiz.html#u5"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study6.html"><small>다음 단원</small>6. 객체지향 개념</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: Q-Net 출제기준 뷰어 jmCd 6921, 2027.1.1~2029.12.31, 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

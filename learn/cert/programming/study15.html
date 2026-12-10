@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>프로그래밍기능사 공부 15. 데이터 정의, 수정과 트랜잭션</title>
+<meta name="description" content="프로그래밍기능사 15단원 데이터 정의, 수정과 트랜잭션. 표의 구조는 DDL로 만들고 행은 DML로 바꾸고 권한은 DCL로 주고 작업의 확정은 TCL로 정해요. 명령 하나가 어느 분류인지 바로 말할 수 있어야 해요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>프로그래밍기능사</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 프로그래밍 언어와 번역</a></li>
+<li><a href="study2.html">2 자료형, 변수, 연산자</a></li>
+<li><a href="study3.html">3 순차, 선택, 반복 구문</a></li>
+<li><a href="study4.html">4 배열, 문자열, 포인터</a></li>
+<li><a href="study5.html">5 함수, 재귀, 변수의 범위</a></li>
+<li><a href="study6.html">6 객체지향 개념</a></li>
+<li><a href="study7.html">7 Java로 읽는 객체지향</a></li>
+<li><a href="study8.html">8 Python으로 읽는 객체지향과 스크립트</a></li>
+<li><a href="study9.html">9 네트워크 기초</a></li>
+<li><a href="study10.html">10 데이터베이스 개념과 모델링</a></li>
+<li><a href="study11.html">11 자료구조 기본</a></li>
+<li><a href="study12.html">12 UI와 UX, UI 테스트</a></li>
+<li><a href="study13.html">13 HTML, CSS, JavaScript 기초</a></li>
+<li><a href="study14.html">14 데이터 조회 SQL</a></li>
+<li class="here"><a href="study15.html" aria-current="page">15 데이터 정의, 수정과 트랜잭션</a>
+<ol>
+<li><a href="#k15-1">SQL 명령의 분류</a></li>
+<li><a href="#k15-2">CREATE TABLE</a></li>
+<li><a href="#k15-3">제약조건 여섯 가지</a></li>
+<li><a href="#k15-4">FOREIGN KEY와 참조 동작</a></li>
+<li><a href="#k15-5">ALTER TABLE</a></li>
+<li><a href="#k15-6">DROP, TRUNCATE, RENAME</a></li>
+<li><a href="#k15-7">INSERT</a></li>
+<li><a href="#k15-8">UPDATE와 DELETE</a></li>
+<li><a href="#k15-9">뷰</a></li>
+<li><a href="#k15-10">인덱스</a></li>
+<li><a href="#k15-11">DCL</a></li>
+<li><a href="#k15-12">TCL</a></li>
+<li><a href="#k15-13">트랜잭션과 ACID</a></li>
+<li><a href="#k15-14">DELETE, TRUNCATE, DROP 비교</a></li>
+<li><a href="#k15-15">실기처럼 풀어 보기</a></li>
+</ol></li>
+<li><a href="study16.html">16 애플리케이션 테스트와 디버깅</a></li>
+<li><a href="study17.html">17 애플리케이션 배포, DevOps와 CI/CD</a></li>
+<li><a href="study18.html">18 운영체제 개념과 기본 명령어</a></li>
+<li><a href="study19.html">19 개발환경 구축</a></li>
+<li><a href="study20.html">20 백업, 복원과 형상관리</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u15">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 14">
+<section id="k15">
+<h2>데이터 정의, 수정과 트랜잭션</h2>
+<p class="where">출제기준 4.2 데이터 수정하기(삽입, 변경, 삭제 유형 식별, SQL 작성, 수정 결과 확인), 3.1 기본 SQL 작성하기(DDL 테이블 구조와 제약조건, DCL 트랜잭션 완료와 취소, 인덱스와 뷰 생성)</p>
+<p class="gist">표의 구조는 <b>DDL</b>로 만들고 행은 <b>DML</b>로 바꾸고 권한은 DCL로 주고 작업의 확정은 TCL로 정해요. 명령 하나가 어느 분류인지 바로 말할 수 있어야 해요.</p>
+<p>앞 단원은 읽기만 하는 SELECT였어요. 이 단원은 표를 만들고 고치고 지우는 명령, 행을 넣고 바꾸고 지우는 명령, 남에게 권한을 주는 명령, 작업을 확정하거나 되돌리는 명령을 다뤄요. 예제는 학과, 학생, 수강 세 표를 직접 만들어 가며 진행해요. 앞 단원과 같은 학생들이라 결과를 손으로 구하기 쉬워요.</p>
+
+<h3 id="k15-1">SQL 명령의 분류<span class="sub">구조, 행, 권한, 확정</span></h3>
+<p>SQL 명령은 하는 일에 따라 네 가지로 나눠요. 표 이름이나 열 이름처럼 데이터베이스의 구조를 다루는 DDL(Data Definition Language, 데이터 정의어), 행을 읽고 넣고 바꾸고 지우는 DML(Data Manipulation Language, 데이터 조작어), 사용자에게 권한을 주고 빼앗는 DCL(Data Control Language, 데이터 제어어), 작업을 확정하거나 되돌리는 TCL(Transaction Control Language, 트랜잭션 제어어)이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>분류</th><th>다루는 것</th><th>명령</th></tr></thead>
+<tbody>
+<tr><th>DDL</th><td>표, 뷰, 인덱스 같은 객체의 구조</td><td>CREATE, ALTER, DROP, TRUNCATE, RENAME</td></tr>
+<tr><th>DML</th><td>표 안의 행</td><td>SELECT, INSERT, UPDATE, DELETE (Oracle은 MERGE도)</td></tr>
+<tr><th>DCL</th><td>사용자의 권한</td><td>GRANT, REVOKE</td></tr>
+<tr><th>TCL</th><td>작업 단위의 확정과 취소</td><td>COMMIT, ROLLBACK, SAVEPOINT</td></tr>
+</tbody></table></div>
+<p class="tip">명령 이름 하나를 주고 분류를 쓰는 문제는 그 명령이 무엇을 건드리는지만 보면 풀려요. 2026년 2회 실기에 ROLLBACK, RESTRICT, GRANT 세 낱말의 분류를 쓰는 문제가 나왔어요.</p>
+<p>분류에서 몇 가지가 헷갈려요. SELECT는 책에 따라 DML에 넣기도 하고 데이터를 조회만 한다고 해서 DQL(Data Query Language)로 따로 세우기도 해요. COMMIT과 ROLLBACK은 옛 교재에서 DCL에 넣기도 했는데 이 단원은 TCL로 가르쳐요. 보기에 둘이 같이 나오면 문제에 쓰인 기준을 따라요. TRUNCATE는 행을 모두 지우지만 DDL이에요. 행 하나하나를 지우는 DELETE와 달리 표를 통째로 비우는 구조 단위의 명령이라서 그래요.</p>
+<p>CASCADE, RESTRICT, SET NULL, WITH GRANT OPTION은 다른 명령에 붙는 옵션이에요. 어느 분류인지 물으면 붙어 있는 명령을 따라가요.</p>
+<div class="tbl"><table>
+<thead><tr><th>낱말</th><th>무엇인가</th><th>분류</th></tr></thead>
+<tbody>
+<tr><th>ROLLBACK</th><td>작업을 취소하는 명령</td><td>TCL</td></tr>
+<tr><th>RESTRICT</th><td><code>DROP</code>에 붙는 옵션. 의존하는 객체가 있으면 삭제를 거부해요</td><td>DDL 명령의 옵션</td></tr>
+<tr><th>CASCADE</th><td><code>DROP</code>이나 <code>REVOKE</code>에 붙는 옵션. 의존하는 것까지 함께 처리해요</td><td>붙은 명령을 따라 DDL 또는 DCL</td></tr>
+<tr><th>GRANT</th><td>권한을 주는 명령</td><td>DCL</td></tr>
+<tr><th>WITH GRANT OPTION</th><td><code>GRANT</code>에 붙는 옵션. 받은 사람이 다시 줄 수 있어요</td><td>DCL 명령의 옵션</td></tr>
+<tr><th>ON DELETE CASCADE</th><td>외래키를 정의할 때 쓰는 옵션</td><td><code>CREATE TABLE</code>이나 <code>ALTER TABLE</code>의 일부라서 DDL</td></tr>
+</tbody></table></div>
+<p>DDL은 한 문장이 끝나면 자동으로 확정돼요. Oracle은 DDL 앞뒤에 자동 COMMIT을 해서 DDL을 취소할 수 없어요. DML은 COMMIT을 해야 확정되고 그 전에는 ROLLBACK으로 되돌릴 수 있어요. 이 차이가 DELETE, TRUNCATE, DROP 비교의 뼈대예요.</p>
+<div class="mix"><h4>DDL과 DML의 경계</h4>
+<ul>
+<li>표 안의 행 개수를 바꾸는 명령이라도 TRUNCATE는 DDL이에요. DELETE는 DML이에요.</li>
+<li>CREATE INDEX와 CREATE VIEW는 구조를 만드는 DDL이에요. 뷰를 통한 INSERT는 DML이에요.</li>
+<li>SELECT는 아무것도 바꾸지 않아서 TCL이나 DCL로 오해하는 일이 없어요. DML 또는 DQL이에요.</li>
+</ul></div>
+
+<h3 id="k15-2">CREATE TABLE<span class="sub">열 이름과 자료형으로 표를 만들어요</span></h3>
+<p>표를 만드는 문장은 표 이름과 열 목록을 적어요. 열마다 이름과 자료형을 쓰고 필요하면 기본값과 제약조건을 붙여요. 문장 끝의 열 정의는 괄호 안에서 쉼표로 이어요.</p>
+<pre class="run" data-tool="SQL">CREATE TABLE 표이름 (
+  열이름1 자료형 [DEFAULT 기본값] [열 수준 제약조건],
+  열이름2 자료형 ...,
+  [표 수준 제약조건]
+);</pre>
+<p>표와 열 이름은 문자로 시작하고 문자, 숫자, 밑줄(_)로 이어요. Oracle은 이름 길이가 30바이트까지였다가 12.2부터 128바이트까지 늘었어요. SELECT나 TABLE 같은 예약어는 이름으로 쓸 수 없어요. 자료형은 DBMS마다 이름이 조금씩 달라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>자료형</th><th>뜻</th><th>비고</th></tr></thead>
+<tbody>
+<tr><th><code>CHAR(n)</code></th><td>길이 n의 고정 길이 문자열</td><td>짧은 값은 공백으로 채워 n칸을 써요. 학과코드처럼 길이가 늘 같은 값에 써요</td></tr>
+<tr><th><code>VARCHAR2(n)</code>, <code>VARCHAR(n)</code></th><td>최대 길이 n의 가변 길이 문자열</td><td>값의 길이만큼만 써요. Oracle은 <code>VARCHAR2</code>를 권장하고 표준 이름은 <code>VARCHAR</code>예요</td></tr>
+<tr><th><code>NUMBER(p, s)</code>, <code>NUMERIC(p, s)</code></th><td>전체 p자리 중 소수 s자리의 수</td><td><code>NUMBER(5, 2)</code>는 999.99까지 담아요</td></tr>
+<tr><th><code>INTEGER</code>, <code>INT</code></th><td>정수</td><td>Oracle에서는 <code>NUMBER(38)</code>과 같아요</td></tr>
+<tr><th><code>DATE</code></th><td>날짜</td><td>Oracle의 DATE는 시, 분, 초까지 담아요</td></tr>
+<tr><th><code>TIMESTAMP</code></th><td>날짜와 시각, 소수 초</td><td></td></tr>
+<tr><th><code>CLOB</code>, <code>BLOB</code></th><td>아주 긴 글, 이진 데이터</td><td>본문 글, 이미지 같은 큰 값</td></tr>
+</tbody></table></div>
+<p>CHAR와 VARCHAR는 공간과 비교 방식이 달라요. <code>CHAR(5)</code> 열에 'ab'를 넣으면 'ab   '처럼 5칸을 채워 저장하고 <code>VARCHAR(5)</code>는 'ab' 두 글자만 저장해요. 숫자 열에서는 정밀도가 중요해요. <code>NUMBER(5, 2)</code>는 소수 둘째 자리까지 담고 그 아래는 반올림하며 정수 부분이 세 자리를 넘으면 오류가 나요.</p>
+<figure class="ex">
+<figcaption>메모 표를 만들고 값 넣기</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 메모 (
+  번호   INTEGER,
+  내용   VARCHAR(50),
+  작성일 DATE
+);
+INSERT INTO 메모 VALUES (1, '과제 제출', DATE '2026-03-02');
+INSERT INTO 메모 VALUES (2, '시험 공부', DATE '2026-03-03');</pre>
+<pre class="run" data-tool="SQL">SELECT 번호, 내용, 작성일 FROM 메모 ORDER BY 번호;</pre>
+<table class="grid"><thead><tr><th>번호</th><th>내용</th><th>작성일</th></tr></thead><tbody><tr><td>1</td><td>과제 제출</td><td>2026-03-02</td></tr><tr><td>2</td><td>시험 공부</td><td>2026-03-03</td></tr></tbody></table>
+<p>CREATE TABLE이 열 세 개짜리 빈 표를 만들고 INSERT가 행 두 개를 채워요. 열 순서는 정의한 순서예요. 표가 만들어지면 정의가 시스템 카탈로그에 한 줄씩 기록돼서 앞 단원의 <code>information_schema</code>나 Oracle의 <code>USER_TAB_COLUMNS</code>로 읽을 수 있어요.</p>
+</figure>
+<figure class="ex">
+<figcaption>NUMERIC(5, 2)가 담는 범위</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 측정 (값 NUMERIC(5, 2));
+INSERT INTO 측정 VALUES (123.456);
+SELECT 값 FROM 측정;</pre>
+<table class="grid"><thead><tr><th>값</th></tr></thead><tbody><tr><td>123.46</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">INSERT INTO 측정 VALUES (1234.5);
+<samp>오류: ORA-01438: value larger than specified precision allowed for this column</samp></pre>
+<p>123.456은 소수 셋째 자리가 반올림돼서 123.46으로 저장돼요. 1234.5는 정수 부분이 네 자리라서 전체 5자리 중 소수 2자리를 빼고 남은 3자리에 안 들어가서 오류예요. Oracle의 오류 번호는 ORA-01438이에요.</p>
+</figure>
+<p>기존 표의 결과로 새 표를 만드는 방법도 있어요. <code>CREATE TABLE 새표 AS SELECT ...</code>는 SELECT 결과의 열 이름과 자료형으로 표를 만들고 행까지 복사해요. 기본키나 외래키 같은 제약조건은 따라오지 않아요(Oracle은 NOT NULL 정도만 따라와요). 구조만 복사하고 싶으면 항상 거짓인 조건 <code>WHERE 1 = 0</code>을 붙여요.</p>
+<figure class="ex">
+<figcaption>구조만 복사하기</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 메모복사 AS
+  SELECT * FROM 메모 WHERE 1 = 0;
+SELECT COUNT(*) AS 행수 FROM 메모복사;</pre>
+<table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>0</td></tr></tbody></table>
+<p>메모복사는 메모와 같은 세 열을 갖지만 행은 0개예요. <code>WHERE 1 = 0</code>은 어떤 행도 통과시키지 않아서 SELECT 결과가 비어 있는데 열 정의는 남아 있어요.</p>
+</figure>
+
+<h3 id="k15-3">제약조건 여섯 가지<span class="sub">표에 들어올 수 있는 값을 정해요</span></h3>
+<p>제약조건(constraint)은 열에 들어올 수 있는 값의 규칙이에요. 규칙을 어기는 INSERT나 UPDATE는 DBMS가 막아서 잘못된 데이터가 쌓이지 않아요. 시험에는 아래 여섯 가지가 나와요. DEFAULT는 값이 없을 때 채우는 기본값이라서 책에 따라 제약조건 목록에 넣기도 하고 빼기도 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>제약조건</th><th>하는 일</th><th>NULL</th><th>같은 값</th></tr></thead>
+<tbody>
+<tr><th>NOT NULL</th><td>값을 반드시 넣어야 해요</td><td>안 돼요</td><td>상관없어요</td></tr>
+<tr><th>UNIQUE</th><td>열의 값이 서로 달라야 해요(후보키)</td><td>들어가요(NULL은 서로 같지 않다고 봐요)</td><td>안 돼요</td></tr>
+<tr><th>PRIMARY KEY</th><td>행을 구별하는 기본키. NOT NULL과 UNIQUE를 합친 규칙이에요</td><td>안 돼요</td><td>안 돼요</td></tr>
+<tr><th>FOREIGN KEY</th><td>다른 표의 키 값이 있어야 해요(참조 무결성)</td><td>들어가요</td><td>상관없어요</td></tr>
+<tr><th>CHECK</th><td>조건식이 참이어야 해요(도메인 무결성)</td><td>조건이 UNKNOWN이면 통과해요</td><td>상관없어요</td></tr>
+<tr><th>DEFAULT</th><td>값을 안 넣으면 기본값이 채워져요</td><td>NULL을 직접 넣으면 NULL이에요</td><td>상관없어요</td></tr>
+</tbody></table></div>
+<p class="tip">PRIMARY KEY는 표당 하나예요. UNIQUE는 여러 개를 만들 수 있고 NULL을 여러 번 넣을 수 있어요(SQL Server는 NULL 하나만 허용해요). 기본키 열이 둘 이상이면 열 수준에 쓸 수 없고 표 수준 <code>PRIMARY KEY (a, b)</code>로 적어요.</p>
+<p>제약조건은 열 정의 옆에 붙이는 열 수준과 열 목록 뒤에 따로 적는 표 수준이 있어요. 하나의 열에만 걸리면 열 수준이 짧고 여러 열이 한 규칙으로 묶이면 표 수준이어야 해요. <code>CONSTRAINT 이름</code>을 앞에 붙이면 제약조건에 이름이 생겨서 나중에 지우기 쉬워요. 이름을 안 붙이면 DBMS가 자동 이름을 붙여요.</p>
+<figure class="ex">
+<figcaption>여섯 가지 제약조건을 다 쓴 표 세 개</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 학과 (
+  학과코드 CHAR(2)     PRIMARY KEY,
+  학과명   VARCHAR(20) NOT NULL UNIQUE
+);
+CREATE TABLE 학생 (
+  학번     INTEGER     PRIMARY KEY,
+  이름     VARCHAR(10) NOT NULL,
+  학과코드 CHAR(2)     REFERENCES 학과 (학과코드) ON DELETE SET NULL,
+  학년     INTEGER     CHECK (학년 BETWEEN 1 AND 4),
+  상태     VARCHAR(4)  DEFAULT '재학',
+  이메일   VARCHAR(30) UNIQUE
+);
+CREATE TABLE 수강 (
+  학번     INTEGER     REFERENCES 학생 (학번) ON DELETE CASCADE,
+  과목코드 CHAR(4),
+  점수     INTEGER,
+  PRIMARY KEY (학번, 과목코드)
+);</pre>
+<p>학과는 학과코드가 기본키이고 학과명은 비어 있으면 안 되며 서로 달라야 해요. 학생은 학번이 기본키이고 이름은 NOT NULL이에요. 학과코드는 학과 표를 참조하는 외래키이고 학년은 1에서 4 사이여야 해요. 상태는 값을 안 넣으면 '재학'이 들어가고 이메일은 서로 달라야 해요. 수강은 학번과 과목코드 두 열이 합쳐서 기본키예요. 한 학생이 같은 과목을 두 번 들을 수 없다는 규칙이에요. 학번은 학생을 참조하는 외래키도 겸해요.</p>
+</figure>
+<p>이제 데이터를 넣어요. 학과를 먼저 넣고 학생을 넣고 수강을 넣어요. 참조되는 표(부모)가 먼저이고 참조하는 표(자식)가 나중이에요.</p>
+<figure class="ex">
+<figcaption>부모 표부터 채우기</figcaption>
+<pre class="run" data-tool="SQL">INSERT INTO 학과 VALUES ('CS', '컴퓨터'), ('EC', '경영'), ('MA', '수학');
+INSERT INTO 학생 (학번, 이름, 학과코드, 학년, 이메일) VALUES
+  (1001, '김민수', 'CS', 1, 'minsu@example.com'),
+  (1002, '이서연', 'CS', 2, 'seoyeon@example.com'),
+  (1003, '박지훈', 'EC', 1, NULL),
+  (1004, '최유진', 'CS', 3, 'yujin@example.com'),
+  (1005, '정하늘', 'EC', 2, NULL),
+  (1006, '강도윤', 'MA', 1, 'doyun@example.com');
+INSERT INTO 수강 VALUES
+  (1001, 'C101', 95), (1001, 'C102', 88), (1002, 'C101', 82), (1003, 'B201', 90),
+  (1004, 'C101', 70), (1004, 'C103', 91), (1005, 'B201', 85);</pre>
+<pre class="run" data-tool="SQL">SELECT 학번, 이름, 학과코드, 학년, 상태, 이메일 FROM 학생 ORDER BY 학번;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>이름</th><th>학과코드</th><th>학년</th><th>상태</th><th>이메일</th></tr></thead><tbody><tr><td>1001</td><td>김민수</td><td>CS</td><td>1</td><td>재학</td><td>minsu@example.com</td></tr><tr><td>1002</td><td>이서연</td><td>CS</td><td>2</td><td>재학</td><td>seoyeon@example.com</td></tr><tr><td>1003</td><td>박지훈</td><td>EC</td><td>1</td><td>재학</td><td>NULL</td></tr><tr><td>1004</td><td>최유진</td><td>CS</td><td>3</td><td>재학</td><td>yujin@example.com</td></tr><tr><td>1005</td><td>정하늘</td><td>EC</td><td>2</td><td>재학</td><td>NULL</td></tr><tr><td>1006</td><td>강도윤</td><td>MA</td><td>1</td><td>재학</td><td>doyun@example.com</td></tr></tbody></table>
+<p>학생 INSERT에는 상태 열이 없어서 모든 행의 상태가 기본값 '재학'이에요. 박지훈과 정하늘의 이메일은 NULL이에요. UNIQUE 열에 NULL이 두 개 있어도 서로 같은 값으로 보지 않아서 규칙을 어기지 않아요.</p>
+</figure>
+<p>이제 규칙을 어기는 INSERT가 어떻게 막히는지 하나씩 봐요. 오류 문구는 DBMS마다 달라서 아래는 Oracle의 오류 번호를 적었어요. 번호까지 외울 필요는 없고 어떤 제약조건이 어떤 상황에서 막는지가 중요해요.</p>
+<figure class="ex">
+<figcaption>제약조건 위반 다섯 가지</figcaption>
+<pre class="run" data-tool="SQL">INSERT INTO 학생 (학번, 이름, 학과코드, 학년)
+VALUES (1001, '임수빈', 'CS', 1);
+<samp>오류: ORA-00001: unique constraint violated</samp></pre>
+<pre class="run" data-tool="SQL">INSERT INTO 학생 (학번, 이름, 학과코드, 학년)
+VALUES (1007, NULL, 'CS', 1);
+<samp>오류: ORA-01400: cannot insert NULL into</samp></pre>
+<pre class="run" data-tool="SQL">INSERT INTO 학생 (학번, 이름, 학과코드, 학년)
+VALUES (1007, '임수빈', 'CS', 5);
+<samp>오류: ORA-02290: check constraint violated</samp></pre>
+<pre class="run" data-tool="SQL">INSERT INTO 학생 (학번, 이름, 학과코드, 학년)
+VALUES (1007, '임수빈', 'XX', 1);
+<samp>오류: ORA-02291: integrity constraint violated - parent key not found</samp></pre>
+<pre class="run" data-tool="SQL">INSERT INTO 학과 VALUES ('PH', '컴퓨터');
+<samp>오류: ORA-00001: unique constraint violated</samp></pre>
+<ol class="steps">
+<li>학번 1001이 이미 있어서 기본키가 중복돼요. PRIMARY KEY가 막아요.</li>
+<li>이름에 NULL을 넣었어요. NOT NULL이 걸려요.</li>
+<li>학년 5는 BETWEEN 1 AND 4가 거짓이에요. CHECK가 막아요.</li>
+<li>학과코드 'XX'는 학과 표에 없어요. FOREIGN KEY가 참조 무결성을 지키려고 거절해요.</li>
+<li>학과명 '컴퓨터'가 이미 있어서 UNIQUE에 걸려요.</li>
+</ol>
+</figure>
+<p>CHECK는 조건이 거짓일 때만 막고 UNKNOWN일 때는 통과시켜요. 학년에 NULL을 넣어도 <code>NULL BETWEEN 1 AND 4</code>가 UNKNOWN이라서 CHECK를 지나가요. NULL까지 막으려면 NOT NULL을 같이 써요.</p>
+<p>제약조건은 지키려는 무결성(integrity)에 따라 세 갈래로 묶여요. 어느 무결성을 위한 것인지 짝짓는 문제가 나와요.</p>
+<div class="tbl"><table>
+<thead><tr><th>무결성</th><th>지키는 규칙</th><th>쓰는 제약조건</th></tr></thead>
+<tbody>
+<tr><th>개체 무결성</th><td>기본키 값은 NULL이 아니고 서로 달라야 해요</td><td>PRIMARY KEY</td></tr>
+<tr><th>참조 무결성</th><td>외래키 값은 부모 표의 키에 있거나 NULL이어야 해요</td><td>FOREIGN KEY</td></tr>
+<tr><th>도메인 무결성</th><td>열 값이 정해진 자료형, 범위, 형식 안에 있어야 해요</td><td>자료형, NOT NULL, CHECK, DEFAULT</td></tr>
+</tbody></table></div>
+<p>표에 어떤 제약조건이 걸렸는지는 시스템 카탈로그에서 읽어요. Oracle은 <code>USER_CONSTRAINTS</code>의 <code>CONSTRAINT_TYPE</code> 열에 P(기본키), R(외래키), U(UNIQUE), C(CHECK와 NOT NULL)로 적혀 있고 표준에 가까운 DBMS는 <code>information_schema.table_constraints</code>에 종류 이름이 그대로 나와요. 이름을 안 붙이면 DBMS가 이름을 정해요.</p>
+<figure class="ex">
+<figcaption>학생 표에 걸린 제약조건 읽기</figcaption>
+<pre class="run" data-tool="SQL">SELECT constraint_name, constraint_type
+  FROM information_schema.table_constraints
+ WHERE table_name = '학생'
+   AND constraint_type IN ('PRIMARY KEY', 'FOREIGN KEY', 'UNIQUE')
+ ORDER BY constraint_type;</pre>
+<table class="grid"><thead><tr><th>constraint_name</th><th>constraint_type</th></tr></thead><tbody><tr><td>학생_학과코드_fkey</td><td>FOREIGN KEY</td></tr><tr><td>학생_pkey</td><td>PRIMARY KEY</td></tr><tr><td>학생_이메일_key</td><td>UNIQUE</td></tr></tbody></table>
+<p>기본키, 외래키, UNIQUE 하나씩이 나와요. CHECK와 NOT NULL까지 읽으려면 조건을 풀어요. 이름이 학생_pkey처럼 자동으로 붙은 것은 DBMS가 정한 이름이고 Oracle은 SYS_C로 시작하는 이름을 붙여요. 지우거나 끌 일이 있을 제약조건은 처음부터 이름을 붙여 두는 게 좋아요.</p>
+</figure>
+
+<h3 id="k15-4">FOREIGN KEY와 참조 동작<span class="sub">부모 행이 사라질 때 자식을 어떻게 할까</span></h3>
+<p>외래키(FOREIGN KEY)는 자식 표의 열이 부모 표의 기본키나 UNIQUE 열의 값만 가질 수 있게 막아요. 이 규칙이 참조 무결성(referential integrity)이에요. 앞의 <code>XX</code> 학과코드를 거절한 것이 자식에 부모 없는 값이 들어오는 경우예요. 반대로 부모 행을 지우거나 키를 바꿀 때 그 행을 가리키는 자식 행이 있으면 어떻게 할지도 정해야 해요. 정하지 않으면 거절이 기본이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>부모 행을 지우면</th><th>비고</th></tr></thead>
+<tbody>
+<tr><th>(안 적음), NO ACTION</th><td>자식이 있으면 삭제를 거절해요</td><td>Oracle 기본 동작</td></tr>
+<tr><th>RESTRICT</th><td>자식이 있으면 삭제를 거절해요</td><td>표준과 MySQL. Oracle에는 없어요</td></tr>
+<tr><th>ON DELETE CASCADE</th><td>자식 행도 함께 지워요</td><td>Oracle 지원</td></tr>
+<tr><th>ON DELETE SET NULL</th><td>자식의 외래키 열을 NULL로 바꿔요</td><td>Oracle 지원. 그 열이 NOT NULL이면 쓸 수 없어요</td></tr>
+<tr><th>ON DELETE SET DEFAULT</th><td>자식의 외래키 열을 DEFAULT 값으로 바꿔요</td><td>표준. Oracle은 지원하지 않아요</td></tr>
+</tbody></table></div>
+<p>키를 바꿀 때를 정하는 <code>ON UPDATE</code>는 표준에 있지만 Oracle은 지원하지 않아요. 시험에서 ON DELETE를 물으면 CASCADE와 SET NULL 둘을 확실히 구별해요.</p>
+<figure class="ex">
+<figcaption>옵션이 없을 때는 거절해요</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 동아리 (동아리코드 INTEGER PRIMARY KEY, 이름 VARCHAR(20));
+CREATE TABLE 가입 (가입번호 INTEGER PRIMARY KEY, 동아리코드 INTEGER REFERENCES 동아리 (동아리코드), 학번 INTEGER);
+INSERT INTO 동아리 VALUES (1, '코딩'), (2, '영화');
+INSERT INTO 가입 VALUES (10, 1, 1001), (11, 1, 1002);</pre>
+<pre class="run" data-tool="SQL">DELETE FROM 동아리 WHERE 동아리코드 = 1;
+<samp>오류: ORA-02292: integrity constraint violated - child record found</samp></pre>
+<pre class="run" data-tool="SQL">DELETE FROM 동아리 WHERE 동아리코드 = 2;
+SELECT 동아리코드, 이름 FROM 동아리 ORDER BY 동아리코드;</pre>
+<table class="grid"><thead><tr><th>동아리코드</th><th>이름</th></tr></thead><tbody><tr><td>1</td><td>코딩</td></tr></tbody></table>
+<p>코딩 동아리는 가입 두 건이 가리켜서 지울 수 없어요(ORA-02292). 영화 동아리는 가입한 학생이 없어서 지워져요. 자식을 먼저 지우거나 외래키에 옵션을 붙이면 부모를 지울 수 있어요.</p>
+</figure>
+<p>앞에서 만든 학생과 수강에는 옵션을 붙였어요. 학과 행을 지우면 그 학과 학생의 학과코드가 NULL이 되고(SET NULL) 학생 행을 지우면 그 학생의 수강 행이 함께 사라져요(CASCADE).</p>
+<figure class="ex">
+<figcaption>SET NULL과 CASCADE 따라가기</figcaption>
+<pre class="run" data-tool="SQL">DELETE FROM 학과 WHERE 학과코드 = 'MA';
+SELECT 학번, 이름, 학과코드 FROM 학생 WHERE 학번 = 1006;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>이름</th><th>학과코드</th></tr></thead><tbody><tr><td>1006</td><td>강도윤</td><td>NULL</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">DELETE FROM 학생 WHERE 학번 = 1004;
+SELECT 학번, 과목코드, 점수 FROM 수강 ORDER BY 학번, 과목코드;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>과목코드</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>C101</td><td>95</td></tr><tr><td>1001</td><td>C102</td><td>88</td></tr><tr><td>1002</td><td>C101</td><td>82</td></tr><tr><td>1003</td><td>B201</td><td>90</td></tr><tr><td>1005</td><td>B201</td><td>85</td></tr></tbody></table>
+<p>학과 MA를 지우자 그 학과 소속이던 강도윤의 학과코드가 NULL로 바뀌고 학생 행은 그대로예요. 최유진 행을 지우자 그 학생의 수강 두 건(C101의 70, C103의 91)이 같이 사라져서 수강은 7행에서 5행이 돼요.</p>
+</figure>
+
+<h3 id="k15-5">ALTER TABLE<span class="sub">만든 표의 구조를 고쳐요</span></h3>
+<p>ALTER TABLE은 이미 있는 표의 열이나 제약조건을 추가하고 바꾸고 지워요. 표가 비어 있지 않아도 쓸 수 있고 기존 행의 값은 그대로 남아요. Oracle 문법을 기준으로 외우고 다른 DBMS와 갈리는 곳을 같이 봐요.</p>
+<div class="tbl"><table>
+<thead><tr><th>하려는 일</th><th>Oracle 문법</th></tr></thead>
+<tbody>
+<tr><th>열 추가</th><td><code>ALTER TABLE 표 ADD (열 자료형 [DEFAULT 값])</code></td></tr>
+<tr><th>열 변경(자료형, 크기, 기본값, NULL 여부)</th><td><code>ALTER TABLE 표 MODIFY (열 자료형)</code></td></tr>
+<tr><th>열 삭제</th><td><code>ALTER TABLE 표 DROP COLUMN 열</code></td></tr>
+<tr><th>열 이름 변경</th><td><code>ALTER TABLE 표 RENAME COLUMN 옛이름 TO 새이름</code></td></tr>
+<tr><th>제약조건 추가</th><td><code>ALTER TABLE 표 ADD CONSTRAINT 이름 종류 (열)</code></td></tr>
+<tr><th>제약조건 삭제</th><td><code>ALTER TABLE 표 DROP CONSTRAINT 이름</code></td></tr>
+<tr><th>표 이름 변경</th><td><code>ALTER TABLE 표 RENAME TO 새이름</code> 또는 <code>RENAME 표 TO 새이름</code></td></tr>
+</tbody></table></div>
+<p class="tip">ADD, MODIFY, DROP COLUMN 세 가지를 구별하는 문제가 기본이에요. 열 하나를 추가하면 기존 행은 그 열이 NULL(또는 DEFAULT)로 채워지고 MODIFY는 열이 그대로 있는 채로 정의만 바꿔요.</p>
+<p>MODIFY는 DBMS마다 문법이 달라요. MySQL도 <code>MODIFY 열 자료형</code>이고 PostgreSQL은 <code>ALTER COLUMN 열 TYPE 자료형</code>, SQL Server는 <code>ALTER COLUMN 열 자료형</code>이에요. 크기를 줄이려는데 기존 값이 더 길면 오류가 나고 NOT NULL로 바꾸려는데 NULL이 이미 들어 있어도 오류가 나요.</p>
+<figure class="ex">
+<figcaption>메모 표에 열을 더하고 바꾸고 지우기</figcaption>
+<pre class="run" data-tool="SQL">ALTER TABLE 메모 ADD (분류 VARCHAR2(10) DEFAULT '일반');</pre>
+<pre class="run" data-tool="SQL">SELECT 번호, 내용, 분류 FROM 메모 ORDER BY 번호;</pre>
+<table class="grid"><thead><tr><th>번호</th><th>내용</th><th>분류</th></tr></thead><tbody><tr><td>1</td><td>과제 제출</td><td>일반</td></tr><tr><td>2</td><td>시험 공부</td><td>일반</td></tr></tbody></table>
+<p>ADD로 분류 열이 생겼어요. 이미 있던 두 행도 DEFAULT '일반'으로 채워져요. DEFAULT를 안 붙였다면 기존 행의 분류는 NULL이에요.</p>
+<pre class="run" data-tool="SQL">ALTER TABLE 메모 MODIFY (내용 VARCHAR2(200));</pre>
+<pre class="run" data-tool="SQL">SELECT column_name, data_type, character_maximum_length AS 길이
+  FROM information_schema.columns
+ WHERE table_name = '메모'
+ ORDER BY ordinal_position;</pre>
+<table class="grid"><thead><tr><th>column_name</th><th>data_type</th><th>길이</th></tr></thead><tbody><tr><td>번호</td><td>integer</td><td>NULL</td></tr><tr><td>내용</td><td>character varying</td><td>200</td></tr><tr><td>작성일</td><td>date</td><td>NULL</td></tr><tr><td>분류</td><td>character varying</td><td>10</td></tr></tbody></table>
+<p>MODIFY로 내용 열의 크기가 50에서 200으로 늘었어요. 열은 그대로 있고 정의만 바뀌어서 기존 값도 그대로예요.</p>
+<pre class="run" data-tool="SQL">ALTER TABLE 메모 DROP COLUMN 분류;
+ALTER TABLE 메모 RENAME COLUMN 내용 TO 본문;
+SELECT * FROM 메모 ORDER BY 번호;</pre>
+<table class="grid"><thead><tr><th>번호</th><th>본문</th><th>작성일</th></tr></thead><tbody><tr><td>1</td><td>과제 제출</td><td>2026-03-02</td></tr><tr><td>2</td><td>시험 공부</td><td>2026-03-03</td></tr></tbody></table>
+<p>DROP COLUMN은 분류 열과 그 열의 모든 값을 지워요. RENAME COLUMN은 내용 열의 이름만 본문으로 바꿔요. 값은 그대로예요.</p>
+</figure>
+<p>이미 NULL이 든 열을 NOT NULL로 바꾸려고 하면 기존 행이 규칙을 어기므로 거절돼요. 먼저 NULL을 채우고 나서 바꿔요.</p>
+<figure class="ex">
+<figcaption>NULL이 든 열에 NOT NULL 걸기</figcaption>
+<pre class="run" data-tool="SQL">ALTER TABLE 메모 ADD (비고 VARCHAR2(10));</pre>
+<pre class="run" data-tool="SQL">ALTER TABLE 메모 MODIFY (비고 NOT NULL);
+<samp>오류: ORA-02296: cannot enable - null values found</samp></pre>
+<pre class="run" data-tool="SQL">UPDATE 메모 SET 비고 = '없음';
+ALTER TABLE 메모 MODIFY (비고 NOT NULL);
+ALTER TABLE 메모 DROP COLUMN 비고;
+SELECT COUNT(*) AS 행수 FROM 메모;</pre>
+<table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>2</td></tr></tbody></table>
+<p>방금 더한 비고 열은 기존 행이 모두 NULL이라서 NOT NULL로 바꿀 수 없어요. 모든 행의 비고를 채운 뒤에는 바뀌고 열은 DROP COLUMN으로 지웠어요. 열 하나를 지워도 행은 그대로라서 행수는 3이에요.</p>
+</figure>
+<p>제약조건은 만든 뒤에도 더하거나 뺄 수 있어요. 이름을 붙여 두면 나중에 지우기 쉬워요.</p>
+<figure class="ex">
+<figcaption>제약조건 추가하고 지우기</figcaption>
+<pre class="run" data-tool="SQL">ALTER TABLE 메모 ADD CONSTRAINT pk_메모 PRIMARY KEY (번호);
+ALTER TABLE 메모 ADD CONSTRAINT ck_메모 CHECK (번호 &gt; 0);</pre>
+<pre class="run" data-tool="SQL">INSERT INTO 메모 VALUES (0, '번호 0', DATE '2026-03-04');
+<samp>오류: ORA-02290: check constraint violated</samp></pre>
+<pre class="run" data-tool="SQL">ALTER TABLE 메모 DROP CONSTRAINT ck_메모;
+INSERT INTO 메모 VALUES (0, '번호 0', DATE '2026-03-04');
+SELECT 번호, 본문 FROM 메모 ORDER BY 번호;</pre>
+<table class="grid"><thead><tr><th>번호</th><th>본문</th></tr></thead><tbody><tr><td>0</td><td>번호 0</td></tr><tr><td>1</td><td>과제 제출</td></tr><tr><td>2</td><td>시험 공부</td></tr></tbody></table>
+<p>기본키와 CHECK를 추가하자 번호 0이 막혔어요. ck_메모를 지우니 같은 INSERT가 통과해서 세 행이 돼요. 기본키 pk_메모는 그대로라서 번호가 같은 행은 여전히 넣을 수 없어요.</p>
+</figure>
+
+<h3 id="k15-6">DROP, TRUNCATE, RENAME<span class="sub">표를 없애고 비우고 이름을 바꿔요</span></h3>
+<p>DROP TABLE은 표의 구조와 행, 그 표의 인덱스와 제약조건까지 모두 없애요. 표준 SQL 문법은 <code>DROP TABLE 표 [CASCADE | RESTRICT]</code>예요. 다른 객체가 이 표에 기대고 있을 때 어떻게 할지를 옵션이 정해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>다른 객체가 이 표를 참조하면</th></tr></thead>
+<tbody>
+<tr><th><code>RESTRICT</code></th><td>삭제를 거절해요. 의존하는 외래키나 뷰가 없을 때만 지워져요</td></tr>
+<tr><th><code>CASCADE</code></th><td>의존하는 제약조건(외래키)이나 뷰까지 함께 지워요</td></tr>
+<tr><th>Oracle <code>CASCADE CONSTRAINTS</code></th><td>이 표의 키를 참조하는 다른 표의 외래키 제약조건을 함께 지워요. Oracle은 RESTRICT 키워드가 없고 옵션을 안 쓰면 RESTRICT처럼 동작해요</td></tr>
+</tbody></table></div>
+<p class="tip">DROP TABLE의 옵션은 CASCADE와 RESTRICT 둘이에요. CASCADE는 의존하는 것까지 같이 지우고 RESTRICT는 의존하는 것이 있으면 거절해요. 2026년 샘플 문제에 <code>DROP TABLE test CASCADE</code>가 나왔고 2026년 2회에는 RESTRICT가 DROP의 옵션이라는 것을 묻는 문제가 나왔어요.</p>
+<p>TRUNCATE TABLE은 구조는 두고 행을 모두 지워요. WHERE를 쓸 수 없어서 부분만 지울 수 없어요. DDL이라서 Oracle은 취소할 수 없고 행을 하나씩 기록하지 않아 DELETE보다 훨씬 빨라요. 다른 표가 외래키로 참조하는 표는 TRUNCATE할 수 없어요.</p>
+<figure class="ex">
+<figcaption>학과를 참조하는 학생과 뷰가 있을 때</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 학과 (학과코드 CHAR(2) PRIMARY KEY, 학과명 VARCHAR(20));
+CREATE TABLE 학생 (학번 INTEGER PRIMARY KEY, 이름 VARCHAR(10), 학과코드 CHAR(2) REFERENCES 학과 (학과코드));
+CREATE VIEW 학과목록 AS SELECT 학과명 FROM 학과;
+INSERT INTO 학과 VALUES ('CS', '컴퓨터'), ('EC', '경영');
+INSERT INTO 학생 VALUES (1001, '김민수', 'CS'), (1002, '이서연', 'CS');</pre>
+<pre class="run" data-tool="SQL">TRUNCATE TABLE 학과;
+<samp>오류: ORA-02266: unique/primary keys in table referenced by enabled foreign keys</samp></pre>
+<pre class="run" data-tool="SQL">DROP TABLE 학과 RESTRICT;
+<samp>오류: cannot drop table &quot;학과&quot; because other objects depend on it</samp></pre>
+<p>학생이 학과를 참조하고 있어서 TRUNCATE도 RESTRICT를 붙인 DROP도 거절돼요. Oracle은 옵션 없는 <code>DROP TABLE 학과</code>가 같은 상황에서 ORA-02449를 내요.</p>
+<pre class="run" data-tool="SQL">DROP TABLE 학과 CASCADE CONSTRAINTS;</pre>
+<pre class="run" data-tool="SQL">SELECT (SELECT COUNT(*) FROM 학생) AS 학생행수,
+       (SELECT COUNT(*) FROM information_schema.table_constraints
+         WHERE table_name = '학생' AND constraint_type = 'FOREIGN KEY') AS 외래키수,
+       (SELECT COUNT(*) FROM information_schema.views
+         WHERE table_name = '학과목록') AS 뷰수;</pre>
+<table class="grid"><thead><tr><th>학생행수</th><th>외래키수</th><th>뷰수</th></tr></thead><tbody><tr><td>2</td><td>0</td><td>0</td></tr></tbody></table>
+<p>학과가 사라졌어도 학생 표는 그대로고 행 두 개도 남아요. 학생을 학과에 묶던 외래키 제약조건만 같이 지워졌어요. 표준 SQL의 CASCADE는 학과를 보던 뷰 학과목록도 지워요. Oracle의 <code>CASCADE CONSTRAINTS</code>는 제약조건만 지워서 뷰는 남지만 쓸 수 없는 상태가 돼요.</p>
+</figure>
+<p>표 이름을 바꾸는 RENAME은 구조를 바꾸는 DDL이에요. Oracle은 <code>RENAME 옛이름 TO 새이름;</code>이 있고 <code>ALTER TABLE 옛이름 RENAME TO 새이름;</code>도 써요. 행은 그대로예요.</p>
+<figure class="ex">
+<figcaption>표 이름 바꾸기와 비우기</figcaption>
+<pre class="run" data-tool="SQL">RENAME 학생 TO 졸업생;</pre>
+<pre class="run" data-tool="SQL">SELECT 학번, 이름 FROM 졸업생 ORDER BY 학번;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>이름</th></tr></thead><tbody><tr><td>1001</td><td>김민수</td></tr><tr><td>1002</td><td>이서연</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">TRUNCATE TABLE 졸업생;
+SELECT COUNT(*) AS 행수 FROM 졸업생;</pre>
+<table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>0</td></tr></tbody></table>
+<p>RENAME으로 학생 표가 졸업생이 돼도 행 두 개는 그대로예요. TRUNCATE는 졸업생의 행을 모두 지우고 표 자체는 남겨서 COUNT가 0이에요. 구조가 남아 있으니 곧바로 INSERT를 할 수 있어요.</p>
+</figure>
+
+<h3 id="k15-7">INSERT<span class="sub">행을 넣어요</span></h3>
+<p>INSERT는 표에 새 행을 넣는 DML이에요. 열 이름 목록을 생략하면 표를 만들 때 정의한 열 순서대로 모든 열의 값을 적어야 해요. 열 이름 목록을 적으면 적은 열에만 값을 넣고 나머지 열은 DEFAULT가 있으면 기본값이, 없으면 NULL이 들어가요. 값의 개수와 열의 개수가 맞아야 하고 문자열은 작은따옴표로, 날짜는 <code>DATE '2026-03-02'</code>로 적어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>꼴</th><th>문법</th></tr></thead>
+<tbody>
+<tr><th>모든 열</th><td><code>INSERT INTO 표 VALUES (값, 값, ...)</code></td></tr>
+<tr><th>열 지정</th><td><code>INSERT INTO 표 (열, 열) VALUES (값, 값)</code></td></tr>
+<tr><th>다른 표에서 복사</th><td><code>INSERT INTO 표 [(열, ...)] SELECT ...</code></td></tr>
+<tr><th>여러 행 한 번에</th><td>표준과 MySQL은 <code>VALUES (...), (...)</code>이에요. Oracle은 같은 문장을 반복하거나 <code>INSERT ALL</code>을 써요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>기본값과 NULL이 들어가는 자리</figcaption>
+<pre class="run" data-tool="SQL">INSERT INTO 학생 (학번, 이름, 학과코드, 학년) VALUES (1007, '윤서아', 'CS', 1);
+INSERT INTO 학생 VALUES (1008, '임수빈', NULL, 1, '휴학', 'subin@example.com');
+INSERT INTO 수강 VALUES (1007, 'C102', 77);
+SELECT 학번, 이름, 학과코드, 상태, 이메일 FROM 학생 WHERE 학번 &gt;= 1007 ORDER BY 학번;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>이름</th><th>학과코드</th><th>상태</th><th>이메일</th></tr></thead><tbody><tr><td>1007</td><td>윤서아</td><td>CS</td><td>재학</td><td>NULL</td></tr><tr><td>1008</td><td>임수빈</td><td>NULL</td><td>휴학</td><td>subin@example.com</td></tr></tbody></table>
+<p>첫 INSERT는 상태와 이메일을 적지 않았어요. 상태에는 DEFAULT '재학'이 채워지고 이메일에는 NULL이 들어가요. 둘째 INSERT는 열 이름 목록이 없어서 열 정의 순서(학번, 이름, 학과코드, 학년, 상태, 이메일)대로 여섯 값을 모두 적었고 학과코드의 NULL도 값으로 직접 적었어요. 이렇게 적은 NULL은 DEFAULT가 있는 열에서도 NULL로 들어가요.</p>
+</figure>
+<p>Oracle에는 넣기와 바꾸기를 한 문장에 담는 <code>MERGE</code>도 있어요. 조건에 맞는 행이 있으면 UPDATE하고 없으면 INSERT해요. 같은 키의 데이터가 반복해서 들어오는 일에 편해요.</p>
+<figure class="ex">
+<figcaption>있으면 고치고 없으면 넣는 MERGE</figcaption>
+<pre class="run" data-tool="SQL">MERGE INTO 수강 t
+USING (SELECT 1002 AS 학번, 'C101' AS 과목코드, 99 AS 점수 FROM DUAL) s
+   ON (t.학번 = s.학번 AND t.과목코드 = s.과목코드)
+ WHEN MATCHED THEN UPDATE SET t.점수 = s.점수
+ WHEN NOT MATCHED THEN INSERT (학번, 과목코드, 점수) VALUES (s.학번, s.과목코드, s.점수);
+
+MERGE INTO 수강 t
+USING (SELECT 1006 AS 학번, 'C102' AS 과목코드, 60 AS 점수 FROM DUAL) s
+   ON (t.학번 = s.학번 AND t.과목코드 = s.과목코드)
+ WHEN MATCHED THEN UPDATE SET t.점수 = s.점수
+ WHEN NOT MATCHED THEN INSERT (학번, 과목코드, 점수) VALUES (s.학번, s.과목코드, s.점수);
+SELECT 학번, 과목코드, 점수 FROM 수강 WHERE 학번 IN (1002, 1006) ORDER BY 학번, 과목코드;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>과목코드</th><th>점수</th></tr></thead><tbody><tr><td>1002</td><td>C101</td><td>99</td></tr><tr><td>1006</td><td>C102</td><td>60</td></tr></tbody></table>
+<p>첫 MERGE는 (1002, C101)이 이미 있어서 점수 82를 99로 고쳐요. 둘째 MERGE는 (1006, C102)가 없어서 점수 60인 새 행을 넣어요. 두 문장이 같은 모양인데 있느냐 없느냐에 따라 UPDATE와 INSERT로 갈라지는 거예요. DUAL은 한 행짜리 가짜 표로 Oracle에서 FROM이 꼭 필요한 SELECT에 써요.</p>
+</figure>
+<p>다른 표의 결과를 그대로 넣을 때는 VALUES 대신 SELECT를 써요. 넣을 열의 수와 순서가 SELECT 목록과 맞아야 해요.</p>
+<figure class="ex">
+<figcaption>SELECT 결과를 새 표에 넣기</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 우수 (학번 INTEGER, 점수 INTEGER);
+INSERT INTO 우수
+  SELECT 학번, 점수 FROM 수강 WHERE 점수 &gt;= 90;
+SELECT 학번, 점수 FROM 우수 ORDER BY 학번;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>95</td></tr><tr><td>1002</td><td>99</td></tr><tr><td>1003</td><td>90</td></tr><tr><td>1004</td><td>91</td></tr></tbody></table>
+<p>수강에서 점수 90 이상인 세 행(1001의 95, 1003의 90, 1004의 91)이 우수 표에 들어가요. 값이 한 번에 여러 행으로 들어가는 INSERT는 SELECT 결과 행 수만큼 만들어져요.</p>
+</figure>
+<p>값의 수가 열의 수와 맞지 않거나 제약조건을 어기면 INSERT 전체가 실패하고 아무 행도 들어가지 않아요.</p>
+<pre class="run" data-tool="SQL">INSERT INTO 학과 VALUES ('PH', '철학', 1);
+<samp>오류: ORA-00913: too many values</samp></pre>
+<p>학과 표의 열은 둘인데 값을 셋 적어서 Oracle은 ORA-00913(값이 너무 많음)을 내요. 열 이름 목록 없이 값이 모자라면 ORA-00947이에요.</p>
+
+<h3 id="k15-8">UPDATE와 DELETE<span class="sub">행을 바꾸고 지워요</span></h3>
+<p>UPDATE는 조건에 맞는 행의 열 값을 바꿔요. <code>UPDATE 표 SET 열 = 값, 열 = 값 WHERE 조건;</code>의 꼴이고 SET에 바꿀 열을 쉼표로 이어 적어요. 값 자리에는 상수와 식, 다른 열, 서브쿼리를 쓸 수 있고 식에서 쓰는 열은 바꾸기 전 값이에요. WHERE를 빼면 모든 행이 바뀌어요.</p>
+<p class="tip">UPDATE의 빈칸 문제는 UPDATE, SET, WHERE 세 키워드 자리를 물어요. 2026년 1회 실기에 <code>UPDATE 표 SET c2 = 100 WHERE c1 = 'A'</code> 꼴의 빈칸 채우기가 나왔어요. 키워드 순서는 UPDATE 표 SET 열 = 값 WHERE 조건이에요.</p>
+<figure class="ex">
+<figcaption>조건에 맞는 행만 바꾸기</figcaption>
+<pre class="run" data-tool="SQL">UPDATE 수강
+   SET 점수 = 점수 + 5
+ WHERE 과목코드 = 'C101';
+SELECT 학번, 과목코드, 점수 FROM 수강 ORDER BY 학번, 과목코드;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>과목코드</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>C101</td><td>100</td></tr><tr><td>1001</td><td>C102</td><td>88</td></tr><tr><td>1002</td><td>C101</td><td>104</td></tr><tr><td>1003</td><td>B201</td><td>90</td></tr><tr><td>1004</td><td>C101</td><td>75</td></tr><tr><td>1004</td><td>C103</td><td>91</td></tr><tr><td>1005</td><td>B201</td><td>85</td></tr><tr><td>1006</td><td>C102</td><td>60</td></tr><tr><td>1007</td><td>C102</td><td>77</td></tr></tbody></table>
+<p>과목코드가 C101인 세 행(1001의 95, 1002의 82, 1004의 70)만 5씩 올라 100, 87, 75가 돼요. 점수 식에 쓴 점수는 바꾸기 전 값이에요. 다른 과목은 그대로예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>서브쿼리로 대상을 고르고 여러 열 바꾸기</figcaption>
+<pre class="run" data-tool="SQL">UPDATE 학생
+   SET 학년 = 학년 + 1, 상태 = '진급'
+ WHERE 학번 IN (SELECT 학번 FROM 수강 WHERE 점수 &gt;= 90);
+SELECT 학번, 이름, 학년, 상태 FROM 학생 ORDER BY 학번;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>이름</th><th>학년</th><th>상태</th></tr></thead><tbody><tr><td>1001</td><td>김민수</td><td>2</td><td>진급</td></tr><tr><td>1002</td><td>이서연</td><td>3</td><td>진급</td></tr><tr><td>1003</td><td>박지훈</td><td>2</td><td>진급</td></tr><tr><td>1004</td><td>최유진</td><td>4</td><td>진급</td></tr><tr><td>1005</td><td>정하늘</td><td>2</td><td>재학</td></tr><tr><td>1006</td><td>강도윤</td><td>1</td><td>재학</td></tr><tr><td>1007</td><td>윤서아</td><td>1</td><td>재학</td></tr><tr><td>1008</td><td>임수빈</td><td>1</td><td>휴학</td></tr></tbody></table>
+<p>서브쿼리가 점수 90 이상인 학번 1001, 1003, 1004를 돌려줘요. 세 학생의 학년이 1 올라가고 상태가 진급으로 바뀌어요. 한 UPDATE로 두 열이 한꺼번에 바뀌어요.</p>
+</figure>
+<p>WHERE 없는 UPDATE는 모든 행을 바꿔요. 아래는 학생을 복사한 사본에서 해 본 예예요. 제약조건을 어기는 값도 UPDATE에서 똑같이 막혀요.</p>
+<figure class="ex">
+<figcaption>WHERE를 빼먹은 UPDATE와 제약조건 위반</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 학생사본 AS SELECT * FROM 학생;
+UPDATE 학생사본 SET 상태 = '휴학';
+SELECT 상태, COUNT(*) AS 인원 FROM 학생사본 GROUP BY 상태;</pre>
+<table class="grid"><thead><tr><th>상태</th><th>인원</th></tr></thead><tbody><tr><td>휴학</td><td>8</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">UPDATE 학생 SET 학년 = 9 WHERE 학번 = 1001;
+<samp>오류: ORA-02290: check constraint violated</samp></pre>
+<p>사본의 8행이 모두 휴학이 돼요. 되돌리려면 ROLLBACK을 하거나 백업에서 복구해야 해서 WHERE를 빠뜨리지 않아요. 학년을 9로 바꾸려는 UPDATE는 CHECK에 걸려서 실패하고 1001의 학년은 그대로예요.</p>
+</figure>
+<p>DELETE는 조건에 맞는 행을 지워요. <code>DELETE FROM 표 WHERE 조건;</code>이고 WHERE를 빼면 모든 행을 지워요. 표의 구조는 그대로 남아요. 자식 표가 있으면 외래키 옵션에 따라 자식 행도 같이 지워지거나 막혀요.</p>
+<figure class="ex">
+<figcaption>점수가 80 미만인 수강 지우기</figcaption>
+<pre class="run" data-tool="SQL">DELETE FROM 수강 WHERE 점수 &lt; 80;
+SELECT 학번, 과목코드, 점수 FROM 수강 ORDER BY 학번, 과목코드;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>과목코드</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>C101</td><td>100</td></tr><tr><td>1001</td><td>C102</td><td>88</td></tr><tr><td>1002</td><td>C101</td><td>104</td></tr><tr><td>1003</td><td>B201</td><td>90</td></tr><tr><td>1004</td><td>C103</td><td>91</td></tr><tr><td>1005</td><td>B201</td><td>85</td></tr></tbody></table>
+<p>방금 UPDATE로 점수가 75가 된 1004의 C101과 77인 1007의 C102 두 행이 지워져서 8행에서 6행이 돼요.</p>
+</figure>
+
+<h3 id="k15-9">뷰<span class="sub">SELECT에 이름을 붙여 둔 가상의 표</span></h3>
+<p>뷰(view)는 SELECT 문에 이름을 붙여 저장한 객체예요. 뷰 자체에는 데이터가 없고 정의(SELECT 문)만 시스템 카탈로그에 저장돼요. 뷰를 조회하면 DBMS가 정의된 SELECT를 실행해서 원 표(기본 테이블)의 현재 값을 보여 줘요. 그래서 원 표가 바뀌면 뷰도 바뀐 값을 보여 줘요.</p>
+<pre class="run" data-tool="SQL">CREATE [OR REPLACE] VIEW 뷰이름 [(열이름, ...)]
+AS SELECT 문
+[WITH CHECK OPTION] [WITH READ ONLY];
+
+DROP VIEW 뷰이름;</pre>
+<div class="tbl"><table>
+<thead><tr><th>특징</th><th>설명</th></tr></thead>
+<tbody>
+<tr><th>논리적 표</th><td>데이터를 저장하지 않아요. 정의만 있고 조회할 때 SELECT가 실행돼요</td></tr>
+<tr><th>보안</th><td>민감한 열이나 행을 뺀 뷰만 사용자에게 열어 줘서 접근을 제한해요</td></tr>
+<tr><th>단순화</th><td>긴 조인과 집계를 뷰로 감춰 두고 짧게 조회해요</td></tr>
+<tr><th>논리적 독립성</th><td>원 표 구조가 바뀌어도 뷰 정의만 맞추면 응용 프로그램은 그대로 써요</td></tr>
+<tr><th>삭제</th><td><code>DROP VIEW</code>는 뷰 정의만 지워요. 원 표의 데이터는 그대로예요</td></tr>
+<tr><th>변경</th><td><code>ALTER VIEW</code>로 정의를 바꾸지 않고 <code>CREATE OR REPLACE VIEW</code>로 다시 정의해요</td></tr>
+<tr><th>갱신 제한</th><td>한 표를 단순 조회하는 뷰는 INSERT, UPDATE, DELETE가 원 표로 전달돼요. DISTINCT, GROUP BY, 집계 함수, 조인이 들어간 뷰는 대부분 갱신할 수 없어요</td></tr>
+</tbody></table></div>
+<p class="tip">뷰는 독립적인 저장 공간이 없다는 점이 가장 많이 묻혀요. 뷰의 장점을 고르는 문제는 보안, 단순화, 논리적 독립성이 맞고 속도 향상이나 저장 공간 절약은 틀려요.</p>
+<figure class="ex">
+<figcaption>컴퓨터 학과 학생만 보이는 뷰</figcaption>
+<pre class="run" data-tool="SQL">CREATE VIEW 컴퓨터학생 AS
+  SELECT 학번, 이름, 학과코드, 학년 FROM 학생
+   WHERE 학과코드 = 'CS'
+  WITH CHECK OPTION;
+SELECT 학번, 이름, 학년 FROM 컴퓨터학생 ORDER BY 학번;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>이름</th><th>학년</th></tr></thead><tbody><tr><td>1001</td><td>김민수</td><td>2</td></tr><tr><td>1002</td><td>이서연</td><td>3</td></tr><tr><td>1004</td><td>최유진</td><td>4</td></tr><tr><td>1007</td><td>윤서아</td><td>1</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">UPDATE 학생 SET 이름 = '이서연B' WHERE 학번 = 1002;
+SELECT 학번, 이름 FROM 컴퓨터학생 ORDER BY 학번;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>이름</th></tr></thead><tbody><tr><td>1001</td><td>김민수</td></tr><tr><td>1002</td><td>이서연B</td></tr><tr><td>1004</td><td>최유진</td></tr><tr><td>1007</td><td>윤서아</td></tr></tbody></table>
+<p>뷰는 학과코드가 CS인 학생만 보여 줘서 1001, 1002, 1004, 1007 네 명이 나와요. 원 표 학생에서 1002의 이름을 바꾸니 뷰를 조회할 때 바뀐 이름이 보여요. 뷰에 복사된 데이터가 있었다면 이런 일은 생기지 않아요.</p>
+</figure>
+<p>뷰를 통한 변경은 원 표에 전달돼요. WITH CHECK OPTION은 뷰의 WHERE 조건에서 벗어나는 변경을 막아요.</p>
+<figure class="ex">
+<figcaption>뷰를 통한 갱신과 WITH CHECK OPTION</figcaption>
+<pre class="run" data-tool="SQL">UPDATE 컴퓨터학생 SET 학년 = 학년 + 1 WHERE 학번 = 1007;
+SELECT 학번, 학년 FROM 학생 WHERE 학번 = 1007;</pre>
+<table class="grid"><thead><tr><th>학번</th><th>학년</th></tr></thead><tbody><tr><td>1007</td><td>2</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">UPDATE 컴퓨터학생 SET 학과코드 = 'EC' WHERE 학번 = 1007;
+<samp>오류: ORA-01402: view WITH CHECK OPTION where-clause violation</samp></pre>
+<p>첫 UPDATE는 뷰 조건에 맞는 채로 원 표 학생의 학년을 바꿔서 1007의 학년이 2가 돼요. 둘째 UPDATE는 학과코드를 EC로 바꿔 이 행이 뷰의 WHERE 학과코드 = 'CS'에서 벗어나서 막혀요.</p>
+</figure>
+<p>집계가 들어간 뷰는 갱신할 수 없어요. 행 하나가 원 표의 어느 행 하나에 대응하지 않기 때문이에요.</p>
+<figure class="ex">
+<figcaption>집계 뷰는 읽기만 돼요</figcaption>
+<pre class="run" data-tool="SQL">CREATE VIEW 학과인원 AS
+  SELECT 학과코드, COUNT(*) AS 인원 FROM 학생 GROUP BY 학과코드;
+SELECT 학과코드, 인원 FROM 학과인원 WHERE 학과코드 IS NOT NULL ORDER BY 학과코드;</pre>
+<table class="grid"><thead><tr><th>학과코드</th><th>인원</th></tr></thead><tbody><tr><td>CS</td><td>4</td></tr><tr><td>EC</td><td>2</td></tr><tr><td>MA</td><td>1</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">UPDATE 학과인원 SET 인원 = 9 WHERE 학과코드 = 'CS';
+<samp>오류: ORA-01732: data manipulation operation not legal on this view</samp></pre>
+<pre class="run" data-tool="SQL">DROP VIEW 학과인원;
+SELECT COUNT(*) AS 학생행수 FROM 학생;</pre>
+<table class="grid"><thead><tr><th>학생행수</th></tr></thead><tbody><tr><td>8</td></tr></tbody></table>
+<p>학과인원은 학과코드별 인원을 보여 줘요. 이 뷰의 인원은 학생 행을 세어서 만든 값이라 직접 바꿀 수 없고 오류가 나요. DROP VIEW로 뷰를 지워도 원 표 학생의 8행은 그대로 남아요.</p>
+</figure>
+
+<p>집계 함수 말고도 DISTINCT, GROUP BY, 조인으로 여러 표를 합친 뷰, 계산식으로 만든 열을 바꾸는 경우가 원 표의 행과 일대일로 이어지지 않아 갱신이 막혀요. 뷰 하나는 SELECT 한 문장에서 만들어지므로 뷰 위에 다시 뷰를 만들 수도 있어요. 뷰를 지울 때는 DROP VIEW를 쓰고 원 표는 영향을 받지 않아요.</p>
+
+<h3 id="k15-10">인덱스<span class="sub">찾는 속도를 높이는 보조 구조</span></h3>
+<p>인덱스(index)는 열의 값을 정렬된 구조에 따로 저장해 두고 그 값이 있는 행의 위치를 가리키게 해서 검색을 빠르게 하는 객체예요. 책 뒤의 찾아보기와 같아요. 인덱스가 없으면 DBMS는 표를 처음부터 끝까지 읽는 전체 스캔(full table scan)을 해야 하고 인덱스가 있으면 정렬된 구조를 따라 해당 행으로 바로 가요. 구조는 B-Tree(균형 트리)가 기본이에요.</p>
+<pre class="run" data-tool="SQL">CREATE [UNIQUE] INDEX 인덱스이름
+    ON 표이름 (열이름 [ASC | DESC] [, 열이름 ...]);
+
+DROP INDEX 인덱스이름;</pre>
+<p>기본키와 UNIQUE 제약조건을 만들면 DBMS가 이 열에 인덱스를 자동으로 만들어요. 그 밖의 열에는 <code>CREATE INDEX</code>로 직접 만들어요. <code>UNIQUE INDEX</code>는 값 중복을 막는 인덱스이고 열 둘 이상을 묶은 복합 인덱스는 앞쪽 열부터 조건에 쓰일 때 효과가 있어요. 지울 때 Oracle은 <code>DROP INDEX 이름</code>이고 MySQL은 <code>DROP INDEX 이름 ON 표</code>예요.</p>
+<figure class="ex">
+<figcaption>인덱스를 만들면 목록에 하나 늘어요</figcaption>
+<pre class="run" data-tool="SQL">SELECT indexname FROM pg_indexes
+ WHERE tablename = '학생'
+ ORDER BY indexname;</pre>
+<table class="grid"><thead><tr><th>indexname</th></tr></thead><tbody><tr><td>학생_pkey</td></tr><tr><td>학생_이메일_key</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">CREATE INDEX idx_학생_이름 ON 학생 (이름);
+SELECT indexname FROM pg_indexes
+ WHERE tablename = '학생'
+ ORDER BY indexname;</pre>
+<table class="grid"><thead><tr><th>indexname</th></tr></thead><tbody><tr><td>idx_학생_이름</td></tr><tr><td>학생_pkey</td></tr><tr><td>학생_이메일_key</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">DROP INDEX idx_학생_이름;
+SELECT COUNT(*) AS 인덱스수 FROM pg_indexes WHERE tablename = '학생';</pre>
+<table class="grid"><thead><tr><th>인덱스수</th></tr></thead><tbody><tr><td>2</td></tr></tbody></table>
+<p>학생 표에는 기본키와 이메일 UNIQUE가 자동으로 만든 인덱스 둘이 먼저 있어요. 이름 열에 직접 만든 idx_학생_이름이 더해져서 셋이 되고 DROP INDEX로 지우면 둘로 돌아와요. 위 카탈로그 조회 문장은 PostgreSQL 것이라서 Oracle에서는 <code>USER_INDEXES</code>에서 읽어요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>장점</th><th>단점</th></tr></thead>
+<tbody>
+<tr><td>WHERE, ORDER BY, 조인에 쓰는 열을 빠르게 찾아요</td><td>INSERT, UPDATE, DELETE마다 인덱스도 고쳐서 변경이 느려져요</td></tr>
+<tr><td>값 중복을 막을 수 있어요(UNIQUE INDEX)</td><td>인덱스가 따로 저장 공간을 차지해요</td></tr>
+<tr><td>표를 전부 읽지 않아서 검색 성능이 좋아져요</td><td>만든다고 항상 쓰이지는 않아요. 열에 함수를 씌우거나 대부분의 행을 읽으면 전체 스캔이 더 빨라요</td></tr>
+</tbody></table></div>
+<p>인덱스는 조건이나 조인에 자주 쓰이고 값의 종류가 많은 열에 만들어요. 값이 몇 가지뿐인 성별 같은 열이나 행이 몇 개 안 되는 작은 표에는 효과가 작아요. 변경이 아주 잦은 표에는 인덱스를 늘릴수록 부담이 커져요. Oracle에는 B-Tree 외에 값의 종류가 적은 열에 쓰는 비트맵 인덱스도 있어요.</p>
+<p>인덱스는 모양에 따라 나뉘기도 해요. 가장 흔히 쓰는 B-tree 인덱스는 값을 정렬된 나무 모양으로 두어서 같은 값, 범위, 정렬 검색에 모두 써요. 비트맵 인덱스는 값의 종류가 적은 열에 맞는 구조예요. 한 열 하나로 만든 것을 단일 인덱스, 여러 열을 묶어 만든 것을 결합 인덱스라고 해요. 결합 인덱스 (학과, 학년)은 학과로 먼저 찾고 그 안에서 학년으로 찾아서 학년만 조건으로 쓰는 검색에는 잘 안 맞아요.</p>
+<p>인덱스가 있어도 DBMS가 항상 쓰지는 않아요. 표가 아주 작거나 조건에 맞는 행이 대부분이면 처음부터 끝까지 읽는 편이 빨라서 그쪽을 골라요. 어느 쪽을 쓸지는 옵티마이저가 정해요.</p>
+<div class="mix"><h4>뷰와 인덱스</h4>
+<ul>
+<li>뷰는 데이터를 저장하지 않는 논리적 객체이고 인덱스는 값과 위치를 실제로 저장하는 물리적 구조예요.</li>
+<li>뷰는 조회를 편하게 하고 보안을 높여요. 인덱스는 검색 속도를 높여요.</li>
+<li>둘 다 CREATE로 만들고 DROP으로 지우는 DDL이에요. 뷰를 지워도 원 표 데이터는 그대로예요. 인덱스를 지워도 표 데이터는 그대로예요.</li>
+</ul></div>
+
+<h3 id="k15-11">DCL<span class="sub">GRANT로 주고 REVOKE로 거둬요</span></h3>
+<p>DCL은 누가 어떤 객체에 무엇을 할 수 있는지 정해요. 권한을 주는 명령이 GRANT, 거두는 명령이 REVOKE예요. 권한은 두 종류예요. 객체 권한은 표나 뷰 같은 특정 객체에 거는 SELECT, INSERT, UPDATE, DELETE, ALTER, INDEX, REFERENCES 같은 권한이고 시스템 권한은 CREATE SESSION(접속), CREATE TABLE(표 만들기)처럼 객체 하나에 묶이지 않은 권한이에요. 표를 만든 사용자가 그 표의 소유자이고 소유자는 자기 객체의 모든 권한을 가져요.</p>
+<pre class="run" data-tool="SQL">GRANT 권한 [, 권한 ...] ON 객체 TO 사용자 | 롤 | PUBLIC [WITH GRANT OPTION];
+REVOKE 권한 [, 권한 ...] ON 객체 FROM 사용자 | 롤 | PUBLIC [CASCADE | RESTRICT];</pre>
+<p>GRANT 끝에 <code>WITH GRANT OPTION</code>을 붙이면 권한을 받은 사람이 그 권한을 다른 사람에게 다시 줄 수 있어요. <code>ALL PRIVILEGES</code>는 그 객체의 모든 권한을 한꺼번에 뜻하고 <code>PUBLIC</code>은 모든 사용자를 뜻해요. 시스템 권한이나 롤에는 <code>WITH GRANT OPTION</code> 대신 <code>WITH ADMIN OPTION</code>을 써요. 권한을 하나하나 주면 번거로워서 권한 묶음인 롤(role)을 만들어 롤에 권한을 주고 사용자에게 롤을 줘요.</p>
+<p class="tip">GRANT와 REVOKE를 DCL로 분류하고 WITH GRANT OPTION이 GRANT에 붙는 옵션이라는 점을 묻는 문제가 나와요. 2026년 2회 실기에 GRANT의 분류를 쓰는 문제가 나왔어요. 권한을 줄 때는 TO, 거둘 때는 FROM이에요. 둘을 바꿔 쓰면 틀려요.</p>
+<figure class="ex">
+<figcaption>사용자 세 명 만들기와 SELECT 권한 주기</figcaption>
+<pre class="run" data-tool="SQL">CREATE USER 민수 IDENTIFIED BY abc123;
+CREATE USER 서연 IDENTIFIED BY abc123;
+CREATE USER 지훈 IDENTIFIED BY abc123;
+GRANT CREATE SESSION TO 민수, 서연, 지훈;</pre>
+<pre class="run" data-tool="SQL">GRANT SELECT ON 학생 TO 민수;</pre>
+<pre class="run" data-tool="SQL"><span class="c">-- 민수 계정으로 접속</span>
+SELECT COUNT(*) AS 학생수 FROM 학생;</pre>
+<table class="grid"><thead><tr><th>학생수</th></tr></thead><tbody><tr><td>8</td></tr></tbody></table>
+<pre class="run" data-tool="SQL"><span class="c">-- 민수 계정으로 접속</span>
+UPDATE 학생 SET 학년 = 1 WHERE 학번 = 1001;
+<samp>오류: ORA-01031: insufficient privileges</samp></pre>
+<p>민수는 SELECT 권한만 받아서 학생을 읽을 수 있고 8행이 보여요. UPDATE는 권한이 없어서 거절돼요. 사용자를 만드는 CREATE USER와 접속 권한 CREATE SESSION은 Oracle 문법이에요. 권한을 받은 사용자가 다른 사용자의 표를 조회할 때는 보통 <code>소유자.학생</code>처럼 소유자 이름을 앞에 붙여요.</p>
+</figure>
+<p>WITH GRANT OPTION으로 받은 권한은 다른 사람에게 다시 줄 수 있어요. 그러면 권한이 소유자에서 서연으로, 서연에서 지훈으로 이어지는 연쇄가 생겨요.</p>
+<figure class="ex">
+<figcaption>권한이 서연을 거쳐 지훈에게 가기</figcaption>
+<pre class="run" data-tool="SQL">GRANT SELECT, UPDATE ON 학생 TO 서연 WITH GRANT OPTION;</pre>
+<pre class="run" data-tool="SQL"><span class="c">-- 서연 계정으로 접속</span>
+GRANT SELECT ON 학생 TO 지훈;</pre>
+<pre class="run" data-tool="SQL"><span class="c">-- 지훈 계정으로 접속</span>
+SELECT COUNT(*) AS 학생수 FROM 학생;</pre>
+<table class="grid"><thead><tr><th>학생수</th></tr></thead><tbody><tr><td>8</td></tr></tbody></table>
+<p>서연은 WITH GRANT OPTION이 붙은 SELECT와 UPDATE를 받았고 SELECT 권한을 지훈에게 넘겼어요. 지훈은 소유자에게 직접 받은 적이 없어도 학생을 읽어요. 권한 흐름은 소유자, 서연, 지훈의 한 줄이고 민수는 따로 소유자에게 받았어요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>단계</th><th>소유자</th><th>민수</th><th>서연</th><th>지훈</th></tr></thead>
+<tbody>
+<tr><th>GRANT를 모두 한 뒤</th><td>모든 권한</td><td>SELECT</td><td>SELECT(주는 권한 포함), UPDATE(주는 권한 포함)</td><td>SELECT</td></tr>
+<tr><th>서연에게서 SELECT를 REVOKE한 뒤</th><td>모든 권한</td><td>SELECT</td><td>UPDATE(주는 권한 포함)만 남음</td><td class="gone">SELECT</td></tr>
+</tbody></table></div>
+<p>REVOKE는 권한을 거둬요. 소유자가 서연의 SELECT를 거두면 서연이 지훈에게 준 SELECT도 같이 사라져요. 지훈의 권한이 서연에게서 온 것이라서 뿌리가 없어지기 때문이에요. 이 연쇄 회수를 표준 SQL은 <code>CASCADE</code> 옵션으로 적어요. <code>RESTRICT</code>를 쓰거나 아무 옵션이 없으면 다른 사람에게 다시 준 권한이 있을 때 거절해요. Oracle은 옵션 없이 REVOKE해도 객체 권한은 연쇄로 회수돼요.</p>
+<figure class="ex">
+<figcaption>서연의 SELECT를 거두면 지훈의 SELECT도 사라져요</figcaption>
+<pre class="run" data-tool="SQL">REVOKE SELECT ON 학생 FROM 서연;</pre>
+<pre class="run" data-tool="SQL"><span class="c">-- 지훈 계정으로 접속</span>
+SELECT COUNT(*) AS 학생수 FROM 학생;
+<samp>오류: ORA-00942: table or view does not exist</samp></pre>
+<p>서연의 SELECT를 거두자 서연이 준 지훈의 SELECT도 같이 거둬져서 지훈은 학생을 볼 수 없어요. 서연에게 따로 준 UPDATE는 REVOKE에 적은 SELECT가 아니라서 그대로 남아요. 지훈의 권한이 서연에게서 온 것이라 뿌리가 없어지면 함께 사라지는 거예요.</p>
+</figure>
+<p>롤은 권한 묶음이에요. 한 번 만들어 두면 사용자를 늘릴 때 롤만 주면 돼요.</p>
+<figure class="ex">
+<figcaption>롤에 권한을 모아 사용자에게 주기</figcaption>
+<pre class="run" data-tool="SQL">CREATE ROLE 조교;
+GRANT SELECT ON 수강 TO 조교;
+GRANT 조교 TO 민수;</pre>
+<pre class="run" data-tool="SQL"><span class="c">-- 민수 계정으로 접속</span>
+SELECT COUNT(*) AS 수강행수 FROM 수강;</pre>
+<table class="grid"><thead><tr><th>수강행수</th></tr></thead><tbody><tr><td>6</td></tr></tbody></table>
+<p>민수는 수강 표에 직접 권한을 받지 않았어도 조교 롤을 받아서 수강의 6행을 읽어요. 조교 롤에서 권한을 거두면 롤을 가진 모든 사용자의 권한이 한 번에 바뀌어요.</p>
+</figure>
+<div class="mix"><h4>GRANT와 REVOKE 정리</h4>
+<ul>
+<li>GRANT는 TO 뒤에 받는 사람을 쓰고 REVOKE는 FROM 뒤에 써요.</li>
+<li>WITH GRANT OPTION은 받은 사람이 다시 줄 수 있는 권한이에요. 이 사람의 권한을 거두면 이 사람이 준 권한도 연쇄로 거둬져요.</li>
+<li>CASCADE는 REVOKE와 DROP에 붙어 의존하는 것까지 함께 처리하고 RESTRICT는 의존하는 것이 있으면 거절해요. 분류는 붙은 명령을 따라가요.</li>
+</ul></div>
+
+<p>권한을 사용자마다 하나씩 주면 번거로워서 역할(ROLE)로 묶어요. <code>CREATE ROLE 조회팀;</code>으로 역할을 만들고 <code>GRANT SELECT ON 학생 TO 조회팀;</code>으로 권한을 담은 뒤 <code>GRANT 조회팀 TO 김민수;</code>처럼 사용자에게 역할을 줘요. 권한을 바꿀 때는 역할만 고치면 돼요.</p>
+
+<h3 id="k15-12">TCL<span class="sub">COMMIT, ROLLBACK, SAVEPOINT</span></h3>
+<p>트랜잭션(transaction)은 데이터베이스를 한 일관된 상태에서 다른 일관된 상태로 옮기는 논리적 작업 단위예요. DML 여러 개를 하나의 일로 묶어 모두 반영하거나 모두 취소하게 해요. TCL은 이 일의 끝을 정하는 명령이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>COMMIT</code></th><td>지금까지의 변경을 영구히 확정해요. 이후에는 ROLLBACK으로 되돌릴 수 없어요</td></tr>
+<tr><th><code>ROLLBACK</code></th><td>마지막 COMMIT 이후의 변경을 모두 취소해요</td></tr>
+<tr><th><code>SAVEPOINT 이름</code></th><td>트랜잭션 안에 되돌아갈 지점을 표시해요</td></tr>
+<tr><th><code>ROLLBACK TO 이름</code></th><td>그 지점 이후의 변경만 취소해요. 지점 이전 변경과 트랜잭션은 계속돼요</td></tr>
+</tbody></table></div>
+<p>Oracle은 첫 DML을 실행하면 트랜잭션이 암묵적으로 시작돼요. COMMIT이나 ROLLBACK, 또는 DDL, DCL 같은 명령, 정상 종료로 끝나요. DDL과 DCL은 앞뒤로 자동 COMMIT을 하므로 DML 도중에 CREATE나 GRANT를 실행하면 그 앞의 변경이 확정돼요. 비정상 종료(접속 끊김, 서버 장애)이면 확정되지 않은 변경이 취소돼요. MySQL은 기본이 자동 확정(autocommit) 모드라서 <code>START TRANSACTION</code>이나 <code>BEGIN</code>으로 직접 시작해야 묶여요.</p>
+<p class="tip">ROLLBACK은 COMMIT 이후의 변경만 되돌리고 ROLLBACK TO SAVEPOINT는 지정한 지점 이후만 되돌려요. SAVEPOINT가 들어간 추적 문제는 마지막에 남는 행을 구해요. COMMIT이 지나간 변경은 어떤 ROLLBACK으로도 돌아오지 않는다는 것을 기준으로 따라가요.</p>
+<figure class="ex">
+<figcaption>계좌 표로 COMMIT과 ROLLBACK 보기</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 계좌 (
+  계좌번호 CHAR(1) PRIMARY KEY,
+  예금주   VARCHAR(10),
+  잔액     INTEGER CHECK (잔액 BETWEEN 0 AND 100000)
+);
+INSERT INTO 계좌 VALUES ('A', '김민수', 100000), ('B', '이서연', 50000);
+COMMIT;</pre>
+<pre class="run" data-tool="SQL">UPDATE 계좌 SET 잔액 = 잔액 - 30000 WHERE 계좌번호 = 'A';
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>70000</td></tr><tr><td>B</td><td>50000</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">ROLLBACK;
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>100000</td></tr><tr><td>B</td><td>50000</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">UPDATE 계좌 SET 잔액 = 잔액 - 30000 WHERE 계좌번호 = 'A';
+COMMIT;
+ROLLBACK;
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>70000</td></tr><tr><td>B</td><td>50000</td></tr></tbody></table>
+<p>첫 UPDATE 뒤에는 A가 70000으로 보이지만 아직 COMMIT 전이라 이 접속에서만 보여요. ROLLBACK을 하면 100000으로 돌아와요. 같은 UPDATE를 하고 COMMIT을 하면 확정이라서 바로 이어진 ROLLBACK은 되돌릴 변경이 없어요. A는 70000으로 남아요.</p>
+</figure>
+<p>SAVEPOINT는 긴 트랜잭션 중간에 되돌아갈 자리를 만들어 둬요. ROLLBACK TO는 그 자리까지만 취소하고 트랜잭션은 열려 있어요.</p>
+<figure class="ex">
+<figcaption>SAVEPOINT 뒤의 변경만 취소하기</figcaption>
+<pre class="run" data-tool="SQL">UPDATE 계좌 SET 잔액 = 잔액 - 10000 WHERE 계좌번호 = 'A';
+SAVEPOINT sp1;
+UPDATE 계좌 SET 잔액 = 잔액 + 10000 WHERE 계좌번호 = 'B';
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>60000</td></tr><tr><td>B</td><td>60000</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">ROLLBACK TO sp1;
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>60000</td></tr><tr><td>B</td><td>50000</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">COMMIT;
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>60000</td></tr><tr><td>B</td><td>50000</td></tr></tbody></table>
+<p>A에서 10000을 뺀 뒤 sp1을 표시하고 B에 10000을 더하면 두 계좌가 60000과 60000이 돼요. ROLLBACK TO sp1은 sp1 이후인 B의 변경만 취소해서 B가 50000으로 돌아와요. A의 60000은 sp1 이전의 변경이라 그대로예요. 이어서 COMMIT을 하면 A의 60000과 B의 50000이 확정돼요.</p>
+</figure>
+<div class="mix"><h4>ROLLBACK과 ROLLBACK TO SAVEPOINT</h4>
+<ul>
+<li>ROLLBACK은 트랜잭션 전체를 취소하고 트랜잭션이 끝나요.</li>
+<li>ROLLBACK TO 이름은 그 지점 이후만 취소하고 트랜잭션은 계속돼요. 이후에 COMMIT이나 ROLLBACK을 해야 끝나요.</li>
+<li>지점 이후에 만든 SAVEPOINT는 같이 사라지고 같은 이름의 지점을 다시 만들면 앞의 지점은 대체돼요.</li>
+</ul></div>
+
+<h3 id="k15-13">트랜잭션과 ACID<span class="sub">전부 하거나 하나도 안 하거나</span></h3>
+<p>계좌 이체는 A에서 돈을 빼는 UPDATE와 B에 돈을 더하는 UPDATE 둘이 한 일이에요. 하나만 반영되면 돈이 사라지거나 생겨요. 트랜잭션은 이 둘을 한 덩어리로 묶고 DBMS가 아래 네 가지 성질(ACID)을 지키게 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>성질</th><th>뜻</th><th>이체에서는</th><th>지키는 방법</th></tr></thead>
+<tbody>
+<tr><th>원자성(Atomicity)</th><td>전부 반영되거나 전부 취소돼요(All or Nothing)</td><td>빼기와 더하기가 함께 반영되거나 함께 취소돼요</td><td>변경 전 값을 로그에 두고 되돌려요(undo)</td></tr>
+<tr><th>일관성(Consistency)</th><td>트랜잭션 전후에 데이터가 규칙(제약조건)을 지켜요</td><td>이체 전후 두 계좌의 합이 같아요</td><td>제약조건과 응용 프로그램의 규칙</td></tr>
+<tr><th>격리성(Isolation, 고립성)</th><td>동시에 실행되는 트랜잭션이 서로의 중간 결과를 보지 못해요</td><td>이체 중간 상태를 다른 조회가 보지 않아요</td><td>잠금(lock)과 동시성 제어</td></tr>
+<tr><th>지속성(Durability, 영속성)</th><td>COMMIT한 결과는 장애가 나도 남아요</td><td>이체 완료 뒤 서버가 꺼져도 결과가 남아요</td><td>변경 내용을 로그에 먼저 기록해요(redo)</td></tr>
+</tbody></table></div>
+<p class="tip">네 성질의 이름과 뜻을 짝짓는 문제가 기본이에요. 전부 아니면 전무는 원자성, 규칙을 지키는 상태 유지는 일관성, 중간 결과를 안 보임은 격리성, 완료 뒤 보존은 지속성이에요.</p>
+<p>원자성이 지켜지는 모습을 직접 봐요. A가 B에게 40000을 이체하려고 하는데 B의 잔액 한도(100000)를 넘는 바람에 두 번째 UPDATE가 실패해요. 첫 UPDATE가 이미 A에서 돈을 뺐지만 트랜잭션 전체를 ROLLBACK하면 흔적이 사라져요.</p>
+<figure class="ex">
+<figcaption>이체 도중 실패하면 첫 UPDATE까지 되돌려요</figcaption>
+<pre class="run" data-tool="SQL">UPDATE 계좌 SET 잔액 = 잔액 - 20000 WHERE 계좌번호 = 'A';
+UPDATE 계좌 SET 잔액 = 잔액 + 20000 WHERE 계좌번호 = 'B';
+COMMIT;
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>40000</td></tr><tr><td>B</td><td>70000</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">UPDATE 계좌 SET 잔액 = 잔액 - 40000 WHERE 계좌번호 = 'A';
+UPDATE 계좌 SET 잔액 = 잔액 + 40000 WHERE 계좌번호 = 'B';
+<samp>오류: ORA-02290: check constraint violated</samp></pre>
+<pre class="run" data-tool="SQL">ROLLBACK;
+SELECT 계좌번호, 잔액 FROM 계좌 ORDER BY 계좌번호;</pre>
+<table class="grid"><thead><tr><th>계좌번호</th><th>잔액</th></tr></thead><tbody><tr><td>A</td><td>40000</td></tr><tr><td>B</td><td>70000</td></tr></tbody></table>
+<p>20000 이체는 두 UPDATE가 성공하고 COMMIT되어 A가 40000, B가 70000이에요. 합은 110000으로 이체 전과 같아요. 40000 이체는 B에 더하면 110000이 되어 CHECK에 걸려서 실패해요. 이때 A의 UPDATE는 이미 실행됐지만 ROLLBACK으로 되돌려 A가 다시 40000, B가 70000이에요. 한쪽만 반영되는 일은 없어요.</p>
+</figure>
+<p>Oracle에서는 첫 DML 문장이 실행되는 순간 트랜잭션이 시작되고 COMMIT이나 ROLLBACK이 그것을 끝내요. 따로 시작 명령을 쓰지 않아요.</p>
+<p>한 트랜잭션에 어느 문장까지 넣을지는 업무의 단위로 정해요. 이체는 빼기와 더하기가 한 덩어리이므로 둘을 묶어 한 번에 COMMIT해요. 문장마다 COMMIT하면 중간에 실패했을 때 앞의 문장은 이미 확정돼서 되돌릴 수 없어요.</p>
+<p>원자성과 지속성은 둘 다 로그로 지켜요. 변경 전 값을 적어 두면 ROLLBACK 때 되돌릴 수 있고 변경 후 값을 먼저 적어 두면 장애 뒤에 COMMIT한 내용을 다시 반영할 수 있어요. 일관성은 DBMS가 제약조건으로 일부를 지키고 나머지는 응용 프로그램이 지켜요.</p>
+<p>트랜잭션은 실행되는 동안 다섯 가지 상태를 오가요. 상태 전이 문제는 어디에서 어디로 가는지와 조건을 묻는 꼴이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>상태</th><th>뜻</th><th>다음으로 가는 조건</th></tr></thead>
+<tbody>
+<tr><th>활동(Active)</th><td>트랜잭션이 실행 중이에요</td><td>마지막 문장이 끝나면 부분 완료, 오류가 나면 실패</td></tr>
+<tr><th>부분 완료(Partially Committed)</th><td>마지막 문장까지 실행했지만 결과가 아직 디스크에 확정되지 않았어요</td><td>COMMIT이 로그에 기록되면 완료, 기록하지 못하면 실패</td></tr>
+<tr><th>완료(Committed)</th><td>성공적으로 끝나고 결과가 영구히 반영됐어요</td><td>끝</td></tr>
+<tr><th>실패(Failed)</th><td>더 이상 정상적으로 진행할 수 없어요</td><td>ROLLBACK으로 변경을 취소하면 철회</td></tr>
+<tr><th>철회(Aborted)</th><td>ROLLBACK을 마치고 트랜잭션 시작 전 상태로 돌아갔어요</td><td>트랜잭션을 다시 시작하거나 버려요</td></tr>
+</tbody></table></div>
+<p>경로를 정리하면 정상 경로는 활동에서 부분 완료, 완료 순서예요. 실패 경로는 활동 또는 부분 완료에서 실패로 가고 실패에서 철회로 끝나요. 완료와 철회가 트랜잭션이 끝나는 두 가지 상태예요.</p>
+<p>격리성이 깨질 때 생기는 읽기 문제도 알아 둬요. 다른 트랜잭션이 아직 확정하지 않은 값을 읽는 것이 더티 리드(dirty read), 같은 행을 두 번 읽었는데 사이에 다른 트랜잭션이 바꿔 값이 달라지는 것이 반복 불가능 읽기(non-repeatable read), 같은 조건으로 두 번 조회했는데 사이에 다른 트랜잭션이 행을 넣거나 지워 행 수가 달라지는 것이 팬텀 리드(phantom read)예요. DBMS는 격리 수준(READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE)으로 어디까지 막을지 고르게 하고 Oracle의 기본은 READ COMMITTED예요.</p>
+<p>격리 수준마다 어떤 읽기 문제가 남는지는 표준에 정해져 있어요. 수준이 높을수록 문제는 줄고 동시에 처리할 수 있는 양도 줄어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>격리 수준</th><th>더티 리드</th><th>반복 불가능 읽기</th><th>팬텀 리드</th></tr></thead>
+<tbody>
+<tr><th>READ UNCOMMITTED</th><td>생겨요</td><td>생겨요</td><td>생겨요</td></tr>
+<tr><th>READ COMMITTED</th><td>막아요</td><td>생겨요</td><td>생겨요</td></tr>
+<tr><th>REPEATABLE READ</th><td>막아요</td><td>막아요</td><td>생겨요</td></tr>
+<tr><th>SERIALIZABLE</th><td>막아요</td><td>막아요</td><td>막아요</td></tr>
+</tbody></table></div>
+<p>격리성은 잠금으로 지켜요. 한 트랜잭션이 행을 바꾸는 동안 그 행을 잠가 다른 트랜잭션이 기다리게 해요. 두 트랜잭션이 서로 상대가 잡은 잠금을 기다리면 둘 다 멈추는데 이 상태를 교착상태(deadlock)라고 해요. 한쪽을 강제로 ROLLBACK해서 풀어요.</p>
+
+<h3 id="k15-14">DELETE, TRUNCATE, DROP 비교<span class="sub">지우는 범위가 달라요</span></h3>
+<p>세 명령은 모두 데이터를 없애지만 무엇을 지우는지, 되돌릴 수 있는지가 달라요. 아래 표 한 장으로 외워요.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>DELETE</th><th>TRUNCATE</th><th>DROP</th></tr></thead>
+<tbody>
+<tr><th>분류</th><td>DML</td><td>DDL</td><td>DDL</td></tr>
+<tr><th>지우는 것</th><td>조건에 맞는 행 또는 모든 행</td><td>모든 행</td><td>표 전체(구조, 행, 인덱스, 제약조건)</td></tr>
+<tr><th>WHERE</th><td>쓸 수 있어요</td><td>쓸 수 없어요</td><td>쓸 수 없어요</td></tr>
+<tr><th>표 구조</th><td>남아요</td><td>남아요</td><td>사라져요</td></tr>
+<tr><th>되돌리기(Oracle)</th><td>COMMIT 전이면 ROLLBACK할 수 있어요</td><td>자동 COMMIT이라 ROLLBACK할 수 없어요</td><td>자동 COMMIT이라 ROLLBACK할 수 없어요</td></tr>
+<tr><th>속도</th><td>행마다 기록해서 느려요</td><td>빨라요</td><td>빨라요</td></tr>
+<tr><th>저장 공간</th><td>행을 지워도 공간은 그대로예요</td><td>표가 쓰던 공간을 돌려줘요</td><td>표가 쓰던 공간을 모두 돌려줘요</td></tr>
+</tbody></table></div>
+<p class="tip">보기에서 표 구조도 함께 사라지는 것은 DROP이고 WHERE로 일부만 지울 수 있는 것은 DELETE뿐이에요. ROLLBACK이 가능한 것은 DELETE이고 모든 행을 빠르게 지우면서 구조를 남기는 것은 TRUNCATE예요.</p>
+<figure class="ex">
+<figcaption>같은 표에 세 명령을 차례로 쓰기</figcaption>
+<pre class="run" data-tool="SQL">CREATE TABLE 임시 (번호 INTEGER, 값 VARCHAR(10));
+INSERT INTO 임시 VALUES (1, 'a'), (2, 'b'), (3, 'c'), (4, 'd'), (5, 'e');
+COMMIT;</pre>
+<pre class="run" data-tool="SQL">DELETE FROM 임시 WHERE 번호 &lt;= 2;
+SELECT COUNT(*) AS 행수 FROM 임시;</pre>
+<table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>3</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">DELETE FROM 임시;
+ROLLBACK;
+SELECT COUNT(*) AS 행수 FROM 임시;</pre>
+<table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>3</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">TRUNCATE TABLE 임시;
+INSERT INTO 임시 VALUES (9, 'x');
+SELECT COUNT(*) AS 행수 FROM 임시;</pre>
+<table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>
+<pre class="run" data-tool="SQL">DROP TABLE 임시;
+SELECT COUNT(*) AS 행수 FROM 임시;
+<samp>오류: ORA-00942: table or view does not exist</samp></pre>
+<p>DELETE 조건으로 두 행을 지워서 3행이 남아요. 조건 없는 DELETE도 COMMIT 전에 ROLLBACK하니 3행이 그대로예요. TRUNCATE는 남은 3행을 모두 지우고 표는 남겨서 새 행 하나를 넣을 수 있어 1행이에요. DROP은 표 자체를 없애서 이후의 조회가 오류예요.</p>
+</figure>
+<div class="mix"><h4>같은 말로 풀리는 질문</h4>
+<ul>
+<li>행만 모두 지우고 구조를 남긴다면 DELETE(조건 없음)와 TRUNCATE예요. 이 둘은 되돌릴 수 있는지와 분류(DML과 DDL)에서 갈려요.</li>
+<li>조건에 맞는 일부 행만 지운다면 DELETE뿐이에요.</li>
+<li>표를 없애 이후에 같은 이름으로 다시 만들어야 한다면 DROP이에요.</li>
+</ul></div>
+
+<h3 id="k15-15">실기처럼 풀어 보기<span class="sub">답을 직접 써요</span></h3>
+<p>분류, 문법, 결과 추적을 섞었어요. 답을 먼저 쓰고 열어서 맞춰 봐요.</p>
+<div class="try">
+<p>아래 명령이 DDL, DML, DCL, TCL 중 어디에 속하는지 쓰세요.</p>
+<pre class="run" data-tool="SQL">① COMMIT   ② TRUNCATE   ③ REVOKE   ④ INSERT   ⑤ ROLLBACK</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ① TCL ② DDL ③ DCL ④ DML ⑤ TCL</p>
+<p>COMMIT과 ROLLBACK은 트랜잭션을 확정하거나 취소하는 TCL이에요. TRUNCATE는 행을 지우지만 구조 단위로 비우는 DDL이에요. REVOKE는 권한을 거두는 DCL이고 INSERT는 행을 넣는 DML이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>상품 표를 만드는 문장의 빈칸을 채우세요. 코드는 4글자 고정 길이의 기본키이고 이름은 20자 이내의 가변 길이 문자열로 비어 있을 수 없고 가격은 정수로 값을 안 넣으면 0이며 음수는 들어올 수 없어요.</p>
+<pre class="run" data-tool="SQL">CREATE TABLE 상품 (
+  코드 ( ① ) PRIMARY KEY,
+  이름 VARCHAR(20) ( ② ),
+  가격 INTEGER ( ③ ) 0 ( ④ ) (가격 &gt;= 0)
+);</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ① <code>CHAR(4)</code> ② <code>NOT NULL</code> ③ <code>DEFAULT</code> ④ <code>CHECK</code></p>
+<p>길이가 늘 같은 코드는 CHAR(4)예요. 비어 있을 수 없다는 NOT NULL이고 값을 안 넣을 때의 0은 DEFAULT 0이에요. 음수를 막는 규칙은 조건식을 쓰는 CHECK예요.</p>
+</details>
+</div>
+<div class="try">
+<p>부모 행을 지우면 자식 행도 함께 지워지게 하려면 외래키에 ON DELETE ( ① )를, 자식의 외래키 열만 NULL로 바꾸려면 ON DELETE ( ② )를 써요. 빈칸을 채우세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ① <code>CASCADE</code> ② <code>SET NULL</code></p>
+<p>CASCADE는 연쇄 삭제이고 SET NULL은 자식 행은 남기고 참조 열만 NULL로 바꿔요. 아무것도 적지 않으면 자식이 있는 부모는 삭제가 거절돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>t 표가 아래와 같을 때 빈칸을 채우고 UPDATE 실행 뒤 <code>SELECT SUM(c2) FROM t</code>의 결과를 쓰세요.</p>
+<div class="tbl"><table><thead><tr><th>c1</th><th>c2</th></tr></thead><tbody><tr><td>A</td><td>10</td></tr><tr><td>B</td><td>20</td></tr><tr><td>A</td><td>30</td></tr></tbody></table></div>
+<pre class="run" data-tool="SQL">( ① ) t ( ② ) c2 = 100 WHERE c1 = 'A';</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ① <code>UPDATE</code> ② <code>SET</code>, 합은 220</p>
+<p>c1이 A인 두 행의 c2가 100이 되어 (A, 100), (B, 20), (A, 100)이에요. 합은 100 + 20 + 100 = 220이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>학생 표에 연락처 열(가변 길이 문자열 20자)을 추가하는 Oracle 문장을 쓰세요. 그 열을 다시 지우는 문장도 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>ALTER TABLE 학생 ADD (연락처 VARCHAR2(20));</code> 지우기는 <code>ALTER TABLE 학생 DROP COLUMN 연락처;</code></p>
+<p>열을 더하는 키워드는 ADD, 지우는 키워드는 DROP COLUMN이에요. 표준 이름 VARCHAR(20)도 정답으로 인정되는 경우가 많아요. 열의 크기나 자료형만 바꿀 때는 MODIFY를 써요.</p>
+</details>
+</div>
+<div class="try">
+<p>다른 객체가 이 표를 참조하고 있으면 삭제를 거절하는 DROP TABLE 옵션과, 참조하는 것까지 함께 지우는 옵션을 각각 쓰세요.</p>
+<pre class="run" data-tool="SQL">DROP TABLE 학과 ( ① );   <span class="c">-- 참조가 있으면 거절</span>
+DROP TABLE 학과 ( ② );   <span class="c">-- 참조하는 것까지 삭제</span></pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ① <code>RESTRICT</code> ② <code>CASCADE</code></p>
+<p>RESTRICT는 막는다는 뜻이고 CASCADE는 줄줄이 따라 지운다는 뜻이에요. 둘 다 DROP이라는 DDL 명령에 붙는 옵션이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>민수에게 학생 표의 SELECT 권한을 주되 민수가 다른 사람에게 그 권한을 다시 줄 수 있게 하는 문장을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>GRANT SELECT ON 학생 TO 민수 WITH GRANT OPTION;</code></p>
+<p>권한을 주는 GRANT는 TO 뒤에 받는 사람을 쓰고 다시 줄 수 있게 하는 옵션이 WITH GRANT OPTION이에요. 거두는 문장은 <code>REVOKE SELECT ON 학생 FROM 민수;</code>예요.</p>
+</details>
+</div>
+<div class="try">
+<p>t(c1) 표가 비어 있다. 아래 명령을 차례로 실행하고 마지막 SELECT에서 나오는 c1을 모두 쓰세요.</p>
+<pre class="run" data-tool="SQL">INSERT INTO t VALUES (1);
+SAVEPOINT s1;
+INSERT INTO t VALUES (2);
+ROLLBACK TO s1;
+INSERT INTO t VALUES (3);
+COMMIT;
+INSERT INTO t VALUES (4);
+ROLLBACK;
+SELECT c1 FROM t;</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 1, 3</p>
+<p>1을 넣고 s1을 표시한 뒤 2를 넣었다가 ROLLBACK TO s1으로 2만 취소해요. 3을 넣고 COMMIT으로 1과 3이 확정돼요. 4는 COMMIT 뒤에 넣고 ROLLBACK으로 취소돼요. 남은 행은 1과 3이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>계좌 이체에서 보내는 계좌에서만 돈이 빠지고 받는 계좌에는 더해지지 않는 일이 없게 하는 트랜잭션의 성질은 무엇인가요. 그리고 COMMIT한 이체 결과가 서버가 꺼져도 남는 성질은 무엇인가요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 원자성(Atomicity), 지속성(Durability)</p>
+<p>일부만 반영되지 않고 전부 반영되거나 전부 취소되는 성질이 원자성이에요. 완료된 결과가 장애 뒤에도 유지되는 성질이 지속성이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>학생 표의 이름 열에 검색 속도를 높이는 인덱스 idx_name을 만드는 문장과 컴퓨터 학과(학과코드 'CS') 학생의 학번과 이름만 보여 주는 뷰 cs_student를 만드는 문장을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>CREATE INDEX idx_name ON 학생 (이름);</code> 그리고 <code>CREATE VIEW cs_student AS SELECT 학번, 이름 FROM 학생 WHERE 학과코드 = 'CS';</code></p>
+<p>인덱스는 CREATE INDEX 이름 ON 표 (열), 뷰는 CREATE VIEW 이름 AS SELECT 문이에요. 인덱스와 뷰 모두 DDL이고 뷰는 데이터를 저장하지 않아요.</p>
+</details>
+</div>
+<p>실기에서 SQL 명령을 쓰는 문제는 먼저 문장이 어느 갈래인지부터 가려요. 표의 구조를 만들고 바꾸고 지우면 DDL, 행을 넣고 고치고 지우고 읽으면 DML, 권한을 주고 거두면 DCL, 변경을 확정하거나 취소하면 TCL이에요. 갈래를 알면 쓸 낱말이 좁혀져요. 그다음 구문 순서를 떠올려요. 답을 쓴 뒤에는 낱말이 빠지지 않았는지 한 번 훑어요.</p>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=RNGFoLFAQpU">DDL 기본</a><span>이기적 영진닷컴 프로그래밍기능사 필기 03-02-01, 한국어 영상. CREATE, ALTER, DROP과 제약조건을 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=RKoYUVun5UI">DDL 작성하기</a><span>이기적 영진닷컴 프로그래밍기능사 필기 03-02-02의 한국어 영상이에요. 표 만들기와 변경을 직접 적어 봐요</span></li>
+<li><a href="https://www.youtube.com/watch?v=-8_jmIjn6L8">DML 기본</a><span>이기적 영진닷컴 프로그래밍기능사 필기 03-02-03, 한국어 영상. INSERT, UPDATE, DELETE의 꼴을 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=TUDYXG3mgq8">DCL 기본 및 작성하기</a><span>이기적 영진닷컴 프로그래밍기능사 필기 03-02-05의 한국어 영상이에요. GRANT와 REVOKE를 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=6Eigei_5vGg">시스템 카탈로그, 트랜잭션</a><span>이기적 영진닷컴 프로그래밍기능사 필기 03-01-01, 한국어 영상. 트랜잭션의 성질을 다뤄요</span></li>
+<li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/GRANT.html">GRANT</a><span>Oracle Database 19c SQL 언어 레퍼런스, 영어 글. 객체 권한과 WITH GRANT OPTION이 나와요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study14.html"><small>앞 단원</small>14. 데이터 조회 SQL</a>
+<a class="quiz" href="quiz.html#u15"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study16.html"><small>다음 단원</small>16. 애플리케이션 테스트와 디버깅</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: Q-Net 출제기준 뷰어 jmCd 6921, 2027.1.1~2029.12.31, 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>프로그래밍기능사 공부 20. 백업, 복원과 형상관리</title>
+<meta name="description" content="프로그래밍기능사 20단원 백업, 복원과 형상관리. 백업은 복원할 때 어떤 백업 세트가 필요한가로 종류를 가르고 형상관리는 식별, 통제, 감사, 기록 네 절차로 소스의 변경을 관리해요. 시험은 용량 계산과 Git ">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>프로그래밍기능사</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 프로그래밍 언어와 번역</a></li>
+<li><a href="study2.html">2 자료형, 변수, 연산자</a></li>
+<li><a href="study3.html">3 순차, 선택, 반복 구문</a></li>
+<li><a href="study4.html">4 배열, 문자열, 포인터</a></li>
+<li><a href="study5.html">5 함수, 재귀, 변수의 범위</a></li>
+<li><a href="study6.html">6 객체지향 개념</a></li>
+<li><a href="study7.html">7 Java로 읽는 객체지향</a></li>
+<li><a href="study8.html">8 Python으로 읽는 객체지향과 스크립트</a></li>
+<li><a href="study9.html">9 네트워크 기초</a></li>
+<li><a href="study10.html">10 데이터베이스 개념과 모델링</a></li>
+<li><a href="study11.html">11 자료구조 기본</a></li>
+<li><a href="study12.html">12 UI와 UX, UI 테스트</a></li>
+<li><a href="study13.html">13 HTML, CSS, JavaScript 기초</a></li>
+<li><a href="study14.html">14 데이터 조회 SQL</a></li>
+<li><a href="study15.html">15 데이터 정의, 수정과 트랜잭션</a></li>
+<li><a href="study16.html">16 애플리케이션 테스트와 디버깅</a></li>
+<li><a href="study17.html">17 애플리케이션 배포, DevOps와 CI/CD</a></li>
+<li><a href="study18.html">18 운영체제 개념과 기본 명령어</a></li>
+<li><a href="study19.html">19 개발환경 구축</a></li>
+<li class="here"><a href="study20.html" aria-current="page">20 백업, 복원과 형상관리</a>
+<ol>
+<li><a href="#k20-1">백업과 복원이 필요한 이유</a></li>
+<li><a href="#k20-2">전체, 차등, 증분 백업</a></li>
+<li><a href="#k20-3">복원에 필요한 백업 세트</a></li>
+<li><a href="#k20-4">백업 방식</a></li>
+<li><a href="#k20-5">RTO와 RPO</a></li>
+<li><a href="#k20-6">RAID</a></li>
+<li><a href="#k20-7">형상관리와 절차</a></li>
+<li><a href="#k20-8">버전 관리 도구의 종류</a></li>
+<li><a href="#k20-9">Git의 구조와 첫 커밋</a></li>
+<li><a href="#k20-10">브랜치와 merge</a></li>
+<li><a href="#k20-11">원격 저장소</a></li>
+<li><a href="#k20-12">되돌리기</a></li>
+</ol></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u20">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 19">
+<section id="k20">
+<h2>백업, 복원과 형상관리</h2>
+<p class="where">출제기준 7.1 백업용량 산정기법, 백업 시스템 종류 및 복원, 소스코드 형상관리</p>
+<p class="gist">백업은 <b>복원할 때 어떤 백업 세트가 필요한가</b>로 종류를 가르고 형상관리는 식별, 통제, 감사, 기록 네 절차로 소스의 변경을 관리해요. 시험은 용량 계산과 Git 명령의 용도를 묻고 Git 명령은 화면을 보며 익혀요.</p>
+<p>데이터와 소스코드는 한 번 잃으면 다시 만들 수 없는 자산이에요. 이 단원 앞쪽은 데이터를 지키는 백업과 복원을 다루고 뒤쪽은 소스코드의 변경 이력을 지키는 형상관리와 Git을 다뤄요. 백업의 세 종류와 복원 계산이 먼저이고 RAID와 RTO, RPO가 이어져요. 형상관리는 절차와 도구의 종류를 본 뒤 Git 명령을 저장소에서 직접 실행한 화면으로 따라가요.</p>
+
+<h3 id="k20-1">백업과 복원이 필요한 이유<span class="sub">장애와 실수에서 데이터를 되살리는 일</span></h3>
+<p>백업(Backup)은 데이터의 복사본을 다른 곳에 만들어 두는 일이고 복원(Restore)은 그 복사본으로 데이터를 되돌리는 일이에요. 디스크가 고장 나거나 실수로 파일을 지우거나 랜섬웨어에 암호화되거나 화재와 정전이 나도 복사본이 있으면 서비스를 되살릴 수 있어요. 원본과 같은 장비에 둔 복사본은 장비가 망가질 때 함께 사라지므로 백업은 원본과 떨어진 곳에 둬야 해요.</p>
+<p>널리 알려진 원칙으로 3-2-1 규칙이 있어요. 데이터 사본을 3개 만들고 서로 다른 매체 2종에 담고 그중 1개는 다른 장소에 두라는 뜻이에요. 매체는 장비 성격에 따라 골라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>백업 매체</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>테이프</th><td>용량당 가격이 싸고 오래 보관해요. 순차로 읽어서 복원이 느려요</td></tr>
+<tr><th>디스크(HDD, SSD, 외장 디스크)</th><td>빠르게 읽고 써요. 같은 장소에 두면 같이 잃기 쉬워요</td></tr>
+<tr><th>NAS, SAN</th><td>네트워크에 붙은 공용 저장 장치예요. 여러 서버가 함께 백업해요</td></tr>
+<tr><th>클라우드</th><td>다른 지역에 쉽게 두지만 용량과 전송량에 따라 요금이 붙어요</td></tr>
+</tbody></table></div>
+<p>백업 용량 산정은 얼마를 얼마나 오래 보관할지로 계산해요. 원본 데이터가 500GB이고 하루에 변경되는 양이 평균 10GB이며 30일치를 보관한다면 처음 전체 백업 500GB에 변경분 10GB × 30일 = 300GB를 더해 800GB가 필요해요. 여기에 증가 폭과 여유분을 더해 사양을 정해요. 전체 백업만 매일 받는다면 500GB × 30일 = 15,000GB가 필요해서 백업 종류를 섞어 용량을 줄여요.</p>
+
+<h3 id="k20-2">전체, 차등, 증분 백업<span class="sub">무엇을 담느냐로 가르는 세 종류</span></h3>
+<p>백업 종류는 얼마나 많이 담느냐로 나뉘어요.</p>
+<ul>
+<li>전체 백업(Full Backup)은 모든 데이터를 통째로 담아요. 복원이 가장 간단하고 용량과 시간이 가장 커요.</li>
+<li>차등 백업(Differential Backup)은 마지막 전체 백업 이후에 바뀐 데이터를 모두 담아요. 날이 갈수록 쌓여서 커져요.</li>
+<li>증분 백업(Incremental Backup)은 직전 백업(전체든 증분이든) 이후에 바뀐 데이터만 담아요. 용량이 가장 작아요.</li>
+</ul>
+<p>기준이 되는 백업이 무엇이냐가 두 종류를 가르는 점이에요. 차등의 기준은 언제나 마지막 전체 백업이고 증분의 기준은 바로 앞 백업이에요.</p>
+<div class="mix"><h4>차등과 증분</h4>
+<table class="grid">
+<thead><tr><th></th><th>기준</th><th>백업 용량</th><th>복원에 필요한 백업</th><th>복원 속도</th></tr></thead>
+<tbody>
+<tr><td>차등</td><td>마지막 전체 백업</td><td>날마다 커져요</td><td>전체 + 가장 최근 차등 1개</td><td>빨라요</td></tr>
+<tr><td>증분</td><td>직전 백업</td><td>작고 일정해요</td><td>전체 + 이후 증분 전부</td><td>느려요</td></tr>
+</tbody></table></div>
+<p class="tip">차등과 증분 가운데 복원이 빠른 쪽과 용량이 작은 쪽을 가르는 꼴이에요. 용량은 증분이 작고 복원은 차등이 빨라요. 복원에 필요한 백업 개수를 세게도 해요.</p>
+<p>일요일 밤에 전체 백업 200GB를 받고 월요일부터 토요일까지 매일 밤 백업을 받는 경우를 계산해 볼게요. 바뀐 데이터는 월요일 12GB 화요일 8GB 수요일 15GB 목요일 10GB 금요일 5GB 토요일 20GB예요. 같은 파일이 두 번 바뀌지 않는다고 가정해요.</p>
+<figure class="ex">
+<figcaption>요일별 백업 크기와 일주일 합계</figcaption>
+<div class="tbl"><table class="grid">
+<thead><tr><th>요일</th><th>그날 바뀐 양</th><th>증분 백업 크기</th><th>차등 백업 크기</th></tr></thead>
+<tbody>
+<tr><td>월</td><td>12</td><td>12GB</td><td>12GB</td></tr>
+<tr><td>화</td><td>8</td><td>8GB</td><td>12 + 8 = 20GB</td></tr>
+<tr><td>수</td><td>15</td><td>15GB</td><td>20 + 15 = 35GB</td></tr>
+<tr><td>목</td><td>10</td><td>10GB</td><td>35 + 10 = 45GB</td></tr>
+<tr><td>금</td><td>5</td><td>5GB</td><td>45 + 5 = 50GB</td></tr>
+<tr><td>토</td><td>20</td><td>20GB</td><td>50 + 20 = 70GB</td></tr>
+<tr><td>합계(전체 200GB 포함)</td><td></td><td class="hit">270GB</td><td class="hit">432GB</td></tr>
+</tbody></table></div>
+<p>증분은 매일 그날 바뀐 양만 받아서 합이 200 + 12 + 8 + 15 + 10 + 5 + 20 = 270GB예요. 차등은 일요일 전체 이후의 누적 변경량을 매일 다시 받아서 12 + 20 + 35 + 45 + 50 + 70 = 232GB가 되고 전체를 더하면 432GB예요. 같은 파일을 여러 번 고치면 차등이 이보다 줄지만 시험에서는 겹치지 않는다고 보고 계산해요.</p>
+</figure>
+
+<h3 id="k20-3">복원에 필요한 백업 세트<span class="sub">장애가 난 요일에 따라 고르기</span></h3>
+<p>복원은 가장 최근 전체 백업을 먼저 되돌리고 그 위에 이후 백업을 올려요. 증분은 모든 증분을 날짜 순서대로 올려야 하고 차등은 가장 최근 차등 하나만 올리면 돼요. 위의 일주일에서 목요일 밤 백업까지 마치고 금요일 아침에 디스크가 고장 났다고 해 볼게요.</p>
+<figure class="ex">
+<figcaption>금요일 아침에 장애가 났을 때의 복원</figcaption>
+<table class="grid"><thead><tr><th>방식</th><th>필요한 백업</th><th>개수</th><th>복원하는 양</th></tr></thead><tbody>
+<tr><td>증분</td><td>일요일 전체 + 월 + 화 + 수 + 목 증분</td><td>5</td><td>200 + 12 + 8 + 15 + 10 = 245GB</td></tr>
+<tr><td>차등</td><td>일요일 전체 + 목요일 차등</td><td>2</td><td>200 + 45 = 245GB</td></tr>
+</tbody></table>
+<p>복원하는 데이터 양은 245GB로 같아요. 차이는 필요한 백업 파일 개수예요. 증분은 다섯 개를 순서대로 올려야 하고 그중 하나가 깨지면 그 뒤 백업을 못 써서 그 이후 날짜로는 복원할 수 없어요. 차등은 두 개만 있으면 돼서 절차가 단순해요. 다른 요일도 같은 방식으로 풀어요. 수요일 아침 장애라면 증분은 전체 + 월 + 화로 3개 220GB이고 차등은 전체 + 화요일 차등 20GB로 2개 220GB예요.</p>
+</figure>
+<ol class="steps">
+<li>가장 최근 전체 백업이 어느 날인지 찾아요.</li>
+<li>복원하려는 시점이 그 이후 몇째 날인지 세요.</li>
+<li>증분이면 그 날짜까지의 증분을 모두 더하고 차등이면 그날의 차등 하나만 더해요.</li>
+<li>개수와 용량을 전체 용량에 더해 답해요.</li>
+</ol>
+<div class="try">
+<p>일요일에 전체 백업 100GB를 받고 월요일부터 매일 바뀐 데이터가 월 10GB 화 6GB 수 9GB예요. 수요일 밤 백업까지 마치고 목요일에 복원할 때 필요한 백업 개수와 복원 용량을 증분과 차등으로 각각 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 증분 4개 125GB, 차등 2개 125GB</p>
+<p>풀이 증분은 전체 + 월 + 화 + 수로 4개이고 용량은 100 + 10 + 6 + 9 = 125GB예요. 차등의 수요일 백업은 월부터 수까지의 누적이라 10 + 6 + 9 = 25GB이고 전체와 합쳐 2개 125GB예요.</p>
+</details>
+</div>
+
+<p>백업은 얼마나 자주 받고 얼마나 오래 두느냐를 정한 정책이 있어야 굴러가요. 가장 흔한 구성은 일주일에 한 번 전체 백업을 받고 나머지 날은 차등이나 증분으로 채우는 거예요. 보관 기간도 정해서 오래된 백업은 지워요. 일 단위는 일주일치 주 단위는 한 달치 월 단위는 일 년치처럼 간격을 넓혀 가며 남기는 방식이 많이 쓰여요.</p>
+<p>백업 자체도 지켜야 할 데이터예요. 고객 정보가 든 백업이 유출되면 원본이 유출된 것과 같아서 암호화해서 저장하고 접근할 수 있는 사람을 제한해요. 랜섬웨어는 네트워크로 연결된 백업까지 암호화하기도 해서 한 벌은 연결을 끊어 둔 매체에 보관해요. 폐기하는 매체는 데이터를 완전히 지워요.</p>
+<p>백업은 복원해 봐야 쓸모가 있어요. 백업 파일이 깨졌거나 복원 절차를 아무도 몰라서 정작 장애 때 되살리지 못하는 일이 흔해요. 그래서 정기적으로 백업을 테스트 환경에 복원해 보고 걸리는 시간도 재 둬요. 이 시간이 뒤에 나오는 RTO를 정하는 근거가 돼요. 데이터베이스는 전체 백업 사이의 변경을 트랜잭션 로그로 남겨 두면 장애 직전 시각으로도 되돌릴 수 있어요. 마지막 백업 시각까지만 되돌리는 한계를 줄여 주는 거예요. 이것이 시점 복구(Point-in-Time Recovery)예요. 데이터를 실시간으로 다른 서버에 복사해 두는 복제(Replication)와 어느 순간의 상태를 순간적으로 찍어 두는 스냅샷(Snapshot)도 백업을 보완하는 수단이에요.</p>
+
+<h3 id="k20-4">백업 방식<span class="sub">콜드, 웜, 핫과 재해 복구 센터</span></h3>
+<p>백업 방식은 백업하는 동안 서비스를 어떻게 하느냐로 나눠요. 데이터베이스를 백업할 때 사용자가 데이터를 바꾸고 있으면 일부만 복사된 채로 어긋나기 쉬워서 이 구분이 생겼어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>방식</th><th>서비스 상태</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>콜드 백업(Cold, 오프라인)</th><td>데이터베이스를 내려 서비스를 멈춰요</td><td>데이터가 변하지 않아 일관성이 확실하고 방법이 단순해요. 서비스가 멈춰요</td></tr>
+<tr><th>웜 백업(Warm)</th><td>읽기만 허용하고 쓰기를 막아요</td><td>조회는 계속되지만 변경은 못 해요. 책마다 정의가 조금 달라요</td></tr>
+<tr><th>핫 백업(Hot, 온라인)</th><td>서비스를 하는 중에 백업해요</td><td>서비스가 멈추지 않아요. 백업 중 변경분은 로그로 따로 모아 맞춰야 해서 복잡해요</td></tr>
+</tbody></table></div>
+<p>재해로 건물이 통째로 쓰지 못할 때를 대비해 멀리 떨어진 곳에 복구용 센터를 두기도 해요. 이 센터도 준비 정도에 따라 콜드, 웜, 핫과 가장 앞선 미러로 나뉘어요. 준비가 잘될수록 빨리 살아나고 비용이 커요.</p>
+<div class="tbl"><table>
+<thead><tr><th>복구 센터</th><th>준비 상태</th><th>복구 시간</th><th>비용</th></tr></thead>
+<tbody>
+<tr><th>미러 사이트(Mirror)</th><td>운영 센터와 똑같은 설비와 데이터를 실시간으로 함께 유지해요</td><td>즉시에 가까워요</td><td>가장 커요</td></tr>
+<tr><th>핫 사이트(Hot)</th><td>장비가 켜져 있고 데이터를 거의 실시간 복제해요</td><td>수 분에서 수 시간</td><td>커요</td></tr>
+<tr><th>웜 사이트(Warm)</th><td>핵심 장비만 두고 데이터는 주기적으로 복제해요</td><td>수 시간에서 수 일</td><td>중간이에요</td></tr>
+<tr><th>콜드 사이트(Cold)</th><td>장소와 전원, 통신 회선만 준비해 둬요</td><td>수 일에서 수 주</td><td>작아요</td></tr>
+</tbody></table></div>
+<div class="mix"><h4>백업 방식의 콜드와 복구 센터의 콜드</h4>
+<p>이름은 같지만 가리키는 대상이 달라요. 콜드 백업은 백업하는 동안 서비스를 멈춘다는 뜻이고 콜드 사이트는 복구 센터에 장비를 미리 갖추지 않았다는 뜻이에요. 문제에 서비스 중단이 나오면 백업 방식이고 복구 시간과 비용이 나오면 복구 센터예요.</p></div>
+
+<h3 id="k20-5">RTO와 RPO<span class="sub">얼마나 빨리 되살리고 얼마나 잃어도 되는가</span></h3>
+<p>RTO(Recovery Time Objective, 복구 시간 목표)는 장애가 난 때부터 서비스를 다시 쓸 수 있을 때까지 걸려도 되는 최대 시간이에요. RPO(Recovery Point Objective, 복구 시점 목표)는 장애가 났을 때 어느 시점의 데이터까지 되돌릴 수 있어야 하는지를 나타내요. 달리 말하면 잃어도 되는 데이터의 최대 시간이에요. 두 목표가 짧을수록 비용이 늘어요.</p>
+<p class="tip">RTO는 시간(Time)이라 걸리는 시간이고 RPO는 시점(Point)이라 잃는 데이터의 시간 폭이에요. 두 낱말의 첫 글자 T와 P를 기억하면 짝이 안 헷갈려요.</p>
+<p>어느 서비스가 매일 새벽 2시에 백업한다고 해요. 오후 5시에 장애가 나면 마지막 백업 이후 15시간 동안 쌓인 데이터가 사라져요. RPO를 1시간으로 정하려면 백업을 매시간 하거나 데이터를 실시간으로 다른 곳에 복제해야 해요. RTO도 계산할 수 있어요. 복원할 데이터가 240GB이고 복원 속도가 초당 100MB라면 240,000MB / 100MB = 2,400초로 40분이 걸려요. RTO가 30분이라면 이 방식으로는 맞추지 못해서 더 빠른 매체를 쓰거나 핫 사이트로 바꿔야 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>비교</th><th>RTO</th><th>RPO</th></tr></thead>
+<tbody>
+<tr><th>묻는 것</th><td>서비스가 멈춘 시간은 얼마까지 괜찮은가</td><td>데이터는 몇 시간 치까지 잃어도 괜찮은가</td></tr>
+<tr><th>줄이는 방법</th><td>복구 센터 준비, 빠른 매체, 자동 전환</td><td>백업 주기 단축, 실시간 복제</td></tr>
+<tr><th>예시</th><td>"4시간 안에 복구"</td><td>"데이터는 최대 1시간 치 손실"</td></tr>
+</tbody></table></div>
+
+<h3 id="k20-6">RAID<span class="sub">디스크 여러 개로 속도와 안전을 얻기</span></h3>
+<p>RAID(Redundant Array of Independent Disks)는 디스크 여러 개를 묶어 하나처럼 쓰는 기술이에요. 속도를 올리거나 디스크 하나가 고장 나도 데이터가 남게 하려고 써요. 같은 데이터를 여러 곳에 두면 안전하지만 쓸 수 있는 용량이 줄어서 둘 사이를 어떻게 맞추느냐로 단계(레벨)가 갈려요.</p>
+<ul>
+<li>RAID 0(스트라이핑)은 데이터를 나눠 디스크들에 번갈아 써요. 읽기와 쓰기가 빨라요. 복사본이 없어서 디스크 하나만 고장 나도 모든 데이터를 잃어요.</li>
+<li>RAID 1(미러링)은 같은 데이터를 두 디스크에 똑같이 써요. 하나가 고장 나도 남은 디스크가 있어요. 용량의 절반을 복사본에 써요.</li>
+<li>RAID 5는 디스크 3개 이상에 데이터와 패리티(복구용 검사 값)를 나눠 저장해요. 디스크 하나가 고장 나도 패리티로 복구해요. 디스크 하나 분량이 패리티에 쓰여요.</li>
+<li>RAID 6은 패리티를 둘씩 둬서 디스크가 둘 고장 나도 복구해요. 디스크 둘 분량을 패리티에 써요.</li>
+<li>RAID 10은 둘씩 미러링한 묶음을 다시 스트라이핑해요. 속도와 안전을 함께 얻고 용량의 절반을 써요.</li>
+</ul>
+<p>쓸 수 있는 용량은 디스크 개수 N과 한 디스크 용량 S로 계산해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>레벨</th><th>쓸 수 있는 용량</th><th>견디는 고장</th><th>최소 디스크</th><th>디스크 4개 2TB일 때</th></tr></thead>
+<tbody>
+<tr><th>RAID 0</th><td>N × S</td><td>없어요</td><td>2</td><td class="hit">8TB</td></tr>
+<tr><th>RAID 1</th><td>S(두 디스크가 같은 내용)</td><td>디스크 1개</td><td>2</td><td>2TB(두 디스크 기준)</td></tr>
+<tr><th>RAID 5</th><td>(N - 1) × S</td><td>디스크 1개</td><td>3</td><td class="hit">6TB</td></tr>
+<tr><th>RAID 6</th><td>(N - 2) × S</td><td>디스크 2개</td><td>4</td><td>4TB</td></tr>
+<tr><th>RAID 10</th><td>N / 2 × S</td><td>미러 묶음마다 1개</td><td>4</td><td>4TB</td></tr>
+</tbody></table></div>
+<p class="tip">디스크 개수와 용량을 주고 RAID 5의 사용 가능 용량을 묻는 꼴이에요. 개수에서 하나를 빼고 한 디스크 용량을 곱해요.</p>
+<p>패리티는 데이터 조각을 비트 단위로 더해서 같은 자리가 홀수면 1 짝수면 0이 되게 하는 XOR로 만들어요. 데이터 디스크 셋에 D1 = 1011, D2 = 0110, D3 = 1100이 있으면 패리티는 1011 XOR 0110 XOR 1100 = 0001이에요. D2가 든 디스크가 고장 나면 남은 값을 모두 XOR해서 되살려요. 1011 XOR 1100 XOR 0001 = 0110이니 원래 D2가 나와요. 새 디스크를 끼우면 이렇게 계산해 채워요.</p>
+<p>RAID는 컨트롤러 카드나 메인보드의 칩이 처리하는 하드웨어 방식과 운영체제가 처리하는 소프트웨어 방식이 있어요. 하드웨어 방식은 CPU 부담이 적고 소프트웨어 방식은 별도 장비가 없어서 값이 싸요. 서버에는 평소 놀고 있다가 디스크가 고장 나면 자동으로 그 자리를 채우는 예비 디스크(핫 스페어)를 같이 두기도 해요. 고장 난 디스크를 바꿔 끼우고 패리티로 내용을 다시 채우는 동안에는 속도가 떨어지고 그사이 다른 디스크가 고장 나면 RAID 5는 데이터를 잃어요. 디스크가 많거나 커서 복구가 오래 걸릴수록 RAID 6을 고르는 쪽이 안전해요.</p>
+<div class="mix"><h4>RAID와 백업</h4>
+<p>RAID는 디스크 고장에 대비한 이중화이고 백업이 아니에요. 실수로 파일을 지우면 RAID 1에서도 두 디스크에서 동시에 지워지고 컨트롤러가 고장 나거나 랜섬웨어가 걸려도 마찬가지예요. 그래서 RAID가 있어도 백업을 따로 해야 해요.</p></div>
+
+<div class="try">
+<p>디스크 5개를 RAID 5로 묶었어요. 디스크 하나는 1TB예요. (1) 쓸 수 있는 용량 (2) 동시에 고장 나도 데이터가 남는 디스크 수를 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) 4TB (2) 1개</p>
+<p>풀이 RAID 5의 용량은 (N - 1) × S = (5 - 1) × 1 = 4TB예요. 패리티가 디스크 하나 분량이라서 고장은 한 개까지만 견뎌요. 둘이 동시에 고장 나면 복구하지 못해요.</p>
+</details>
+</div>
+<div class="try">
+<p>매일 새벽 3시에 백업하는 시스템이 오후 3시에 장애가 났어요. (1) 잃을 수 있는 데이터의 최대 시간 (2) 이 시간과 연결되는 목표 이름을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) 12시간 (2) RPO</p>
+<p>풀이 마지막 백업이 새벽 3시이고 장애가 오후 3시라서 그 사이 12시간 치 데이터가 사라져요. 잃어도 되는 데이터의 시간 폭이 RPO(복구 시점 목표)예요. 서비스를 다시 열 때까지 걸리는 시간은 RTO예요.</p>
+</details>
+</div>
+
+<h3 id="k20-7">형상관리와 절차<span class="sub">식별, 통제, 감사, 기록</span></h3>
+<p>소프트웨어 형상 관리(Software Configuration Management, SCM)는 소프트웨어의 변경을 체계적으로 추적하고 통제하는 활동이에요. 프로젝트가 커지면 소스코드와 문서가 수시로 바뀌어요. 누가 언제 무엇을 왜 바꿨는지 알 수 없으면 버그가 생겼을 때 원인을 못 찾고 이전 상태로 되돌리지도 못해요. 여러 사람이 같은 파일을 동시에 고치면 서로의 작업을 덮어써 버리기도 해요. 형상관리가 있으면 마지막으로 잘 돌던 상태로 돌아갈 수 있고 두 사람이 고친 내용을 합치는 규칙이 생기며 어느 버전이 고객에게 나갔는지도 알 수 있어요.</p>
+<p>관리하는 대상을 형상 항목(Configuration Item, CI)이라고 해요. 소스코드뿐 아니라 요구사항 문서, 설계서, 테스트 케이스, 빌드 스크립트와 설정 파일이 모두 포함돼요. 형상관리의 절차는 네 단계예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>단계</th><th>하는 일</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>형상 식별(Identification)</th><td>관리할 형상 항목을 정하고 이름과 번호를 붙여요</td><td>login.py, 설계서 v1.2처럼 항목마다 고유한 이름과 버전을 줘요</td></tr>
+<tr><th>형상 통제(Control)</th><td>변경 요청을 심사해서 승인된 것만 반영해요</td><td>변경 요청서를 내고 변경 통제 위원회(CCB)가 승인해요</td></tr>
+<tr><th>형상 감사(Auditing)</th><td>기준선과 결과물이 일치하는지, 요구사항을 만족하는지 검증해요</td><td>승인된 변경만 들어갔는지 소스와 문서를 대조해요</td></tr>
+<tr><th>형상 기록(Status Accounting, 상태 보고)</th><td>항목의 현재 상태와 변경 이력을 기록하고 보고해요</td><td>누가 언제 무엇을 바꿨는지 이력과 보고서로 남겨요</td></tr>
+</tbody></table></div>
+<p class="tip">네 단계의 이름과 하는 일을 짝짓는 꼴이에요. 변경을 심사하고 승인하면 통제이고 승인된 대로 됐는지 검증하면 감사예요. 항목을 정하고 번호를 붙이면 식별이에요.</p>
+<p>기준선(Baseline)은 검토와 승인을 마쳐서 공식적으로 정해 둔 형상 항목의 기준 상태예요. 설계서를 승인한 시점의 설계서나 릴리스 1.0을 확정한 시점의 소스가 기준선이 돼요. 기준선이 정해지면 그 뒤의 변경은 마음대로 할 수 없고 반드시 변경 통제 절차를 거쳐요. 변경 통제 위원회(Change Control Board, CCB)는 변경 요청을 받아 영향과 비용을 검토하고 반영할지 결정하는 조직이에요. 개발자, 품질 담당, 관리자가 함께 구성해요. 변경이 승인돼서 반영되면 새로운 기준선이 만들어져요.</p>
+<ol class="steps">
+<li>고객이 로그인 화면을 바꿔 달라고 요청해요.</li>
+<li>변경 요청서가 접수되고 CCB가 영향 범위와 일정을 검토해 승인해요.</li>
+<li>개발자가 기준선에서 받은 소스를 고치고 이력을 남겨요.</li>
+<li>감사에서 승인된 변경만 들어갔는지 확인해요.</li>
+<li>기록에 변경 내용이 남고 새 기준선이 정해져요.</li>
+</ol>
+<p>형상관리 도구가 이 절차를 모두 대신하지는 않아요. 도구는 식별과 기록을 자동으로 해 주고 통제는 브랜치 보호나 승인 규칙으로 도와요. 감사와 승인 판단은 사람이 맡아요. 작은 팀에서는 CCB가 따로 없이 풀 리퀘스트 승인이 그 역할을 하기도 해요. 규모가 달라도 변경을 심사하고 기록한다는 원리는 같아요.</p>
+<div class="mix"><h4>형상 통제와 형상 감사</h4>
+<p>통제는 변경을 하기 전에 승인하는 절차이고 감사는 변경을 한 뒤에 그것이 승인과 일치하는지 확인하는 절차예요. 앞과 뒤로 기억하면 헷갈리지 않아요.</p></div>
+
+<h3 id="k20-8">버전 관리 도구의 종류<span class="sub">로컬, 중앙집중, 분산</span></h3>
+<p>형상관리를 해 주는 도구는 이력을 어디에 두느냐로 세 가지예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>방식</th><th>이력의 위치</th><th>대표 도구</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>로컬(Local)</th><td>내 컴퓨터의 한 곳</td><td>RCS</td><td>혼자 쓰기에 단순해요. 협업이 어려워요</td></tr>
+<tr><th>중앙집중식(Centralized)</th><td>서버 한 곳에 모든 이력이 있어요</td><td>CVS, SVN(Subversion)</td><td>개발자는 최신 파일을 받아(checkout) 고치고 서버에 올려요(commit). 서버가 멈추거나 네트워크가 끊기면 커밋과 이력 조회가 안 돼요</td></tr>
+<tr><th>분산(Distributed)</th><td>모든 개발자의 컴퓨터가 전체 이력의 복사본을 가져요</td><td>Git, Mercurial</td><td>서버 없이도 커밋과 이력 조회가 되고 브랜치 만들기가 빨라요. 서버가 망가져도 개발자 복사본으로 되살려요</td></tr>
+</tbody></table></div>
+<p>CVS는 파일 단위로 버전을 관리하는 옛 도구예요. SVN은 CVS를 개선해서 여러 파일을 한 번에 커밋하는 원자적 커밋과 디렉터리 이름 변경을 지원하고 저장소 전체에 하나의 리비전 번호를 매겨요. Git은 2005년 리누스 토르발스가 리눅스 커널을 관리하려고 만들었어요. 지금은 GitHub, GitLab, Bitbucket 같은 서비스가 Git 저장소를 호스팅해서 사실상 표준이에요.</p>
+<p class="tip">도구 이름을 주고 방식을 묻는 꼴이에요. CVS와 SVN은 중앙집중식이고 Git은 분산이에요. 분산은 로컬에 전체 이력이 있다는 점이 열쇠예요.</p>
+<p>중앙집중식과 분산식은 같은 일을 하는 명령 이름도 달라요. SVN에서 서버의 코드를 처음 받는 것은 checkout이고 이후 최신으로 맞추는 것은 update이며 변경을 서버에 올리는 것은 commit이에요. Git에서는 처음 받는 것이 clone이고 최신으로 맞추는 것이 pull이며 기록하는 commit과 서버에 올리는 push가 따로 있어요. SVN의 commit은 곧바로 서버에 반영되지만 Git의 commit은 내 저장소에만 쌓이고 push해야 서버에 가요.</p>
+<div class="mix"><h4>Git과 GitHub</h4>
+<p>Git은 내 컴퓨터에서 이력을 관리하는 프로그램이고 GitHub는 Git 저장소를 인터넷에 올려 협업하게 해 주는 서비스예요. GitHub 없이도 Git은 쓸 수 있어요.</p></div>
+
+<h3 id="k20-9">Git의 구조와 첫 커밋<span class="sub">init, add, commit, status, log</span></h3>
+<p>Git은 파일이 있는 곳을 세 영역으로 나눠 다뤄요. 작업 디렉터리(Working Directory)는 내가 파일을 고치는 폴더이고 스테이징 영역(Staging Area, Index)은 다음 커밋에 넣을 변경을 골라 담아 두는 곳이며 저장소(Repository)는 커밋이 쌓이는 이력이에요. 변경은 이 순서로 흘러요. 파일을 고치면 작업 디렉터리에만 반영되고 <code>git add</code>로 스테이징 영역에 올리고 <code>git commit</code>으로 저장소에 기록해요. 원격 저장소로 보내는 <code>git push</code>는 따로 해요.</p>
+<p>커밋(Commit)은 그 시점의 파일 상태를 담은 스냅샷에 메시지와 작성자와 시간을 붙인 기록이에요. 커밋마다 내용에서 계산한 40자리 번호(해시)가 붙고 보통 앞 7자리만 써요. 해시는 이전 커밋을 이어서 계산하므로 같은 내용이어도 시간이나 부모가 다르면 값이 달라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>git init</code></th><td>현재 폴더를 저장소로 만들어요. 숨은 .git 폴더가 생겨요</td></tr>
+<tr><th><code>git status</code></th><td>어떤 파일이 바뀌었고 무엇이 스테이징되었는지 보여 줘요(<code>-s</code>는 한 줄 요약)</td></tr>
+<tr><th><code>git add 파일</code></th><td>변경을 스테이징 영역에 올려요. <code>git add .</code>은 모두 올려요</td></tr>
+<tr><th><code>git commit -m "메시지"</code></th><td>스테이징한 변경을 커밋으로 기록해요</td></tr>
+<tr><th><code>git diff</code></th><td>작업 디렉터리와 스테이징 영역의 차이를 보여 줘요</td></tr>
+<tr><th><code>git log</code></th><td>커밋 이력을 최신부터 보여 줘요(<code>--oneline</code>은 한 줄씩)</td></tr>
+</tbody></table></div>
+<p class="tip"><code>add</code>와 <code>commit</code>의 순서를 따라가는 꼴이에요. add 없이 commit하면 바뀐 파일이 커밋에 들어가지 않아요. push는 내 저장소의 커밋을 원격에 올리는 별도 단계예요.</p>
+<figure class="ex">
+<figcaption>저장소를 만들고 두 번 커밋하기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>git init -b main shop</kbd>
+<samp>Initialized empty Git repository in /tmp/lab/shop/.git/</samp>
+$ <kbd>cd shop</kbd>
+$ <kbd>git status</kbd>
+<samp>On branch main
+
+No commits yet
+
+nothing to commit (create/copy files and use "git add" to track)</samp>
+$ <kbd>echo 'print(1)' &gt; app.py</kbd>
+$ <kbd>git status -s</kbd>
+<samp>?? app.py</samp>
+$ <kbd>git add app.py</kbd>
+$ <kbd>git status -s</kbd>
+<samp>A  app.py</samp>
+$ <kbd>git commit -m 'app 추가'</kbd>
+<samp>[main (root-commit) 80ccdaf] app 추가
+ 1 file changed, 1 insertion(+)
+ create mode 100644 app.py</samp>
+$ <kbd>git status</kbd>
+<samp>On branch main
+nothing to commit, working tree clean</samp>
+$ <kbd>echo 'print(2)' &gt;&gt; app.py</kbd>
+$ <kbd>git diff</kbd>
+<samp>diff --git a/app.py b/app.py
+index b917a72..f2db9da 100644
+--- a/app.py
++++ b/app.py
+@@ -1 +1,2 @@
+ print(1)
++print(2)</samp>
+$ <kbd>git add app.py</kbd>
+$ <kbd>git commit -m 'app 수정'</kbd>
+<samp>[main ef307c9] app 수정
+ 1 file changed, 1 insertion(+)</samp>
+$ <kbd>git log --oneline</kbd>
+<samp>ef307c9 app 수정
+80ccdaf app 추가</samp>
+$ <kbd>git log</kbd>
+<samp>commit ef307c9a9bce87d2b1cbccf8444110a5aaf61445
+Author: Kim &lt;kim@example.com&gt;
+Date:   Tue Dec 1 09:00:00 2026 +0900
+
+    app 수정
+
+commit 80ccdaf6f8601ad28800c53008cc3161061c8dc2
+Author: Kim &lt;kim@example.com&gt;
+Date:   Tue Dec 1 09:00:00 2026 +0900
+
+    app 추가</samp></pre>
+<p><code>git init -b main shop</code>이 shop 폴더에 빈 저장소를 만들고 main 브랜치를 기본으로 써요. 처음 <code>git status</code>는 아직 커밋이 없다는 뜻의 <code>No commits yet</code>이에요. 파일을 만들면 상태가 <code>??</code>(추적하지 않는 새 파일)이고 add 뒤에는 <code>A</code>(스테이징된 새 파일)가 돼요. 커밋하면 <code>root-commit</code>이라는 표시와 함께 앞 7자리 해시 80ccdaf가 나와요. 파일을 고친 뒤 <code>git diff</code>는 추가된 줄 앞에 <code>+</code>를 붙여요. 두 번째 커밋 뒤 <code>git log --oneline</code>에는 두 줄이 있고 <code>git log</code>는 해시 전체와 작성자와 날짜와 메시지를 보여 줘요.</p>
+</figure>
+<p>무시할 파일은 <code>.gitignore</code>에 패턴으로 적어요. 로그, 빌드 결과, 비밀번호 파일처럼 이력에 남기면 안 되거나 다시 만들 수 있는 파일이 대상이에요. 커밋에 이름을 붙이는 <code>git tag</code>는 릴리스 버전 표시에 써요.</p>
+<figure class="ex">
+<figcaption>.gitignore와 태그</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>echo '*.log' &gt; .gitignore</kbd>
+$ <kbd>echo debug &gt; debug.log</kbd>
+$ <kbd>echo hi &gt; a.txt</kbd>
+$ <kbd>git status -s</kbd>
+<samp>?? .gitignore
+?? a.txt</samp>
+$ <kbd>git add .</kbd>
+$ <kbd>git status -s</kbd>
+<samp>A  .gitignore
+A  a.txt</samp>
+$ <kbd>git commit -m '첫 커밋'</kbd>
+<samp>[main (root-commit) 803f0a9] 첫 커밋
+ 2 files changed, 2 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 a.txt</samp>
+$ <kbd>git tag v1.0</kbd>
+$ <kbd>git tag</kbd>
+<samp>v1.0</samp>
+$ <kbd>git show --stat --oneline HEAD</kbd>
+<samp>803f0a9 첫 커밋
+ .gitignore | 1 +
+ a.txt      | 1 +
+ 2 files changed, 2 insertions(+)</samp></pre>
+<p><code>.gitignore</code>에 <code>*.log</code>를 적었더니 debug.log는 status에 나오지 않아요. <code>git add .</code>이 .gitignore와 a.txt만 올렸어요. 커밋에 <code>v1.0</code> 태그를 붙이고 <code>git show --stat</code>은 그 커밋에서 바뀐 파일과 줄 수를 보여 줘요.</p>
+</figure>
+
+<h3 id="k20-10">브랜치와 merge<span class="sub">branch, checkout, switch, merge</span></h3>
+<p>브랜치(Branch)는 커밋의 흐름에 붙인 이동 가능한 이름표예요. 브랜치를 만들면 기존 코드를 건드리지 않고 새 기능을 따로 개발해요. 완성하면 본 줄기(main)에 합쳐요(merge). 브랜치 사이를 오가는 명령으로 예전에는 <code>git checkout</code>을 썼고 지금은 역할을 나눈 <code>git switch</code>(브랜치 이동)와 <code>git restore</code>(파일 복구)를 권해요. 둘 다 시험에 이름이 나올 수 있어서 같은 일을 하는 명령으로 알아 둬요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>git branch</code></th><td>브랜치 목록을 보여 줘요. 별표가 지금 브랜치예요</td></tr>
+<tr><th><code>git branch 이름</code></th><td>새 브랜치를 만들어요(이동은 하지 않아요)</td></tr>
+<tr><th><code>git switch 이름</code>, <code>git checkout 이름</code></th><td>그 브랜치로 이동해요</td></tr>
+<tr><th><code>git switch -c 이름</code>, <code>git checkout -b 이름</code></th><td>새 브랜치를 만들며 이동해요</td></tr>
+<tr><th><code>git merge 이름</code></th><td>그 브랜치를 지금 브랜치에 합쳐요</td></tr>
+<tr><th><code>git branch -d 이름</code></th><td>합친 브랜치를 지워요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>브랜치에서 개발하고 main에 합치기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>git branch</kbd>
+<samp>* main</samp>
+$ <kbd>git switch -c feature</kbd>
+<samp>Switched to a new branch 'feature'</samp>
+$ <kbd>git branch</kbd>
+<samp>* feature
+  main</samp>
+$ <kbd>echo f &gt; f.txt</kbd>
+$ <kbd>git add f.txt</kbd>
+$ <kbd>git commit -m 'f 추가'</kbd>
+<samp>[feature 1d617bb] f 추가
+ 1 file changed, 1 insertion(+)
+ create mode 100644 f.txt</samp>
+$ <kbd>git switch main</kbd>
+<samp>Switched to branch 'main'</samp>
+$ <kbd>ls</kbd>
+<samp>a.txt</samp>
+$ <kbd>git merge feature</kbd>
+<samp>Updating d719c52..1d617bb
+Fast-forward
+ f.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 f.txt</samp>
+$ <kbd>ls</kbd>
+<samp>a.txt
+f.txt</samp>
+$ <kbd>git log --oneline --graph</kbd>
+<samp>* 1d617bb f 추가
+* d719c52 a 추가</samp>
+$ <kbd>git branch -d feature</kbd>
+<samp>Deleted branch feature (was 1d617bb).</samp>
+$ <kbd>git branch</kbd>
+<samp>* main</samp></pre>
+<p>feature 브랜치로 이동한 뒤 f.txt를 커밋하면 main에는 f.txt가 없어요. main으로 돌아와 <code>git merge feature</code>를 하면 <code>Fast-forward</code>라고 나오고 f.txt가 생겨요. main이 그동안 그대로여서 main의 이름표를 feature가 가리키는 최신 커밋으로 옮기기만 했기 때문이에요. 그래프도 일직선이에요. 합친 뒤 <code>git branch -d</code>로 지워도 커밋은 남아요.</p>
+</figure>
+<p>두 브랜치가 갈라져서 각자 새 커밋을 만들었으면 fast-forward가 안 되고 두 줄기를 합친 새 커밋(병합 커밋)이 생겨요.</p>
+<figure class="ex">
+<figcaption>갈라진 두 브랜치를 합치면 병합 커밋이 생겨요</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>git merge dev -m 'dev 합치기'</kbd>
+<samp>Merge made by the 'ort' strategy.
+ d.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 d.txt</samp>
+$ <kbd>git log --oneline --graph</kbd>
+<samp>*   baf59ef dev 합치기
+|\  
+| * 534b11f d 추가
+* | 049500b m 추가
+|/  
+* d719c52 a 추가</samp></pre>
+<p>dev에서 d 추가를 main에서 m 추가를 각각 커밋한 상태에서 합쳤어요. 그래프의 위쪽 <code>*</code>가 병합 커밋 baf59ef이고 두 줄기가 갈라졌다가 만나요. 병합 커밋은 부모가 둘이에요.</p>
+</figure>
+<p>두 브랜치가 같은 파일의 같은 줄을 서로 다르게 고쳤으면 Git은 어느 쪽이 맞는지 판단하지 못해요. 이것이 충돌(Conflict)이고 사람이 직접 풀어요.</p>
+<figure class="ex">
+<figcaption>충돌을 직접 풀고 마무리하기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>git merge feature</kbd>
+<samp>Auto-merging a.txt
+CONFLICT (content): Merge conflict in a.txt
+Automatic merge failed; fix conflicts and then commit the result.</samp>
+$ <kbd>git status -s</kbd>
+<samp>UU a.txt</samp>
+$ <kbd>cat a.txt</kbd>
+<samp>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+main
+=======
+feature
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature</samp>
+$ <kbd>echo 'main과 feature 합침' &gt; a.txt</kbd>
+$ <kbd>git add a.txt</kbd>
+$ <kbd>git commit -m '충돌 해결'</kbd>
+<samp>[main eb5ae38] 충돌 해결</samp>
+$ <kbd>git log --oneline --graph</kbd>
+<samp>*   eb5ae38 충돌 해결
+|\  
+| * ad728ce feature 수정
+* | 98163c3 main 수정
+|/  
+* 661a6b9 base</samp></pre>
+<p>base에서 갈라진 두 브랜치가 a.txt를 각각 main과 feature로 고쳤어요. 합치면 <code>CONFLICT</code>가 나고 status는 <code>UU</code>(양쪽이 수정)예요. 파일에는 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code>와 <code>=======</code> 사이가 내 쪽(main)이고 <code>=======</code>와 <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature</code> 사이가 합치려는 쪽이에요. 파일을 원하는 내용으로 고치고 표시를 지운 뒤 <code>git add</code>와 <code>git commit</code>을 하면 병합이 끝나요.</p>
+</figure>
+<figure class="ex">
+<figcaption>바꾼 파일을 되돌리고 브랜치 만들기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>echo oops &gt;&gt; a.txt</kbd>
+$ <kbd>git status -s</kbd>
+<samp> M a.txt</samp>
+$ <kbd>git restore a.txt</kbd>
+$ <kbd>git status -s</kbd>
+$ <kbd>git checkout -b hotfix</kbd>
+<samp>Switched to a new branch 'hotfix'</samp>
+$ <kbd>git checkout main</kbd>
+<samp>Switched to branch 'main'</samp>
+$ <kbd>git branch</kbd>
+<samp>  hotfix
+* main</samp></pre>
+<p><code>git restore a.txt</code>는 스테이징하지 않은 변경을 마지막 커밋 상태로 되돌려 status가 깨끗해져요. 되돌린 내용은 복구할 수 없으니 신중하게 써요. <code>git checkout -b hotfix</code>는 <code>git switch -c hotfix</code>와 같은 일이고 <code>git checkout main</code>은 <code>git switch main</code>과 같아요.</p>
+</figure>
+
+<h3 id="k20-11">원격 저장소<span class="sub">clone, push, fetch, pull</span></h3>
+<p>원격 저장소(Remote)는 서버에 둔 저장소예요. 여러 사람이 이곳을 중심으로 코드를 주고받아요. 원격 저장소를 내 컴퓨터로 복제하는 명령이 <code>git clone 주소</code>예요. 전체 이력을 받아 오고 원격 저장소에 origin이라는 이름을 붙여 둬요. 내 커밋을 원격에 올리는 것이 <code>git push</code>이고 원격의 새 커밋을 받아 오는 것이 <code>git fetch</code>와 <code>git pull</code>이에요. fetch는 새 커밋을 받아 오기만 하고 내 작업은 건드리지 않아요. pull은 fetch한 뒤 현재 브랜치에 바로 합치는(merge) 명령이에요. 그래서 pull은 fetch와 merge를 합친 명령이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>git clone 주소</code></th><td>원격 저장소를 통째로 복제해요</td></tr>
+<tr><th><code>git remote -v</code></th><td>연결된 원격 저장소의 이름과 주소를 보여 줘요</td></tr>
+<tr><th><code>git push</code></th><td>내 커밋을 원격에 올려요. 처음에는 <code>git push -u origin main</code>으로 연결해요</td></tr>
+<tr><th><code>git fetch</code></th><td>원격의 새 커밋만 받아 와요(내 브랜치는 그대로)</td></tr>
+<tr><th><code>git pull</code></th><td>fetch와 merge를 한 번에 해요</td></tr>
+</tbody></table></div>
+<p class="tip">fetch와 pull을 가르는 꼴이에요. 합치는 단계까지 하면 pull이고 받기만 하면 fetch예요. clone은 처음 한 번 복제하고 pull은 그 뒤에 변경을 받아요.</p>
+<figure class="ex">
+<figcaption>두 사람이 원격 저장소로 코드를 주고받기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>git clone remote.git kim</kbd>
+<samp>Cloning into 'kim'...
+warning: You appear to have cloned an empty repository.
+done.</samp>
+$ <kbd>cd kim</kbd>
+$ <kbd>echo a &gt; a.txt</kbd>
+$ <kbd>git add a.txt</kbd>
+$ <kbd>git commit -m 'a 추가'</kbd>
+<samp>[main (root-commit) d719c52] a 추가
+ 1 file changed, 1 insertion(+)
+ create mode 100644 a.txt</samp>
+$ <kbd>git push -u origin main</kbd>
+<samp>To /tmp/lab/remote.git
+ * [new branch]      main -&gt; main
+branch 'main' set up to track 'origin/main'.</samp>
+$ <kbd>cd ..</kbd>
+$ <kbd>git clone remote.git lee</kbd>
+<samp>Cloning into 'lee'...
+done.</samp>
+$ <kbd>cd lee</kbd>
+$ <kbd>ls</kbd>
+<samp>a.txt</samp>
+$ <kbd>echo b &gt; b.txt</kbd>
+$ <kbd>git add b.txt</kbd>
+$ <kbd>git commit -m 'b 추가'</kbd>
+<samp>[main 8a6700b] b 추가
+ 1 file changed, 1 insertion(+)
+ create mode 100644 b.txt</samp>
+$ <kbd>git push</kbd>
+<samp>To /tmp/lab/remote.git
+   d719c52..8a6700b  main -&gt; main</samp>
+$ <kbd>cd ../kim</kbd>
+$ <kbd>git fetch</kbd>
+<samp>From /tmp/lab/remote
+   d719c52..8a6700b  main       -&gt; origin/main</samp>
+$ <kbd>git status -sb</kbd>
+<samp>## main...origin/main [behind 1]</samp>
+$ <kbd>git pull</kbd>
+<samp>Updating d719c52..8a6700b
+Fast-forward
+ b.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 b.txt</samp>
+$ <kbd>ls</kbd>
+<samp>a.txt
+b.txt</samp>
+$ <kbd>git log --oneline</kbd>
+<samp>8a6700b b 추가
+d719c52 a 추가</samp>
+$ <kbd>git remote -v</kbd>
+<samp>origin	/tmp/lab/remote.git (fetch)
+origin	/tmp/lab/remote.git (push)</samp></pre>
+<p>remote.git이 서버 역할의 원격 저장소예요. kim이 첫 파일을 커밋하고 <code>git push -u origin main</code>으로 올렸어요. lee가 <code>git clone</code>으로 받아서 b.txt를 추가하고 push했어요. kim 쪽에서 <code>git fetch</code>를 하면 origin/main이 앞서 있다는 줄이 나오고 <code>git status -sb</code>는 <code>[behind 1]</code>로 한 커밋 뒤처졌다고 알려 줘요. 이때 작업 폴더에는 b.txt가 없어요. <code>git pull</code>로 합치면 b.txt가 나타나고 log에 두 커밋이 모두 보여요.</p>
+</figure>
+
+<p>여럿이 일할 때는 브랜치를 쓰는 약속을 정해 두면 편해요. main에는 언제든 배포할 수 있는 코드만 두고 기능마다 feature 브랜치를 따로 만들어 개발해요. 완성한 기능은 원격에 push하고 풀 리퀘스트(Pull Request)로 팀원의 검토(코드 리뷰)를 받은 뒤 main에 합쳐요. 운영에서 급한 버그가 나면 main에서 hotfix 브랜치를 따서 고치고 바로 합쳐요. 이 흐름은 앞 단원에서 본 개발, 테스트, 운영 환경 분리와 이어져요. 코드는 feature 브랜치에서 개발 환경으로 돌고 main에 합쳐지면 테스트와 운영으로 배포돼요.</p>
+<p>커밋 하나에는 하나의 목적만 담고 메시지는 무엇을 왜 바꿨는지 알 수 있게 써요. 이력이 읽히는 저장소가 형상 기록의 역할을 해요.</p>
+
+<h3 id="k20-12">되돌리기<span class="sub">reset과 revert</span></h3>
+<p>커밋한 뒤 되돌리는 방법은 둘이에요. <code>git revert</code>는 지정한 커밋의 변경을 거꾸로 적용하는 새 커밋을 만들어요. 이력이 지워지지 않아서 이미 원격에 올린 공유 브랜치에서도 안전해요. <code>git reset</code>은 브랜치가 가리키는 위치를 과거 커밋으로 옮겨요. 이후 커밋이 이력에서 사라져서 이미 공유한 커밋에는 쓰지 않아요.</p>
+<figure class="ex">
+<figcaption>revert는 되돌리는 커밋을 새로 만들어요</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>git log --oneline</kbd>
+<samp>8aeefa7 v3
+376ce67 v2
+5698047 v1</samp>
+$ <kbd>git revert --no-edit HEAD</kbd>
+<samp>[main 29bab3e] Revert "v3"
+ Date: Tue Dec 1 09:00:00 2026 +0900
+ 1 file changed, 1 insertion(+), 1 deletion(-)</samp>
+$ <kbd>cat a.txt</kbd>
+<samp>two</samp>
+$ <kbd>git log --oneline</kbd>
+<samp>29bab3e Revert "v3"
+8aeefa7 v3
+376ce67 v2
+5698047 v1</samp></pre>
+<p>a.txt를 one, two, three로 세 번 커밋했어요. <code>git revert --no-edit HEAD</code>는 마지막 커밋 v3의 변경을 취소하는 커밋 <code>Revert "v3"</code>를 새로 만들어서 내용이 two로 돌아가요. log에는 v3가 그대로 남아 있고 위에 되돌리는 커밋이 하나 더 쌓였어요.</p>
+</figure>
+<p>reset은 옵션 세 가지가 어디까지 되돌리느냐를 가려요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>커밋(HEAD)</th><th>스테이징 영역</th><th>작업 디렉터리</th></tr></thead>
+<tbody>
+<tr><th><code>--soft</code></th><td>옮겨요</td><td>그대로 둬요</td><td>그대로 둬요</td></tr>
+<tr><th><code>--mixed</code>(기본)</th><td>옮겨요</td><td>되돌려요</td><td>그대로 둬요</td></tr>
+<tr><th><code>--hard</code></th><td>옮겨요</td><td>되돌려요</td><td>되돌려요(변경이 사라져요)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>reset의 soft, mixed, hard 비교</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>git reset --soft HEAD~1</kbd>
+$ <kbd>git log --oneline</kbd>
+<samp>376ce67 v2
+5698047 v1</samp>
+$ <kbd>git status -s</kbd>
+<samp>M  a.txt</samp>
+$ <kbd>git reset HEAD~1</kbd>
+<samp>Unstaged changes after reset:
+M	a.txt</samp>
+$ <kbd>git log --oneline</kbd>
+<samp>5698047 v1</samp>
+$ <kbd>git status -s</kbd>
+<samp> M a.txt</samp>
+$ <kbd>cat a.txt</kbd>
+<samp>three</samp>
+$ <kbd>git reset --hard HEAD</kbd>
+<samp>HEAD is now at 5698047 v1</samp>
+$ <kbd>cat a.txt</kbd>
+<samp>one</samp>
+$ <kbd>git status -s</kbd></pre>
+<p><code>--soft HEAD~1</code>은 마지막 커밋만 취소하고 그 변경(three)은 스테이징된 채 남겨요. status가 <code>M </code>(첫 칸이 스테이징)이에요. 옵션 없는 <code>reset HEAD~1</code>은 mixed라서 한 커밋 더 거슬러 올라가고 스테이징은 풀지만 파일 내용은 three로 남아서 status가 <code> M</code>(둘째 칸이 작업 디렉터리)이에요. <code>--hard HEAD</code>는 작업 디렉터리까지 마지막 커밋 상태로 되돌려서 내용이 one이 되고 status가 비어요. <code>HEAD~1</code>은 지금 커밋의 한 칸 앞 커밋이에요.</p>
+</figure>
+<div class="mix"><h4>reset과 revert</h4>
+<p>reset은 이력을 뒤로 감아서 커밋을 없애고 revert는 이력을 그대로 두고 취소 커밋을 더해요. 혼자 쓰는 로컬 작업은 reset도 괜찮고 이미 push한 커밋을 취소할 때는 revert를 써요. 명령을 정리하면 다음과 같아요.</p></div>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>용도</th></tr></thead>
+<tbody>
+<tr><th><code>git init</code></th><td>저장소 만들기</td></tr>
+<tr><th><code>git clone</code></th><td>원격 저장소 복제</td></tr>
+<tr><th><code>git add</code></th><td>변경을 스테이징</td></tr>
+<tr><th><code>git commit</code></th><td>스테이징한 변경을 기록</td></tr>
+<tr><th><code>git status</code></th><td>현재 상태 확인</td></tr>
+<tr><th><code>git log</code></th><td>커밋 이력 보기</td></tr>
+<tr><th><code>git branch</code></th><td>브랜치 만들기와 목록</td></tr>
+<tr><th><code>git checkout</code>, <code>git switch</code></th><td>브랜치 이동</td></tr>
+<tr><th><code>git merge</code></th><td>브랜치 합치기</td></tr>
+<tr><th><code>git push</code></th><td>원격에 올리기</td></tr>
+<tr><th><code>git pull</code></th><td>원격 변경을 받아 합치기</td></tr>
+<tr><th><code>git fetch</code></th><td>원격 변경만 받아 오기</td></tr>
+<tr><th><code>git reset</code></th><td>이전 커밋으로 되돌리기(이력 제거)</td></tr>
+<tr><th><code>git revert</code></th><td>변경을 취소하는 새 커밋 만들기</td></tr>
+</tbody></table></div>
+
+<div class="try">
+<p>다음 일을 하는 Git 명령을 쓰세요. (1) 현재 폴더에 새 저장소 만들기 (2) 원격 저장소 복제 (3) a.py를 다음 커밋에 넣을 후보로 올리기 (4) 메시지 "로그인 추가"로 커밋 (5) 원격에 올리기</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) <code>git init</code> (2) <code>git clone 주소</code> (3) <code>git add a.py</code> (4) <code>git commit -m "로그인 추가"</code> (5) <code>git push</code></p>
+<p>풀이 변경은 add로 스테이징하고 commit으로 기록하고 push로 원격에 보내는 순서예요. 원격 저장소 복제는 clone이 맡아요.</p>
+</details>
+</div>
+<div class="try">
+<p>형상관리 절차 네 단계 가운데 다음 설명에 해당하는 단계를 쓰세요. (1) 관리할 항목에 이름과 번호를 붙인다 (2) 변경 요청을 심사해 승인한다 (3) 변경이 승인과 일치하는지 확인한다 (4) 변경 이력을 남기고 보고한다</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) 형상 식별 (2) 형상 통제 (3) 형상 감사 (4) 형상 기록(상태 보고)</p>
+<p>풀이 항목을 정하면 식별이고 승인은 통제이며 일치 확인은 감사이고 이력을 남기는 일은 기록이에요. 승인은 변경 전에 감사는 변경 후에 이뤄져요.</p>
+</details>
+</div>
+<div class="try">
+<p>CVS, SVN, Git, RCS를 로컬, 중앙집중식, 분산으로 나누세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 로컬은 RCS, 중앙집중식은 CVS와 SVN, 분산은 Git이에요.</p>
+<p>풀이 이력이 한 서버에 모여 있으면 중앙집중식이고 모든 개발자의 컴퓨터에 전체 이력이 있으면 분산이에요. RCS는 한 컴퓨터에서 파일 버전을 관리하는 로컬 방식이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>main에서 <code>git merge dev</code>를 했더니 <code>CONFLICT (content): Merge conflict in app.py</code>가 나왔어요. 충돌을 푼 뒤 병합을 마치는 명령 두 개를 순서대로 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>git add app.py</code>, <code>git commit</code></p>
+<p>풀이 충돌 표시를 지우고 내용을 정한 파일을 add로 해결됐다고 알리고 commit으로 병합 커밋을 만들어요. 중간에 취소하려면 <code>git merge --abort</code>를 써요.</p>
+</details>
+</div>
+<div class="try">
+<p>이미 원격에 push한 커밋 하나에 버그가 있어서 취소하려고 해요. 이력을 지우지 않고 취소하는 명령은 reset과 revert 가운데 무엇인가요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> revert</p>
+<p>풀이 revert는 취소하는 새 커밋을 더해서 다른 사람이 받은 이력과 어긋나지 않아요. reset으로 지우면 다른 사람의 저장소와 이력이 달라져서 혼란이 생겨요.</p>
+</details>
+</div>
+
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=6j-fNx934kc">백업 용량 산정 기법</a><span>이기적 영진닷컴 프로그래밍기능사 필기 07-01-01, 한국어 영상. 백업 용량 계산을 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=lp-rjsfoCYg">백업 시스템 종류 및 복원</a><span>이기적 영진닷컴 프로그래밍기능사 필기 07-01-02, 한국어 영상 12분. 전체, 증분, 차등 백업과 복원을 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=KL4R-3QueMY">소스코드 형상 관리</a><span>이기적 영진닷컴 프로그래밍기능사 필기 07-01-03, 한국어 영상 6분</span></li>
+<li><a href="https://git-scm.com/book/ko/v2">Pro Git 한국어판</a><span>Git 공식 사이트의 책, 한국어 글. 브랜치와 원격 저장소를 그림으로 설명해요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study19.html"><small>앞 단원</small>19. 개발환경 구축</a>
+<a class="quiz" href="quiz.html#u20"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: Q-Net 출제기준 뷰어 jmCd 6921, 2027.1.1~2029.12.31, 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

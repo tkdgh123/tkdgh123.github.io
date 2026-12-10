@@ -1,0 +1,1811 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>프로그래밍기능사 공부 7. Java로 읽는 객체지향</title>
+<meta name="description" content="프로그래밍기능사 7단원 Java로 읽는 객체지향. Java 문제는 어느 줄이 언제 실행되는가를 줄 단위로 따라가면 풀려요. 생성자 순서, 오버라이딩, 예외 흐름이 모두 같은 요령이에요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>프로그래밍기능사</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 프로그래밍 언어와 번역</a></li>
+<li><a href="study2.html">2 자료형, 변수, 연산자</a></li>
+<li><a href="study3.html">3 순차, 선택, 반복 구문</a></li>
+<li><a href="study4.html">4 배열, 문자열, 포인터</a></li>
+<li><a href="study5.html">5 함수, 재귀, 변수의 범위</a></li>
+<li><a href="study6.html">6 객체지향 개념</a></li>
+<li class="here"><a href="study7.html" aria-current="page">7 Java로 읽는 객체지향</a>
+<ol>
+<li><a href="#k7-1">클래스 하나짜리 프로그램 읽기</a></li>
+<li><a href="#k7-2">클래스와 객체, 참조 변수</a></li>
+<li><a href="#k7-3">생성자와 this</a></li>
+<li><a href="#k7-4">상속과 super</a></li>
+<li><a href="#k7-5">생성자 호출 순서 출력 추적</a></li>
+<li><a href="#k7-6">super()가 첫 줄이 아닐 때</a></li>
+<li><a href="#k7-7">오버라이딩과 @Override</a></li>
+<li><a href="#k7-8">업캐스팅과 다운캐스팅</a></li>
+<li><a href="#k7-9">static 필드와 메서드</a></li>
+<li><a href="#k7-10">final</a></li>
+<li><a href="#k7-11">추상 클래스</a></li>
+<li><a href="#k7-12">인터페이스와 implements</a></li>
+<li><a href="#k7-13">String의 ==와 equals</a></li>
+<li><a href="#k7-14">예외 처리</a></li>
+<li><a href="#k7-15">배열과 향상된 for</a></li>
+<li><a href="#k7-16">자주 쓰는 표준 라이브러리</a></li>
+</ol></li>
+<li><a href="study8.html">8 Python으로 읽는 객체지향과 스크립트</a></li>
+<li><a href="study9.html">9 네트워크 기초</a></li>
+<li><a href="study10.html">10 데이터베이스 개념과 모델링</a></li>
+<li><a href="study11.html">11 자료구조 기본</a></li>
+<li><a href="study12.html">12 UI와 UX, UI 테스트</a></li>
+<li><a href="study13.html">13 HTML, CSS, JavaScript 기초</a></li>
+<li><a href="study14.html">14 데이터 조회 SQL</a></li>
+<li><a href="study15.html">15 데이터 정의, 수정과 트랜잭션</a></li>
+<li><a href="study16.html">16 애플리케이션 테스트와 디버깅</a></li>
+<li><a href="study17.html">17 애플리케이션 배포, DevOps와 CI/CD</a></li>
+<li><a href="study18.html">18 운영체제 개념과 기본 명령어</a></li>
+<li><a href="study19.html">19 개발환경 구축</a></li>
+<li><a href="study20.html">20 백업, 복원과 형상관리</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u7">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 6">
+<section id="k7">
+<h2>Java로 읽는 객체지향</h2>
+<p class="where">출제기준 1.2 객체지향 프로그래밍 언어 활용하기 (클래스, 상속, 다형성, 추상화) 와 실기 Java</p>
+<p class="gist">Java 문제는 <b>어느 줄이 언제 실행되는가</b>를 줄 단위로 따라가면 풀려요. 생성자 순서, 오버라이딩, 예외 흐름이 모두 같은 요령이에요.</p>
+<p>앞 단원에서 배운 객체지향 용어를 Java 코드로 읽는 단원이에요. 클래스 하나짜리 프로그램부터 시작해서 생성자, 상속, 오버라이딩, static, 추상 클래스와 인터페이스, 문자열 비교, 예외 처리, 표준 라이브러리 순서로 쌓아요. 실기 필답형과 필기가 모두 Java 코드의 실행 결과를 물어서 이 단원 하나가 두 시험에 걸쳐요.</p>
+
+<h3 id="k7-1">클래스 하나짜리 프로그램 읽기<span class="sub">main이 어디고 무엇이 출력되나</span></h3>
+<p>Java는 모든 코드가 클래스 안에 들어가요. 실행은 <code>public static void main(String[] args)</code>라는 메서드에서 시작해서 위에서 아래로 한 줄씩 가요. 중괄호 <code>{ }</code>가 묶음의 범위이고 문장 끝에는 세미콜론을 붙여요. 변수는 쓰기 전에 타입을 적어야 해요(<code>int</code> 정수, <code>double</code> 실수, <code>boolean</code> 참거짓, <code>char</code> 글자 하나, <code>String</code> 문자열).</p>
+<p><code>public static void main(String[] args)</code>의 낱말은 하나씩 뜻이 있어요. <code>public</code>은 어디서나 부를 수 있다는 뜻이고 <code>static</code>은 객체 없이 JVM이 바로 부를 수 있다는 뜻이에요. <code>void</code>는 돌려주는 값이 없다는 뜻이고 <code>String[] args</code>는 실행할 때 받는 글자 목록이에요. 파일 이름은 <code>public</code> 클래스 이름과 같아서 <code>Main.java</code> 안의 <code>public class Main</code>이 한 쌍이에요. <code>public</code> 클래스는 파일 하나에 하나만 둘 수 있고 나머지 클래스는 <code>public</code> 없이 같은 파일에 적어요.</p>
+<p>출력 문제를 읽는 순서를 하나로 정해 두면 실수가 줄어요.</p>
+<ol class="steps">
+<li><code>main</code> 메서드를 찾고 그 첫 줄에서 시작해요.</li>
+<li><code>new</code>를 만날 때마다 그 클래스의 생성자로 가서 부모 쪽부터 한 줄씩 따라가요.</li>
+<li>메서드를 부르는 줄에서는 실제로 만든 객체의 클래스부터 그 메서드를 찾아요. 필드와 static 메서드는 변수의 선언 타입을 봐요.</li>
+<li>변수 값이 바뀔 때마다 표에 적고 출력문에서는 print인지 println인지 구분해요.</li>
+<li>컴파일 오류가 보이면 출력은 없다고 답하고 오류 줄을 찾아요.</li>
+</ol>
+
+<p class="tip">출력 문제는 println과 print를 먼저 가려요. println은 출력하고 줄을 바꾸고 print는 줄을 바꾸지 않아요. 보기가 한 줄인지 두 줄인지가 여기서 갈려요.</p>
+<figure class="ex">
+<figcaption>for 문으로 합을 구하고 출력하기</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        int sum = 0;
+        for (int i = 1; i &lt;= 4; i++) {
+            sum += i;
+        }
+        String msg = "합계 " + sum;
+        System.out.println(msg);
+        System.out.print("A");
+        System.out.print("B");
+        System.out.println();
+        System.out.println(7 / 2 + " " + 7 % 2 + " " + 7 / 2.0);
+    }
+}
+<samp>합계 10
+AB
+3 1 3.5</samp></pre>
+<p>i가 1, 2, 3, 4일 때 sum이 1, 3, 6, 10이 돼요. <code>"합계 " + sum</code>은 문자열에 정수를 이어 붙여 "합계 10"을 만들어요. print 두 번은 AB를 한 줄에 찍고 빈 println이 줄만 바꿔요. 마지막 줄에서 <code>7 / 2</code>는 정수끼리라 3이고 <code>7 % 2</code>는 나머지 1이에요. <code>7 / 2.0</code>은 한쪽이 실수라 3.5예요. 연산 순서는 왼쪽부터이고 문자열 <code>" "</code>를 만나면 그 뒤로는 이어 붙이기예요.</p>
+</figure>
+
+<p>시험 코드를 읽을 때 자주 걸리는 기본 문법을 먼저 정리해요. 정수와 실수 타입은 크기가 정해져 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>타입</th><th>크기</th><th>범위나 쓰임</th></tr></thead>
+<tbody>
+<tr><th><code>byte</code></th><td>1바이트</td><td>-128 ~ 127</td></tr>
+<tr><th><code>short</code></th><td>2바이트</td><td>-32768 ~ 32767</td></tr>
+<tr><th><code>int</code></th><td>4바이트</td><td>약 -21억 ~ 21억(<code>Integer.MAX_VALUE</code> 2147483647). 정수 리터럴의 기본 타입</td></tr>
+<tr><th><code>long</code></th><td>8바이트</td><td>리터럴 뒤에 <code>L</code>(<code>5L</code>)</td></tr>
+<tr><th><code>float</code></th><td>4바이트</td><td>리터럴 뒤에 <code>f</code>(<code>1.5f</code>)</td></tr>
+<tr><th><code>double</code></th><td>8바이트</td><td>실수 리터럴의 기본 타입</td></tr>
+<tr><th><code>char</code></th><td>2바이트</td><td>글자 하나, 작은따옴표(<code>'A'</code>). 정수처럼 계산돼요</td></tr>
+<tr><th><code>boolean</code></th><td>-</td><td><code>true</code>나 <code>false</code></td></tr>
+</tbody></table></div>
+<p>작은 타입에서 큰 타입으로는 자동으로 바뀌고(<code>int</code>에서 <code>long</code>, <code>double</code>으로) 큰 타입에서 작은 타입으로는 <code>(int) 3.99</code>처럼 괄호로 적어야 하며 이때 소수부와 넘치는 비트는 잘려요. 정수끼리의 나눗셈은 정수예요. <code>switch</code>는 일치하는 <code>case</code>부터 <code>break</code>를 만날 때까지 아래로 계속 실행돼요.</p>
+<figure class="ex">
+<figcaption>형 변환, 넘침, switch와 break, continue</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        int a = 10;
+        long b = a * 3L;
+        double c = a / 4;
+        double d = a / 4.0;
+        int e = (int) 3.99;
+        char ch = 'A';
+        ch += 2;
+        int code = ch + 1;
+        int big = Integer.MAX_VALUE;
+        big++;
+        byte by = (byte) 130;
+        System.out.println(b + " " + c + " " + d + " " + e + " " + ch + " " + code + " " + big + " " + by);
+        int day = 2;
+        String name = "";
+        switch (day) {
+            case 1: name += "월";
+            case 2: name += "화";
+            case 3: name += "수"; break;
+            default: name += "?";
+        }
+        System.out.println(name);
+        int i = 0;
+        int count = 0;
+        while (true) {
+            i++;
+            if (i % 2 == 0) continue;
+            if (i &gt; 7) break;
+            count += i;
+        }
+        System.out.println(i + " " + count);
+    }
+}
+<samp>30 2.0 2.5 3 C 68 -2147483648 -126
+화수
+9 16</samp></pre>
+<p><code>a / 4</code>는 정수 나눗셈이라 2이고 그 값을 double에 담으니 2.0이에요. <code>a / 4.0</code>은 2.5예요. <code>(int) 3.99</code>는 반올림 없이 3이에요. 'A'에 2를 더하면 'C'이고 <code>ch + 1</code>은 글자 코드 67에 1을 더한 정수 68이에요. int의 최댓값에 1을 더하면 최솟값으로 돌아가고 130을 byte로 자르면 130 - 256 = -126이에요. day가 2라서 case 2부터 실행되고 "화"가 붙은 뒤 break가 없어 case 3의 "수"까지 붙고 break에서 빠져나와요. while은 홀수 1, 3, 5, 7을 count에 더해 16이 되고 i가 8일 때는 continue, 9일 때 break로 끝나서 "9 16"이에요.</p>
+</figure>
+
+<h3 id="k7-2">클래스와 객체, 참조 변수<span class="sub">new로 만든 것은 변수에 주소만 담겨요</span></h3>
+<p>클래스(class)는 설계도이고 객체(object)는 <code>new</code>로 만든 실물이에요. 클래스 안에는 데이터를 담는 필드(field, 멤버 변수)와 동작을 적는 메서드(method)가 있어요. 클래스 타입 변수에는 객체가 있는 곳을 가리키는 참조(reference)가 담겨요. 그래서 변수를 다른 변수에 대입하면 객체가 복사되지 않고 같은 객체를 두 변수가 가리켜요.</p>
+<figure class="ex">
+<figcaption>한 객체를 변수 두 개가 가리키기</figcaption>
+<pre class="run" data-tool="Java">class Account {
+    String owner;
+    int balance;
+
+    Account(String owner, int balance) {
+        this.owner = owner;
+        this.balance = balance;
+    }
+
+    void deposit(int amount) {
+        balance = balance + amount;
+    }
+
+    void show() {
+        System.out.println(owner + " " + balance);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Account a = new Account("김민수", 1000);
+        Account b = a;
+        a.deposit(500);
+        b.deposit(200);
+        a.show();
+        Account c = new Account("이서연", 300);
+        c.show();
+        System.out.println(a == b);
+        System.out.println(a == c);
+    }
+}
+<samp>김민수 1700
+이서연 300
+true
+false</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>실행한 줄</th><th>a</th><th>b</th><th>c</th><th>객체 1 (김민수)</th><th>객체 2 (이서연)</th></tr></thead>
+<tbody>
+<tr><th>Account a = new ...</th><td>객체 1</td><td>없음</td><td>없음</td><td>balance 1000</td><td>없음</td></tr>
+<tr><th>Account b = a</th><td>객체 1</td><td>객체 1</td><td>없음</td><td>balance 1000</td><td>없음</td></tr>
+<tr><th>a.deposit(500)</th><td>객체 1</td><td>객체 1</td><td>없음</td><td class="hit">balance 1500</td><td>없음</td></tr>
+<tr><th>b.deposit(200)</th><td>객체 1</td><td>객체 1</td><td>없음</td><td class="hit">balance 1700</td><td>없음</td></tr>
+<tr><th>Account c = new ...</th><td>객체 1</td><td>객체 1</td><td>객체 2</td><td>balance 1700</td><td>balance 300</td></tr>
+</tbody></table></div>
+<p>b에 넣은 200도 a가 가리키는 같은 객체에 들어가서 balance가 1700이에요. 참조 변수끼리 <code>==</code>로 비교하면 같은 객체를 가리키는지를 봐서 <code>a == b</code>는 true, 내용이 비슷해도 따로 만든 <code>a == c</code>는 false예요.</p>
+</figure>
+<p>필드는 값을 안 넣어도 기본값이 들어가요. 정수형은 0, 실수형은 0.0, boolean은 false, 참조형(String 포함)은 <code>null</code>이에요. 메서드 안의 지역 변수에는 이 기본값이 없어서 값을 넣기 전에 읽으면 컴파일 오류(<code>variable y might not have been initialized</code>)가 나요. <code>null</code>인 참조로 메서드를 부르면 실행 중에 <code>NullPointerException</code>이 나요.</p>
+
+<p>메서드에 값을 넘길 때 Java는 항상 값의 복사본을 넘겨요(값 전달, call by value). 기본 타입 매개변수는 값 자체의 복사본이라 메서드 안에서 바꿔도 바깥 변수가 안 바뀌어요. 객체나 배열을 넘기면 참조의 복사본이 가서 메서드가 같은 객체를 만지니 객체 안의 값을 바꾸면 바깥에서도 바뀌어요. 하지만 매개변수 변수에 다른 객체를 대입하면 복사본만 바뀌고 바깥 변수는 원래 객체를 계속 가리켜요.</p>
+<figure class="ex">
+<figcaption>값을 넘기면 무엇이 바뀌나</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static void change(int n, int[] arr, String s, StringBuilder sb) {
+        n = 99;
+        arr[0] = 99;
+        s = s + "!";
+        sb.append("!");
+        arr = new int[] {0};
+    }
+    public static void main(String[] args) {
+        int n = 1;
+        int[] arr = {1, 2};
+        String s = "hi";
+        StringBuilder sb = new StringBuilder("hi");
+        change(n, arr, s, sb);
+        System.out.println(n + " " + arr[0] + " " + s + " " + sb);
+    }
+}
+<samp>1 99 hi hi!</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>매개변수</th><th>메서드 안에서 한 일</th><th>바깥 값</th></tr></thead>
+<tbody>
+<tr><th>n (int)</th><td><code>n = 99</code></td><td>1</td></tr>
+<tr><th>arr (int[])</th><td><code>arr[0] = 99</code>, 이어서 <code>arr = new int[] {0}</code></td><td class="hit">arr[0]이 99</td></tr>
+<tr><th>s (String)</th><td><code>s = s + "!"</code></td><td>hi</td></tr>
+<tr><th>sb (StringBuilder)</th><td><code>sb.append("!")</code></td><td class="hit">hi!</td></tr>
+</tbody></table></div>
+<p>n은 값의 복사본만 바뀌어서 바깥은 1이에요. arr은 첫 줄이 같은 배열을 고쳐서 바깥의 arr[0]이 99가 되고 둘째 줄은 복사된 참조만 새 배열로 돌려서 바깥에 영향이 없어요. String은 불변이라 <code>s + "!"</code>가 새 객체를 만들고 복사된 참조만 그쪽으로 가서 바깥 s는 hi 그대로예요. sb는 같은 객체를 고쳐서 바깥에서도 hi!가 돼요.</p>
+</figure>
+
+<p>변수는 선언된 중괄호 안에서만 살아요. 필드는 클래스 전체에서, 매개변수는 그 메서드 안에서, 블록 안에서 선언한 지역 변수는 그 블록 안에서만 쓸 수 있어요. 지역 변수나 매개변수 이름이 필드와 같으면 그 안에서는 지역 쪽이 필드를 가려서 필드는 <code>this.x</code>로만 읽어요.</p>
+<figure class="ex">
+<figcaption>같은 이름의 필드, 매개변수, 블록 변수</figcaption>
+<pre class="run" data-tool="Java">class Scope {
+    int x = 1;
+    void f(int x) {
+        x = x + 1;
+        System.out.println(x + " " + this.x);
+        {
+            int y = x * 2;
+            System.out.println(y);
+        }
+        this.x = x * 10;
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Scope sc = new Scope();
+        sc.f(5);
+        System.out.println(sc.x);
+    }
+}
+<samp>6 1
+12
+60</samp></pre>
+<p>매개변수 x는 5로 들어와 6이 되고 필드는 건드리지 않아서 <code>this.x</code>는 그대로 1이에요. 블록 안의 y는 6 * 2 = 12예요. y는 블록을 나가면 사라지니 그 아래에서 쓰면 컴파일 오류예요. 마지막 줄이 필드 x에 6 * 10 = 60을 넣어서 main에서 읽으면 60이에요.</p>
+</figure>
+
+<div class="tbl"><table>
+<thead><tr><th>접근 제어자</th><th>같은 클래스</th><th>같은 패키지</th><th>다른 패키지의 자식 클래스</th><th>그 밖의 모든 곳</th></tr></thead>
+<tbody>
+<tr><th><code>public</code></th><td>가능</td><td>가능</td><td>가능</td><td>가능</td></tr>
+<tr><th><code>protected</code></th><td>가능</td><td>가능</td><td>가능</td><td>불가</td></tr>
+<tr><th>(안 씀, default)</th><td>가능</td><td>가능</td><td>불가</td><td>불가</td></tr>
+<tr><th><code>private</code></th><td>가능</td><td>불가</td><td>불가</td><td>불가</td></tr>
+</tbody></table></div>
+<p>필드를 <code>private</code>으로 숨기고 읽고 쓰는 통로(getter, setter)만 <code>public</code>이나 default로 열어 두는 것이 Java의 기본 설계예요. 접근 제어자의 자세한 표는 앞 단원에 있어요. 통로 안에서 값을 검사할 수 있어서 이상한 값이 필드에 들어가는 것을 막아요.</p>
+<figure class="ex">
+<figcaption>private 필드를 메서드로만 바꾸기</figcaption>
+<pre class="run" data-tool="Java">class Member {
+    private String name;
+    private int point;
+
+    Member(String name) {
+        this.name = name;
+    }
+
+    String getName() { return name; }
+    int getPoint() { return point; }
+
+    void addPoint(int p) {
+        if (p &gt; 0) {
+            point += p;
+        }
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Member m = new Member("이서연");
+        m.addPoint(50);
+        m.addPoint(-20);
+        System.out.println(m.getName() + " " + m.getPoint());
+        m.point = 100;
+    }
+}
+<samp>Main.java:24: error: point has private access in Member</samp></pre>
+<p>마지막 줄의 <code>m.point = 100;</code>이 클래스 밖에서 private 필드를 직접 건드려서 24번째 줄에서 컴파일 오류가 나요. 컴파일 오류가 있으면 앞의 출력도 하나 나오지 않아요. 이 줄을 지우면 <code>addPoint(50)</code>은 point를 50으로 만들고 <code>addPoint(-20)</code>은 0보다 크지 않아 무시돼서 "이서연 50"이 찍혀요.</p>
+</figure>
+
+<h3 id="k7-3">생성자와 this<span class="sub">객체가 만들어질 때 한 번 도는 메서드</span></h3>
+<p>생성자(constructor)는 클래스 이름과 같고 반환 타입을 적지 않는 특별한 메서드예요. <code>new</code>를 할 때 자동으로 한 번 돌아서 필드의 첫 값을 정해요. 생성자를 하나도 안 쓰면 컴파일러가 매개변수 없는 기본 생성자를 몰래 넣어 줘요. 생성자를 하나라도 쓰면 이 기본 생성자는 생기지 않아요. 매개변수가 다른 생성자를 여러 개 두는 것은 오버로딩이에요.</p>
+<p><code>this</code>는 지금 이 객체 자신을 가리키는 참조예요. 매개변수 이름과 필드 이름이 같을 때 <code>this.x</code>가 필드이고 그냥 <code>x</code>는 매개변수예요. <code>this(...)</code>는 같은 클래스의 다른 생성자를 불러요. 생성자 안에서 맨 첫 줄에만 쓸 수 있어요.</p>
+<p class="tip">생성자 안의 <code>v = v;</code>는 매개변수를 자기 자신에게 넣는 줄이라 필드가 안 바뀌어요. 필드는 기본값 그대로 남아요.</p>
+<figure class="ex">
+<figcaption>this(...)로 생성자를 이어 부르고, this를 빼먹으면</figcaption>
+<pre class="run" data-tool="Java">class Point {
+    int x;
+    int y;
+
+    Point(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    Point(int x) {
+        this(x, 0);
+    }
+
+    Point() {
+        this(1);
+    }
+
+    void print() {
+        System.out.println(x + "," + y);
+    }
+}
+
+class Bad {
+    int v;
+
+    Bad(int v) {
+        v = v;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new Point(3, 4).print();
+        new Point(5).print();
+        new Point().print();
+        System.out.println(new Bad(9).v);
+    }
+}
+<samp>3,4
+5,0
+1,0
+0</samp></pre>
+<p><code>new Point(5)</code>는 인자 하나짜리 생성자로 가서 <code>this(5, 0)</code>을 불러요. 인자 둘짜리가 x에 5, y에 0을 넣고 돌아와요. <code>new Point()</code>는 <code>this(1)</code>, 그 뒤 <code>this(1, 0)</code>으로 이어져 1,0이 나와요. <code>Bad</code>에서는 <code>v = v</code>가 매개변수끼리의 대입이라 필드 v는 기본값 0이에요.</p>
+</figure>
+
+<div class="tbl"><table>
+<thead><tr><th>비교</th><th>생성자</th><th>일반 메서드</th></tr></thead>
+<tbody>
+<tr><th>이름</th><td>클래스 이름과 같아요</td><td>마음대로</td></tr>
+<tr><th>반환 타입</th><td>적지 않아요(<code>void</code>도 안 적어요)</td><td>반드시 적어요</td></tr>
+<tr><th>언제 도나</th><td><code>new</code>를 할 때 한 번</td><td>부를 때마다</td></tr>
+<tr><th>상속</th><td>자식에게 물려지지 않아요. <code>super(...)</code>로 불러요</td><td>자식이 물려받고 오버라이딩할 수 있어요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>반환 타입을 적으면 생성자가 아니에요</figcaption>
+<pre class="run" data-tool="Java">class Gift {
+    Gift() { System.out.println("ctor"); }
+    void Gift() { System.out.println("method"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Gift g = new Gift();
+        g.Gift();
+    }
+}
+<samp>ctor
+method</samp></pre>
+<p><code>new Gift()</code>는 반환 타입이 없는 <code>Gift()</code>를 생성자로 불러요. <code>void Gift()</code>는 이름만 같은 일반 메서드라서 <code>new</code> 때는 돌지 않고 <code>g.Gift()</code>로 부를 때 돌아요. 컴파일러가 오류를 내지 않아서 눈으로 걸러야 해요.</p>
+</figure>
+
+<h3 id="k7-4">상속과 super<span class="sub">부모 생성자를 먼저 부르는 규칙</span></h3>
+<p>상속(inheritance)은 <code>extends</code>로 써요. 자식 클래스는 부모의 필드와 메서드를 물려받고 Java에서 클래스는 부모를 하나만 가질 수 있어요(단일 상속). <code>super</code>는 부모 쪽을 가리켜요. <code>super.메서드()</code>는 부모의 메서드를 부르고 <code>super(...)</code>는 부모의 생성자를 불러요.</p>
+<p>자식 객체를 만들면 부모 부분이 먼저 만들어져야 하니 자식 생성자의 첫 줄에서 반드시 부모 생성자가 불려요. 개발자가 <code>super(...)</code>나 <code>this(...)</code>를 첫 줄에 안 쓰면 컴파일러가 <code>super();</code>를 맨 앞에 넣어 줘요. 그런데 부모에 매개변수 없는 생성자가 없으면 이 몰래 넣은 줄이 컴파일 오류를 일으켜요.</p>
+<figure class="ex">
+<figcaption>부모에 기본 생성자가 없을 때</figcaption>
+<pre class="run" data-tool="Java">class Pet {
+    String name;
+    Pet(String name) { this.name = name; }
+}
+class Dog extends Pet {
+    Dog() { System.out.println("dog"); }
+}
+public class Main {
+    public static void main(String[] args) { new Dog(); }
+}
+<samp>Main.java:6: error: constructor Pet in class Pet cannot be applied to given types;
+    Dog() { System.out.println("dog"); }
+          ^
+  required: String
+  found:    no arguments
+  reason: actual and formal argument lists differ in length
+1 error</samp></pre>
+<p>Pet은 생성자를 하나 직접 썼으니 기본 생성자가 사라졌어요. Dog의 생성자는 첫 줄에 아무것도 없어서 컴파일러가 <code>super()</code>를 넣었고 그 호출을 받아 줄 Pet 생성자가 없어서 6번 줄에서 오류가 나요. 해결은 Dog의 첫 줄에 <code>super("초코");</code>를 쓰거나 Pet에 매개변수 없는 생성자를 하나 더 두는 거예요. Dog에 생성자를 아예 안 쓰면 컴파일러가 만드는 기본 생성자가 같은 문제를 일으켜서 오류 줄이 <code>class Dog extends Pet {</code> 줄이 돼요.</p>
+</figure>
+
+<p>상속이 필드를 물려준다고 해서 자식 코드가 모든 필드를 이름으로 쓸 수 있는 것은 아니에요. 부모의 <code>private</code> 필드는 자식 객체 안에 들어 있어도 자식 클래스의 코드에서는 <code>name has private access in Pet</code> 같은 컴파일 오류가 나요. 자식에서 쓰게 하려면 부모가 <code>protected</code>로 열거나 getter 메서드를 줘요. 생성자는 물려지지 않으니 자식이 부모의 private 필드를 채우려면 부모 생성자를 <code>super(...)</code>로 불러야 해요.</p>
+<p>모든 클래스는 <code>extends</code>를 안 써도 <code>Object</code>를 상속해요. 그래서 모든 객체가 <code>toString()</code>, <code>equals(Object)</code>, <code>hashCode()</code>를 가져요. <code>System.out.println(객체)</code>와 문자열 이어 붙이기는 그 객체의 <code>toString()</code>을 불러요. 기본 <code>toString()</code>은 <code>Pt@1b6d3586</code> 꼴로 클래스 이름과 실행마다 달라지는 주소 값을 돌려주고 기본 <code>equals</code>는 <code>==</code>처럼 같은 객체인지를 봐요. 두 메서드를 오버라이딩하면 원하는 출력과 비교 기준을 정할 수 있어요.</p>
+<figure class="ex">
+<figcaption>toString과 equals를 오버라이딩한 클래스</figcaption>
+<pre class="run" data-tool="Java">class Pt {
+    int x;
+    int y;
+
+    Pt(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    @Override
+    public String toString() {
+        return "(" + x + "," + y + ")";
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Pt)) return false;
+        Pt p = (Pt) o;
+        return x == p.x &amp;&amp; y == p.y;
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Pt a = new Pt(1, 2);
+        Pt b = new Pt(1, 2);
+        System.out.println(a);
+        System.out.println(a == b);
+        System.out.println(a.equals(b));
+        System.out.println("pt " + b);
+    }
+}
+<samp>(1,2)
+false
+true
+pt (1,2)</samp></pre>
+<p><code>println(a)</code>는 오버라이딩한 <code>toString()</code>이 돌려준 "(1,2)"를 찍어요. a와 b는 따로 만든 두 객체라서 <code>==</code>는 false이고 <code>equals</code>는 오버라이딩한 기준(x와 y가 같은가)으로 true예요. <code>equals</code>의 매개변수 타입은 꼭 <code>Object</code>여야 하고 <code>Pt</code>로 쓰면 오버라이딩이 아니라서 <code>@Override</code> 오류가 나요.</p>
+</figure>
+
+<h3 id="k7-5">생성자 호출 순서 출력 추적<span class="sub">부모가 먼저, 자식이 나중</span></h3>
+<p class="tip">2026년 1회 실기에 부모와 자식 생성자 출력 순서를 묻는 문제가 나왔어요. 자식의 <code>new</code>를 만나면 맨 위 조상의 생성자 본문부터 아래로 내려오며 찍어요.</p>
+<p>규칙을 순서대로 적으면 이래요. 1) <code>new 자식()</code>이 자식 생성자에 들어가요. 2) 자식 생성자의 첫 줄이 <code>this(...)</code>면 그 생성자로 먼저 넘어가고 <code>super(...)</code>(없으면 몰래 넣은 <code>super()</code>)면 부모 생성자에 들어가요. 3) 부모도 같은 일을 반복해서 맨 위 조상까지 올라가요. 4) 맨 위 조상의 필드 초기화와 생성자 본문이 먼저 끝나요. 5) 아래로 한 칸씩 내려오며 각 클래스의 필드 초기화와 생성자 본문이 실행돼요.</p>
+<figure class="ex">
+<figcaption>this와 super가 섞인 3단 상속</figcaption>
+<pre class="run" data-tool="Java">class A {
+    A() { System.out.println("A()"); }
+    A(int n) { System.out.println("A(int) " + n); }
+}
+class B extends A {
+    B() { System.out.println("B()"); }
+    B(int n) { super(n); System.out.println("B(int) " + n); }
+}
+class C extends B {
+    C() { this(7); System.out.println("C()"); }
+    C(int n) { System.out.println("C(int) " + n); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new C();
+        System.out.println("--");
+        new B(3);
+    }
+}
+<samp>A()
+B()
+C(int) 7
+C()
+--
+A(int) 3
+B(int) 3</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>단계</th><th>들어간 생성자</th><th>하는 일</th><th>출력</th></tr></thead>
+<tbody>
+<tr><th>1</th><td>C()</td><td>첫 줄이 this(7)이라 C(int)로 넘어감</td><td></td></tr>
+<tr><th>2</th><td>C(int)</td><td>첫 줄이 없어 super()가 들어감</td><td></td></tr>
+<tr><th>3</th><td>B()</td><td>첫 줄이 없어 super()가 들어감</td><td></td></tr>
+<tr><th>4</th><td>A()</td><td>본문 실행</td><td class="hit">A()</td></tr>
+<tr><th>5</th><td>B() 본문</td><td>A()에서 돌아와 실행</td><td class="hit">B()</td></tr>
+<tr><th>6</th><td>C(int) 본문</td><td>n은 7</td><td class="hit">C(int) 7</td></tr>
+<tr><th>7</th><td>C() 본문</td><td>this(7)에서 돌아와 나머지 실행</td><td class="hit">C()</td></tr>
+</tbody></table></div>
+<p>둘째 <code>new B(3)</code>은 B(int)에서 <code>super(n)</code>이 A(int)를 불러 "A(int) 3"을 찍고 돌아와 "B(int) 3"을 찍어요. 이때 인자 없는 B()와 A()는 돌지 않아요. 생성자 한 줄이 <code>this(...)</code>로 다른 생성자를 불렀다면 부모 생성자는 그 호출의 끝에서 한 번만 불리니, 호출마다 한 번씩 세지 않게 조심하세요.</p>
+</figure>
+<p>필드에 초깃값을 직접 적은 경우의 순서도 같아요. 한 클래스 안에서는 필드 초기화가 생성자 본문보다 먼저예요. 부모 클래스의 필드 초기화와 생성자 본문이 모두 끝난 다음에야 자식 클래스의 필드 초기화가 시작돼요.</p>
+<figure class="ex">
+<figcaption>필드 초기화와 생성자 본문의 순서</figcaption>
+<pre class="run" data-tool="Java">class P {
+    int a = log("P.a");
+    P() { System.out.println("P()"); }
+    int log(String s) { System.out.println(s); return 1; }
+}
+class Q extends P {
+    int b = log("Q.b");
+    Q() { System.out.println("Q()"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new Q();
+    }
+}
+<samp>P.a
+P()
+Q.b
+Q()</samp></pre>
+<p>Q의 생성자는 첫 줄에서 <code>super()</code>로 P로 올라가요. P에서는 필드 a의 초기화(P.a 출력)가 생성자 본문(P())보다 먼저예요. P가 끝나면 Q의 필드 b가 초기화되고(Q.b) 마지막으로 Q 생성자 본문(Q())이 돌아요.</p>
+</figure>
+<p>부모 생성자 안에서 오버라이딩된 메서드를 부르면 자식의 필드가 아직 초기화되기 전이라는 함정이 있어요. 아래 예제가 그 꼴이에요. 2026년 2회 실기에는 생성자 안에서 메서드를 불러 출력하는 문제가 나왔어요.</p>
+<figure class="ex">
+<figcaption>부모 생성자에서 부른 메서드가 자식 것일 때</figcaption>
+<pre class="run" data-tool="Java">class Car {
+    int speed;
+    Car(int s) {
+        speed = s;
+        show();
+    }
+    void show() { System.out.println(speed + "km/h"); }
+}
+class Sports extends Car {
+    int boost = 5;
+    Sports(int s) { super(s); }
+    void show() { System.out.println(speed + boost + "km/h"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Car c = new Sports(50);
+        c.show();
+    }
+}
+<samp>50km/h
+55km/h</samp></pre>
+<p><code>new Sports(50)</code>가 <code>super(50)</code>으로 Car 생성자에 들어가서 speed를 50으로 정하고 <code>show()</code>를 불러요. 객체의 실제 타입이 Sports라서 Sports의 show가 돌지만 이때 boost는 아직 기본값 0이라 50 + 0 + "km/h"로 "50km/h"가 나와요. Car 생성자가 끝난 뒤에야 boost가 5로 초기화돼요. <code>c.show()</code>는 50 + 5 = 55라서 "55km/h"예요. <code>speed + boost + "km/h"</code>는 왼쪽부터 계산해서 정수 55가 먼저 만들어지고 문자열이 이어져요.</p>
+</figure>
+
+<div class="try">
+<p>다음 Java 프로그램의 실행 결과를 쓰세요.</p>
+<pre class="run" data-tool="Java">class Base {
+    Base() { System.out.print("A"); }
+    Base(String s) { this(); System.out.print(s); }
+}
+class Mid extends Base {
+    Mid() { super("B"); System.out.print("C"); }
+}
+class Leaf extends Mid {
+    Leaf() { System.out.print("D"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new Leaf();
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ABCD</p>
+<ol class="steps">
+<li><code>new Leaf()</code>의 생성자는 첫 줄이 없어서 <code>super()</code>가 들어가 Mid()로 가요.</li>
+<li>Mid()의 첫 줄 <code>super("B")</code>가 Base(String)으로 가고 그 첫 줄 <code>this()</code>가 Base()로 가서 "A"를 찍어요.</li>
+<li>Base(String)로 돌아와 "B"를 찍어요. Mid()로 돌아와 "C"를 찍어요. 마지막에 Leaf()의 "D"가 나와요.</li>
+</ol>
+</details>
+</div>
+
+<h3 id="k7-6">super()가 첫 줄이 아닐 때<span class="sub">컴파일 오류와 오류 줄 번호 찾기</span></h3>
+<p class="tip">2026년 2회 실기에 "자식 생성자에서 super 호출보다 앞에 다른 문장이 있어 나는 오류"의 줄 번호를 쓰는 문제가 나왔어요. 답은 오류가 난 줄 번호예요. 줄 번호는 보통 코드 맨 위를 1번으로 세요.</p>
+<p>생성자에서 <code>super(...)</code>와 <code>this(...)</code>는 반드시 맨 첫 문장이어야 해요. 그 앞에 필드 대입이나 출력 같은 문장이 있으면 컴파일 단계에서 막혀요. 컴파일 오류가 있으면 프로그램은 한 줄도 실행되지 않아서 출력이 아무것도 없어요. 오류는 <code>super(...)</code>가 적힌 줄에서 보고돼요. 앞서 놓인 문장 쪽이 틀렸다고 보고하지 않아요.</p>
+<figure class="ex">
+<figcaption>this.breed를 먼저 대입한 자식 생성자</figcaption>
+<pre class="run" data-tool="Java">class Pet {
+    String name;
+    int age;
+    Pet(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+}
+class Dog extends Pet {
+    String breed;
+    Dog(String name, int age, String breed) {
+        this.breed = breed;
+        super(name, age);
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Dog d = new Dog("초코", 3, "푸들");
+        System.out.println(d.name + d.breed);
+    }
+}
+<samp>Main.java:13: error: call to super must be first statement in constructor
+        super(name, age);
+             ^
+1 error</samp></pre>
+<p>맨 위부터 세면 <code>super(name, age);</code>가 13번째 줄이에요. 이유는 "super 호출이 생성자의 첫 문장이어야 해서"예요. 고치려면 두 줄을 바꿔 <code>super(name, age);</code>를 먼저 쓰고 <code>this.breed = breed;</code>를 그 뒤에 써요. 같은 규칙이 <code>this(...)</code>에도 적용돼서 생성자 첫 줄에 <code>this(...)</code>와 <code>super(...)</code>를 둘 다 쓸 수는 없어요. 둘 다 첫 줄 자리를 차지하기 때문이에요.</p>
+</figure>
+<p>오류에는 두 종류가 있어서 어느 쪽인지 먼저 가려야 출력 문제가 풀려요. 컴파일 오류는 프로그램을 실행하기 전에 javac가 찾아내서 한 줄도 실행되지 않아요. 실행 오류(예외)는 실행하다가 생겨서 그 줄 앞의 출력은 이미 나가 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>종류</th><th>언제 알아내나</th><th>출력</th><th>이 단원의 예</th></tr></thead>
+<tbody>
+<tr><th>컴파일 오류</th><td>컴파일할 때</td><td>하나도 없어요</td><td>super 호출이 첫 줄이 아님, <code>@Override</code>가 맞지 않음, 추상 클래스 <code>new</code>, final 변수에 다시 대입, 없는 메서드 호출, private 접근, 검사 예외를 안 잡음, catch 순서가 거꾸로</td></tr>
+<tr><th>실행 오류(예외)</th><td>실행할 때</td><td>예외 전까지는 나와요</td><td>0으로 나누기, 배열 범위 밖, null 참조, 잘못된 다운캐스팅, 숫자가 아닌 글자를 <code>parseInt</code></td></tr>
+</tbody></table></div>
+
+<div class="try">
+<p>다음 Java 프로그램은 컴파일 오류가 나요. 오류가 나는 줄 번호와 그 이유를 쓰세요. 맨 위 줄이 1번이에요.</p>
+<pre class="run" data-tool="Java">class Vehicle {
+    int wheels;
+    Vehicle(int wheels) { this.wheels = wheels; }
+}
+class Truck extends Vehicle {
+    int load;
+    Truck(int load) {
+        System.out.println("create");
+        super(6);
+        this.load = load;
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Truck t = new Truck(5);
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 9번 줄, <code>super(6)</code>가 생성자의 첫 문장이 아니라서</p>
+<p>줄을 세면 7번 줄이 <code>Truck(int load) {</code>, 8번 줄이 출력문, 9번 줄이 <code>super(6);</code>이에요. 오류는 super 호출이 적힌 9번 줄에 보고돼요. 8번 줄을 지우거나 <code>super(6);</code>를 맨 앞으로 옮기면 컴파일되고 그때 출력은 "create"를 찍는 위치에 따라 달라져요.</p>
+</details>
+</div>
+
+<h3 id="k7-7">오버라이딩과 @Override<span class="sub">부모 메서드를 같은 모양으로 다시 쓰기</span></h3>
+<p>오버라이딩(overriding)은 자식 클래스가 부모의 메서드를 같은 이름, 같은 매개변수 목록으로 다시 정의하는 거예요. 규칙은 다섯 가지예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>항목</th><th>오버라이딩 규칙</th></tr></thead>
+<tbody>
+<tr><th>메서드 이름</th><td>부모와 같아야 해요</td></tr>
+<tr><th>매개변수 목록</th><td>개수, 타입, 순서가 부모와 같아야 해요. 다르면 새 메서드를 하나 더 둔 오버로딩이에요</td></tr>
+<tr><th>반환 타입</th><td>같거나 부모 반환 타입의 자식 타입이어야 해요</td></tr>
+<tr><th>접근 제어자</th><td>부모와 같거나 더 넓어야 해요(protected를 public으로는 되고 public을 protected로는 안 돼요)</td></tr>
+<tr><th>예외</th><td>부모가 선언한 것보다 더 넓은 검사 예외를 던질 수 없어요</td></tr>
+<tr><th>오버라이딩 불가</th><td><code>static</code>, <code>final</code>, <code>private</code> 메서드(static은 가려질 뿐이에요)</td></tr>
+</tbody></table></div>
+<p><code>@Override</code>는 메서드 위에 붙이는 어노테이션(annotation)이에요. 실행 결과를 바꾸지 않고 "이 메서드는 부모 것을 다시 쓴 거예요"라고 컴파일러에게 알려 줘요. 부모에 같은 모양의 메서드가 없으면 컴파일러가 오류를 내요. 이름을 잘못 쓴 오타를 실행 전에 잡아 줘요.</p>
+<p class="tip">2026년 3회 실기에 <code>@Override</code>가 붙은 메서드의 오류 줄 번호와 이유를 쓰는 문제가 나왔어요. 오류 줄은 <code>@Override</code> 어노테이션이 적힌 줄이고 이유는 "부모에 같은 메서드가 없어서"예요.</p>
+<figure class="ex">
+<figcaption>이름 오타와 매개변수 다름, 둘 다 @Override 오류</figcaption>
+<pre class="run" data-tool="Java">class Animal {
+    void sound() { System.out.println("..."); }
+}
+class Cat extends Animal {
+    @Override
+    void sond() { System.out.println("야옹"); }
+}
+public class Main {
+    public static void main(String[] args) { new Cat().sond(); }
+}
+<samp>Main.java:5: error: method does not override or implement a method from a supertype
+    @Override
+    ^
+1 error</samp></pre>
+<p>Cat의 메서드 이름 <code>sond</code>는 오타라 Animal에 같은 메서드가 없어요. 오류는 5번째 줄, 곧 <code>@Override</code>가 적힌 줄에 붙어요. <code>@Override</code>를 지우면 컴파일은 되지만 Cat에는 <code>sond</code>라는 새 메서드가 생겨서 <code>new Cat().sound()</code>는 부모의 "..."를 찍는 조용한 버그가 생겨요. 매개변수를 <code>sound(int times)</code>처럼 바꿔도 이름만 같은 다른 메서드라서 똑같은 오류가 나요.</p>
+</figure>
+<figure class="ex">
+<figcaption>접근 제어자를 좁혀서 오버라이딩하면</figcaption>
+<pre class="run" data-tool="Java">class Animal {
+    public void sound() { System.out.println("..."); }
+}
+class Cat extends Animal {
+    @Override
+    void sound() { System.out.println("야옹"); }
+}
+public class Main {
+    public static void main(String[] args) { new Cat().sound(); }
+}
+<samp>Main.java:6: error: sound() in Cat cannot override sound() in Animal
+    void sound() { System.out.println("야옹"); }
+         ^
+  attempting to assign weaker access privileges; was public</samp></pre>
+<p>부모는 public인데 자식이 접근 제어자를 안 써서 default(같은 패키지만)가 됐어요. 더 좁아져서 오류예요. 이번에는 오류 줄이 6번째, 곧 메서드 선언 줄이에요. 앞의 오타 오류는 어노테이션 줄, 이번 오류는 메서드 줄에 붙는다는 점이 달라요.</p>
+</figure>
+
+<div class="try">
+<p>다음 프로그램의 컴파일 오류가 나는 줄 번호와 이유를 쓰세요. 맨 위 줄이 1번이에요.</p>
+<pre class="run" data-tool="Java">class Printer {
+    void print(String s) { System.out.println(s); }
+}
+class Color extends Printer {
+    @Override
+    void print(int n) { System.out.println(n); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new Color().print(3);
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 5번 줄, 부모 Printer에 <code>print(int)</code>가 없어서</p>
+<p>Printer의 메서드는 <code>print(String)</code>이고 Color의 것은 <code>print(int)</code>예요. 매개변수 타입이 달라서 Color의 메서드는 새로 둔 오버로딩이에요. <code>@Override</code>가 붙은 5번 줄에 "method does not override or implement a method from a supertype" 오류가 나요. 어노테이션이 없는 6번 줄에는 오류가 붙지 않아요.</p>
+</details>
+</div>
+<div class="mix"><h4>오버로딩과 오버라이딩</h4>
+<div class="tbl"><table>
+<thead><tr><th>비교</th><th>오버로딩(overloading)</th><th>오버라이딩(overriding)</th></tr></thead>
+<tbody>
+<tr><th>어디에서</th><td>한 클래스 안(또는 상속받은 것과)</td><td>부모와 자식 사이</td></tr>
+<tr><th>메서드 모양</th><td>이름은 같고 매개변수 목록이 달라요</td><td>이름과 매개변수 목록이 모두 같아요</td></tr>
+<tr><th>반환 타입만 다르면</th><td>구분이 안 돼서 컴파일 오류</td><td>자식 타입이면 허용</td></tr>
+<tr><th>무엇이 정하나</th><td>컴파일할 때 인자 타입으로 정해요(정적 바인딩)</td><td>실행할 때 실제 객체로 정해요(동적 바인딩)</td></tr>
+<tr><th>@Override</th><td>붙이면 오류</td><td>붙일 수 있고 붙이는 것이 좋아요</td></tr>
+</tbody></table></div></div>
+<div class="mix"><h4>this와 super</h4>
+<ul>
+<li><code>this</code>는 이 객체 자신이고 <code>super</code>는 이 객체 안의 부모 부분이에요.</li>
+<li><code>this.필드</code>, <code>this.메서드()</code>, <code>super.메서드()</code>는 어디서나 쓰고 <code>this(...)</code>, <code>super(...)</code>는 생성자의 첫 줄에서만 써요.</li>
+<li>둘 다 static 메서드 안에서는 쓸 수 없어요.</li>
+</ul></div>
+
+<p>오버로딩된 메서드 가운데 어느 것을 부를지는 컴파일할 때 인자의 선언 타입으로 정해요. 인자 타입과 똑같은 것이 있으면 그것, 없으면 자동으로 넓혀지는 타입(<code>byte</code>, <code>short</code>, <code>char</code>에서 <code>int</code>, <code>long</code>, <code>float</code>, <code>double</code> 순서)의 것을 골라요. 객체 변수는 변수의 선언 타입을 따르고 그 변수가 실제로 가리키는 객체는 보지 않아요.</p>
+<figure class="ex">
+<figcaption>오버로딩이 고르는 메서드</figcaption>
+<pre class="run" data-tool="Java">class Animal { }
+class Dog extends Animal { }
+public class Main {
+    static void f(Animal a) { System.out.println("animal"); }
+    static void f(Dog d) { System.out.println("dog"); }
+    static void g(int x) { System.out.println("int"); }
+    static void g(long x) { System.out.println("long"); }
+    static void g(double x) { System.out.println("double"); }
+    static void g(Integer x) { System.out.println("Integer"); }
+    public static void main(String[] args) {
+        Animal a = new Dog();
+        Dog d = new Dog();
+        f(a);
+        f(d);
+        f((Animal) d);
+        g(5);
+        g(5L);
+        g(5.0f);
+        g('x');
+        byte bb = 1;
+        g(bb);
+    }
+}
+<samp>animal
+dog
+animal
+int
+long
+double
+int
+int</samp></pre>
+<p><code>f(a)</code>의 a는 실제로 Dog를 가리키지만 변수 타입이 Animal이라 <code>f(Animal)</code>이 골라져서 "animal"이에요. <code>f(d)</code>는 타입이 똑같은 <code>f(Dog)</code>이고 <code>(Animal) d</code>로 타입을 바꾸면 다시 animal이에요. 인자가 <code>5</code>면 int 짝이 있고 <code>5L</code>은 long 짝이 있어요. <code>5.0f</code>(float)는 float 짝이 없고 double로 넓혀져요. <code>'x'</code>(char)와 byte 변수는 int로 넓혀져요. 오버로딩은 컴파일할 때, 오버라이딩은 실행할 때 정해진다는 차이가 이 예제에서 보여요.</p>
+</figure>
+
+<h3 id="k7-8">업캐스팅과 다운캐스팅<span class="sub">필드는 변수 타입대로, 메서드는 실제 객체대로</span></h3>
+<p>부모 타입 변수에 자식 객체를 넣는 것을 업캐스팅(upcasting)이라고 해요. <code>Shape s = new Circle();</code>처럼 형 변환 표시를 안 써도 자동으로 돼요. 이렇게 하면 변수 <code>s</code>로는 Shape에 있는 멤버만 쓸 수 있고 Circle에만 있는 메서드를 부르면 컴파일 오류예요. 반대로 부모 타입 변수를 자식 타입으로 되돌리는 것은 다운캐스팅(downcasting)이고 <code>(Circle) s</code>처럼 괄호로 적어야 해요.</p>
+<p class="tip">업캐스팅 출력 문제는 두 규칙으로 풀려요. 필드는 변수의 선언 타입이 정하고 인스턴스 메서드는 실제로 만든 객체가 정해요. 2026년 3회 실기에 같은 꼴이 나왔어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>접근하는 것</th><th>무엇을 따르나</th><th>이름</th></tr></thead>
+<tbody>
+<tr><th>필드 (<code>s.label</code>)</th><td>변수 <code>s</code>의 선언 타입</td><td>정적 바인딩(컴파일할 때)</td></tr>
+<tr><th>인스턴스 메서드 (<code>s.info()</code>)</th><td><code>new</code>로 만든 실제 객체의 클래스</td><td>동적 바인딩(실행할 때)</td></tr>
+<tr><th>static 메서드</th><td>변수의 선언 타입</td><td>정적 바인딩</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>같은 이름의 필드와 오버라이딩한 메서드</figcaption>
+<pre class="run" data-tool="Java">class Shape {
+    String label = "S";
+    String info() { return "shape"; }
+    String show() { return label + info(); }
+}
+class Circle extends Shape {
+    String label = "C";
+    String info() { return "circle"; }
+    void radius() { System.out.println("r=1"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        Shape s = new Circle();
+        System.out.println(s.label);
+        System.out.println(s.info());
+        System.out.println(s.show());
+        Circle c = (Circle) s;
+        System.out.println(c.label);
+        c.radius();
+    }
+}
+<samp>S
+circle
+Scircle
+C
+r=1</samp></pre>
+<ol class="steps">
+<li><code>s.label</code>은 변수 s가 Shape 타입이라 Shape의 필드 "S"예요. 객체 안에는 Shape의 label과 Circle의 label이 따로 있어요.</li>
+<li><code>s.info()</code>는 실제 객체가 Circle이라 Circle의 info가 돌아서 "circle"이에요.</li>
+<li><code>s.show()</code>는 Circle에 없어서 Shape의 show가 돌아요. 그 안에서 <code>label</code>은 Shape 안의 글이니 Shape의 "S"이고 <code>info()</code>는 실제 객체 쪽인 "circle"이라 "Scircle"이에요.</li>
+<li><code>(Circle) s</code>로 다운캐스팅한 변수 c는 Circle 타입이라 <code>c.label</code>은 "C"이고 <code>c.radius()</code>도 부를 수 있어요.</li>
+</ol>
+</figure>
+<figure class="ex">
+<figcaption>부모 타입 변수로는 자식에만 있는 메서드를 못 불러요</figcaption>
+<pre class="run" data-tool="Java">class Animal { }
+class Dog extends Animal { void bark() { System.out.println("멍"); } }
+public class Main {
+    public static void main(String[] args) {
+        Animal a = new Dog();
+        a.bark();
+    }
+}
+<samp>Main.java:6: error: cannot find symbol
+        a.bark();
+         ^
+  symbol:   method bark()
+  location: variable a of type Animal</samp></pre>
+<p>컴파일러는 변수의 타입인 Animal에서 <code>bark</code>를 찾아요. 실제 객체가 Dog라는 사실은 실행 중에야 드러나니 컴파일 때는 모르는 심볼이에요. <code>((Dog) a).bark()</code>로 다운캐스팅하면 돼요. 다운캐스팅한 객체가 실제로 그 클래스가 아니면 실행 중에 <code>ClassCastException</code>이 나요. <code>a instanceof Dog</code>는 a가 가리키는 객체가 Dog인지 true나 false로 알려 줘요.</p>
+</figure>
+
+<div class="try">
+<p>다음 프로그램의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Java">class Toy {
+    String tag = "T";
+    String name() { return "toy"; }
+}
+class Robot extends Toy {
+    String tag = "R";
+    String name() { return "robot"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Toy t = new Robot();
+        System.out.print(t.tag + t.name() + ((Robot) t).tag);
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> TrobotR</p>
+<p><code>t.tag</code>는 변수 t의 타입이 Toy라 "T"이고 <code>t.name()</code>은 실제 객체가 Robot이라 "robot"이에요. <code>(Robot) t</code>로 타입을 바꾸면 <code>tag</code>가 Robot의 "R"이에요. 세 값을 이어 붙이면 TrobotR이에요.</p>
+</details>
+</div>
+
+<figure class="ex">
+<figcaption>잘못된 다운캐스팅과 instanceof 확인</figcaption>
+<pre class="run" data-tool="Java">class Animal { }
+class Dog extends Animal { }
+class Cat extends Animal { }
+public class Main {
+    public static void main(String[] args) {
+        Animal a = new Cat();
+        System.out.println((a instanceof Cat) + " " + (a instanceof Dog) + " " + (a instanceof Animal));
+        if (a instanceof Dog) {
+            Dog d = (Dog) a;
+            System.out.println("dog");
+        }
+        try {
+            Dog d2 = (Dog) a;
+            System.out.println("cast ok");
+        } catch (ClassCastException e) {
+            System.out.println("CCE");
+        }
+    }
+}
+<samp>true false true
+CCE</samp></pre>
+<p>a가 가리키는 객체는 Cat이라 <code>instanceof Cat</code>은 true이고 Cat의 부모인 Animal에도 true예요. Dog와는 관계가 없어서 false이고 if 안은 실행되지 않아요. 확인 없이 <code>(Dog) a</code>를 하면 컴파일은 되지만 실행 중에 <code>ClassCastException</code>이 나서 catch가 "CCE"를 찍어요. 컴파일러는 Animal과 Dog가 상속 관계라서 이 형 변환을 허용하고 실제 객체는 실행해 봐야 알기 때문이에요.</p>
+</figure>
+
+<h3 id="k7-9">static 필드와 메서드<span class="sub">객체가 아닌 클래스에 붙은 멤버</span></h3>
+<p><code>static</code>이 붙은 필드와 메서드는 객체마다 따로 있지 않고 클래스에 하나만 있어요. 객체를 만들지 않고 <code>클래스이름.멤버</code>로 쓰고 모든 객체가 같은 static 필드를 함께 봐요. 규칙 두 가지가 시험에 자주 걸려요. static 메서드 안에서는 <code>this</code>와 인스턴스 필드, 인스턴스 메서드를 바로 못 써요. static 필드는 클래스가 처음 쓰일 때 한 번만 초기화돼요.</p>
+<figure class="ex">
+<figcaption>객체를 만들 때마다 static 카운터가 올라가요</figcaption>
+<pre class="run" data-tool="Java">class Counter {
+    static int total = 0;
+    int id;
+
+    Counter() {
+        total++;
+        id = total;
+    }
+
+    static int getTotal() {
+        return total;
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Counter c1 = new Counter();
+        Counter c2 = new Counter();
+        Counter c3 = new Counter();
+        System.out.println(c1.id + " " + c3.id);
+        System.out.println(Counter.getTotal());
+        System.out.println(c1.total);
+    }
+}
+<samp>1 3
+3
+3</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>실행한 줄</th><th>total (클래스에 하나)</th><th>c1.id</th><th>c2.id</th><th>c3.id</th></tr></thead>
+<tbody>
+<tr><th>c1 생성</th><td>1</td><td>1</td><td>-</td><td>-</td></tr>
+<tr><th>c2 생성</th><td>2</td><td>1</td><td>2</td><td>-</td></tr>
+<tr><th>c3 생성</th><td class="hit">3</td><td>1</td><td>2</td><td>3</td></tr>
+</tbody></table></div>
+<p>id는 객체마다 따로라서 1, 2, 3으로 달라요. total은 하나라서 세 객체가 만들어진 뒤에 3이에요. <code>c1.total</code>처럼 객체 변수로도 읽을 수 있지만 같은 값 3이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>static 메서드에서 인스턴스 필드를 쓰면</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    int id = 5;
+    static int get() { return id; }
+    public static void main(String[] args) { System.out.println(get()); }
+}
+<samp>Main.java:3: error: non-static variable id cannot be referenced from a static context</samp></pre>
+<p>static 메서드는 어떤 객체에도 속하지 않으니 "누구의 id인가"가 정해지지 않아요. <code>main</code>이 static이라서 <code>main</code> 안에서 객체를 만들지 않고 인스턴스 필드나 메서드를 부르면 같은 오류가 나요.</p>
+</figure>
+<p>static 초기화 블록 <code>static { }</code>은 클래스가 처음 쓰일 때 한 번, 인스턴스 초기화 블록 <code>{ }</code>은 객체를 만들 때마다 생성자 본문보다 먼저 돌아요.</p>
+<figure class="ex">
+<figcaption>static 블록, 인스턴스 블록, 생성자의 순서</figcaption>
+<pre class="run" data-tool="Java">class Init {
+    static { System.out.println("static"); }
+    { System.out.println("instance"); }
+    Init() { System.out.println("ctor"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        new Init();
+        new Init();
+    }
+}
+<samp>static
+instance
+ctor
+instance
+ctor</samp></pre>
+<p>첫 <code>new Init()</code>에서 클래스가 처음 쓰이니 static 블록이 한 번 돌고 그 뒤로 instance, ctor가 이어져요. 둘째 <code>new</code>는 클래스가 이미 준비돼 있어서 instance와 ctor만 다시 돌아요.</p>
+</figure>
+<figure class="ex">
+<figcaption>static 메서드와 인스턴스 메서드를 부모 변수로 부르면</figcaption>
+<pre class="run" data-tool="Java">class P {
+    static void hello() { System.out.println("P"); }
+    void who() { System.out.println("p"); }
+}
+class C extends P {
+    static void hello() { System.out.println("C"); }
+    void who() { System.out.println("c"); }
+}
+public class Main {
+    public static void main(String[] args) {
+        P p = new C();
+        p.hello();
+        p.who();
+        C.hello();
+    }
+}
+<samp>P
+c
+C</samp></pre>
+<p><code>p.hello()</code>는 변수 타입 P의 static 메서드라 "P"이고 <code>p.who()</code>는 실제 객체 C의 것이라 "c"예요. 클래스 이름으로 직접 부른 <code>C.hello()</code>는 "C"예요.</p>
+</figure>
+<div class="mix"><h4>static 메서드는 가려져요</h4>
+<p>부모와 자식에 같은 모양의 static 메서드를 두면 숨김(hiding)이에요. 호출은 변수의 선언 타입을 따라서 <code>Parent p = new Child(); p.hello();</code>는 Parent의 static hello가 돌아요. 인스턴스 메서드는 실제 객체를 따르니 이 둘이 서로 달라요.</p></div>
+
+<div class="try">
+<p>다음 프로그램의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Java">class Ticket {
+    static int next = 100;
+    int no;
+    Ticket() {
+        no = next;
+        next += 5;
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Ticket a = new Ticket();
+        Ticket b = new Ticket();
+        Ticket c = new Ticket();
+        System.out.println(a.no + " " + b.no + " " + c.no + " " + Ticket.next);
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 100 105 110 115</p>
+<div class="tbl"><table>
+<thead><tr><th>생성</th><th>no에 넣는 값</th><th>생성 뒤 next</th></tr></thead>
+<tbody>
+<tr><th>a</th><td>100</td><td>105</td></tr>
+<tr><th>b</th><td>105</td><td>110</td></tr>
+<tr><th>c</th><td>110</td><td>115</td></tr>
+</tbody></table></div>
+<p>no는 객체마다 따로 있어서 100, 105, 110으로 남고 static인 next는 하나라서 마지막에 115예요.</p>
+</details>
+</div>
+
+<h3 id="k7-10">final<span class="sub">한 번 정하면 바꾸지 못해요</span></h3>
+<p><code>final</code>은 붙는 자리에 따라 막는 것이 달라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>붙는 곳</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>변수와 필드</th><td>값을 한 번만 넣을 수 있어요. 다시 대입하면 컴파일 오류예요. 상수는 보통 <code>static final int MAX = 10;</code>처럼 쓰고 이름을 대문자로 적어요</td></tr>
+<tr><th>메서드</th><td>자식이 오버라이딩할 수 없어요</td></tr>
+<tr><th>클래스</th><td>상속할 수 없어요(<code>String</code>이 final 클래스예요)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>final 변수에 다시 대입하면</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        final int x = 5;
+        x = 6;
+        System.out.println(x);
+    }
+}
+<samp>Main.java:4: error: cannot assign a value to final variable x</samp></pre>
+<p>오류는 다시 대입한 4번째 줄에 나요. final이 막는 것은 변수에 다른 값을 넣는 일이에요. <code>final</code> 참조 변수가 가리키는 객체의 필드를 바꾸는 일은 막지 않아요. 예를 들어 <code>final int[] arr = {1, 2};</code>에서 <code>arr[0] = 9;</code>는 되고 <code>arr = new int[3];</code>은 안 돼요.</p>
+</figure>
+<div class="mix"><h4>final, finally, finalize</h4>
+<p>셋은 이름만 닮았어요. <code>final</code>은 변경을 막는 키워드이고 <code>finally</code>는 예외 처리에서 항상 실행되는 블록이에요. <code>finalize()</code>는 객체가 지워지기 전에 불리던 옛 메서드라서 지금은 쓰지 않아요.</p></div>
+
+<h3 id="k7-11">추상 클래스<span class="sub">몸통 없는 메서드를 가진 미완성 설계도</span></h3>
+<p>추상 클래스(abstract class)는 클래스 앞에 <code>abstract</code>를 붙여서 만들어요. 몸통 없이 선언만 한 추상 메서드(<code>abstract int area();</code>)를 가질 수 있고 일반 필드, 일반 메서드, 생성자도 가질 수 있어요. 완성되지 않았으니 <code>new</code>로 객체를 만들 수 없어요. 자식 클래스는 모든 추상 메서드를 구현하거나 자신도 추상 클래스로 남아야 해요.</p>
+<p>공통 동작은 부모에 쓰고 자식마다 다른 부분만 추상 메서드로 빼 두는 설계가 흔해요. 부모의 일반 메서드가 추상 메서드를 부르면 실제 객체의 구현이 돌아요.</p>
+<figure class="ex">
+<figcaption>공통 출력은 부모에, 넓이 계산은 자식에</figcaption>
+<pre class="run" data-tool="Java">abstract class Shape {
+    String name;
+    Shape(String name) { this.name = name; }
+    abstract int area();
+    void print() { System.out.println(name + " " + area()); }
+}
+class Rect extends Shape {
+    int w, h;
+    Rect(int w, int h) { super("rect"); this.w = w; this.h = h; }
+    int area() { return w * h; }
+}
+class Square extends Shape {
+    int side;
+    Square(int side) { super("square"); this.side = side; }
+    int area() { return side * side; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Shape[] list = { new Rect(2, 3), new Square(4) };
+        for (Shape s : list) {
+            s.print();
+        }
+    }
+}
+<samp>rect 6
+square 16</samp></pre>
+<p>배열 <code>list</code>에는 Shape 타입 변수 두 칸이 있고 각각 Rect, Square 객체를 가리켜요(업캐스팅). <code>s.print()</code>는 Shape에 있는 하나의 메서드인데 그 안의 <code>area()</code>가 칸마다 다른 구현으로 가서 6과 16이 나와요. 자식 생성자의 <code>super("rect")</code>가 부모 생성자를 불러 name을 정해요. 추상 클래스도 생성자를 가지고 자식 생성자가 그것을 불러요.</p>
+</figure>
+<figure class="ex">
+<figcaption>추상 메서드를 구현하지 않았거나 new를 하면</figcaption>
+<pre class="run" data-tool="Java">abstract class Shape { abstract int area(); }
+class Square extends Shape { }
+public class Main {
+    public static void main(String[] args) { Shape s = new Shape(); }
+}
+<samp>Main.java:2: error: Square is not abstract and does not override abstract method area() in Shape
+Main.java:4: error: Shape is abstract; cannot be instantiated
+2 errors</samp></pre>
+<p>2번째 줄은 자식이 추상 메서드 <code>area()</code>를 구현하지 않았다는 오류이고 4번째 줄은 추상 클래스를 <code>new</code>로 만들려 했다는 오류예요.</p>
+</figure>
+
+<h3 id="k7-12">인터페이스와 implements<span class="sub">할 수 있는 일의 약속</span></h3>
+<p>인터페이스(interface)는 <code>interface</code> 키워드로 만들고 클래스가 <code>implements</code>로 구현해요. 구현하는 클래스는 인터페이스의 추상 메서드를 모두 정의해야 하고 정의할 때 <code>public</code>을 꼭 적어야 해요. 인터페이스 안의 메서드는 아무것도 안 써도 <code>public abstract</code>이기 때문이에요. 인터페이스 안의 필드는 자동으로 <code>public static final</code>이라 상수예요.</p>
+<p class="tip">2026년 1회와 2회 실기에 인터페이스를 쓰는 코드의 빈칸(<code>interface</code>, <code>implements</code>)을 채우는 문제가 나왔어요. 클래스 상속은 <code>extends</code>, 인터페이스 구현은 <code>implements</code>, 인터페이스끼리 상속은 <code>extends</code>예요.</p>
+<p>Java 8부터 인터페이스에 몸통이 있는 메서드를 둘 수 있어요. <code>default</code> 메서드는 구현 클래스가 그대로 물려받고 필요하면 오버라이딩해요. <code>static</code> 메서드는 <code>인터페이스이름.메서드()</code>로 불러요. 클래스는 부모 클래스를 하나만 가질 수 있지만 인터페이스는 여러 개 구현할 수 있어요(<code>implements A, B</code>). 둘을 같이 쓰면 <code>class X extends Y implements A, B</code> 순서예요.</p>
+<figure class="ex">
+<figcaption>인터페이스 두 개를 구현하고 default 메서드를 물려받기</figcaption>
+<pre class="run" data-tool="Java">interface Payable {
+    int RATE = 3;
+    int pay(int base);
+    default String note() { return "수당 " + RATE + "%"; }
+}
+interface Named {
+    String name();
+}
+class Staff implements Payable, Named {
+    public int pay(int base) { return base + base * RATE / 100; }
+    public String name() { return "김민수"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        Staff st = new Staff();
+        Payable p = st;
+        System.out.println(p.pay(1000));
+        System.out.println(p.note());
+        System.out.println(st.name());
+    }
+}
+<samp>1030
+수당 3%
+김민수</samp></pre>
+<p><code>pay(1000)</code>은 1000 + 1000 * 3 / 100이라 곱셈과 나눗셈이 먼저 돼서 1000 + 30 = 1030이에요. Staff는 <code>note()</code>를 쓰지 않았지만 Payable의 default 메서드가 그대로 따라와요. 변수 p의 타입이 Payable이라 p로는 <code>name()</code>을 못 불러요. Staff 타입 변수 <code>st</code>로는 둘 다 불러요.</p>
+</figure>
+<p>두 인터페이스에 같은 모양의 <code>default</code> 메서드가 있고 한 클래스가 둘을 모두 구현하면 어느 것을 쓸지 정할 수 없어서 클래스가 직접 오버라이딩해야 해요. 오버라이딩 안에서 <code>인터페이스이름.super.메서드()</code>로 특정 인터페이스의 것을 불러요.</p>
+<figure class="ex">
+<figcaption>default 메서드가 겹칠 때</figcaption>
+<pre class="run" data-tool="Java">interface A {
+    default String who() { return "A"; }
+}
+interface B {
+    default String who() { return "B"; }
+}
+class C implements A, B {
+    public String who() { return A.super.who() + B.super.who() + "C"; }
+}
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new C().who());
+    }
+}
+<samp>ABC</samp></pre>
+<p>C가 <code>who()</code>를 오버라이딩하지 않으면 컴파일 오류예요. 오버라이딩하면 <code>A.super.who()</code>는 "A", <code>B.super.who()</code>는 "B"를 돌려주고 마지막에 "C"가 붙어 ABC가 돼요.</p>
+</figure>
+<p>인터페이스는 변수 타입뿐 아니라 매개변수와 반환 타입으로도 써요. 메서드가 구체 클래스 대신 인터페이스를 받으면 나중에 새 구현 클래스를 만들어도 그 메서드를 고치지 않아요.</p>
+<figure class="ex">
+<figcaption>인터페이스를 매개변수로 받는 메서드</figcaption>
+<pre class="run" data-tool="Java">interface Discount {
+    int apply(int price);
+}
+class Half implements Discount {
+    public int apply(int price) { return price / 2; }
+}
+class Minus implements Discount {
+    int amount;
+    Minus(int amount) { this.amount = amount; }
+    public int apply(int price) { return price - amount; }
+}
+public class Main {
+    static int pay(int price, Discount d) {
+        return d.apply(price);
+    }
+    public static void main(String[] args) {
+        System.out.println(pay(1000, new Half()) + " " + pay(1000, new Minus(300)));
+    }
+}
+<samp>500 700</samp></pre>
+<p><code>pay</code>는 Discount라는 약속만 알고 실제로 어떤 클래스가 올지는 몰라요. 첫 호출에서는 Half의 apply가 돌아 1000의 절반인 500이고 둘째 호출에서는 Minus의 apply가 300을 빼서 700이에요. 같은 호출 줄 <code>d.apply(price)</code>가 넘어온 객체에 따라 다르게 동작하는 것이 다형성이에요.</p>
+</figure>
+<div class="mix"><h4>추상 클래스와 인터페이스</h4>
+<div class="tbl"><table>
+<thead><tr><th>비교</th><th>추상 클래스</th><th>인터페이스</th></tr></thead>
+<tbody>
+<tr><th>선언과 연결</th><td><code>abstract class</code>, 자식이 <code>extends</code></td><td><code>interface</code>, 클래스가 <code>implements</code></td></tr>
+<tr><th>한 클래스가 가질 수 있는 수</th><td>하나</td><td>여러 개</td></tr>
+<tr><th>필드</th><td>일반 필드 가능</td><td>상수(<code>public static final</code>)만</td></tr>
+<tr><th>메서드</th><td>추상, 일반 둘 다</td><td>추상이 기본, <code>default</code>와 <code>static</code>은 몸통 가능</td></tr>
+<tr><th>생성자</th><td>있음</td><td>없음</td></tr>
+<tr><th>쓰임</th><td>공통 코드를 나누는 부모(is-a)</td><td>할 수 있는 일의 약속(can-do)</td></tr>
+</tbody></table></div></div>
+<figure class="ex">
+<figcaption>구현 메서드에 public을 빼먹으면</figcaption>
+<pre class="run" data-tool="Java">interface Greeter {
+    void hi();
+}
+class Kim implements Greeter {
+    void hi() { System.out.println("hi"); }
+}
+public class Main {
+    public static void main(String[] args) { new Kim().hi(); }
+}
+<samp>Main.java:5: error: hi() in Kim cannot implement hi() in Greeter
+    void hi() { System.out.println("hi"); }
+         ^
+  attempting to assign weaker access privileges; was public</samp></pre>
+<p>인터페이스의 hi는 public이라서 구현할 때 접근 범위를 좁힐 수 없어요. 오류는 구현한 메서드의 선언 줄(5번째 줄)에 붙어요.</p>
+</figure>
+
+<div class="try">
+<p>다음 Java 프로그램에서 빈칸에 들어갈 키워드를 쓰세요.</p>
+<pre class="run" data-tool="Java">(  ①  ) Flyable {
+    void fly();
+}
+(  ②  ) class Animal {
+    abstract void eat();
+}
+class Bird extends Animal (  ③  ) Flyable {
+    void eat() { System.out.println("먹어요"); }
+    public void fly() { System.out.println("날아요"); }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ① interface ② abstract ③ implements</p>
+<p>Flyable은 메서드 약속만 있으니 <code>interface</code>이고 Bird가 그것을 구현하므로 ③은 <code>implements</code>예요. Animal은 몸통 없는 <code>abstract void eat();</code>를 가졌으니 클래스에도 <code>abstract</code>가 붙어야 해요. Bird는 Animal을 <code>extends</code>로 상속하고 Flyable을 이어서 구현해요. 클래스 상속이 먼저, 인터페이스 구현이 나중 순서예요.</p>
+</details>
+</div>
+
+<h3 id="k7-13">String의 ==와 equals<span class="sub">같은 객체인지, 같은 내용인지</span></h3>
+<p>문자열 리터럴(<code>"java"</code>처럼 따옴표로 쓴 값)은 JVM이 문자열 상수 풀(string constant pool)에 하나만 두고 같은 글자는 같은 객체를 함께 써요. <code>new String("java")</code>는 풀과 상관없이 힙에 새 객체를 만들어요. <code>==</code>는 두 참조가 같은 객체인지를 보고 <code>equals</code>는 글자가 같은지를 봐요. 그래서 내용이 같은 문자열의 비교는 항상 <code>equals</code>로 해야 해요.</p>
+<p class="tip">2026년 1회 실기에 문자열 상수 풀과 <code>==</code>의 결과를 묻는 문제가 나왔어요. 리터럴끼리는 true, <code>new String</code>이 끼면 false가 기본이고 <code>intern()</code>이나 컴파일 때 정해지는 상수식은 예외예요.</p>
+<figure class="ex">
+<figcaption>리터럴, new String, 이어 붙이기, intern의 ==</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        String a = "java";
+        String b = "java";
+        String c = new String("java");
+        String d = c.intern();
+        String e = "ja";
+        String f = e + "va";
+        final String g = "ja";
+        String h = g + "va";
+        System.out.println(a == b);
+        System.out.println(a == c);
+        System.out.println(a.equals(c));
+        System.out.println(a == d);
+        System.out.println(a == f);
+        System.out.println(a == h);
+    }
+}
+<samp>true
+false
+true
+true
+false
+true</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>비교</th><th>결과</th><th>이유</th></tr></thead>
+<tbody>
+<tr><th><code>a == b</code></th><td>true</td><td>리터럴 둘이 풀의 같은 객체를 가리켜요</td></tr>
+<tr><th><code>a == c</code></th><td>false</td><td>c는 <code>new</code>로 만든 따로의 객체예요</td></tr>
+<tr><th><code>a.equals(c)</code></th><td>true</td><td>글자가 같아요</td></tr>
+<tr><th><code>a == d</code></th><td>true</td><td><code>intern()</code>은 풀에 있는 같은 글자의 객체를 돌려줘요</td></tr>
+<tr><th><code>a == f</code></th><td>false</td><td><code>e</code>는 final이 아니라서 실행 중에 이어 붙여 새 객체가 생겨요</td></tr>
+<tr><th><code>a == h</code></th><td>true</td><td><code>g</code>가 final 상수라 컴파일러가 <code>"ja" + "va"</code>를 미리 <code>"java"</code>로 합쳐요</td></tr>
+</tbody></table></div>
+</figure>
+<p>String은 한 번 만들면 안 바뀌는 불변(immutable) 객체예요. <code>concat</code>, <code>toUpperCase</code>, <code>replace</code> 같은 메서드는 원본을 고치지 않고 새 문자열을 돌려줘요. 결과를 변수에 받지 않으면 원본이 그대로예요.</p>
+<figure class="ex">
+<figcaption>메서드의 반환값을 받지 않으면 원본은 그대로예요</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        String s = "ab";
+        s.concat("cd");
+        System.out.println(s);
+        s = s.concat("cd");
+        System.out.println(s);
+        System.out.println(s.toUpperCase() + s);
+    }
+}
+<samp>ab
+abcd
+ABCDabcd</samp></pre>
+<p>첫 <code>concat</code>의 결과 "abcd"는 어디에도 담기지 않아서 사라져요. 둘째 줄에서 <code>s = s.concat("cd")</code>로 받아야 s가 "abcd"가 돼요. 마지막 줄의 <code>s.toUpperCase()</code>도 s를 바꾸지 않고 대문자 사본만 돌려줘서 뒤의 s는 그대로 소문자예요.</p>
+</figure>
+<p>비교하는 문자열이 <code>null</code>일 수 있으면 리터럴을 앞에 둬요. <code>name.equals("kim")</code>은 name이 null일 때 <code>NullPointerException</code>이 나지만 <code>"kim".equals(name)</code>은 false만 돌려줘요. 대소문자를 무시하고 비교하는 메서드는 <code>equalsIgnoreCase</code>예요.</p>
+<div class="mix"><h4>Integer도 ==가 함정이에요</h4>
+<p>래퍼 클래스 <code>Integer</code>는 -128부터 127까지는 같은 객체를 재사용(캐시)해요. <code>Integer a = 127, b = 127;</code>의 <code>a == b</code>는 true이고 <code>Integer p = 128, q = 128;</code>의 <code>p == q</code>는 false예요. 값 비교는 <code>equals</code>로 해요.</p></div>
+
+<div class="try">
+<p>다음 프로그램의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        String x = "ab";
+        String y = "a";
+        String z = y + "b";
+        String w = new String("ab").intern();
+        System.out.println((x == z) + " " + x.equals(z) + " " + (x == w));
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> false true true</p>
+<p><code>y</code>가 final이 아닌 변수라서 <code>y + "b"</code>는 실행 중에 새 객체를 만들어 풀의 "ab"와 다른 객체예요. 그래서 <code>x == z</code>는 false이고 내용을 비교하는 <code>equals</code>는 true예요. <code>intern()</code>은 풀에 있는 "ab" 객체를 돌려줘서 <code>x == w</code>가 true예요.</p>
+</details>
+</div>
+
+<h3 id="k7-14">예외 처리<span class="sub">try, catch, finally의 실행 순서</span></h3>
+<p>예외(exception)는 실행 중에 생긴 문제를 알리는 객체예요. 던져진 예외를 처리하지 않으면 그 자리에서 메서드가 끝나고 호출한 쪽으로 올라가다가 <code>main</code>까지 가면 프로그램이 종료돼요. <code>try</code> 블록에서 예외가 나면 남은 줄은 건너뛰고 맞는 <code>catch</code>로 가요. <code>finally</code>는 예외가 났든 안 났든 <code>return</code>이 있든 항상 돌아요(<code>System.exit()</code>로 프로그램을 끝내는 경우만 빼고요).</p>
+<ol class="steps">
+<li>try 블록을 위에서 아래로 실행해요.</li>
+<li>예외가 나면 그 줄에서 멈추고 catch를 위에서부터 차례로 살펴서 처음으로 맞는 것 하나만 실행해요. 맞는 catch가 없으면 예외는 그대로 위로 올라가요.</li>
+<li>예외가 났든 안 났든 finally가 실행돼요.</li>
+<li>예외가 처리됐으면 try 문 다음 줄로 이어 가요.</li>
+</ol>
+<figure class="ex">
+<figcaption>return이 있어도 finally는 돌아요</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int parse(String s) {
+        try {
+            System.out.println("try " + s);
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            System.out.println("catch");
+            return -1;
+        } finally {
+            System.out.println("finally");
+        }
+    }
+    public static void main(String[] args) {
+        System.out.println(parse("12"));
+        System.out.println(parse("1x"));
+    }
+}
+<samp>try 12
+finally
+12
+try 1x
+catch
+finally
+-1</samp></pre>
+<p><code>parse("12")</code>는 변환이 성공해 return 값 12가 정해지지만 메서드가 끝나기 전에 finally가 "finally"를 찍어요. 그다음에 main이 12를 찍어요. <code>parse("1x")</code>는 <code>parseInt</code>에서 <code>NumberFormatException</code>이 나서 try의 나머지가 없어요. catch가 "catch"를 찍고 -1을 돌려줄 준비를 한 뒤 finally가 돌고 main이 -1을 찍어요.</p>
+</figure>
+<p>예외 클래스는 계층을 이뤄요. catch는 그 클래스와 모든 자식 예외를 함께 잡아요. 그래서 catch를 여러 개 쓸 때는 자식 예외를 위에, 부모 예외를 아래에 둬야 해요. 부모를 위에 두면 아래 catch에 도달할 수 없어서 컴파일 오류예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>계층</th><th>예외 클래스</th><th>성격</th></tr></thead>
+<tbody>
+<tr><th><code>Throwable</code></th><td>모든 예외와 오류의 최상위</td><td></td></tr>
+<tr><th>&nbsp;&nbsp;<code>Error</code></th><td><code>OutOfMemoryError</code>, <code>StackOverflowError</code></td><td>시스템 수준 문제라 보통 잡지 않아요</td></tr>
+<tr><th>&nbsp;&nbsp;<code>Exception</code></th><td><code>IOException</code>(그 아래 <code>FileNotFoundException</code>), <code>SQLException</code>, <code>InterruptedException</code></td><td>검사 예외(checked). 반드시 잡거나 선언해야 컴파일돼요</td></tr>
+<tr><th>&nbsp;&nbsp;&nbsp;&nbsp;<code>RuntimeException</code></th><td><code>ArithmeticException</code>, <code>NullPointerException</code>, <code>ClassCastException</code>, <code>IllegalArgumentException</code>(그 아래 <code>NumberFormatException</code>), <code>IndexOutOfBoundsException</code>(그 아래 <code>ArrayIndexOutOfBoundsException</code>)</td><td>비검사 예외(unchecked). 안 잡아도 컴파일돼요</td></tr>
+</tbody></table></div>
+<p>예외를 어디에서도 잡지 않으면 JVM이 예외 종류와 메시지, 예외가 지나간 메서드 목록(스택 트레이스)을 오류 출력으로 찍고 프로그램을 끝내요. 예외가 나기 전의 출력은 이미 나가 있고 예외 뒤의 줄은 실행되지 않아요.</p>
+<figure class="ex">
+<figcaption>잡지 않은 예외로 프로그램이 끝날 때</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int div(int a, int b) {
+        return a / b;
+    }
+    public static void main(String[] args) {
+        System.out.println("시작");
+        int r = div(6, 0);
+        System.out.println("끝 " + r);
+    }
+}
+<samp>시작
+Exception in thread "main" java.lang.ArithmeticException: / by zero
+	at Main.div(Main.java:3)
+	at Main.main(Main.java:7)</samp></pre>
+<p>"시작"이 먼저 찍히고 <code>div(6, 0)</code>에서 <code>6 / 0</code>이 예외를 던져요. 스택 트레이스의 첫 줄(<code>Main.div(Main.java:3)</code>)이 예외가 난 곳이고 아래 줄이 그 메서드를 부른 곳이에요. "끝"은 찍히지 않아요. 문제에서 "출력을 쓰시오"라고 하면 "시작"을 쓰고 예외로 종료된다고 덧붙여요.</p>
+</figure>
+<figure class="ex">
+<figcaption>예외 종류마다 다른 catch로 가기</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static void test(int k) {
+        try {
+            int[] a = new int[2];
+            if (k == 0) {
+                a[2] = 1;
+            } else if (k == 1) {
+                Object o = "s";
+                Integer i = (Integer) o;
+            } else if (k == 2) {
+                String s = null;
+                s.length();
+            } else {
+                System.out.println(10 / (k - 3));
+            }
+            System.out.println("끝 " + k);
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.println("배열");
+        } catch (ArithmeticException e) {
+            System.out.println("산술 " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("런타임 " + e.getClass().getSimpleName());
+        } finally {
+            System.out.println("정리 " + k);
+        }
+    }
+    public static void main(String[] args) {
+        for (int k = 0; k &lt;= 4; k++) {
+            test(k);
+        }
+    }
+}
+<samp>배열
+정리 0
+런타임 ClassCastException
+정리 1
+런타임 NullPointerException
+정리 2
+산술 / by zero
+정리 3
+10
+끝 4
+정리 4</samp></pre>
+<p>k가 0이면 길이 2인 배열의 인덱스 2에 접근해 <code>ArrayIndexOutOfBoundsException</code>이 나서 첫 catch로 가요. k가 1이면 문자열을 Integer로 바꾸다 <code>ClassCastException</code>이 나는데 앞의 두 catch에는 안 맞고 부모인 <code>RuntimeException</code> catch가 잡아요. k가 2는 null 문자열의 <code>length()</code>라 <code>NullPointerException</code>이에요. k가 3이면 <code>10 / 0</code>이라 <code>ArithmeticException</code>이고 메시지는 "/ by zero"예요. k가 4일 때만 예외가 없어서 10을 찍고 "끝 4"까지 가요. 모든 경우에 finally의 "정리"가 마지막에 와요.</p>
+</figure>
+<p>예외 객체를 출력하는 방법도 달라요. <code>e.getMessage()</code>는 메시지 글만 돌려줘요. <code>println(e)</code>는 <code>toString()</code>을 불러서 "예외 클래스의 전체 이름: 메시지" 꼴로 찍어요. <code>e.printStackTrace()</code>는 스택 트레이스를 오류 출력에 찍어요.</p>
+<figure class="ex">
+<figcaption>예외 객체를 출력하는 두 방법</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        try {
+            Integer.parseInt("abc");
+        } catch (NumberFormatException e) {
+            System.out.println(e.getMessage());
+            System.out.println(e);
+        }
+    }
+}
+<samp>For input string: "abc"
+java.lang.NumberFormatException: For input string: "abc"</samp></pre>
+<p>첫 줄은 메시지만이고 둘째 줄은 앞에 예외의 전체 이름 <code>java.lang.NumberFormatException</code>과 콜론이 붙어요.</p>
+</figure>
+<figure class="ex">
+<figcaption>부모 예외를 먼저 잡으면 컴파일 오류</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        try {
+            int a = 1 / 0;
+        } catch (Exception e) {
+            System.out.println("E");
+        } catch (ArithmeticException e) {
+            System.out.println("A");
+        }
+    }
+}
+<samp>Main.java:7: error: exception ArithmeticException has already been caught</samp></pre>
+<p><code>Exception</code>이 <code>ArithmeticException</code>까지 모두 잡으니 7번째 줄의 catch는 실행될 일이 없어요. 두 catch의 순서를 바꾸면 컴파일되고 "A"가 찍혀요.</p>
+</figure>
+<p>예외는 <code>throw</code>로 직접 던져요. 검사 예외를 던지는 메서드는 선언부에 <code>throws 예외이름</code>을 적어서 호출하는 쪽에 알리고, 호출하는 쪽은 try-catch로 잡거나 자신도 throws로 넘겨야 해요. 쓰지 않으면 <code>unreported exception ... must be caught or declared to be thrown</code> 컴파일 오류가 나요. 나만의 예외는 <code>Exception</code>이나 <code>RuntimeException</code>을 상속해서 만들어요.</p>
+<figure class="ex">
+<figcaption>예외를 직접 만들어 던지고 잡기</figcaption>
+<pre class="run" data-tool="Java">class LowBalanceException extends Exception {
+    LowBalanceException(String msg) { super(msg); }
+}
+class Wallet {
+    int money = 100;
+    void spend(int n) throws LowBalanceException {
+        if (n &gt; money) {
+            throw new LowBalanceException("부족 " + (n - money));
+        }
+        money -= n;
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        Wallet w = new Wallet();
+        try {
+            w.spend(30);
+            w.spend(80);
+            w.spend(1);
+        } catch (LowBalanceException e) {
+            System.out.println(e.getMessage());
+        }
+        System.out.println(w.money);
+    }
+}
+<samp>부족 10
+70</samp></pre>
+<p>첫 <code>spend(30)</code>은 money를 70으로 줄여요. <code>spend(80)</code>은 80이 70보다 커서 "부족 10"이 담긴 예외를 던지고 try의 나머지 <code>spend(1)</code>은 실행되지 않아요. catch가 메시지를 찍은 뒤 try 문 다음 줄로 가서 남은 70을 찍어요.</p>
+</figure>
+<figure class="ex">
+<figcaption>예외가 위로 올라가는 동안 finally가 도는 순서</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static void a() {
+        try {
+            b();
+            System.out.println("a1");
+        } finally {
+            System.out.println("a-finally");
+        }
+    }
+    static void b() {
+        System.out.println("b1");
+        throw new IllegalStateException("bad");
+    }
+    public static void main(String[] args) {
+        try {
+            a();
+        } catch (IllegalStateException e) {
+            System.out.println("main " + e.getMessage());
+        }
+        System.out.println("end");
+    }
+}
+<samp>b1
+a-finally
+main bad
+end</samp></pre>
+<p><code>b</code>에서 예외가 던져지면 <code>b</code>가 끝나고 <code>a</code>의 <code>b()</code> 호출 줄에서 예외가 이어져요. 그래서 "a1"은 찍히지 않아요. 예외는 <code>a</code>를 빠져나가기 전에 <code>a</code>의 finally를 돌리고 "a-finally"를 찍어요. 그다음 <code>main</code>의 catch가 잡아 "main bad"를 찍고 이어서 "end"까지 가요.</p>
+</figure>
+<figure class="ex">
+<figcaption>finally 안에서 return 값을 바꾸는 경우와 아닌 경우</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    static int f() {
+        int x = 1;
+        try {
+            return x;
+        } finally {
+            x = 2;
+        }
+    }
+    static int g() {
+        try {
+            return 1;
+        } finally {
+            return 2;
+        }
+    }
+    public static void main(String[] args) {
+        System.out.println(f() + " " + g());
+    }
+}
+<samp>1 2</samp></pre>
+<p><code>f()</code>의 <code>return x</code>는 그 순간의 x 값 1을 돌려줄 값으로 정해 둬요. finally에서 x를 2로 바꿔도 이미 정해진 반환값은 안 바뀌어서 1이에요. <code>g()</code>는 finally 안에 <code>return</code>이 또 있어서 그 값 2가 이전 return을 덮어써요.</p>
+</figure>
+<div class="mix"><h4>throw와 throws, 검사 예외와 비검사 예외</h4>
+<ul>
+<li><code>throw</code>는 문장이고 예외 객체를 지금 던져요(<code>throw new Exception("x");</code>). <code>throws</code>는 메서드 선언부에 붙어 "이 메서드가 이런 예외를 던질 수 있어요"라고 알려요.</li>
+<li>검사 예외(<code>Exception</code>의 직계 자손 가운데 <code>RuntimeException</code>이 아닌 것)는 잡거나 throws로 선언하지 않으면 컴파일되지 않아요. 비검사 예외(<code>RuntimeException</code>과 자손, <code>Error</code>)는 안 잡아도 컴파일되고 실행 중에 나요.</li>
+<li>파일이나 자원을 여는 코드는 <code>try (자원 선언) { }</code> 꼴의 try-with-resources로 쓰면 블록이 끝날 때 자동으로 닫아 줘요.</li>
+</ul></div>
+
+<div class="try">
+<p>다음 프로그램의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Java">public class Main {
+    static int calc(int n) {
+        int r = 0;
+        try {
+            r = 10 / n;
+            r += 1;
+        } catch (ArithmeticException e) {
+            r = -1;
+        } finally {
+            r += 100;
+        }
+        return r;
+    }
+    public static void main(String[] args) {
+        System.out.println(calc(2) + " " + calc(0));
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 106 99</p>
+<p><code>calc(2)</code>는 r이 5, 6이 되고 예외가 없어 catch를 건너뛰고 finally에서 106이에요. <code>calc(0)</code>은 <code>10 / 0</code>에서 예외가 나서 <code>r += 1</code>은 실행되지 않고 catch가 r을 -1로 바꿔요. finally가 100을 더해 99예요.</p>
+</details>
+</div>
+<div class="try">
+<p>다음 프로그램은 컴파일 오류가 나요. 오류가 나는 줄 번호와 이유를 쓰세요. 맨 위 줄이 1번이에요.</p>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        try {
+            Integer.parseInt("x");
+        } catch (RuntimeException e) {
+            System.out.println("R");
+        } catch (NumberFormatException e) {
+            System.out.println("N");
+        }
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 7번 줄, 부모 예외 RuntimeException을 먼저 잡아서 NumberFormatException catch에 도달할 수 없어서</p>
+<p><code>NumberFormatException</code>은 <code>IllegalArgumentException</code>을 거쳐 <code>RuntimeException</code>의 자손이라 5번 줄 catch가 이미 잡아요. 7번 줄은 "exception NumberFormatException has already been caught" 오류예요. 두 catch의 순서를 바꾸면 "N"이 찍혀요.</p>
+</details>
+</div>
+
+<figure class="ex">
+<figcaption>try-with-resources에서 close가 도는 때</figcaption>
+<pre class="run" data-tool="Java">class Res implements AutoCloseable {
+    String n;
+    Res(String n) {
+        this.n = n;
+        System.out.println("open " + n);
+    }
+    public void close() {
+        System.out.println("close " + n);
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        try (Res a = new Res("A"); Res b = new Res("B")) {
+            System.out.println("body");
+            throw new RuntimeException("x");
+        } catch (RuntimeException e) {
+            System.out.println("catch " + e.getMessage());
+        } finally {
+            System.out.println("finally");
+        }
+    }
+}
+<samp>open A
+open B
+body
+close B
+close A
+catch x
+finally</samp></pre>
+<p>괄호 안의 자원은 선언한 순서(A, B)로 열려요. 본문에서 예외가 나면 catch로 가기 전에 자원이 선언의 반대 순서(B, A)로 닫혀요. 그다음 catch와 finally가 돌아요. 자원 클래스는 <code>AutoCloseable</code>을 구현해야 해요.</p>
+</figure>
+<p>한 catch에서 여러 예외를 같이 잡으려면 <code>catch (ArithmeticException | NullPointerException e)</code>처럼 세로 막대로 이어요. 이어 놓은 예외끼리 부모와 자식 사이면 컴파일 오류예요.</p>
+<h3 id="k7-15">배열과 향상된 for<span class="sub">같은 타입 칸을 나란히 둔 객체</span></h3>
+<p>배열(array)은 같은 타입의 값을 번호(인덱스, 0부터)로 모은 객체예요. <code>int[] arr = {3, 1, 2};</code>나 <code>new int[3]</code>으로 만들고 길이는 <code>arr.length</code>(괄호 없음)예요. 범위를 벗어난 번호를 쓰면 실행 중에 <code>ArrayIndexOutOfBoundsException</code>이 나요. 배열도 참조 타입이라 <code>int[] copy = arr;</code>는 배열을 복사하지 않고 같은 배열을 가리켜요. 2차원 배열 <code>int[][]</code>는 배열의 배열이에요.</p>
+<p>향상된 for(for-each) <code>for (int v : arr)</code>는 배열이나 컬렉션의 값을 처음부터 끝까지 하나씩 변수 v에 꺼내 줘요. v는 값의 사본이라서 v를 바꿔도 배열 안의 값은 안 바뀌어요.</p>
+<figure class="ex">
+<figcaption>향상된 for의 변수를 바꿔도 배열은 그대로</figcaption>
+<pre class="run" data-tool="Java">import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) {
+        int[] arr = {3, 1, 2};
+        int sum = 0;
+        for (int v : arr) {
+            v = v * 2;
+            sum += v;
+        }
+        System.out.println(sum + " " + arr[0]);
+        Arrays.sort(arr);
+        System.out.println(Arrays.toString(arr));
+        int[][] g = new int[2][3];
+        g[1][2] = 7;
+        System.out.println(g.length + " " + g[0].length + " " + g[1][2]);
+        int[] copy = arr;
+        copy[0] = 9;
+        System.out.println(arr[0]);
+        try {
+            System.out.println(arr[3]);
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+}
+<samp>12 3
+[1, 2, 3]
+2 3 7
+9
+Index 3 out of bounds for length 3</samp></pre>
+<p>첫 반복에서 v가 3이고 6으로 바뀌어 sum에 6이 더해져요. 이어서 2와 4가 더해져 sum은 12예요. 배열의 첫 값 <code>arr[0]</code>은 그대로 3이에요. <code>Arrays.sort</code>는 배열 자체를 정렬해서 [1, 2, 3]이 되고 <code>Arrays.toString</code>이 이 꼴로 문자열을 만들어 줘요. <code>new int[2][3]</code>은 2행 3열이라 <code>g.length</code>가 2, <code>g[0].length</code>가 3이에요. <code>copy[0] = 9</code>는 같은 배열을 고치니 <code>arr[0]</code>도 9예요. 길이 3인 배열에서 인덱스 3은 범위 밖이라 마지막 줄 같은 메시지가 나와요.</p>
+</figure>
+
+<p>향상된 for는 컬렉션에도 써요. 2차원 배열은 바깥 for-each가 행(배열)을 꺼내고 안쪽 for-each가 그 행의 값을 꺼내요. 컬렉션 타입에는 <code>int</code> 같은 기본 타입을 못 쓰고 <code>ArrayList&lt;Integer&gt;</code>처럼 래퍼 클래스를 써요. 기본 타입과 래퍼 사이는 자동으로 바뀌어요(오토박싱).</p>
+<figure class="ex">
+<figcaption>2차원 배열과 ArrayList를 for-each로 돌기</figcaption>
+<pre class="run" data-tool="Java">import java.util.ArrayList;
+
+public class Main {
+    public static void main(String[] args) {
+        int[][] m = {{1, 2, 3}, {4, 5, 6}};
+        int s = 0;
+        for (int[] row : m) {
+            for (int v : row) {
+                if (v % 2 == 0) {
+                    s += v;
+                }
+            }
+        }
+        System.out.println(s);
+        ArrayList&lt;String&gt; names = new ArrayList&lt;&gt;();
+        names.add("민수");
+        names.add("서연");
+        names.add("지훈");
+        String all = "";
+        for (String n : names) {
+            all += n.charAt(0);
+        }
+        System.out.println(all);
+    }
+}
+<samp>12
+민서지</samp></pre>
+<p>바깥 반복은 {1, 2, 3}과 {4, 5, 6}을 차례로 꺼내고 안쪽 반복이 각 값을 봐서 짝수 2, 4, 6을 더하면 12예요. 이름 리스트는 각 이름의 첫 글자를 이어 "민서지"가 돼요.</p>
+</figure>
+
+<h3 id="k7-16">자주 쓰는 표준 라이브러리<span class="sub">Math, String, StringBuilder, ArrayList, HashMap</span></h3>
+<p class="tip">라이브러리 문제는 메서드가 무엇을 돌려주는지가 답이에요. <code>Math.round</code>의 반올림 방향, <code>substring(a, b)</code>의 끝 번호 제외, <code>split</code>의 빈 칸, 컬렉션의 <code>remove</code> 종류가 갈림길이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>클래스</th><th>메서드와 돌려주는 값</th></tr></thead>
+<tbody>
+<tr><th><code>Math</code></th><td><code>abs(-7)</code> 7, <code>pow(2, 10)</code> 1024.0(실수), <code>sqrt(81)</code> 9.0, <code>max</code>, <code>min</code>, <code>round(2.5)</code> 3, <code>floor(-1.2)</code> -2.0, <code>ceil(1.2)</code> 2.0</td></tr>
+<tr><th><code>String</code></th><td><code>length()</code>, <code>charAt(i)</code>, <code>indexOf(문자열)</code>(없으면 -1), <code>substring(시작)</code>, <code>substring(시작, 끝)</code>(끝 번호는 제외), <code>replace</code>, <code>contains</code>, <code>trim()</code>, <code>toUpperCase()</code>, <code>split(구분자)</code>, <code>String.join</code>, <code>compareTo</code>, <code>String.format</code>, <code>equalsIgnoreCase</code>, <code>startsWith</code>, <code>endsWith</code>, <code>isEmpty()</code>, <code>lastIndexOf</code>, <code>toCharArray()</code></td></tr>
+<tr><th><code>StringBuilder</code></th><td>바꿀 수 있는 문자열. <code>append</code>, <code>insert(번호, 값)</code>, <code>reverse()</code>, <code>length()</code>가 자기 자신을 바꿔요</td></tr>
+<tr><th>래퍼 클래스</th><td><code>Integer.parseInt("123")</code> 123, <code>Double.parseDouble</code>, <code>String.valueOf(124)</code> "124", <code>Integer.MAX_VALUE</code> 2147483647</td></tr>
+<tr><th><code>ArrayList&lt;E&gt;</code></th><td><code>add(값)</code>, <code>add(번호, 값)</code>, <code>get(번호)</code>, <code>set(번호, 값)</code>, <code>remove(번호)</code>, <code>remove(객체)</code>, <code>size()</code>, <code>contains</code>, <code>indexOf</code></td></tr>
+<tr><th><code>HashMap&lt;K,V&gt;</code></th><td><code>put(키, 값)</code>, <code>get(키)</code>(없으면 null), <code>getOrDefault(키, 기본값)</code>, <code>containsKey</code>, <code>size()</code>, <code>remove(키)</code></td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>Math와 String 메서드가 돌려주는 값</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        System.out.println(Math.abs(-7) + " " + Math.pow(2, 10) + " " + Math.sqrt(81) + " " + Math.max(3, 8) + " " + Math.min(3, 8));
+        System.out.println(Math.round(2.5) + " " + Math.round(-2.5) + " " + Math.floor(-1.2) + " " + Math.ceil(1.2));
+        String s = "  Hello Java  ";
+        String t = s.trim();
+        System.out.println(t.length() + " " + t.charAt(1) + " " + t.indexOf("Java") + " " + t.substring(6) + " " + t.substring(0, 5));
+        System.out.println(t.toUpperCase() + " " + t.replace("l", "L") + " " + t.contains("av") + " " + t.indexOf("z"));
+        String[] parts = "a,b,,c".split(",");
+        System.out.println(parts.length + " " + String.join("-", parts));
+        System.out.println("apple".compareTo("banana") + " " + "b".compareTo("a"));
+        System.out.println(String.format("%05d|%.2f|%s", 42, 3.14159, "ok"));
+    }
+}
+<samp>7 1024.0 9.0 8 3
+3 -2 -2.0 2.0
+10 e 6 Java Hello
+HELLO JAVA HeLLo Java true -1
+4 a-b--c
+-1 1
+00042|3.14|ok</samp></pre>
+<p><code>Math.pow</code>와 <code>sqrt</code>는 항상 실수를 돌려줘서 1024.0, 9.0이에요. <code>Math.round</code>는 0.5를 올리는 방향이라 2.5가 3이고 -2.5는 -2예요(0.5는 늘 큰 수 쪽으로 올려요). <code>trim()</code> 뒤의 t는 "Hello Java"라서 길이 10, 1번 인덱스 글자 e, "Java"의 시작 위치 6이에요. <code>substring(0, 5)</code>는 0번부터 4번까지라 "Hello"예요. <code>split(",")</code>는 연속된 쉼표 사이의 빈 문자열도 한 칸으로 남겨서 길이가 4이고 join하면 "a-b--c"예요. <code>compareTo</code>는 첫 다른 글자의 코드 값 차이라 "apple"과 "banana"는 'a' - 'b'인 -1이에요. 형식 문자열에서 <code>%05d</code>는 0으로 채운 5자리 정수, <code>%.2f</code>는 소수 둘째 자리까지예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>StringBuilder와 문자열 숫자 변환</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder("abc");
+        sb.append("de").insert(0, "X").reverse();
+        System.out.println(sb + " " + sb.length());
+        int n = Integer.parseInt("123") + 1;
+        String r = String.valueOf(n) + 5;
+        System.out.println(n + " " + r + " " + Integer.MAX_VALUE + " " + Double.parseDouble("1.5") * 2);
+    }
+}
+<samp>edcbaX 6
+124 1245 2147483647 3.0</samp></pre>
+<p>sb는 "abc"에서 시작해 "abcde", "Xabcde"를 거쳐 뒤집혀 "edcbaX"가 돼요. 이 메서드들은 같은 sb를 계속 바꿔서 한 줄로 이어 쓸 수 있어요. 숫자 124에 문자열 5를 이어 붙이면 문자열이 끼면 이어 붙이기가 돼서 "1245"예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>ArrayList의 추가, 삭제, 수정</figcaption>
+<pre class="run" data-tool="Java">import java.util.ArrayList;
+
+public class Main {
+    public static void main(String[] args) {
+        ArrayList&lt;Integer&gt; list = new ArrayList&lt;&gt;();
+        list.add(10);
+        list.add(20);
+        list.add(30);
+        list.add(1, 15);
+        System.out.println(list + " " + list.size() + " " + list.get(2));
+        list.remove(1);
+        list.remove(Integer.valueOf(30));
+        list.set(0, 99);
+        System.out.println(list + " " + list.contains(20) + " " + list.indexOf(20));
+    }
+}
+<samp>[10, 15, 20, 30] 4 20
+[99, 20] true 1</samp></pre>
+<p>제네릭 꺾쇠 안에는 기본 타입을 못 써서 <code>ArrayList&lt;int&gt;</code>는 <code>unexpected type</code> 컴파일 오류예요. <code>ArrayList&lt;Integer&gt;</code>로 써요. ArrayList와 HashMap은 java.util 패키지에 있어서 파일 맨 위에 import가 필요해요. <code>add(1, 15)</code>는 1번 자리에 끼워 넣고 뒤를 밀어서 [10, 15, 20, 30]이 돼요. <code>get(2)</code>는 20이에요. <code>remove(1)</code>은 정수 인자를 번호로 읽어 1번 값 15를 지워요. 값 30을 지우려면 <code>remove(Integer.valueOf(30))</code>처럼 객체로 건네야 해요. <code>set(0, 99)</code>가 첫 값을 바꾸면 [99, 20]이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>HashMap으로 글자 세기</figcaption>
+<pre class="run" data-tool="Java">import java.util.HashMap;
+
+public class Main {
+    public static void main(String[] args) {
+        HashMap&lt;String, Integer&gt; m = new HashMap&lt;&gt;();
+        String[] words = {"a", "b", "a", "c", "a", "b"};
+        for (String w : words) {
+            m.put(w, m.getOrDefault(w, 0) + 1);
+        }
+        System.out.println(m.get("a") + " " + m.get("b") + " " + m.get("z") + " " + m.size() + " " + m.containsKey("c"));
+        System.out.println(m);
+    }
+}
+<samp>3 2 null 3 true
+{a=3, b=2, c=1}</samp></pre>
+<p>단어를 하나씩 꺼내며 현재 횟수(없으면 0)에 1을 더해 다시 넣어요. a는 3번, b는 2번, c는 1번이라 키가 3개예요. 없는 키 "z"의 <code>get</code>은 null이에요. HashMap은 키를 넣은 순서를 기억하지 않아서 출력 순서가 보장되지 않아요. 여기서는 키가 한 글자짜리라서 a, b, c 순으로 나와요. 넣은 순서대로 나오는 것은 <code>LinkedHashMap</code>, 키 순서로 정렬되는 것은 <code>TreeMap</code>이에요.</p>
+</figure>
+<div class="try">
+<p>다음 프로그램의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Java">import java.util.ArrayList;
+
+public class Main {
+    public static void main(String[] args) {
+        ArrayList&lt;Integer&gt; list = new ArrayList&lt;&gt;();
+        for (int i = 1; i &lt;= 5; i++) {
+            list.add(i * 10);
+        }
+        list.remove(1);
+        list.remove(Integer.valueOf(1));
+        System.out.println(list + " " + list.size());
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> [10, 30, 40, 50] 4</p>
+<p>list는 처음에 [10, 20, 30, 40, 50]이에요. <code>remove(1)</code>은 정수 인자를 번호로 읽어 1번 값 20을 지워서 [10, 30, 40, 50]이 돼요. <code>remove(Integer.valueOf(1))</code>은 값 1을 찾아 지우라는 뜻인데 리스트에 1이 없어서 아무것도 안 지워져요. 크기는 4예요.</p>
+</details>
+</div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=9TWcoaFgEjI">Java 언어 기본, 명령어</a><span>이기적 영진닷컴 프로그래밍기능사 필기 01-02-02, 한국어 영상. 클래스와 변수, 출력문을 짚어요</span></li>
+<li><a href="https://www.youtube.com/watch?v=RSE6S0C-jF0">Java 오버로딩와 오버라이딩</a><span>이기적 영진닷컴 프로그래밍기능사 필기 01-02-04, 한국어 영상. 두 개념의 코드 모양을 비교해요</span></li>
+<li><a href="https://www.youtube.com/watch?v=rlBCEepfiTE">Java 배열과 문자처리</a><span>이기적 영진닷컴 프로그래밍기능사 필기 01-02-03, 한국어 영상. 배열과 String 메서드를 다뤄요</span></li>
+<li><a href="https://docs.oracle.com/javase/tutorial/java/IandI/index.html">Interfaces and Inheritance</a><span>Oracle Java Tutorials, 영어 글. 상속, 오버라이딩, 추상 클래스, 인터페이스를 예제로 설명해요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study6.html"><small>앞 단원</small>6. 객체지향 개념</a>
+<a class="quiz" href="quiz.html#u7"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study8.html"><small>다음 단원</small>8. Python으로 읽는 객체지향과 스크립트</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: Q-Net 출제기준 뷰어 jmCd 6921, 2027.1.1~2029.12.31, 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
