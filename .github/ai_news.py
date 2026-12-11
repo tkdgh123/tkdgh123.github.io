@@ -35,9 +35,11 @@ STOP = set("the a an of to in for on with and or is are was be as at by from its
 
 
 def get(url):
+    if not url.startswith(("https://", "http://")):   # 남이 올린 주소도 읽으므로 내 컴퓨터 파일(file://)은 못 열게 한다
+        raise ValueError("웹 주소가 아니에요")
     req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept-Language": "en"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        body = r.read()
+        body = r.read(20_000_000)
     return gzip.decompress(body) if body[:2] == b"\x1f\x8b" else body   # 딥마인드는 부탁하지 않아도 압축해서 준다
 
 
