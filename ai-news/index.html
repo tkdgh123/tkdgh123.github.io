@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 소식, 창업실</title>
+<meta name="description" content="새 AI 모델과 업계 이슈를 여러 매체에서 모아 아침저녁으로 한국어 공지로 정리해요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wide">
+    <h1>AI 소식</h1>
+    <nav aria-label="화면 고르기">
+      <a href="#news" data-view="news">소식</a>
+      <a href="#models" data-view="models">모델 출시표</a>
+    </nav>
+    <p class="status" id="status" role="status">소식을 불러오고 있어요.</p>
+  </div>
+</header>
+
+<main class="wide">
+
+  <!-- 소식 -->
+  <section id="view-news" class="news" aria-label="소식">
+    <div class="board">
+      <div class="tools">
+        <div class="kinds" role="group" aria-label="종류로 거르기">
+          <button type="button" data-kind="" aria-pressed="true">전체</button>
+          <button type="button" data-kind="모델" aria-pressed="false">새 모델</button>
+          <button type="button" data-kind="제품" aria-pressed="false">제품</button>
+          <button type="button" data-kind="규제와 안전" aria-pressed="false">규제와 안전</button>
+          <button type="button" data-kind="회사" aria-pressed="false">회사</button>
+          <button type="button" data-kind="연구" aria-pressed="false">연구</button>
+        </div>
+        <input id="find" type="search" placeholder="지난 소식 찾기" aria-label="지난 소식 찾기" autocomplete="off">
+      </div>
+      <div id="editions"></div>
+      <p class="empty" id="none" hidden>맞는 소식이 없어요.</p>
+      <button type="button" class="more" id="more" hidden>이전 판 더 보기</button>
+    </div>
+
+    <aside class="side">
+      <section class="wire" aria-labelledby="wire-title">
+        <h2 id="wire-title">방금 들어온 글</h2>
+        <p class="note">아직 공지로 정리하지 않은 글이에요. 제목은 원문 그대로예요.</p>
+        <ol id="wire"></ol>
+        <p class="empty" id="wire-none" hidden>마지막 판 뒤로 새로 들어온 글이 없어요.</p>
+      </section>
+      <section class="latest" aria-labelledby="latest-title">
+        <h2 id="latest-title">최근 나온 모델</h2>
+        <ol id="latest"></ol>
+        <a class="all" href="#models">60일 치 모두 보기</a>
+      </section>
+    </aside>
+  </section>
+
+  <!-- 모델 출시표 -->
+  <section id="view-models" class="models" aria-labelledby="models-title" hidden>
+    <h2 id="models-title">최근 60일 동안 나온 모델</h2>
+    <p class="lead" id="models-lead"></p>
+    <div class="lanes" id="lanes" aria-hidden="true"></div>
+    <table>
+      <thead>
+        <tr><th scope="col">모델</th><th scope="col">회사</th><th scope="col" class="num">올라온 날</th><th scope="col" class="num">한 번에 읽는 양</th><th scope="col" class="num">읽기 값</th><th scope="col" class="num">쓰기 값</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="note">모델을 모아 파는 <a href="https://openrouter.ai/models">OpenRouter</a>에 올라온 날이라 회사가 발표한 날과 며칠 다를 수 있어요. 값은 100만 토큰(한국어로 책 여러 권 분량)을 읽히거나 쓰게 할 때 드는 달러예요.</p>
+  </section>
+
+  <footer class="about">
+    <h2>이 공지판이 만들어지는 법</h2>
+    <p>30분마다 <span id="source-count">스무 곳 남짓</span>의 새 글을 모아요. 만든 회사의 블로그, 기자가 쓴 기사, 개발자 모임 글이에요. 아침과 저녁에 Claude Haiku가 중요한 소식을 골라 한국어로 줄여 써요.</p>
+    <p>공지에 나온 숫자와 영어 이름은 원문에 있는지 프로그램이 한 번 맞춰 본 뒤에 올려요. 그래도 AI가 쓴 글이라 틀릴 수 있어요. 과제나 글에 쓸 때는 기사 원문을 확인하세요.</p>
+    <p id="failed" hidden></p>
+    <p><a href="sources.json">읽는 곳 목록</a></p>
+  </footer>
+</main>
+
+<!-- 화면 조각. page.js는 빈칸만 채운다 -->
+<template id="t-edition">
+  <section class="edition">
+    <header><h2></h2><p></p></header>
+    <div class="stories"></div>
+  </section>
+</template>
+
+<template id="t-story">
+  <article class="story">
+    <p class="meta"><span class="new" hidden>새 공지</span><span class="kind"></span><time></time><span class="count"></span></p>
+    <h3></h3>
+    <p class="what"></p>
+    <p class="why"><b>눈여겨볼 점</b> <span></span></p>
+    <dl class="words"></dl>
+    <p class="before" hidden>앞선 소식 <a></a></p>
+    <p class="links"></p>
+  </article>
+</template>
+
+<template id="t-wire">
+  <li><a target="_blank" rel="noopener"></a><span class="by"></span></li>
+</template>
+
+<template id="t-latest">
+  <li><a target="_blank" rel="noopener"></a><span class="by"></span></li>
+</template>
+
+<template id="t-model">
+  <tr><th scope="row"><a target="_blank" rel="noopener"></a></th><td class="maker"></td><td class="num day"></td><td class="num ctx"></td><td class="num in"></td><td class="num out"></td></tr>
+</template>
+
+<noscript><p class="wide">소식 목록을 보려면 자바스크립트를 켜야 해요.</p></noscript>
+<script src="page.js" defer></script>
+<script src="../hub/back.js" data-cat="etc" defer></script>
+</body>
+</html>
