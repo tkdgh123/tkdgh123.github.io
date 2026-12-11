@@ -296,7 +296,8 @@ SELECT 학번, 이름, 학과코드 FROM 학생 WHERE 학번 = 1006;</pre>
 <pre class="run" data-tool="SQL">DELETE FROM 학생 WHERE 학번 = 1004;
 SELECT 학번, 과목코드, 점수 FROM 수강 ORDER BY 학번, 과목코드;</pre>
 <table class="grid"><thead><tr><th>학번</th><th>과목코드</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>C101</td><td>95</td></tr><tr><td>1001</td><td>C102</td><td>88</td></tr><tr><td>1002</td><td>C101</td><td>82</td></tr><tr><td>1003</td><td>B201</td><td>90</td></tr><tr><td>1005</td><td>B201</td><td>85</td></tr></tbody></table>
-<p>학과 MA를 지우자 그 학과 소속이던 강도윤의 학과코드가 NULL로 바뀌고 학생 행은 그대로예요. 최유진 행을 지우자 그 학생의 수강 두 건(C101의 70, C103의 91)이 같이 사라져서 수강은 7행에서 5행이 돼요.</p>
+<!-- 검산 V3: 추가 / 근거 이후 예제 표에 1004와 MA 소속 1006이 그대로 있음 -->
+<p>학과 MA를 지우자 그 학과 소속이던 강도윤의 학과코드가 NULL로 바뀌고 학생 행은 그대로예요. 최유진 행을 지우자 그 학생의 수강 두 건(C101의 70, C103의 91)이 같이 사라져서 수강은 7행에서 5행이 돼요. 두 DELETE는 연쇄 동작만 보려는 시험이라 ROLLBACK으로 되돌렸다고 보고 아래 예제의 학생과 수강은 이 DELETE 전 상태에서 이어져요.</p>
 </figure>
 
 <h3 id="k15-5">ALTER TABLE<span class="sub">만든 표의 구조를 고쳐요</span></h3>
@@ -344,7 +345,8 @@ ALTER TABLE 메모 MODIFY (비고 NOT NULL);
 ALTER TABLE 메모 DROP COLUMN 비고;
 SELECT COUNT(*) AS 행수 FROM 메모;</pre>
 <table class="grid"><thead><tr><th>행수</th></tr></thead><tbody><tr><td>2</td></tr></tbody></table>
-<p>방금 더한 비고 열은 기존 행이 모두 NULL이라서 NOT NULL로 바꿀 수 없어요. 모든 행의 비고를 채운 뒤에는 바뀌고 열은 DROP COLUMN으로 지웠어요. 열 하나를 지워도 행은 그대로라서 행수는 3이에요.</p>
+<!-- 검산 V3: 전 행수는 3이에요 / 근거 메모 표는 2행, 바로 위 결과 표도 2 -->
+<p>방금 더한 비고 열은 기존 행이 모두 NULL이라서 NOT NULL로 바꿀 수 없어요. 모든 행의 비고를 채운 뒤에는 바뀌고 열은 DROP COLUMN으로 지웠어요. 열 하나를 지워도 행은 그대로라서 행수는 2예요.</p>
 </figure>
 <p>제약조건은 만든 뒤에도 더하거나 뺄 수 있어요. 이름을 붙여 두면 나중에 지우기 쉬워요.</p>
 <figure class="ex">
@@ -370,7 +372,8 @@ SELECT 번호, 본문 FROM 메모 ORDER BY 번호;</pre>
 <tr><th>Oracle <code>CASCADE CONSTRAINTS</code></th><td>이 표의 키를 참조하는 다른 표의 외래키 제약조건을 함께 지워요. Oracle은 RESTRICT 키워드가 없고 옵션을 안 쓰면 RESTRICT처럼 동작해요</td></tr>
 </tbody></table></div>
 <p class="tip">DROP TABLE의 옵션은 CASCADE와 RESTRICT 둘이에요. CASCADE는 의존하는 것까지 같이 지우고 RESTRICT는 의존하는 것이 있으면 거절해요. 2026년 샘플 문제에 <code>DROP TABLE test CASCADE</code>가 나왔고 2026년 2회에는 RESTRICT가 DROP의 옵션이라는 것을 묻는 문제가 나왔어요.</p>
-<p>TRUNCATE TABLE은 구조는 두고 행을 모두 지워요. WHERE를 쓸 수 없어서 부분만 지울 수 없어요. DDL이라서 Oracle은 취소할 수 없고 행을 하나씩 기록하지 않아 DELETE보다 훨씬 빨라요. 다른 표가 외래키로 참조하는 표는 TRUNCATE할 수 없어요.</p>
+<!-- 검산 V3: 추가 / 근거 같은 이름 CREATE TABLE이 다시 나옴 -->
+<p>TRUNCATE TABLE은 구조는 두고 행을 모두 지워요. WHERE를 쓸 수 없어서 부분만 지울 수 없어요. DDL이라서 Oracle은 취소할 수 없고 행을 하나씩 기록하지 않아 DELETE보다 훨씬 빨라요. 다른 표가 외래키로 참조하는 표는 TRUNCATE할 수 없어요. 아래 예제는 이름이 같은 표를 새로 만들어 쓰니 앞의 학과, 학생과는 별개예요.</p>
 <figure class="ex">
 <figcaption>학과를 참조하는 학생과 뷰가 있을 때</figcaption>
 <pre class="run" data-tool="SQL">CREATE TABLE 학과 (학과코드 CHAR(2) PRIMARY KEY, 학과명 VARCHAR(20));
@@ -449,7 +452,8 @@ INSERT INTO 우수
   SELECT 학번, 점수 FROM 수강 WHERE 점수 &gt;= 90;
 SELECT 학번, 점수 FROM 우수 ORDER BY 학번;</pre>
 <table class="grid"><thead><tr><th>학번</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>95</td></tr><tr><td>1002</td><td>99</td></tr><tr><td>1003</td><td>90</td></tr><tr><td>1004</td><td>91</td></tr></tbody></table>
-<p>수강에서 점수 90 이상인 세 행(1001의 95, 1003의 90, 1004의 91)이 우수 표에 들어가요. 값이 한 번에 여러 행으로 들어가는 INSERT는 SELECT 결과 행 수만큼 만들어져요.</p>
+<!-- 검산 V3: 전 세 행(1001, 1003, 1004) / 근거 위 MERGE로 1002가 99가 돼 결과 표가 4행 -->
+<p>수강에서 점수 90 이상인 네 행(1001의 95, 1002의 99, 1003의 90, 1004의 91)이 우수 표에 들어가요. 값이 한 번에 여러 행으로 들어가는 INSERT는 SELECT 결과 행 수만큼 만들어져요.</p>
 </figure>
 <p>값의 수가 열의 수와 맞지 않거나 제약조건을 어기면 INSERT 전체가 실패하고 아무 행도 들어가지 않아요.</p>
 <pre class="run" data-tool="SQL">INSERT INTO 학과 VALUES ('PH', '철학', 1);
@@ -466,7 +470,8 @@ SELECT 학번, 점수 FROM 우수 ORDER BY 학번;</pre>
  WHERE 과목코드 = 'C101';
 SELECT 학번, 과목코드, 점수 FROM 수강 ORDER BY 학번, 과목코드;</pre>
 <table class="grid"><thead><tr><th>학번</th><th>과목코드</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>C101</td><td>100</td></tr><tr><td>1001</td><td>C102</td><td>88</td></tr><tr><td>1002</td><td>C101</td><td>104</td></tr><tr><td>1003</td><td>B201</td><td>90</td></tr><tr><td>1004</td><td>C101</td><td>75</td></tr><tr><td>1004</td><td>C103</td><td>91</td></tr><tr><td>1005</td><td>B201</td><td>85</td></tr><tr><td>1006</td><td>C102</td><td>60</td></tr><tr><td>1007</td><td>C102</td><td>77</td></tr></tbody></table>
-<p>과목코드가 C101인 세 행(1001의 95, 1002의 82, 1004의 70)만 5씩 올라 100, 87, 75가 돼요. 점수 식에 쓴 점수는 바꾸기 전 값이에요. 다른 과목은 그대로예요.</p>
+<!-- 검산 V3: 전 1002의 82, 87 / 근거 MERGE로 99가 됐고 결과 표는 104 -->
+<p>과목코드가 C101인 세 행(1001의 95, 1002의 99, 1004의 70)만 5씩 올라 100, 104, 75가 돼요. 점수 식에 쓴 점수는 바꾸기 전 값이에요. 다른 과목은 그대로예요.</p>
 </figure>
 <figure class="ex">
 <figcaption>서브쿼리로 대상을 고르고 여러 열 바꾸기</figcaption>
@@ -475,7 +480,8 @@ SELECT 학번, 과목코드, 점수 FROM 수강 ORDER BY 학번, 과목코드;</
  WHERE 학번 IN (SELECT 학번 FROM 수강 WHERE 점수 &gt;= 90);
 SELECT 학번, 이름, 학년, 상태 FROM 학생 ORDER BY 학번;</pre>
 <table class="grid"><thead><tr><th>학번</th><th>이름</th><th>학년</th><th>상태</th></tr></thead><tbody><tr><td>1001</td><td>김민수</td><td>2</td><td>진급</td></tr><tr><td>1002</td><td>이서연</td><td>3</td><td>진급</td></tr><tr><td>1003</td><td>박지훈</td><td>2</td><td>진급</td></tr><tr><td>1004</td><td>최유진</td><td>4</td><td>진급</td></tr><tr><td>1005</td><td>정하늘</td><td>2</td><td>재학</td></tr><tr><td>1006</td><td>강도윤</td><td>1</td><td>재학</td></tr><tr><td>1007</td><td>윤서아</td><td>1</td><td>재학</td></tr><tr><td>1008</td><td>임수빈</td><td>1</td><td>휴학</td></tr></tbody></table>
-<p>서브쿼리가 점수 90 이상인 학번 1001, 1003, 1004를 돌려줘요. 세 학생의 학년이 1 올라가고 상태가 진급으로 바뀌어요. 한 UPDATE로 두 열이 한꺼번에 바뀌어요.</p>
+<!-- 검산 V3: 전 1001, 1003, 1004와 세 학생 / 근거 UPDATE 뒤 1002가 104점이라 결과 표 4명 -->
+<p>서브쿼리가 점수 90 이상인 학번 1001, 1002, 1003, 1004를 돌려줘요. 네 학생의 학년이 1 올라가고 상태가 진급으로 바뀌어요. 한 UPDATE로 두 열이 한꺼번에 바뀌어요.</p>
 </figure>
 <p>WHERE 없는 UPDATE는 모든 행을 바꿔요. 아래는 학생을 복사한 사본에서 해 본 예예요. 제약조건을 어기는 값도 UPDATE에서 똑같이 막혀요.</p>
 <figure class="ex">
@@ -494,7 +500,8 @@ SELECT 상태, COUNT(*) AS 인원 FROM 학생사본 GROUP BY 상태;</pre>
 <pre class="run" data-tool="SQL">DELETE FROM 수강 WHERE 점수 &lt; 80;
 SELECT 학번, 과목코드, 점수 FROM 수강 ORDER BY 학번, 과목코드;</pre>
 <table class="grid"><thead><tr><th>학번</th><th>과목코드</th><th>점수</th></tr></thead><tbody><tr><td>1001</td><td>C101</td><td>100</td></tr><tr><td>1001</td><td>C102</td><td>88</td></tr><tr><td>1002</td><td>C101</td><td>104</td></tr><tr><td>1003</td><td>B201</td><td>90</td></tr><tr><td>1004</td><td>C103</td><td>91</td></tr><tr><td>1005</td><td>B201</td><td>85</td></tr></tbody></table>
-<p>방금 UPDATE로 점수가 75가 된 1004의 C101과 77인 1007의 C102 두 행이 지워져서 8행에서 6행이 돼요.</p>
+<!-- 검산 V3: 전 두 행 8행에서 6행 / 근거 직전 표 9행, 80 미만 3행 -->
+<p>방금 UPDATE로 점수가 75가 된 1004의 C101, 60인 1006의 C102, 77인 1007의 C102 세 행이 지워져서 9행에서 6행이 돼요.</p>
 </figure>
 
 <h3 id="k15-9">뷰<span class="sub">SELECT에 이름을 붙여 둔 가상의 표</span></h3>
