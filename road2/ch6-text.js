@@ -554,10 +554,10 @@ const QUESTIONS = {
     "맞습니다. 상대는 그 상황을 일부러 만들 수 있습니다."
    ],
    [
-    "In the 5-game experiment, expectimax Pac-Man against the adversarial ghost won 1 of 5 games with an average score of -303.",
-    "5판 실험에서 expectimax 팩맨은 적대적 유령에게 5판 중 1판을 이기고 평균 점수는 -303이었다.",
-    1,
-    "맞습니다. 낙관의 대가가 이만큼 컸습니다."
+    "An agent that uses expectimax is guaranteed at least the minimax value, even against an optimal adversary.",
+    "expectimax를 쓰는 에이전트는 최적으로 두는 적에게도 minimax 값 이상을 보장받는다.",
+    0,
+    "틀렸습니다. 그 보장은 minimax로 둘 때 나옵니다. expectimax는 평균이 좋은 수를 고르므로 상대가 일부러 최악으로 가면 더 적게 받을 수 있습니다. 강의의 5판 실험에서도 expectimax 팩맨은 적대적 유령에게 한 판만 이겼습니다."
    ],
    [
     "Dangerous pessimism gives up value for safety, like the robot that is terrified of a rabbit.",

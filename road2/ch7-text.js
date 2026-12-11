@@ -189,10 +189,10 @@ const QUESTIONS = {
   "k": "보상 수열 A = [0, 2, 4], B = [4, 2, 0]가 있고 U([r₀, r₁, r₂]) = r₀ + γ × r₁ + γ² × r₂입니다. 옳은 설명을 모두 고르시오.",
   "o": [
    [
-    "With γ = 0.1, the discounted utility of the sequence A = [0, 2, 4] is 0.24.",
-    "γ = 0.1일 때 수열 A = [0, 2, 4]의 할인 효용은 0.24이다.",
+    "As γ gets closer to 0, the utility is decided almost entirely by the first reward r₀.",
+    "γ가 0에 가까워질수록 효용은 거의 첫 보상 r₀로 정해진다.",
     1,
-    "맞습니다. U = r₀ + γ × r₁ + γ² × r₂ = 0 + 0.1 × 2 + 0.01 × 4 = 0.24."
+    "맞습니다. 뒤의 보상에는 γ, γ²이 곱해져 0에 가까워집니다."
    ],
    [
     "With γ = 1 (plain additive utility) the two sequences have the same utility.",
@@ -201,10 +201,10 @@ const QUESTIONS = {
     "맞습니다. 합이 둘 다 6으로 같습니다. 순서만 다르므로 γ = 1에서는 구별되지 않습니다."
    ],
    [
-    "With γ = 0.1, the discounted utility of the sequence B = [4, 2, 0] is 4.7.",
-    "γ = 0.1일 때 수열 B = [4, 2, 0]의 할인 효용은 4.7이다.",
-    0,
-    "틀렸습니다. U = r₀ + γ × r₁ + γ² × r₂ = 4 + 0.1 × 2 + 0.01 × 0 = 4.2."
+    "For every γ with 0 < γ < 1, sequence B is preferred to sequence A.",
+    "0 < γ < 1이면 어떤 γ든 수열 B를 A보다 선호한다.",
+    1,
+    "맞습니다. U(B) - U(A) = 4 - 4γ²이라 γ가 1보다 작으면 늘 양수입니다. 같은 보상이면 먼저 받는 쪽이 좋습니다."
    ],
    [
     "With γ = 0.1, an agent that maximizes discounted utility prefers sequence A.",
@@ -213,10 +213,10 @@ const QUESTIONS = {
     "틀렸습니다. U(A) = 0.24, U(B) = 4.2이므로 B를 선호합니다. γ가 작으면 큰 보상이 앞에 있는 수열이 유리합니다."
    ],
    [
-    "With γ = 0.1, the discounted utility of the sequence A = [0, 2, 4] is 0.74.",
-    "γ = 0.1일 때 수열 A = [0, 2, 4]의 할인 효용은 0.74이다.",
+    "The middle reward r₁ = 2 is what makes the two utilities different.",
+    "두 수열의 효용이 달라지는 까닭은 가운데 보상 r₁ = 2에 있다.",
     0,
-    "틀렸습니다. U = r₀ + γ × r₁ + γ² × r₂ = 0 + 0.1 × 2 + 0.01 × 4 = 0.24."
+    "틀렸습니다. r₁은 두 수열에서 똑같이 γ × 2라 차이를 만들지 않습니다. 4를 처음에 받는지 마지막에 받는지가 차이를 만듭니다."
    ]
   ],
   "e": "U(A) = 0.24, U(B) = 4.2 (γ = 0.1).",
@@ -286,25 +286,6 @@ const QUESTIONS = {
   ],
   "e": "벨만 방정식 = 한 걸음 앞보기 관계. V*(s) = max<sub>a</sub> Q*(s, a), Q*(s, a) = Σ T [R + γV*(s')]. 조건이지 알고리즘은 아닙니다.",
   "c": "f16"
- },
- "7-2-14": {
-  "id": "7-2-14",
-  "s": "7-2",
-  "t": "sa",
-  "q": "A grid world. With noise n, an action goes the intended way with probability 1 - n and to each of its two sides with probability n/2 (the slide's 80%, 10%, 10% is n = 0.2). If a wall or the edge is in that direction, the agent stays put. Cell (x, y) is column x and row y, with (1,1) at the bottom left. The +1 and -1 cells are terminal: their only action is Exit, which gives that reward. Parameters: noise 0.2, γ = 0.5, living reward -0.1. Run value iteration from V_0 = 0 for every cell (the +1 and -1 cells keep V_k = their exit reward for every k ≥ 1). What is V_2((3,3))? (Round to 2 decimals.)",
-  "k": "그리드 월드입니다. noise가 n이면 행동은 확률 1 - n으로 의도한 방향, 양옆으로 각각 n/2씩 갑니다(슬라이드의 80%, 10%, 10%는 n = 0.2). 그 방향에 벽이나 가장자리가 있으면 제자리에 있습니다. 칸 (x, y)는 x열 y행이고 (1,1)이 왼쪽 아래입니다. +1과 -1 칸은 종료 칸이고 Exit 행동만 있으며 그 보상을 줍니다. 값: noise 0.2, γ = 0.5, living reward -0.1. 모든 칸에서 V_0 = 0으로 시작해 가치 반복을 합니다(+1과 -1 칸은 k ≥ 1에서 V_k가 늘 그 보상입니다). V_2((3,3))는? (소수 둘째 자리까지)",
-  "a": [
-   "0.29"
-  ],
-  "show": "0.29",
-  "e": "V_{k+1}(s) = max_a Σ T [R + γ V_k(s')]를 K번 되풀이합니다. 종료 칸을 뺀 값은 V_1: (1,3) = -0.10, (2,3) = -0.10, (3,3) = -0.10, (1,2) = -0.10, (3,2) = -0.10, (1,1) = -0.10, (2,1) = -0.10, (3,1) = -0.10, (4,1) = -0.10 / V_2: (1,3) = -0.15, (2,3) = -0.15, (3,3) = 0.29, (1,2) = -0.15, (3,2) = -0.15, (1,1) = -0.15, (2,1) = -0.15, (3,1) = -0.15, (4,1) = -0.15입니다(슬라이드 7-2-13).",
-  "c": "f34",
-  "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 454 356\" width=\"100%\" style=\"max-width:454px;height:auto\" role=\"img\" aria-label=\"가치 반복을 할 그리드 월드\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"44\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"112\" width=\"100\" height=\"100\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"250\" y=\"18\" width=\"88\" height=\"88\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/><text x=\"294\" y=\"70\" font-size=\"22\" font-weight=\"bold\" text-anchor=\"middle\">?</text><rect x=\"344\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"120\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"169\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">-1</text><rect x=\"344\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"20\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"69\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">+1</text><text x=\"94\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"194\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"294\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text><text x=\"394\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">4</text><text x=\"26\" y=\"268\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"26\" y=\"168\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"26\" y=\"68\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text></svg>",
-  "ref": [
-   "7-2-10",
-   "7-2-11",
-   "7-2-13"
-  ]
  },
  "7-2-04": {
   "id": "7-2-04",

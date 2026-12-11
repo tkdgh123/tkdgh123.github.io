@@ -565,10 +565,7 @@ window.DATA = {
     "c330"
    ],
    "q": [
-    "7-1-08",
-    "7-1-18",
-    "7-1-19",
-    "7-1-20"
+    "7-1-08"
    ]
   },
   {
@@ -586,10 +583,7 @@ window.DATA = {
    ],
    "q": [
     "7-2-01",
-    "7-2-05",
-    "7-2-14",
-    "7-2-15",
-    "7-2-16"
+    "7-2-05"
    ]
   },
   {
@@ -5428,10 +5422,10 @@ window.DATA = {
      "맞습니다. 상대는 그 상황을 일부러 만들 수 있습니다."
     ],
     [
-     "In the 5-game experiment, expectimax Pac-Man against the adversarial ghost won 1 of 5 games with an average score of -303.",
-     "5판 실험에서 expectimax 팩맨은 적대적 유령에게 5판 중 1판을 이기고 평균 점수는 -303이었다.",
-     1,
-     "맞습니다. 낙관의 대가가 이만큼 컸습니다."
+     "An agent that uses expectimax is guaranteed at least the minimax value, even against an optimal adversary.",
+     "expectimax를 쓰는 에이전트는 최적으로 두는 적에게도 minimax 값 이상을 보장받는다.",
+     0,
+     "틀렸습니다. 그 보장은 minimax로 둘 때 나옵니다. expectimax는 평균이 좋은 수를 고르므로 상대가 일부러 최악으로 가면 더 적게 받을 수 있습니다. 강의의 5판 실험에서도 expectimax 팩맨은 적대적 유령에게 한 판만 이겼습니다."
     ],
     [
      "Dangerous pessimism gives up value for safety, like the robot that is terrified of a rabbit.",
@@ -6135,10 +6129,10 @@ window.DATA = {
    "k": "보상 수열 A = [0, 2, 4], B = [4, 2, 0]가 있고 U([r₀, r₁, r₂]) = r₀ + γ × r₁ + γ² × r₂입니다. 옳은 설명을 모두 고르시오.",
    "o": [
     [
-     "With γ = 0.1, the discounted utility of the sequence A = [0, 2, 4] is 0.24.",
-     "γ = 0.1일 때 수열 A = [0, 2, 4]의 할인 효용은 0.24이다.",
+     "As γ gets closer to 0, the utility is decided almost entirely by the first reward r₀.",
+     "γ가 0에 가까워질수록 효용은 거의 첫 보상 r₀로 정해진다.",
      1,
-     "맞습니다. U = r₀ + γ × r₁ + γ² × r₂ = 0 + 0.1 × 2 + 0.01 × 4 = 0.24."
+     "맞습니다. 뒤의 보상에는 γ, γ²이 곱해져 0에 가까워집니다."
     ],
     [
      "With γ = 1 (plain additive utility) the two sequences have the same utility.",
@@ -6147,10 +6141,10 @@ window.DATA = {
      "맞습니다. 합이 둘 다 6으로 같습니다. 순서만 다르므로 γ = 1에서는 구별되지 않습니다."
     ],
     [
-     "With γ = 0.1, the discounted utility of the sequence B = [4, 2, 0] is 4.7.",
-     "γ = 0.1일 때 수열 B = [4, 2, 0]의 할인 효용은 4.7이다.",
-     0,
-     "틀렸습니다. U = r₀ + γ × r₁ + γ² × r₂ = 4 + 0.1 × 2 + 0.01 × 0 = 4.2."
+     "For every γ with 0 < γ < 1, sequence B is preferred to sequence A.",
+     "0 < γ < 1이면 어떤 γ든 수열 B를 A보다 선호한다.",
+     1,
+     "맞습니다. U(B) - U(A) = 4 - 4γ²이라 γ가 1보다 작으면 늘 양수입니다. 같은 보상이면 먼저 받는 쪽이 좋습니다."
     ],
     [
      "With γ = 0.1, an agent that maximizes discounted utility prefers sequence A.",
@@ -6159,10 +6153,10 @@ window.DATA = {
      "틀렸습니다. U(A) = 0.24, U(B) = 4.2이므로 B를 선호합니다. γ가 작으면 큰 보상이 앞에 있는 수열이 유리합니다."
     ],
     [
-     "With γ = 0.1, the discounted utility of the sequence A = [0, 2, 4] is 0.74.",
-     "γ = 0.1일 때 수열 A = [0, 2, 4]의 할인 효용은 0.74이다.",
+     "The middle reward r₁ = 2 is what makes the two utilities different.",
+     "두 수열의 효용이 달라지는 까닭은 가운데 보상 r₁ = 2에 있다.",
      0,
-     "틀렸습니다. U = r₀ + γ × r₁ + γ² × r₂ = 0 + 0.1 × 2 + 0.01 × 4 = 0.24."
+     "틀렸습니다. r₁은 두 수열에서 똑같이 γ × 2라 차이를 만들지 않습니다. 4를 처음에 받는지 마지막에 받는지가 차이를 만듭니다."
     ]
    ],
    "e": "U(A) = 0.24, U(B) = 4.2 (γ = 0.1)."
@@ -6181,102 +6175,6 @@ window.DATA = {
    "show": "0.25",
    "e": "왼쪽: d에서 a까지 3번 이동한 뒤 Exit하므로 32 × γ³. 오른쪽: e로 1번 이동한 뒤 Exit하므로 2 × γ. 32 γ³ = 2 γ에서 γ² = 1/16이므로 γ = 0.25입니다(7-1-23 퀴즈 3과 같은 풀이).",
    "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 520 120\" width=\"100%\" style=\"max-width:520px;height:auto\" role=\"img\" aria-label=\"한 줄로 된 다섯 칸 a부터 e\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"20\" y=\"14\" width=\"96\" height=\"64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"68\" y=\"56\" font-size=\"20\" text-anchor=\"middle\">32</text><text x=\"68\" y=\"108\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">a</text><rect x=\"116\" y=\"14\" width=\"96\" height=\"64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"164\" y=\"56\" font-size=\"20\" text-anchor=\"middle\"></text><text x=\"164\" y=\"108\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">b</text><rect x=\"212\" y=\"14\" width=\"96\" height=\"64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"260\" y=\"56\" font-size=\"20\" text-anchor=\"middle\"></text><text x=\"260\" y=\"108\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">c</text><rect x=\"308\" y=\"14\" width=\"96\" height=\"64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"356\" y=\"56\" font-size=\"20\" text-anchor=\"middle\"></text><text x=\"356\" y=\"108\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">d</text><rect x=\"404\" y=\"14\" width=\"96\" height=\"64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"452\" y=\"56\" font-size=\"20\" text-anchor=\"middle\">2</text><text x=\"452\" y=\"108\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">e</text></svg>"
-  },
-  {
-   "id": "7-1-18",
-   "s": "7-1",
-   "t": "mc",
-   "q": "A grid world. With noise n, an action goes the intended way with probability 1 - n and to each of its two sides with probability n/2 (the slide's 80%, 10%, 10% is n = 0.2). If a wall or the edge is in that direction, the agent stays put. Cell (x, y) is column x and row y, with (1,1) at the bottom left. The +1 and -1 cells are terminal: their only action is Exit, which gives that reward. Parameters: noise 0.4, γ = 0.9, living reward 0. The figure shows V_2 (the +1 and -1 cells are terminal; the dashed cell is (3,2)). Which statements about one Bellman update are correct?",
-   "k": "그리드 월드입니다. noise가 n이면 행동은 확률 1 - n으로 의도한 방향, 양옆으로 각각 n/2씩 갑니다(슬라이드의 80%, 10%, 10%는 n = 0.2). 그 방향에 벽이나 가장자리가 있으면 제자리에 있습니다. 칸 (x, y)는 x열 y행이고 (1,1)이 왼쪽 아래입니다. +1과 -1 칸은 종료 칸이고 Exit 행동만 있으며 그 보상을 줍니다. 값: noise 0.4, γ = 0.9, living reward 0. 그림은 V_2를 보여 줍니다(+1과 -1 칸은 종료 칸이고 점선 칸이 (3,2)입니다). 한 번의 벨만 갱신에 대한 설명으로 옳은 것을 모두 고르시오.",
-   "o": [
-    [
-     "The action with the largest Q_3 at (3,2) is South.",
-     "(3,2)에서 Q_3이 가장 큰 행동은 남쪽(South)이다.",
-     0,
-     "틀렸습니다. Q 값은 North 0.11, South -0.18, East -0.44, West 0.10입니다."
-    ],
-    [
-     "The action with the largest Q_3 at (3,2) is North.",
-     "(3,2)에서 Q_3이 가장 큰 행동은 북쪽(North)이다.",
-     1,
-     "맞습니다. Q 값은 North 0.11, South -0.18, East -0.44, West 0.10입니다."
-    ],
-    [
-     "Q_3((3,2), West) ≈ 0.15.",
-     "Q_3((3,2), 서쪽(West)) ≈ 0.15이다.",
-     0,
-     "틀렸습니다. Q = 0.6 × (0 + 0.9 × 0) + 0.2 × (0 + 0.9 × 0) + 0.2 × (0 + 0.9 × 0.54) ≈ 0.10. 0.15가 아닙니다."
-    ],
-    [
-     "Q_3((3,2), East) ≈ -0.48.",
-     "Q_3((3,2), 동쪽(East)) ≈ -0.48이다.",
-     0,
-     "틀렸습니다. Q = 0.6 × (0 + 0.9 × -1) + 0.2 × (0 + 0.9 × 0.54) + 0.2 × (0 + 0.9 × 0) ≈ -0.44. -0.48이 아닙니다."
-    ],
-    [
-     "Q_3((3,2), East) ≈ -0.44.",
-     "Q_3((3,2), 동쪽(East)) ≈ -0.44이다.",
-     1,
-     "맞습니다. Q = 0.6 × (0 + 0.9 × -1) + 0.2 × (0 + 0.9 × 0.54) + 0.2 × (0 + 0.9 × 0) ≈ -0.44."
-    ]
-   ],
-   "e": "Q_3(s, a) = Σ T(s, a, s') [R + γ V_2(s')]를 네 행동에 대해 계산합니다. North: 0.6 × (0 + 0.9 × 0.54) + 0.2 × (0 + 0.9 × 0) + 0.2 × (0 + 0.9 × -1) ≈ 0.11; South: 0.6 × (0 + 0.9 × 0) + 0.2 × (0 + 0.9 × -1) + 0.2 × (0 + 0.9 × 0) ≈ -0.18; East: 0.6 × (0 + 0.9 × -1) + 0.2 × (0 + 0.9 × 0.54) + 0.2 × (0 + 0.9 × 0) ≈ -0.44; West: 0.6 × (0 + 0.9 × 0) + 0.2 × (0 + 0.9 × 0) + 0.2 × (0 + 0.9 × 0.54) ≈ 0.10. V_3 = 0.11입니다.",
-   "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 454 356\" width=\"100%\" style=\"max-width:454px;height:auto\" role=\"img\" aria-label=\"V_2가 적힌 그리드 월드\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"44\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"94\" y=\"269\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"44\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"94\" y=\"169\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"44\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"94\" y=\"69\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"144\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"194\" y=\"269\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"144\" y=\"112\" width=\"100\" height=\"100\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"194\" y=\"69\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"244\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"294\" y=\"269\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"244\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"250\" y=\"118\" width=\"88\" height=\"88\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/><text x=\"294\" y=\"170\" font-size=\"22\" font-weight=\"bold\" text-anchor=\"middle\">0.00</text><rect x=\"244\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"294\" y=\"69\" font-size=\"20\" text-anchor=\"middle\">0.54</text><rect x=\"344\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"394\" y=\"269\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"344\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"120\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"169\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">-1</text><rect x=\"344\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"20\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"69\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">+1</text><text x=\"94\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"194\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"294\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text><text x=\"394\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">4</text><text x=\"26\" y=\"268\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"26\" y=\"168\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"26\" y=\"68\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text></svg>"
-  },
-  {
-   "id": "7-1-19",
-   "s": "7-1",
-   "t": "sa",
-   "q": "A grid world. With noise n, an action goes the intended way with probability 1 - n and to each of its two sides with probability n/2 (the slide's 80%, 10%, 10% is n = 0.2). If a wall or the edge is in that direction, the agent stays put. Cell (x, y) is column x and row y, with (1,1) at the bottom left. The +1 and -1 cells are terminal: their only action is Exit, which gives that reward. Parameters: noise 0.4, γ = 0.5, living reward 0. The figure shows V_2. Compute Q_3((3,1), West) = Σ T(s, a, s') [R + γ V_2(s')]. (Round to 2 decimals.)",
-   "k": "그리드 월드입니다. noise가 n이면 행동은 확률 1 - n으로 의도한 방향, 양옆으로 각각 n/2씩 갑니다(슬라이드의 80%, 10%, 10%는 n = 0.2). 그 방향에 벽이나 가장자리가 있으면 제자리에 있습니다. 칸 (x, y)는 x열 y행이고 (1,1)이 왼쪽 아래입니다. +1과 -1 칸은 종료 칸이고 Exit 행동만 있으며 그 보상을 줍니다. 값: noise 0.4, γ = 0.5, living reward 0. 그림은 V_2를 보여 줍니다. Q_3((3,1), 서쪽(West)) = Σ T(s, a, s') [R + γ V_2(s')]를 구하시오. (소수 둘째 자리까지)",
-   "a": [
-    "0.00",
-    "0"
-   ],
-   "show": "0.00",
-   "e": "Q = 0.6 × (0 + 0.5 × 0) + 0.2 × (0 + 0.5 × 0) + 0.2 × (0 + 0.5 × 0) ≈ 0.00입니다. 벽이나 가장자리 쪽으로 가는 경우는 제자리((3,1))의 값을 씁니다.",
-   "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 454 356\" width=\"100%\" style=\"max-width:454px;height:auto\" role=\"img\" aria-label=\"V_2가 적힌 그리드 월드\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"44\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"94\" y=\"269\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"44\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"94\" y=\"169\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"44\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"94\" y=\"69\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"144\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"194\" y=\"269\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"144\" y=\"112\" width=\"100\" height=\"100\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"194\" y=\"69\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"244\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"250\" y=\"218\" width=\"88\" height=\"88\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/><text x=\"294\" y=\"270\" font-size=\"22\" font-weight=\"bold\" text-anchor=\"middle\">0.00</text><rect x=\"244\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"294\" y=\"169\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"244\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"294\" y=\"69\" font-size=\"20\" text-anchor=\"middle\">0.30</text><rect x=\"344\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><text x=\"394\" y=\"269\" font-size=\"20\" text-anchor=\"middle\">0.00</text><rect x=\"344\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"120\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"169\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">-1</text><rect x=\"344\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"20\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"69\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">+1</text><text x=\"94\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"194\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"294\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text><text x=\"394\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">4</text><text x=\"26\" y=\"268\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"26\" y=\"168\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"26\" y=\"68\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text></svg>"
-  },
-  {
-   "id": "7-1-20",
-   "s": "7-1",
-   "t": "mc",
-   "q": "A grid world. With noise n, an action goes the intended way with probability 1 - n and to each of its two sides with probability n/2 (the slide's 80%, 10%, 10% is n = 0.2). If a wall or the edge is in that direction, the agent stays put. Cell (x, y) is column x and row y, with (1,1) at the bottom left. The +1 and -1 cells are terminal: their only action is Exit, which gives that reward. Parameters: noise 0.2, γ = 0.9, living reward -0.4. Which statements about the optimal policy π* (computed from V*) are correct?",
-   "k": "그리드 월드입니다. noise가 n이면 행동은 확률 1 - n으로 의도한 방향, 양옆으로 각각 n/2씩 갑니다(슬라이드의 80%, 10%, 10%는 n = 0.2). 그 방향에 벽이나 가장자리가 있으면 제자리에 있습니다. 칸 (x, y)는 x열 y행이고 (1,1)이 왼쪽 아래입니다. +1과 -1 칸은 종료 칸이고 Exit 행동만 있으며 그 보상을 줍니다. 값: noise 0.2, γ = 0.9, living reward -0.4. V*로 구한 최적 정책 π*에 대한 설명으로 옳은 것을 모두 고르시오.",
-   "o": [
-    [
-     "At (1,2) the optimal action is East.",
-     "(1,2)에서 최적 행동은 동쪽(East)이다.",
-     0,
-     "틀렸습니다. V*를 끝까지 계산하면 이 칸의 최적 행동은 북쪽(North)입니다(V* ≈ -1.11)."
-    ],
-    [
-     "At (2,3) the optimal action is West.",
-     "(2,3)에서 최적 행동은 서쪽(West)이다.",
-     0,
-     "틀렸습니다. V*를 끝까지 계산하면 이 칸의 최적 행동은 동쪽(East)입니다(V* ≈ -0.20)."
-    ],
-    [
-     "At (1,2) the optimal action is North.",
-     "(1,2)에서 최적 행동은 북쪽(North)이다.",
-     1,
-     "맞습니다. V*를 끝까지 계산하면 이 칸의 최적 행동은 북쪽(North)입니다(V* ≈ -1.11)."
-    ],
-    [
-     "At (2,1) the optimal action is North.",
-     "(2,1)에서 최적 행동은 북쪽(North)이다.",
-     0,
-     "틀렸습니다. V*를 끝까지 계산하면 이 칸의 최적 행동은 동쪽(East)입니다(V* ≈ -1.21)."
-    ],
-    [
-     "At (1,3) the optimal action is South.",
-     "(1,3)에서 최적 행동은 남쪽(South)이다.",
-     0,
-     "틀렸습니다. V*를 끝까지 계산하면 이 칸의 최적 행동은 동쪽(East)입니다(V* ≈ -0.71)."
-    ]
-   ],
-   "e": "V*에서 Q*가 가장 큰 행동이 π*입니다. 주어진 칸의 최적 행동: (1,3) East, (2,3) East, (3,3) East, (1,2) North, (3,2) North, (1,1) North, (2,1) East, (3,1) North, (4,1) West.",
-   "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 454 356\" width=\"100%\" style=\"max-width:454px;height:auto\" role=\"img\" aria-label=\"벽과 종료 칸이 있는 그리드 월드\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"44\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"112\" width=\"100\" height=\"100\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"120\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"169\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">-1</text><rect x=\"344\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"20\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"69\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">+1</text><text x=\"94\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"194\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"294\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text><text x=\"394\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">4</text><text x=\"26\" y=\"268\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"26\" y=\"168\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"26\" y=\"68\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text></svg>"
   },
   {
    "id": "7-2-01",
@@ -6486,22 +6384,22 @@ window.DATA = {
    "k": "할인이 없는(γ = 1) 레이싱 가치 반복입니다. 옳은 설명을 모두 고르시오.",
    "o": [
     [
-     "V₁ = (Cool 2, Warm 1, Overheated 0).",
-     "V₁ = (Cool 2, Warm 1, Overheated 0)이다.",
+     "V₂(Cool) is computed from the V₁ values of the states that can come next.",
+     "V₂(Cool)은 다음에 올 수 있는 상태들의 V₁ 값으로 구한다.",
      1,
-     "맞습니다. Cool은 Fast로 2, Warm은 Slow로 1."
+     "맞습니다. 한 층 아래의 값을 씁니다. Cool의 Fast라면 V₁(Cool)과 V₁(Warm)을 반반 섞고 보상 2를 더합니다."
     ],
     [
-     "At V₂, Cool taking Fast gives 2 + ½(2) + ½(1) = 3.5, which beats Slow's 3.",
-     "V₂에서 Cool의 Fast는 2 + ½(2) + ½(1) = 3.5로 Slow의 3보다 크다.",
+     "At V₂, Fast is the better action in Cool, even though it may lead to Warm.",
+     "V₂에서 Cool의 더 좋은 행동은 Fast다. Warm으로 갈 수 있는데도 그렇다.",
      1,
-     "맞습니다. Cool의 Fast는 보상이 +2이고 Cool과 Warm으로 반반 갑니다. V₁이 Cool 2, Warm 1이므로 2 + ½(2) + ½(1) = 3.5입니다. Slow는 1 + V₁(Cool) = 1 + 2 = 3이라 Fast가 큽니다."
+     "맞습니다. Fast는 3.5, Slow는 3입니다. 보상을 1 더 받는 이득이 Warm으로 갈 때의 손해보다 큽니다."
     ],
     [
-     "At V₂, Warm taking Slow gives ½(1 + 2) + ½(1 + 1) = 2.5.",
-     "V₂에서 Warm의 Slow는 ½(1 + 2) + ½(1 + 1) = 2.5다.",
-     1,
-     "맞습니다. Warm의 Slow는 보상이 +1이고 Cool과 Warm으로 반반 갑니다. 각각 V₁(Cool) = 2와 V₁(Warm) = 1을 더해 ½(1 + 2) + ½(1 + 1) = 2.5입니다."
+     "As k grows, V<sub>k</sub>(Cool) settles to a finite value.",
+     "k가 커지면 V<sub>k</sub>(Cool)은 유한한 값으로 멈춘다.",
+     0,
+     "틀렸습니다. 할인이 없고 과열하지 않으면 보상을 계속 받으므로 2, 3.5, 5처럼 끝없이 커집니다. 그래서 γ < 1이 필요합니다."
     ],
     [
      "At V₂, Warm should not take Fast: it overheats with probability 1.0 for -10.",
@@ -6638,74 +6536,6 @@ window.DATA = {
    "e": "k = 10이니 0.9¹⁰ × 1 ≈ 0.3487. k = 50이면 0.9⁵⁰ ≈ 0.005까지 줄어듭니다."
   },
   {
-   "id": "7-2-14",
-   "s": "7-2",
-   "t": "sa",
-   "q": "A grid world. With noise n, an action goes the intended way with probability 1 - n and to each of its two sides with probability n/2 (the slide's 80%, 10%, 10% is n = 0.2). If a wall or the edge is in that direction, the agent stays put. Cell (x, y) is column x and row y, with (1,1) at the bottom left. The +1 and -1 cells are terminal: their only action is Exit, which gives that reward. Parameters: noise 0.2, γ = 0.5, living reward -0.1. Run value iteration from V_0 = 0 for every cell (the +1 and -1 cells keep V_k = their exit reward for every k ≥ 1). What is V_2((3,3))? (Round to 2 decimals.)",
-   "k": "그리드 월드입니다. noise가 n이면 행동은 확률 1 - n으로 의도한 방향, 양옆으로 각각 n/2씩 갑니다(슬라이드의 80%, 10%, 10%는 n = 0.2). 그 방향에 벽이나 가장자리가 있으면 제자리에 있습니다. 칸 (x, y)는 x열 y행이고 (1,1)이 왼쪽 아래입니다. +1과 -1 칸은 종료 칸이고 Exit 행동만 있으며 그 보상을 줍니다. 값: noise 0.2, γ = 0.5, living reward -0.1. 모든 칸에서 V_0 = 0으로 시작해 가치 반복을 합니다(+1과 -1 칸은 k ≥ 1에서 V_k가 늘 그 보상입니다). V_2((3,3))는? (소수 둘째 자리까지)",
-   "a": [
-    "0.29"
-   ],
-   "show": "0.29",
-   "e": "V_{k+1}(s) = max_a Σ T [R + γ V_k(s')]를 K번 되풀이합니다. 종료 칸을 뺀 값은 V_1: (1,3) = -0.10, (2,3) = -0.10, (3,3) = -0.10, (1,2) = -0.10, (3,2) = -0.10, (1,1) = -0.10, (2,1) = -0.10, (3,1) = -0.10, (4,1) = -0.10 / V_2: (1,3) = -0.15, (2,3) = -0.15, (3,3) = 0.29, (1,2) = -0.15, (3,2) = -0.15, (1,1) = -0.15, (2,1) = -0.15, (3,1) = -0.15, (4,1) = -0.15입니다(슬라이드 7-2-13).",
-   "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 454 356\" width=\"100%\" style=\"max-width:454px;height:auto\" role=\"img\" aria-label=\"가치 반복을 할 그리드 월드\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"44\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"112\" width=\"100\" height=\"100\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"250\" y=\"18\" width=\"88\" height=\"88\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/><text x=\"294\" y=\"70\" font-size=\"22\" font-weight=\"bold\" text-anchor=\"middle\">?</text><rect x=\"344\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"120\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"169\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">-1</text><rect x=\"344\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"20\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"69\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">+1</text><text x=\"94\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"194\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"294\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text><text x=\"394\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">4</text><text x=\"26\" y=\"268\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"26\" y=\"168\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"26\" y=\"68\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text></svg>"
-  },
-  {
-   "id": "7-2-15",
-   "s": "7-2",
-   "t": "mc",
-   "q": "A grid world. With noise n, an action goes the intended way with probability 1 - n and to each of its two sides with probability n/2 (the slide's 80%, 10%, 10% is n = 0.2). If a wall or the edge is in that direction, the agent stays put. Cell (x, y) is column x and row y, with (1,1) at the bottom left. The +1 and -1 cells are terminal: their only action is Exit, which gives that reward. Parameters: noise 0.4, γ = 0.8, living reward -0.1. Run value iteration from V_0 = 0 (the +1 and -1 cells have V_k equal to their exit reward for every k ≥ 1). Which statements about V_3 are correct?",
-   "k": "그리드 월드입니다. noise가 n이면 행동은 확률 1 - n으로 의도한 방향, 양옆으로 각각 n/2씩 갑니다(슬라이드의 80%, 10%, 10%는 n = 0.2). 그 방향에 벽이나 가장자리가 있으면 제자리에 있습니다. 칸 (x, y)는 x열 y행이고 (1,1)이 왼쪽 아래입니다. +1과 -1 칸은 종료 칸이고 Exit 행동만 있으며 그 보상을 줍니다. 값: noise 0.4, γ = 0.8, living reward -0.1. V_0 = 0에서 가치 반복을 합니다(+1과 -1 칸은 k ≥ 1에서 V_k가 그 보상입니다). V_3에 대한 설명으로 옳은 것을 모두 고르시오.",
-   "o": [
-    [
-     "V_1 of every non-terminal cell equals the living reward, -0.1.",
-     "종료 칸이 아닌 모든 칸의 V_1은 living reward -0.1과 같다.",
-     1,
-     "맞습니다. V_0 = 0이므로 V_1(s) = max_a Σ T × (R + γ × 0) = living reward입니다."
-    ],
-    [
-     "V_3(1,3) ≈ -0.24.",
-     "V_3(1,3) ≈ -0.24이다.",
-     1,
-     "맞습니다. V_3(1,3) = max_a Σ T [R + γ V_2(s')] ≈ -0.24입니다."
-    ],
-    [
-     "V_3(4,1) ≈ -0.30.",
-     "V_3(4,1) ≈ -0.30이다.",
-     0,
-     "틀렸습니다. V_3(4,1) = max_a Σ T [R + γ V_2(s')] ≈ -0.24입니다. -0.30이 아닙니다."
-    ],
-    [
-     "V_3(4,1) ≈ -0.24.",
-     "V_3(4,1) ≈ -0.24이다.",
-     1,
-     "맞습니다. V_3(4,1) = max_a Σ T [R + γ V_2(s')] ≈ -0.24입니다."
-    ],
-    [
-     "V_3(2,1) ≈ -0.24.",
-     "V_3(2,1) ≈ -0.24이다.",
-     1,
-     "맞습니다. V_3(2,1) = max_a Σ T [R + γ V_2(s')] ≈ -0.24입니다."
-    ]
-   ],
-   "e": "가치 반복: V_1: (1,3) = -0.10, (2,3) = -0.10, (3,3) = -0.10, (1,2) = -0.10, (3,2) = -0.10, (1,1) = -0.10, (2,1) = -0.10, (3,1) = -0.10, (4,1) = -0.10 / V_2: (1,3) = -0.18, (2,3) = -0.18, (3,3) = 0.35, (1,2) = -0.18, (3,2) = -0.18, (1,1) = -0.18, (2,1) = -0.18, (3,1) = -0.18, (4,1) = -0.18 / V_3: (1,3) = -0.24, (2,3) = 0.01, (3,3) = 0.41, (1,2) = -0.24, (3,2) = -0.12, (1,1) = -0.24, (2,1) = -0.24, (3,1) = -0.24, (4,1) = -0.24.",
-   "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 454 356\" width=\"100%\" style=\"max-width:454px;height:auto\" role=\"img\" aria-label=\"가치 반복을 할 그리드 월드\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"44\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"112\" width=\"100\" height=\"100\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"120\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"169\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">-1</text><rect x=\"344\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"20\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"69\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">+1</text><text x=\"94\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"194\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"294\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text><text x=\"394\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">4</text><text x=\"26\" y=\"268\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"26\" y=\"168\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"26\" y=\"68\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text></svg>"
-  },
-  {
-   "id": "7-2-16",
-   "s": "7-2",
-   "t": "sa",
-   "q": "A grid world. With noise n, an action goes the intended way with probability 1 - n and to each of its two sides with probability n/2 (the slide's 80%, 10%, 10% is n = 0.2). If a wall or the edge is in that direction, the agent stays put. Cell (x, y) is column x and row y, with (1,1) at the bottom left. The +1 and -1 cells are terminal: their only action is Exit, which gives that reward. Parameters: noise 0.4, γ = 0.5, living reward -0.1. Run value iteration from V_0 = 0 for every cell (the +1 and -1 cells keep V_k = their exit reward for every k ≥ 1). What is V_3((3,2))? (Round to 2 decimals.)",
-   "k": "그리드 월드입니다. noise가 n이면 행동은 확률 1 - n으로 의도한 방향, 양옆으로 각각 n/2씩 갑니다(슬라이드의 80%, 10%, 10%는 n = 0.2). 그 방향에 벽이나 가장자리가 있으면 제자리에 있습니다. 칸 (x, y)는 x열 y행이고 (1,1)이 왼쪽 아래입니다. +1과 -1 칸은 종료 칸이고 Exit 행동만 있으며 그 보상을 줍니다. 값: noise 0.4, γ = 0.5, living reward -0.1. 모든 칸에서 V_0 = 0으로 시작해 가치 반복을 합니다(+1과 -1 칸은 k ≥ 1에서 V_k가 늘 그 보상입니다). V_3((3,2))는? (소수 둘째 자리까지)",
-   "a": [
-    "-0.14",
-    "-0.142"
-   ],
-   "show": "-0.14",
-   "e": "V_{k+1}(s) = max_a Σ T [R + γ V_k(s')]를 K번 되풀이합니다. 종료 칸을 뺀 값은 V_1: (1,3) = -0.10, (2,3) = -0.10, (3,3) = -0.10, (1,2) = -0.10, (3,2) = -0.10, (1,1) = -0.10, (2,1) = -0.10, (3,1) = -0.10, (4,1) = -0.10 / V_2: (1,3) = -0.15, (2,3) = -0.15, (3,3) = 0.18, (1,2) = -0.15, (3,2) = -0.15, (1,1) = -0.15, (2,1) = -0.15, (3,1) = -0.15, (4,1) = -0.15 / V_3: (1,3) = -0.18, (2,3) = -0.08, (3,3) = 0.20, (1,2) = -0.18, (3,2) = -0.14, (1,1) = -0.18, (2,1) = -0.18, (3,1) = -0.18, (4,1) = -0.18입니다(슬라이드 7-2-13).",
-   "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 454 356\" width=\"100%\" style=\"max-width:454px;height:auto\" role=\"img\" aria-label=\"가치 반복을 할 그리드 월드\" font-family=\"sans-serif\" fill=\"currentColor\"><rect x=\"44\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"44\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"112\" width=\"100\" height=\"100\" fill=\"currentColor\" fill-opacity=\".28\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"144\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"244\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"250\" y=\"118\" width=\"88\" height=\"88\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-dasharray=\"7 5\"/><text x=\"294\" y=\"170\" font-size=\"22\" font-weight=\"bold\" text-anchor=\"middle\">?</text><rect x=\"244\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"212\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"344\" y=\"112\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"120\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"169\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">-1</text><rect x=\"344\" y=\"12\" width=\"100\" height=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><rect x=\"352\" y=\"20\" width=\"84\" height=\"84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><text x=\"394\" y=\"69\" font-size=\"20\" font-weight=\"bold\" text-anchor=\"middle\">+1</text><text x=\"94\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"194\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"294\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text><text x=\"394\" y=\"336\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">4</text><text x=\"26\" y=\"268\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">1</text><text x=\"26\" y=\"168\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">2</text><text x=\"26\" y=\"68\" font-size=\"18\" text-anchor=\"middle\" opacity=\".8\">3</text></svg>"
-  },
-  {
    "id": "7-2-17",
    "s": "7-2",
    "t": "mc",
@@ -6713,34 +6543,34 @@ window.DATA = {
    "k": "레이싱 MDP의 상태는 Cool, Warm, Overheated(종료, 값 0)이고 행동은 Slow와 Fast입니다. 전이는 그림에 있습니다. V_0 = 0에서 가치 반복을 합니다. 옳은 설명을 모두 고르시오.",
    "o": [
     [
-     "V_1(Cool) = 2.",
-     "V_1(Cool) = 2이다.",
+     "Because V_0 = 0, V_1 of a state is the largest expected immediate reward among its actions.",
+     "V_0 = 0이므로 어떤 상태의 V_1은 행동들의 즉시 보상 기댓값 중 가장 큰 것이다.",
      1,
-     "맞습니다. V_1(Cool) = max(Q_slow, Q_fast) = 2입니다."
+     "맞습니다. 갱신 식의 γV_0(s')가 모두 0이라 보상만 남습니다."
     ],
     [
-     "V_1(Warm) = 0.",
-     "V_1(Warm) = 0이다.",
+     "At V_1, the better action in Cool is Slow, because Fast may lead to Warm.",
+     "V_1에서 Cool의 더 좋은 행동은 Slow다. Fast는 Warm으로 갈 수 있기 때문이다.",
      0,
-     "틀렸습니다. V_1(Warm) = max(Q_slow, Q_fast) = 1이므로 0이 아닙니다."
+     "틀렸습니다. V_0은 모든 상태에서 0이라 Warm으로 가도 아직 손해가 보이지 않습니다. 보상이 2인 Fast를 고릅니다."
     ],
     [
-     "V_2(Warm) = 2.125.",
-     "V_2(Warm) = 2.125이다.",
+     "In Warm, the better action is Slow at every iteration.",
+     "Warm에서는 어느 반복에서든 Slow가 더 좋은 행동이다.",
      1,
-     "맞습니다. V_2(Warm) = max(Q_slow, Q_fast) = 2.125입니다."
+     "맞습니다. Fast의 Q는 늘 -20 + 0.9 × 0 = -20입니다. Slow는 보상 1에 0 이상인 값을 더하므로 언제나 더 큽니다."
     ],
     [
-     "V_1(Cool) = 1.",
-     "V_1(Cool) = 1이다.",
+     "If Warm's Fast gave -10 instead of -20, V_1(Warm) would be larger.",
+     "Warm에서 Fast의 보상이 -20에서 -10으로 바뀌면 V_1(Warm)이 커진다.",
      0,
-     "틀렸습니다. V_1(Cool) = max(Q_slow, Q_fast) = 2이므로 1이 아닙니다."
+     "틀렸습니다. V는 행동들 중 max라서 Slow의 1이 그대로 뽑힙니다. 고르지 않는 행동의 값은 바뀌어도 영향이 없습니다."
     ],
     [
-     "In Cool, using V_2, the action with the larger Q is Slow.",
-     "Cool에서 V_2로 계산하면 Q가 더 큰 행동은 Slow이다.",
-     0,
-     "틀렸습니다. Q(Cool, Slow) = 3.8125, Q(Cool, Fast) = 4.1375이므로 Fast가 더 큽니다."
+     "When computing Q(Cool, Fast), the value of Warm is weighted more heavily than the value of Cool.",
+     "Q(Cool, Fast)를 구할 때 Warm의 값이 Cool의 값보다 더 크게 반영된다.",
+     1,
+     "맞습니다. 다음 상태의 값에는 전이 확률이 곱해집니다. Warm은 0.75, Cool은 0.25입니다."
     ]
    ],
    "e": "가치 반복 결과: V_1: Cool 2, Warm 1 / V_2: Cool 3.125, Warm 2.125 / V_3: Cool 4.1375, Warm 3.1375.",

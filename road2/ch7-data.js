@@ -252,7 +252,7 @@ const STATIONS = [
     more: ["7-1-18", "7-1-20", "7-1-22", "7-1-23", "7-1-24", "7-1-25"],
     quiz: [
       { id: "7-1-17", lead: "방금 다이얼로 맞춘 일을 숫자만 바꿔 풀어요." },
-      { id: "7-1-16", lead: "첫 판에서 한 utility 계산을 한 번 더 해요." }] },
+      { id: "7-1-16", lead: "첫 판에서 본 utility가 γ에 따라 어떻게 달라지는지 물어요." }] },
 
   { id: "bellman", sec: "7-2", name: "레이싱 수레", topic: "Bellman equation, value iteration", pages: "1~3, 7~14",
     notes: [
@@ -369,7 +369,6 @@ const STATIONS = [
     ],
     more: ["7-2-04", "7-2-05", "7-2-15"],
     quiz: [
-      { id: "7-2-14", img: ["7-1-08"], lead: "방금 한 iteration을 숫자만 바꿔 풀어요. 그림은 격자의 벽과 +1, −1 칸 위치예요." },
       { id: "7-2-04", lead: "등불이 굳은 까닭을 슬라이드의 말로 물어요." }] }
 ];
 const FINAL_QUIZ = [{ id: "7-2-02", lead: "7장 전체를 value iteration으로 정리하는 문제예요." }];
