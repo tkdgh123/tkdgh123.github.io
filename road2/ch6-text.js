@@ -273,7 +273,7 @@ const QUESTIONS = {
     "Against an imperfect opponent, minimax still gets at least the minimax value, because the opponent's mistakes can only help.",
     "완벽하지 않은 상대에게도 미니맥스는 적어도 미니맥스 값은 얻는다. 상대의 실수는 도움만 되기 때문이다.",
     1,
-    "맞습니다. 맞습니다. 보장은 최소한의 값입니다."
+    "맞습니다. 미니맥스 값은 상대가 최선으로 둘 때 얻는 최소한의 보장입니다."
    ],
    [
     "Minimax can do much worse than it could have, because it will not take a risk that a perfect opponent would punish.",

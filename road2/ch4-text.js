@@ -219,7 +219,7 @@ const QUESTIONS = {
   "o": [
    [
     "Local beam search keeps k states in parallel and keeps the best k of all their successors each step.",
-    "지역 빔 탐색은 k개 상태를 병렬로 유지하고, 매 단계 모든 후계 중 best k를 남긴다.",
+    "지역 빔 탐색은 k개 상태를 병렬로 유지하고, 매 단계 모든 후속 중 best k를 남긴다.",
     1,
     "맞습니다. k를 빔 폭이라 부르고, 무작위로 고른 k개 상태 각각의 후속을 전부 만들어 한데 모읍니다. 그중 값이 가장 좋은 k개만 다음 단계로 넘깁니다."
    ],
@@ -260,7 +260,7 @@ const QUESTIONS = {
   "o": [
    [
     "In a continuous space the state is a vector of real numbers, so there is no finite list of successors.",
-    "연속 공간에서 상태는 실수 벡터라 유한한 후계 목록이 없다.",
+    "연속 공간에서 상태는 실수 벡터라 유한한 후속 목록이 없다.",
     1,
     "맞습니다. 공항 입지 예에서 상태는 공항 3곳의 좌표인 실수 6개입니다. 실수는 아무리 조금 움직여도 이웃이 무한히 많아서, 이웃을 전부 만들어 가장 좋은 것을 고르는 언덕 오르기를 그대로 쓸 수 없습니다."
    ],

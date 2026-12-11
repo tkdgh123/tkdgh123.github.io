@@ -3317,13 +3317,13 @@ window.DATA = {
    "o": [
     [
      "Steepest-ascent generates one random successor at a time and moves to it if it is better.",
-     "최대 경사는 무작위 후계를 하나씩 만들어 더 좋으면 그리로 이동한다.",
+     "최대 경사는 무작위 후속을 하나씩 만들어 더 좋으면 그리로 이동한다.",
      0,
      "틀렸습니다. 그것은 첫 선택 변형입니다. 최대 경사는 후속을 전부 만들어 그중 값이 가장 높은 것을 택하므로 후속이 수천 개이면 비용이 큽니다."
     ],
     [
      "First-choice stochastic hill climbing generates all successors and takes the highest-valued one.",
-     "첫 선택 확률적 언덕 오르기는 모든 후계를 만들어 값이 가장 높은 것을 택한다.",
+     "첫 선택 확률적 언덕 오르기는 모든 후속을 만들어 값이 가장 높은 것을 택한다.",
      0,
      "틀렸습니다. 그것은 최대 경사입니다. 첫 선택은 무작위 후속을 하나씩 만들어 지금보다 좋은 것이 처음 나오면 그리로 옮깁니다. 후속이 아주 많을 때 쓰는 변형입니다."
     ],
@@ -3346,7 +3346,7 @@ window.DATA = {
      "틀렸습니다. 확률적 언덕 오르기가 고르는 범위는 오르막 이동뿐입니다. 내리막 이동을 가끔 받아들이는 것은 담금질 모사입니다."
     ]
    ],
-   "e": "변형은 '후계를 몇 개 만들고 어느 것을 택하느냐'로 갈립니다. N-퀸은 충돌 수 h를 0으로 줄이는 최소화 문제입니다."
+   "e": "변형은 '후속을 몇 개 만들고 어느 것을 택하느냐'로 갈립니다. N-퀸은 충돌 수 h를 0으로 줄이는 최소화 문제입니다."
   },
   {
    "id": "4-1-06", "img": ["4-1-16"],
@@ -3397,7 +3397,7 @@ window.DATA = {
    "o": [
     [
      "Local beam search keeps k states in parallel and keeps the best k of all their successors each step.",
-     "지역 빔 탐색은 k개 상태를 병렬로 유지하고, 매 단계 모든 후계 중 best k를 남긴다.",
+     "지역 빔 탐색은 k개 상태를 병렬로 유지하고, 매 단계 모든 후속 중 best k를 남긴다.",
      1,
      "맞습니다. k를 빔 폭이라 부르고, 무작위로 고른 k개 상태 각각의 후속을 전부 만들어 한데 모읍니다. 그중 값이 가장 좋은 k개만 다음 단계로 넘깁니다."
     ],
@@ -3437,7 +3437,7 @@ window.DATA = {
    "o": [
     [
      "In a continuous space the state is a vector of real numbers, so there is no finite list of successors.",
-     "연속 공간에서 상태는 실수 벡터라 유한한 후계 목록이 없다.",
+     "연속 공간에서 상태는 실수 벡터라 유한한 후속 목록이 없다.",
      1,
      "맞습니다. 공항 입지 예에서 상태는 공항 3곳의 좌표인 실수 6개입니다. 실수는 아무리 조금 움직여도 이웃이 무한히 많아서, 이웃을 전부 만들어 가장 좋은 것을 고르는 언덕 오르기를 그대로 쓸 수 없습니다."
     ],
@@ -3934,7 +3934,7 @@ window.DATA = {
     "예측"
    ],
    "show": "Predict (예측)",
-   "e": "에이전트는 행동을 고른 뒤에 관찰을 받으므로 Predict(행동으로 넓힘) → Update(관찰로 좁힘) 순서입니다."
+   "e": "에이전트는 행동을 고른 뒤에 관찰을 받으므로 Predict로 행동의 결과를 먼저 구하고, Update로 관찰에 맞는 상태만 남깁니다."
   },
   {
    "id": "4-3-07",
@@ -4899,7 +4899,7 @@ window.DATA = {
      "Terminal utilities that give each player a real number at a terminal state (S × P to R).",
      "종료 상태에서 각 플레이어에게 실수를 주는 종료 효용(S × P to R).",
      1,
-     "맞습니다. 검색과 달라진 새 요소입니다. 끝까지 두고 하나의 수를 받습니다."
+     "맞습니다. 탐색과 달라진 새 요소입니다. 끝까지 두고 하나의 수를 받습니다."
     ],
     [
      "A transition function S × A to S.",
@@ -4911,10 +4911,10 @@ window.DATA = {
      "A step cost attached to every action and summed along the path.",
      "모든 행동에 붙어 경로를 따라 더해지는 단계 비용.",
      0,
-     "틀렸습니다. 검색에서는 비용이 행동마다 붙었지만, 게임에서는 끝까지 두고 효용 하나를 받습니다."
+     "틀렸습니다. 탐색에서는 비용이 행동마다 붙었지만, 게임에서는 끝까지 두고 효용 하나를 받습니다."
     ]
    ],
-   "e": "상태 S와 시작 상태, 플레이어, 행동, 전이 함수, 종료 검사, 종료 효용으로 정의합니다. 행동마다 붙는 단계 비용은 검색의 요소입니다."
+   "e": "상태 S와 시작 상태, 플레이어, 행동, 전이 함수, 종료 검사, 종료 효용으로 정의합니다. 행동마다 붙는 단계 비용은 탐색의 요소입니다."
   },
   {
    "id": "6-1-02",
@@ -5007,7 +5007,7 @@ window.DATA = {
      "Against an imperfect opponent, minimax still gets at least the minimax value, because the opponent's mistakes can only help.",
      "완벽하지 않은 상대에게도 미니맥스는 적어도 미니맥스 값은 얻는다. 상대의 실수는 도움만 되기 때문이다.",
      1,
-     "맞습니다. 맞습니다. 보장은 최소한의 값입니다."
+     "맞습니다. 미니맥스 값은 상대가 최선으로 둘 때 얻는 최소한의 보장입니다."
     ],
     [
      "Minimax can do much worse than it could have, because it will not take a risk that a perfect opponent would punish.",
@@ -6580,13 +6580,11 @@ window.DATA = {
    "id": "7-2-18",
    "s": "7-2",
    "t": "sa",
-   "q": "The racing MDP's transitions and rewards are in the figure (Overheated is terminal with value 0). Run value iteration from V_0 = 0. What is V_3(Warm)? (Round to 2 decimals if needed.)",
-   "k": "레이싱 MDP의 전이와 보상은 그림에 있습니다(Overheated는 종료, 값 0). V_0 = 0에서 가치 반복을 합니다. V_3(Warm)는? (필요하면 소수 둘째 자리까지)",
-   "a": [
-    "2.09"
-   ],
-   "show": "2.09",
-   "e": "각 단계에서 두 행동의 Q를 구해 큰 쪽을 씁니다. V_1: Cool 2, Warm 1 / V_2: Cool 2.625, Warm 1.75 / V_3: Cool 2.984375, Warm 2.09375입니다.",
+   "q": "The racing MDP's transitions and rewards are in the figure (Overheated is terminal with value 0). Run value iteration from V_0 = 0. What is V_2(Warm)? (2 decimals)",
+   "k": "레이싱 MDP의 전이와 보상은 그림에 있습니다(Overheated는 종료, 값 0). V_0 = 0에서 가치 반복을 합니다. V_2(Warm)은? (소수 둘째 자리까지)",
+   "a": ["1.75", "7/4"],
+   "show": "1.75",
+   "e": "V_1은 보상만 보면 되니 Cool 2, Warm 1입니다. V_2(Warm)에서 Slow는 1 + 0.5 × (0.5 × 2 + 0.5 × 1) = 1.75이고 Fast는 -10이라 큰 쪽은 1.75입니다.",
    "fig": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 560 166\" width=\"100%\" style=\"max-width:560px;height:auto\" role=\"img\" aria-label=\"레이싱 MDP의 전이 표\" font-family=\"sans-serif\" fill=\"currentColor\"><text x=\"8\" y=\"30\" font-size=\"18\">Cool, Slow: Cool 1 (R = 1)</text><text x=\"8\" y=\"60\" font-size=\"18\">Cool, Fast: Cool 0.25 (R = 2), Warm 0.75 (R = 2)</text><text x=\"8\" y=\"90\" font-size=\"18\">Warm, Slow: Cool 0.5 (R = 1), Warm 0.5 (R = 1)</text><text x=\"8\" y=\"120\" font-size=\"18\">Warm, Fast: Overheated 1 (R = -10)</text><text x=\"8\" y=\"150\" font-size=\"18\">γ = 0.5, Overheated is terminal (value 0)</text></svg>"
   }
  ]
