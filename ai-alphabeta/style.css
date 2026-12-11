@@ -1,0 +1,311 @@
+/* 색은 강의안 6-2 9쪽 그림에서 가져왔다: 하늘색 MAX 세모, 붉은 MIN 역세모, 보라 잎, 파랑 α, 빨강 β */
+:root {
+  --ink: #17191c;
+  --grey: #56606b;
+  --ground: #ffffff;
+  --tone: #f2f4f7;
+  --off: #c3c9d0;          /* 아직 안 본 선, 잘린 선 */
+  --max-fill: #d8e6f5;
+  --max-line: #7a9fca;
+  --min-fill: #efb3ac;
+  --min-line: #c66f66;
+  --leaf-fill: #cdbfe8;
+  --leaf-line: #8a73bf;
+  --alpha: #14589c;
+  --beta: #b3261e;
+  --min-tone: #f8dedb;
+  --fly: 520ms;            /* 쪽지가 날아가는 시간. step.js의 FLY_MS와 같게 */
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: light; }
+
+body {
+  margin: 0;
+  padding: 28px 32px 72px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 16px/1.6 "IBM Plex Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1280px;
+  margin: 0 auto 20px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.top a {
+  color: var(--grey);
+  text-underline-offset: 3px;
+}
+
+.top a:hover { color: var(--ink); }
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(360px, 1fr);
+  gap: 32px;
+  align-items: start;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* ───── 트리 ───── */
+
+.stage { min-width: 0; }
+
+.scroller {
+  background: var(--tone);
+  border-radius: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#tree {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 15px;
+}
+
+#tree text { fill: var(--ink); }
+
+.edge {
+  stroke: var(--off);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke .25s, stroke-width .25s;
+}
+
+#tree .name {
+  fill: var(--grey);
+  font-size: 14px;
+}
+
+.node polygon,
+.node rect {
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: stroke .25s, stroke-width .25s, fill .25s;
+}
+
+.node.max polygon, .legend .max { fill: var(--max-fill); stroke: var(--max-line); }
+.node.min polygon, .legend .min { fill: var(--min-fill); stroke: var(--min-line); }
+.node.leaf rect { fill: var(--leaf-fill); stroke: var(--leaf-line); }
+
+.node .v {
+  text-anchor: middle;
+  font-weight: 600;
+}
+
+.ab { font-weight: 500; }
+#tree .alpha { fill: var(--alpha); }
+#tree .beta { fill: var(--beta); }
+
+/* 아직 안 간 곳은 흐리게, α와 β는 숨김 */
+.node { opacity: .38; transition: opacity .25s; }
+.node .ab { visibility: hidden; }
+
+.branch.seen > .node { opacity: 1; }
+.branch.seen > .node .ab { visibility: visible; }
+.branch.seen > .edge { stroke: var(--ink); }
+
+/* 루트에서 지금 노드까지 내려온 길 */
+.branch.on > .edge { stroke-width: 4.5; }
+
+/* 지금 계산 중인 노드, 지금 읽는 잎 */
+.branch.now > .node polygon,
+.branch.now > .node rect { stroke: var(--ink); stroke-width: 4; }
+
+/* 잘린 가지와 그 아래 전부 */
+.branch.cut .edge { stroke: var(--off); stroke-dasharray: 5 6; }
+.branch.cut .node { opacity: 1; }
+.branch.cut .node polygon,
+.branch.cut .node rect { fill: #e6e9ed; stroke: var(--off); }
+#tree .branch.cut .node .v,
+#tree .branch.cut .name { fill: #8b949e; }
+
+.snip { visibility: hidden; }
+.snip line { stroke: var(--beta); stroke-width: 4; stroke-linecap: round; }
+#tree .snip text { fill: var(--beta); font-size: 14px; font-weight: 600; }
+.branch.cut > .snip { visibility: visible; }
+
+/* 이번 단계에 바뀐 값. 쪽지가 날아갈 때는 쪽지가 닿은 뒤에 나타난다 */
+#tree .chg { font-weight: 700; }
+#tree.flying .chg { animation: land .3s var(--fly) both; }
+@keyframes land { from { opacity: 0; } to { opacity: 1; } }
+
+/* 날아가는 쪽지 */
+#note { opacity: 0; pointer-events: none; }
+#note rect { fill: var(--ink); }
+#tree #note text { fill: #fff; font-size: 14px; font-weight: 600; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--grey);
+  font-size: 14px;
+}
+
+.legend li { display: flex; align-items: center; gap: 7px; }
+.legend svg { width: 22px; height: 18px; }
+.legend polygon { stroke-width: 5; }
+
+/* ───── 넘기는 단추 ───── */
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.controls button {
+  flex: none;
+  min-width: 68px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tone);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s, transform .1s;
+}
+
+.controls button:hover { background: #e4e8ed; }
+.controls button:active { transform: translateY(1px); }
+.controls button:disabled { color: #a3abb4; cursor: default; }
+.controls button:disabled:hover { background: var(--tone); }
+
+.controls .main { background: var(--ink); color: #fff; min-width: 96px; }
+.controls .main:hover { background: #33383e; }
+.controls .main:disabled { background: #c9ced4; color: #fff; }
+.controls .main:disabled:hover { background: #c9ced4; }
+
+.controls button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.controls input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  margin: 0 6px 0 10px;
+  accent-color: var(--ink);
+}
+
+#count {
+  flex: none;
+  min-width: 58px;
+  text-align: right;
+  color: var(--grey);
+}
+
+:focus-visible { outline: 3px solid var(--alpha); outline-offset: 2px; }
+
+/* ───── 설명 ───── */
+
+.side { min-width: 0; }
+
+.step + .step { margin-top: 28px; }
+
+/* step.js가 돌면 지금 단계만 보인다. 스크립트가 없으면 전부 이어서 읽힌다 */
+.js .steps { min-height: 204px; }
+.js .step { display: none; margin: 0; }
+.js .step.show { display: block; }
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.step p { margin: 10px 0 0; }
+
+.calc {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 500;
+}
+
+.calc li { padding: 1px 0; }
+.calc b { margin-right: 6px; font-weight: 500; color: var(--grey); }
+
+/* ───── 강의안 코드 ───── */
+
+.codes {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.code {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  transition: opacity .25s;
+}
+
+.code.max { background: var(--max-fill); }
+.code.min { background: var(--min-tone); }
+.code.rest { opacity: .5; }
+
+.code p { margin: 0 0 2px; font-weight: 600; }
+.code.max p { color: var(--alpha); }
+.code.min p { color: var(--beta); }
+
+.code ol { margin: 0; padding: 0; list-style: none; }
+
+.code li {
+  margin: 0 -8px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  transition: background-color .2s;
+}
+
+.code li.in { padding-left: 30px; }
+.code li b { margin-right: 6px; font-weight: 500; color: var(--grey); }
+.code li.run { background: var(--ground); font-weight: 600; }
+.code li.run b { color: var(--ink); }
+
+/* ───── 좁은 화면: 트리를 크게 두고 지금 노드를 따라 옆으로 민다 ───── */
+
+@media (max-width: 900px) {
+  body { padding: 20px 16px 72px; }
+  .board { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .js .steps { min-height: 0; }
+}
+
+@media (max-width: 640px) {
+  h1 { font-size: 24px; }
+  .top { flex-wrap: wrap; gap: 2px 16px; }
+  #tree { width: 620px; }
+  .controls { flex-wrap: wrap; }
+  .controls button { flex: 1 1 0; }
+  .controls input[type="range"] { flex: 1 1 60%; margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

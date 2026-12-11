@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>알파-베타 퀴즈 2 한 단계씩</title>
+<meta name="description" content="인공지능입문 6-2 9쪽 Alpha-Beta Quiz 2 트리를 강의안 코드 순서대로 한 단계씩 넘겨 보는 그림">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="step.js" defer></script>
+<script src="../hub/back.js" data-cat="study" defer></script>
+</head>
+<body>
+
+<!--
+  고치는 법
+  1. 트리 그림은 아래 <svg id="tree"> 안에 있다. 가지 하나(선, 가지 이름, 노드, 그 아래 가지들)가
+     <g class="branch" id="n-이름"> 한 묶음이다. 이름은 강의안 그림의 가지 글자(a~n), 루트만 R.
+  2. 설명은 맨 아래 <article class="step"> 하나가 한 단계다. 글은 그대로 고치면 되고,
+     그림은 data-* 로 정한다. step.js가 첫 단계부터 지금 단계까지 차례로 읽어 칠한다.
+       data-at    지금 계산 중인 노드
+       data-path  루트에서 그 노드까지 내려온 가지들
+       data-look  이번 단계에 읽은 잎
+       data-set   이번 단계에 바뀐 값. "b.v=10 b.a=10"은 b 노드의 v와 α를 10으로
+       data-cut   이번 단계에 잘린 가지
+       data-code  강의안 코드에서 지금 도는 줄 (max1~max6, min1~min6)
+       data-fly   "보낸 곳 받은 곳 쪽지 글" 순서. 쪽지가 그 사이를 날아간다
+-->
+
+<header class="top">
+  <h1>알파-베타 퀴즈 2</h1>
+  <a href="../ai.html">인공지능입문 6-2 9쪽</a>
+</header>
+
+<main class="board">
+
+  <section class="stage" aria-label="게임 트리">
+    <div class="scroller">
+      <svg id="tree" viewBox="0 0 744 376" role="img" aria-labelledby="tree-title">
+        <title id="tree-title">루트 MAX 아래 MIN 노드 둘, 그 아래 MAX 노드 넷, 잎은 왼쪽부터 10, 6, 100, 8, 1, 2, 20, 4</title>
+
+        <g class="branch" id="n-R">
+          <g class="node max" transform="translate(360,52)">
+            <polygon points="0,-30 34,26 -34,26"/>
+            <text class="v" y="17" data-val="R.v"></text>
+            <text class="ab alpha" x="46" y="2">α = <tspan data-val="R.a"></tspan></text>
+            <text class="ab beta" x="46" y="22">β = <tspan data-val="R.b"></tspan></text>
+          </g>
+
+          <g class="branch" id="n-a">
+            <line class="edge" x1="346" y1="78" x2="190" y2="124"/>
+            <text class="name" x="256" y="94" text-anchor="end">a</text>
+            <g class="node min" transform="translate(190,150)">
+              <polygon points="-34,-26 34,-26 0,30"/>
+              <text class="v" y="-5" data-val="a.v"></text>
+              <text class="ab alpha" x="-46" y="-4" text-anchor="end">α = <tspan data-val="a.a"></tspan></text>
+              <text class="ab beta" x="-46" y="16" text-anchor="end">β = <tspan data-val="a.b"></tspan></text>
+            </g>
+
+            <g class="branch" id="n-b">
+              <line class="edge" x1="190" y1="180" x2="100" y2="225"/>
+              <text class="name" x="156" y="188" text-anchor="end">b</text>
+              <g class="node max" transform="translate(100,255)">
+                <polygon points="0,-30 34,26 -34,26"/>
+                <text class="v" y="17" data-val="b.v"></text>
+                <text class="ab alpha" x="42" y="-4">α = <tspan data-val="b.a"></tspan></text>
+                <text class="ab beta" x="42" y="16">β = <tspan data-val="b.b"></tspan></text>
+              </g>
+              <g class="branch" id="n-c">
+                <line class="edge" x1="88" y1="281" x2="62" y2="323"/>
+                <text class="name" x="66" y="298" text-anchor="end">c</text>
+                <g class="node leaf" transform="translate(62,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">10</text></g>
+              </g>
+              <g class="branch" id="n-d">
+                <line class="edge" x1="112" y1="281" x2="138" y2="323"/>
+                <text class="name" x="134" y="298">d</text>
+                <g class="node leaf" transform="translate(138,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">6</text></g>
+              </g>
+            </g>
+
+            <g class="branch" id="n-e">
+              <line class="edge" x1="190" y1="180" x2="280" y2="225"/>
+              <text class="name" x="224" y="188">e</text>
+              <g class="node max" transform="translate(280,255)">
+                <polygon points="0,-30 34,26 -34,26"/>
+                <text class="v" y="17" data-val="e.v"></text>
+                <text class="ab alpha" x="42" y="-4">α = <tspan data-val="e.a"></tspan></text>
+                <text class="ab beta" x="42" y="16">β = <tspan data-val="e.b"></tspan></text>
+              </g>
+              <g class="branch" id="n-f">
+                <line class="edge" x1="268" y1="281" x2="242" y2="323"/>
+                <text class="name" x="246" y="298" text-anchor="end">f</text>
+                <g class="node leaf" transform="translate(242,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">100</text></g>
+              </g>
+              <g class="branch" id="n-g">
+                <line class="edge" x1="292" y1="281" x2="318" y2="323"/>
+                <text class="name" x="312" y="298">g</text>
+                <g class="snip"><line x1="298" y1="319" x2="316" y2="308"/><text x="324" y="319">잘림</text></g>
+                <g class="node leaf" transform="translate(318,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">8</text></g>
+              </g>
+            </g>
+          </g>
+
+          <g class="branch" id="n-h">
+            <line class="edge" x1="374" y1="78" x2="530" y2="124"/>
+            <text class="name" x="464" y="94">h</text>
+            <g class="node min" transform="translate(530,150)">
+              <polygon points="-34,-26 34,-26 0,30"/>
+              <text class="v" y="-5" data-val="h.v"></text>
+              <text class="ab alpha" x="46" y="-4">α = <tspan data-val="h.a"></tspan></text>
+              <text class="ab beta" x="46" y="16">β = <tspan data-val="h.b"></tspan></text>
+            </g>
+
+            <g class="branch" id="n-i">
+              <line class="edge" x1="530" y1="180" x2="440" y2="225"/>
+              <text class="name" x="496" y="188" text-anchor="end">i</text>
+              <g class="node max" transform="translate(440,255)">
+                <polygon points="0,-30 34,26 -34,26"/>
+                <text class="v" y="17" data-val="i.v"></text>
+                <text class="ab alpha" x="42" y="-4">α = <tspan data-val="i.a"></tspan></text>
+                <text class="ab beta" x="42" y="16">β = <tspan data-val="i.b"></tspan></text>
+              </g>
+              <g class="branch" id="n-j">
+                <line class="edge" x1="428" y1="281" x2="402" y2="323"/>
+                <text class="name" x="406" y="298" text-anchor="end">j</text>
+                <g class="node leaf" transform="translate(402,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">1</text></g>
+              </g>
+              <g class="branch" id="n-k">
+                <line class="edge" x1="452" y1="281" x2="478" y2="323"/>
+                <text class="name" x="474" y="298">k</text>
+                <g class="node leaf" transform="translate(478,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">2</text></g>
+              </g>
+            </g>
+
+            <g class="branch" id="n-l">
+              <line class="edge" x1="530" y1="180" x2="620" y2="225"/>
+              <text class="name" x="564" y="188">l</text>
+              <g class="snip"><line x1="579" y1="216" x2="589" y2="197"/><text x="596" y="203">잘림</text></g>
+              <g class="node max" transform="translate(620,255)">
+                <polygon points="0,-30 34,26 -34,26"/>
+                <text class="v" y="17" data-val="l.v"></text>
+                <text class="ab alpha" x="42" y="-4">α = <tspan data-val="l.a"></tspan></text>
+                <text class="ab beta" x="42" y="16">β = <tspan data-val="l.b"></tspan></text>
+              </g>
+              <g class="branch" id="n-m">
+                <line class="edge" x1="608" y1="281" x2="582" y2="323"/>
+                <text class="name" x="586" y="298" text-anchor="end">m</text>
+                <g class="node leaf" transform="translate(582,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">20</text></g>
+              </g>
+              <g class="branch" id="n-n">
+                <line class="edge" x1="632" y1="281" x2="658" y2="323"/>
+                <text class="name" x="654" y="298">n</text>
+                <g class="node leaf" transform="translate(658,341)"><rect x="-24" y="-18" width="48" height="36"/><text class="v" y="6">4</text></g>
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- 노드 사이를 날아가는 쪽지. 내려갈 때는 α와 β, 올라올 때는 값 -->
+        <g id="note" aria-hidden="true">
+          <rect y="-13" height="26" rx="4"/>
+          <text y="5" text-anchor="middle"></text>
+        </g>
+      </svg>
+    </div>
+
+    <ul class="legend">
+      <li><svg viewBox="-36 -32 72 60" aria-hidden="true"><polygon class="max" points="0,-30 34,26 -34,26"/></svg>MAX</li>
+      <li><svg viewBox="-36 -28 72 60" aria-hidden="true"><polygon class="min" points="-34,-26 34,-26 0,30"/></svg>MIN</li>
+      <li>세모 안 숫자는 v</li>
+      <li>아래로는 α와 β, 위로는 v</li>
+    </ul>
+
+    <div class="controls">
+      <button type="button" id="prev">이전</button>
+      <button type="button" id="next" class="main">다음</button>
+      <button type="button" id="play" aria-pressed="false">재생</button>
+      <input type="range" id="seek" min="0" max="16" value="0" aria-label="단계">
+      <output id="count" for="seek">1 / 17</output>
+    </div>
+  </section>
+
+  <section class="side">
+
+    <div class="steps" aria-live="polite">
+
+      <article class="step" data-at="R" data-set="R.v=−∞ R.a=−∞ R.b=+∞" data-code="max1">
+        <h2>루트에서 시작해요</h2>
+        <p>루트는 MAX라서 max-value를 불러요. α = −∞, β = +∞를 들고 시작해요.</p>
+        <ul class="calc"><li><b>①</b> v = −∞</li></ul>
+      </article>
+
+      <article class="step" data-at="a" data-path="a" data-set="a.v=+∞ a.a=−∞ a.b=+∞" data-code="max3 min1" data-fly="R a α −∞, β +∞">
+        <h2>가지 a로 내려가요</h2>
+        <p>루트의 α, β를 그대로 받아요. MIN이라 v는 +∞에서 시작해요.</p>
+        <ul class="calc"><li><b>①</b> v = +∞</li></ul>
+      </article>
+
+      <article class="step" data-at="b" data-path="a b" data-set="b.v=−∞ b.a=−∞ b.b=+∞" data-code="min3 max1" data-fly="a b α −∞, β +∞">
+        <h2>가지 b로 내려가요</h2>
+        <p>아직 아무 값도 없어서 α, β는 그대로예요. MAX라 v는 −∞에서 시작해요.</p>
+        <ul class="calc"><li><b>①</b> v = −∞</li></ul>
+      </article>
+
+      <article class="step" data-at="b" data-path="a b" data-look="c" data-set="b.v=10 b.a=10" data-code="max3 max4 max5" data-fly="c b 10">
+        <h2>잎 c = 10을 읽어요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = max(−∞, 10) = 10</li>
+          <li><b>④</b> 10 ≥ β(+∞) 거짓, 계속</li>
+          <li><b>⑤</b> α = max(−∞, 10) = 10</li>
+        </ul>
+        <p>b는 적어도 10이에요.</p>
+      </article>
+
+      <article class="step" data-at="b" data-path="a b" data-look="d" data-code="max3 max4 max5 max6" data-fly="d b 6">
+        <h2>잎 d = 6을 읽어요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = max(10, 6) = 10</li>
+          <li><b>④</b> 10 ≥ β(+∞) 거짓, 계속</li>
+          <li><b>⑤</b> α = max(10, 10) = 10</li>
+          <li><b>⑥</b> 자식을 다 봤으니 10을 돌려줘요</li>
+        </ul>
+      </article>
+
+      <article class="step" data-at="a" data-path="a" data-set="a.v=10 a.b=10" data-code="min3 min4 min5" data-fly="b a 10">
+        <h2>b가 10을 올려 보내요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = min(+∞, 10) = 10</li>
+          <li><b>④</b> 10 ≤ α(−∞) 거짓, 계속</li>
+          <li><b>⑤</b> β = min(+∞, 10) = 10</li>
+        </ul>
+        <p>MIN인 a는 많아야 10이에요. 이 10이 β로 남아요.</p>
+      </article>
+
+      <article class="step" data-at="e" data-path="a e" data-set="e.v=−∞ e.a=−∞ e.b=10" data-code="min3 max1" data-fly="a e α −∞, β 10">
+        <h2>가지 e로 내려가요</h2>
+        <p>방금 만든 β = 10이 같이 내려가요. 위의 MIN은 이미 10을 쥐고 있다는 표시예요.</p>
+        <ul class="calc"><li><b>①</b> v = −∞</li></ul>
+      </article>
+
+      <article class="step" data-at="e" data-path="a e" data-look="f" data-cut="g" data-set="e.v=100" data-code="max3 max4" data-fly="f e 100">
+        <h2>잎 f = 100에서 g를 잘라요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = max(−∞, 100) = 100</li>
+          <li><b>④</b> 100 ≥ β(10) 참, 바로 return 100</li>
+        </ul>
+        <p>e는 MAX라 적어도 100이에요. 위의 a는 MIN이고 이미 10을 쥐고 있어서 e 쪽을 고를 일이 없어요. g가 얼마든 결과가 같으니 안 읽어요.</p>
+      </article>
+
+      <article class="step" data-at="a" data-path="a" data-code="min3 min4 min5 min6" data-fly="e a 100">
+        <h2>e가 100을 올려 보내요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = min(10, 100) = 10</li>
+          <li><b>④</b> 10 ≤ α(−∞) 거짓, 계속</li>
+          <li><b>⑤</b> β = min(10, 10) = 10</li>
+          <li><b>⑥</b> 자식을 다 봤으니 10을 돌려줘요</li>
+        </ul>
+      </article>
+
+      <article class="step" data-at="R" data-set="R.v=10 R.a=10" data-code="max3 max4 max5" data-fly="a R 10">
+        <h2>a가 10을 올려 보내요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = max(−∞, 10) = 10</li>
+          <li><b>④</b> 10 ≥ β(+∞) 거짓, 계속</li>
+          <li><b>⑤</b> α = max(−∞, 10) = 10</li>
+        </ul>
+        <p>루트는 적어도 10이에요. 이 10이 α로 남아요.</p>
+      </article>
+
+      <article class="step" data-at="h" data-path="h" data-set="h.v=+∞ h.a=10 h.b=+∞" data-code="max3 min1" data-fly="R h α 10, β +∞">
+        <h2>가지 h로 내려가요</h2>
+        <p>이번에는 α = 10이 같이 내려가요. 루트는 이미 10을 쥐고 있다는 표시예요.</p>
+        <ul class="calc"><li><b>①</b> v = +∞</li></ul>
+      </article>
+
+      <article class="step" data-at="i" data-path="h i" data-set="i.v=−∞ i.a=10 i.b=+∞" data-code="min3 max1" data-fly="h i α 10, β +∞">
+        <h2>가지 i로 내려가요</h2>
+        <p>α = 10, β = +∞를 그대로 받아요.</p>
+        <ul class="calc"><li><b>①</b> v = −∞</li></ul>
+      </article>
+
+      <article class="step" data-at="i" data-path="h i" data-look="j" data-set="i.v=1" data-code="max3 max4 max5" data-fly="j i 1">
+        <h2>잎 j = 1을 읽어요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = max(−∞, 1) = 1</li>
+          <li><b>④</b> 1 ≥ β(+∞) 거짓, 계속</li>
+          <li><b>⑤</b> α = max(10, 1) = 10</li>
+        </ul>
+        <p>1은 α(10)보다 작지만 여기서는 못 잘라요. i는 MAX 노드라 ④에서 β하고만 비교해요.</p>
+      </article>
+
+      <article class="step" data-at="i" data-path="h i" data-look="k" data-set="i.v=2" data-code="max3 max4 max5 max6" data-fly="k i 2">
+        <h2>잎 k = 2를 읽어요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = max(1, 2) = 2</li>
+          <li><b>④</b> 2 ≥ β(+∞) 거짓, 계속</li>
+          <li><b>⑤</b> α = max(10, 2) = 10</li>
+          <li><b>⑥</b> 자식을 다 봤으니 2를 돌려줘요</li>
+        </ul>
+      </article>
+
+      <article class="step" data-at="h" data-path="h" data-cut="l" data-set="h.v=2" data-code="min3 min4" data-fly="i h 2">
+        <h2>i가 2를 올려 보내고 l을 잘라요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = min(+∞, 2) = 2</li>
+          <li><b>④</b> 2 ≤ α(10) 참, 바로 return 2</li>
+        </ul>
+        <p>h는 MIN이라 많아야 2예요. 루트는 이미 10을 쥐고 있어서 h 쪽을 고를 일이 없어요. l 아래 m, n까지 통째로 안 읽어요.</p>
+      </article>
+
+      <article class="step" data-at="R" data-code="max3 max4 max5 max6" data-fly="h R 2">
+        <h2>h가 2를 올려 보내요</h2>
+        <ul class="calc">
+          <li><b>③</b> v = max(10, 2) = 10</li>
+          <li><b>④</b> 10 ≥ β(+∞) 거짓, 계속</li>
+          <li><b>⑤</b> α = max(10, 10) = 10</li>
+          <li><b>⑥</b> 자식을 다 봤으니 10을 돌려줘요</li>
+        </ul>
+      </article>
+
+      <article class="step">
+        <h2>루트 값은 10이에요</h2>
+        <p>잎 8개 가운데 c, d, f, j, k 5개만 읽었어요.</p>
+        <p>g는 MAX 노드 e에서 v ≥ β로 잘렸어요. 왼쪽 형제 b의 값 10을 이미 알고 있었기 때문이에요.</p>
+        <p>l은 MIN 노드 h에서 v ≤ α로 잘렸어요. 왼쪽 가지 a의 값 10을 이미 알고 있었기 때문이에요.</p>
+      </article>
+
+    </div>
+
+    <div class="codes">
+      <div class="code max">
+        <p>def max-value(state, α, β):</p>
+        <ol>
+          <li id="max1"><b>①</b> initialize v = −∞</li>
+          <li id="max2"><b>②</b> for each successor of state:</li>
+          <li id="max3" class="in"><b>③</b> v = max(v, value(successor, α, β))</li>
+          <li id="max4" class="in"><b>④</b> if v ≥ β return v</li>
+          <li id="max5" class="in"><b>⑤</b> α = max(α, v)</li>
+          <li id="max6"><b>⑥</b> return v</li>
+        </ol>
+      </div>
+      <div class="code min">
+        <p>def min-value(state, α, β):</p>
+        <ol>
+          <li id="min1"><b>①</b> initialize v = +∞</li>
+          <li id="min2"><b>②</b> for each successor of state:</li>
+          <li id="min3" class="in"><b>③</b> v = min(v, value(successor, α, β))</li>
+          <li id="min4" class="in"><b>④</b> if v ≤ α return v</li>
+          <li id="min5" class="in"><b>⑤</b> β = min(β, v)</li>
+          <li id="min6"><b>⑥</b> return v</li>
+        </ol>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+</body>
+</html>
