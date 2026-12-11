@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>검도 게임 기획, 만들기</title>
+<meta name="description" content="검도 게임의 판정과 상성을 봇끼리 15,030번 붙여 본 결과, 상대 AI, 그림과 소리, 코드 구조, 만드는 순서와 위험">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="make.css">
+</head>
+<body>
+
+<nav class="top wrap" aria-label="기획서 쪽">
+  <strong>검도 게임 기획</strong>
+  <a href="../">게임</a>
+  <a href="../judge/">득점과 반칙</a>
+  <a href="./" aria-current="page">만들기</a>
+  <a href="../refs/">자료</a>
+</nav>
+
+<header class="wrap hero">
+  <h1>봇 여섯을<br>15,030번 붙였어요</h1>
+  <p class="lead">판정 식과 상성이 말이 되는지 글로는 알 수 없어서 화면 없는 모형을 먼저 짰어요. 여기 숫자는 봇끼리 붙은 결과예요. 사람이 하면 달라져요. 그때 무엇을 고칠지도 적었어요.</p>
+</header>
+
+<section class="paper" id="levels">
+  <div class="wrap">
+    <h2>급이 오르면 깃발이 덜 올라가요</h2>
+    <p class="lead">조작과 봇은 그대로 두고 심판 문턱만 올렸어요. 한 급에 3,006경기씩이에요. 큰 대회로 가면 실제 전일본선수권과 비슷해져요.</p>
+    <div class="scroll after">
+      <table class="levels">
+        <thead><tr><th>급</th><th>친 것 가운데 한판</th><th class="num">경기당 치기</th><th class="num">첫 한판까지</th><th class="num">경기 길이</th><th class="num">연장</th><th class="num">한판 중 응수</th></tr></thead>
+        <tbody>
+          <tr><th>초등부</th><td class="bar" style="--v:26.4">26.4%</td><td class="num">8.8번</td><td class="num">8초</td><td class="num">19초</td><td class="num">0%</td><td class="num">26%</td></tr>
+          <tr><th>중고등부</th><td class="bar" style="--v:18.7">18.7%</td><td class="num">11.6번</td><td class="num">13초</td><td class="num">30초</td><td class="num">1%</td><td class="num">32%</td></tr>
+          <tr><th>일반부</th><td class="bar" style="--v:9.1">9.1%</td><td class="num">19.7번</td><td class="num">29초</td><td class="num">59초</td><td class="num">9%</td><td class="num">46%</td></tr>
+          <tr><th>큰 대회</th><td class="bar" style="--v:3.4">3.4%</td><td class="num">31.4번</td><td class="num">58초</td><td class="num">1분 42초</td><td class="num">26%</td><td class="num">67%</td></tr>
+          <tr><th>8단 대회</th><td class="bar" style="--v:.8">0.8%</td><td class="num">43.9번</td><td class="num">1분 21초</td><td class="num">2분 29초</td><td class="num">51%</td><td class="num">72%</td></tr>
+          <tr class="real"><th>실제, 1997년</th><td class="bar" style="--v:4.1">4.1%</td><td class="num">29.9번</td><td class="num">6분 3초</td><td class="num"></td><td class="num">54%</td><td class="num">26%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="after-s">붉은 줄은 45회 전일본선수권 63경기를 센 논문 값이에요. 경기 길이는 그 논문에서 못 찾아 비웠어요.</p>
+  </div>
+</section>
+
+<section id="bots">
+  <div class="wrap">
+    <h2>한 가지만 하면 져요</h2>
+    <div class="side after-s">
+      <div>
+        <p class="lead">손재주는 여섯이 똑같고 고르는 버릇만 달라요. 다 0.26초 늦게 알아채요. 떼는 때는 45ms쯤 흔들리고 노린 곳에서 3cm쯤 빗나가요.</p>
+        <dl class="cast">
+          <div><dt>기다림</dt><dd>먼저 안 치고 받아서 쳐요</dd></div>
+          <div><dt>공세</dt><dd>중심을 뺏고 들어가요</dd></div>
+          <div><dt>붙는</dt><dd>코등이싸움에서 물러나며 쳐요</dd></div>
+          <div><dt>머리만</dt><dd>닿는 거리면 머리를 쳐요</dd></div>
+          <div><dt>손목만</dt><dd>닿는 거리면 손목을 쳐요</dd></div>
+          <div><dt>들어 막기</dt><dd>손을 들고 버티다 쳐요</dd></div>
+        </dl>
+      </div>
+      <div>
+        <div class="scroll">
+          <table class="wins">
+            <caption>일반부에서 왼쪽 봇이 이긴 비율</caption>
+            <thead><tr><th><span class="hide">이긴 봇</span></th><th>기다림</th><th>공세</th><th>붙는</th><th>머리만</th><th>손목만</th><th>들어 막기</th><th>평균</th></tr></thead>
+            <tbody>
+              <tr><th>기다림</th><td class="self"></td><td class="hi" style="--v:57">57</td><td class="hi" style="--v:59">59</td><td class="hi" style="--v:55">55</td><td class="hi" style="--v:99">99</td><td class="hi" style="--v:93">93</td><td class="mean">73%</td></tr>
+              <tr><th>공세</th><td style="--v:46">46</td><td class="self"></td><td class="hi" style="--v:56">56</td><td style="--v:48">48</td><td class="hi" style="--v:93">93</td><td class="hi" style="--v:93">93</td><td class="mean">67%</td></tr>
+              <tr><th>붙는</th><td style="--v:32">32</td><td style="--v:50">50</td><td class="self"></td><td class="hi" style="--v:59">59</td><td class="hi" style="--v:95">95</td><td class="hi" style="--v:91">91</td><td class="mean">65%</td></tr>
+              <tr><th>머리만</th><td style="--v:41">41</td><td style="--v:48">48</td><td style="--v:33">33</td><td class="self"></td><td class="hi" style="--v:75">75</td><td class="hi" style="--v:92">92</td><td class="mean">58%</td></tr>
+              <tr><th>손목만</th><td style="--v:1">1</td><td style="--v:6">6</td><td style="--v:13">13</td><td style="--v:14">14</td><td class="self"></td><td class="hi" style="--v:84">84</td><td class="mean">24%</td></tr>
+              <tr><th>들어 막기</th><td style="--v:4">4</td><td style="--v:11">11</td><td style="--v:8">8</td><td style="--v:10">10</td><td style="--v:20">20</td><td class="self"></td><td class="mean">11%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="after-s">비긴 경기가 있고 자리를 바꿔 따로 돌려서 두 칸을 더해도 100이 안 돼요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wall" id="off">
+  <div class="wrap">
+    <h2>규칙을 하나씩 꺼 봤어요</h2>
+    <p class="lead">검도 규칙이 게임의 균형을 이미 잡아 주고 있었어요. 반칙 하나를 빼면 바로 한쪽으로 기울어요.</p>
+    <div class="two after">
+      <figure class="shift">
+        <svg viewBox="0 0 560 120" role="img" aria-label="들어 막기 봇의 승률이 11에서 29퍼센트로 오름"><path class="axis" d="M20 70H540"/><path class="move" d="M77 70H171"/><circle class="from" cx="77" cy="70" r="10"/><circle class="to" cx="171" cy="70" r="10"/><text x="77" y="42" text-anchor="middle">11%</text><text x="171" y="42" text-anchor="middle" class="big">29%</text><text x="20" y="108">0</text><text x="280" y="108" text-anchor="middle">50</text><text x="540" y="108" text-anchor="end">100%</text></svg>
+        <figcaption><h3>들어 막기 반칙을 빼면</h3><p>손을 들고 버티기만 하는 봇의 승률이 두 배 넘게 뛰어요. 경기당 치기도 20번에서 25번으로 늘어 지루해져요.</p></figcaption>
+      </figure>
+      <figure class="shift">
+        <svg viewBox="0 0 560 120" role="img" aria-label="붙는 봇의 승률이 65에서 77퍼센트로 오름"><path class="axis" d="M20 70H540"/><path class="move" d="M358 70H420"/><circle class="from" cx="358" cy="70" r="10"/><circle class="to" cx="420" cy="70" r="10"/><text x="352" y="42" text-anchor="middle">65%</text><text x="426" y="42" text-anchor="middle" class="big">77%</text><text x="20" y="108">0</text><text x="280" y="108" text-anchor="middle">50</text><text x="540" y="108" text-anchor="end">100%</text></svg>
+        <figcaption><h3>무너뜨리기를 쉽게 두면</h3><p>열 번에 여섯 번 통하게 했더니 붙는 봇이 다른 다섯을 다 눌러요. 방향 맞히기에서 지면 밀린 쪽이 유리해지게 둔 까닭이에요.</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="gaps">
+  <div class="wrap">
+    <h2>실제와 어긋난 곳 셋</h2>
+    <div class="three after">
+      <article>
+        <h3>손목이 너무 안 들어가요</h3>
+        <dl class="pair"><div style="--v:6"><dt>모형</dt><dd>6%</dd></div><div class="real" style="--v:23"><dt>실제</dt><dd>23%</dd></div></dl>
+        <p>한판 가운데 손목이 차지한 몫이에요. 나오는 손목의 빈틈을 0.05초 먼저 열고 다시 돌려요.</p>
+      </article>
+      <article>
+        <h3>받아치기가 너무 잘돼요</h3>
+        <dl class="pair"><div style="--v:46"><dt>모형</dt><dd>46%</dd></div><div class="real" style="--v:26"><dt>실제</dt><dd>26%</dd></div></dl>
+        <p>한판 가운데 응수의 몫이에요. 딱 맞는 받기 폭을 6프레임에서 4프레임으로 좁혀요. 사람은 봇보다 훨씬 못 받으니 먼저 사람으로 재요.</p>
+      </article>
+      <article>
+        <h3>큰 대회에서 붙는 봇이 이겨요</h3>
+        <dl class="pair"><div style="--v:65"><dt>일반부</dt><dd>65%</dd></div><div style="--v:80"><dt>큰 대회</dt><dd>80%</dd></div></dl>
+        <p>붙는 봇의 평균 승률이에요. 까닭은 아직 몰라요. 사람끼리도 이러면 붙은 채 물러나며 치는 머리의 문턱부터 올려요.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="paper" id="ai">
+  <div class="wrap">
+    <h2>상대는 입력을 읽지 않아요</h2>
+    <p class="lead">검술 결투 게임 리뷰에서 가장 자주 나온 불평이 상대가 단추를 읽고 다 막는다는 말이었어요. 이 게임의 상대는 사람처럼 늦게 보고 겁도 먹어요.</p>
+    <ol class="chain after">
+      <li><h3>늦게 봐요</h3><p>상대에게는 0.26초 전 화면만 줘요. 중심을 뺏기면 최대 0.12초 더 늦어요. 급이 올라도 이 값은 안 바꿔요.</p></li>
+      <li><h3>버릇을 봐요</h3><p>거리, 중심, 내가 방금 한 일을 보고 버릇 표에서 할 일을 골라요. 같은 상황이면 열에 일곱은 같은 걸 해서 읽을 수 있어요.</p></li>
+      <li><h3>마음이 흔들려요</h3><p>놀라거나 겁먹으면 표를 벗어나 실수해요. 몸에 먼저 드러나서 보고 노릴 수 있어요.</p></li>
+      <li><h3>손이 나가요</h3><p>사람과 똑같은 단추를 눌러요. 떼는 때가 45ms쯤 흔들려서 깨끗한 머리도 가끔 무효가 나요.</p></li>
+    </ol>
+
+    <div class="scroll after">
+      <table class="minds">
+        <caption>네 가지로 흔들려요. 검도에서 경구의혹이라고 불러요</caption>
+        <thead><tr><th>마음</th><th>언제</th><th>몸에 보이는 것</th><th>그때 하는 실수</th></tr></thead>
+        <tbody>
+          <tr><th>놀람</th><td>죽도를 크게 제쳐졌을 때, 멀리서 발구름이 났을 때</td><td>어깨가 들려요</td><td>0.12초 늦게 알아채요</td></tr>
+          <tr><th>두려움</th><td>같은 부위를 두 번 맞을 뻔했을 때</td><td>뒷발로 무게가 가요</td><td>그 부위를 일찍 막아서 다른 곳이 비어요</td></tr>
+          <tr><th>의심</th><td>속임 걸음에 두 번 걸렸을 때</td><td>칼끝이 흔들려요</td><td>치기 좋은 순간을 절반은 흘려보내요</td></tr>
+          <tr><th>망설임</th><td>나가려다 중심을 다시 뺏겼을 때</td><td>앞발만 나갔다 돌아와요</td><td>0.4초 멈춰요. 나에게는 멈춘 순간이 돼요</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="after sub">대회에서 만나는 여덟</h3>
+    <div class="scroll after-s">
+      <table class="rivals">
+        <thead><tr><th>부르는 이름</th><th>버릇</th><th>미리 보이는 것</th><th>이기는 길</th></tr></thead>
+        <tbody>
+          <tr><th>첫칼</th><td>시작하자마자 머리로 들어와요</td><td>앞발에 무게가 실려 있어요</td><td>나오는 손목</td></tr>
+          <tr><th>손목지기</th><td>열에 여섯은 손목을 노려요</td><td>칼끝이 낮아요</td><td>한 걸음 빠지고 머리</td></tr>
+          <tr><th>기다리는 이</th><td>먼저 안 쳐요. 받아서 허리를 쳐요</td><td>칼끝을 자꾸 들었다 놔요</td><td>들어가는 척 멈춰서 막게 한 뒤 손목</td></tr>
+          <tr><th>먼 칼</th><td>한 뼘 멀리서 뛰어들어요</td><td>뒷발이 가까이 모여요</td><td>빠져서 헛치게 하고 머리</td></tr>
+          <tr><th>붙는 이</th><td>막히면 바로 붙어요. 왼쪽으로 자주 밀어요</td><td>턱을 당기고 걸어와요</td><td>왼쪽을 버티고 먼저 물러나며 치기</td></tr>
+          <tr><th>두 번 치는 이</th><td>막히면 다른 곳을 바로 또 쳐요</td><td>첫 치기가 작아요</td><td>첫 치기를 딱 맞게 받고 응수</td></tr>
+          <tr><th>찌르는 이</th><td>중심을 쥐면 찔러요</td><td>숨을 들이쉬고 멈춰요</td><td>찌름을 흘리고 빈 머리</td></tr>
+          <tr><th>지난번의 나</th><td>내 앞 경기 기록에서 자주 쓴 부위와 때를 그대로 써요</td><td>내가 아는 버릇이에요</td><td>내 버릇을 바꾸기</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="wall" id="sound">
+  <div class="wrap">
+    <h2>소리가 깃발보다 먼저 알려줘요</h2>
+    <p class="lead">일본 대학 선수 조사에서 심판을 볼 때 기합과 죽도 소리, 발소리를 경기할 때보다 더 중요하게 듣는다고 답했어요. 게임도 여섯 조건을 소리에 실어요. 익숙해지면 깃발을 보기 전에 알아요.</p>
+    <div class="scroll after">
+      <table class="sounds">
+        <thead><tr><th>조건</th><th>잘됐을 때</th><th>모자랄 때</th></tr></thead>
+        <tbody>
+          <tr><th>기세</th><td>기합이 타격 앞뒤로 길게 이어져요</td><td>기합이 먼저 끊기거나 안 나와요</td></tr>
+          <tr><th>자세</th><td>발구름과 맞는 소리가 하나로 들려요</td><td>탁, 쿵 하고 둘로 갈라져요</td></tr>
+          <tr><th>격자부</th><td>대나무가 짧고 맑게 울려요</td><td>칼끝이면 얇은 소리, 깊으면 둔한 소리가 나요</td></tr>
+          <tr><th>부위</th><td>호면은 높게, 갑은 크게 울려요</td><td>천이나 어깨에 맞는 먹먹한 소리예요</td></tr>
+          <tr><th>칼날</th><td>한 번만 울려요</td><td>옆면으로 맞아 철썩 소리가 나요</td></tr>
+          <tr><th>잔심</th><td>돌아서는 발소리가 또박또박해요</td><td>숨소리가 풀려요</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="two after">
+      <p>맞는 순간 4프레임 멈추고 죽도가 휘어요. 화면은 흔들지 않아요. 깃발이 오르면 그때만 박수가 나와요. 실제 검도장에서도 유효한 치기에만 박수를 치는 게 예절이에요.</p>
+      <p>Freesound 128000번은 오사카 도장에서 녹음한 35초짜리 소리예요. CC0이라 바로 쓸 수 있어서 첫 판의 발구름과 죽도 소리는 여기서 잘라 써요. 나중에 도장에서 부위별로 새로 녹음해요.</p>
+    </div>
+  </div>
+</section>
+
+<section id="body">
+  <div class="wrap">
+    <h2>몸은 한 벌이면 돼요</h2>
+    <div class="suit after">
+      <img src="../img/armor.webp" width="1024" height="1536" loading="lazy" alt="호구를 입고 중단으로 선 사람의 온몸">
+      <div>
+        <p class="lead">둘 다 같은 호구를 입고 등의 끈만 홍백으로 달라요. 얼굴은 호면이, 다리는 하카마가 가려요. 발도 원래 바닥에 붙여 미끄러져요. 사람 게임에서 가장 손이 많이 가는 셋이 빠져요.</p>
+        <p class="lead">호면, 갑, 호완은 딱딱해서 뼈에 바로 붙여요. 천처럼 움직일 곳은 하카마와 소매 둘이에요. 사용 조건이 맞는 검도 호구 모델은 못 찾아서 이 한 벌은 직접 만들어요.</p>
+        <div class="scroll after">
+          <table class="ground-table moves">
+            <caption>만들 동작 37개</caption>
+            <thead><tr><th>누가</th><th class="num">개수</th><th>동작</th></tr></thead>
+            <tbody>
+              <tr><th>선수, 움직이기</th><td class="num">3</td><td>앞으로, 뒤로, 급히 빠지기</td></tr>
+              <tr><th>선수, 치기</th><td class="num">11</td><td>나가며 네 부위, 제자리에서 네 부위, 물러나며 머리와 손목과 허리</td></tr>
+              <tr><th>선수, 죽도</th><td class="num">6</td><td>받기 위와 옆, 제치기, 코등이싸움 밀기와 버티기와 무너짐</td></tr>
+              <tr><th>선수, 끝난 뒤</th><td class="num">7</td><td>잔심, 막힘, 헛침, 맞음, 환호, 인사, 앉았다 서기</td></tr>
+              <tr><th>심판</th><td class="num">10</td><td>서기, 걷기, 깃발 신호 일곱과 비김</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="after-s lead">캐나다 사이먼프레이저대학의 모션 캡처 자료에 검도 기본, 연격, 본이 있어요. 파는 제품에는 못 써서 때를 재는 참고로만 봐요.</p>
+  </div>
+</section>
+
+<section class="paper" id="code">
+  <div class="wrap">
+    <h2>판정은 그림을 몰라요</h2>
+    <p class="lead">셈하는 쪽은 화면 없이도 돌아가야 해요. 그래야 값을 고칠 때마다 봇 수천 경기를 바로 돌려 봐요. 지금 모형은 3,006경기를 6초에 끝내요. 다시보기도 누른 단추만 저장하면 돼요. Godot 기준이에요.</p>
+    <div class="parts after">
+      <div class="core">
+        <h3>셈하는 쪽</h3>
+        <dl>
+          <div><dt>rules.tres</dt><dd>프레임, 거리, 문턱 같은 값 전부. 인스펙터에서 고쳐요</dd></div>
+          <div><dt>strike.gd</dt><dd>누르기부터 굳음까지 치기 한 번의 때</dd></div>
+          <div><dt>judge.gd</dt><dd>여섯 조건, 보이는 정도, 심판 셋</dd></div>
+          <div><dt>match.gd</dt><dd>시계, 한판, 반칙, 합의</dd></div>
+          <div><dt>brain.gd</dt><dd>상대의 눈과 마음. 버릇은 habits 폴더에 한 명씩</dd></div>
+        </dl>
+      </div>
+      <div class="wire"><p>맞음, 깃발, 반칙을 신호로 알려요</p><p>누른 단추를 보내요</p></div>
+      <div class="view">
+        <h3>보여 주는 쪽</h3>
+        <dl>
+          <div><dt>fighter.tscn</dt><dd>몸과 죽도. 셈한 자리를 따라가요</dd></div>
+          <div><dt>referee.tscn</dt><dd>심판 한 명. 경기장에 셋을 놓아요</dd></div>
+          <div><dt>court.tscn</dt><dd>마루, 흰 선, 본부석, 관중</dd></div>
+          <div><dt>board.tscn</dt><dd>표시판과 시계</dd></div>
+          <div><dt>replay.gd</dt><dd>저장한 단추를 다시 넣어 세 자리에서 보여 줘요</dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="after">1초를 60칸으로 고정해요. 같은 단추를 같은 칸에 넣으면 늘 같은 결과가 나와요. 2분 경기면 7,200칸이에요. 나중에 온라인을 붙일 때도 이 성질이 있어야 해요. 판정을 고칠 때마다 <a href="../judge/#edge-cases">애매한 장면 열다섯</a>과 봇 경기를 명령 한 줄로 돌려요.</p>
+  </div>
+</section>
+
+<section id="order">
+  <div class="wrap">
+    <h2>만드는 순서</h2>
+    <p class="lead">단계마다 끝났다고 말할 기준을 먼저 적었어요. 기준을 못 넘으면 다음으로 안 가요. 걸리는 날은 두 번째 단계를 해 보고 나서 적어요.</p>
+    <ol class="order after">
+      <li class="first"><h3>회색 상자</h3><p>캡슐 둘, 걷기, 거리. 닿는 거리에 들어가면 죽도 끝이 서로 겹치는 모양이 바로 보여야 해요.</p><p><b>끝</b> 거리 숫자를 끄고 열 번 멈춰 여덟 번은 일족일도 안에 세워요.</p></li>
+      <li class="first"><h3>치기 한 번의 손맛</h3><p>머리 하나만 넣어요. 누르면 나가고 떼면 떨어지고 발이 울려요.</p><p><b>끝</b> 다섯 명에게 상대 없이 시켜 보고 셋이 시키지 않아도 10분 넘게 쳐요.</p></li>
+      <li class="first"><h3>판정과 깃발</h3><p>여섯 조건, 심판 셋, 다시보기. 먼저 정할 것에서 추천한 연습장이 여기까지예요.</p><p><b>끝</b> 애매한 장면 열다섯을 다 맞혀요. 처음 본 사람이 깃발이 안 오른 까닭을 열 번에 일곱 번 맞혀요.</p></li>
+      <li><h3>네 기술과 응수</h3><p>손목, 허리, 찌름, 받기, 제치기, 코등이싸움을 붙여요.</p><p><b>끝</b> 한 부위만 누르는 사람이 일반부 봇을 세 번에 한 번도 못 이겨요.</p></li>
+      <li><h3>상대</h3><p>버릇 여덟과 네 마음을 넣어요.</p><p><b>끝</b> 세 경기를 한 사람이 상대 버릇을 말로 맞혀요. 다 막는다는 말이 안 나와요.</p></li>
+      <li><h3>그림과 소리</h3><p>호구 한 벌, 동작 37개, 경기장, 소리를 바꿔 끼워요. 값은 안 건드려요.</p><p><b>끝</b> 화면을 안 보고 소리만 들어도 깨끗한 치기와 무효를 열 번에 여덟 번 가려요.</p></li>
+      <li><h3>대회와 단체전</h3><p>승급 심사, 토너먼트, 다섯 명 단체전, 심판석을 붙여요.</p><p><b>끝</b> 설명 없이 시작한 사람이 첫 대회를 혼자 끝까지 해요.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wall" id="measure">
+  <div class="wrap">
+    <h2>사람에게 시켜 보고 잴 것</h2>
+    <div class="scroll after">
+      <table class="measure">
+        <thead><tr><th>재는 것</th><th>바라는 값</th><th>벗어나면 고칠 값</th></tr></thead>
+        <tbody>
+          <tr><th>첫 한판까지 걸린 시간</th><td>일반부에서 20초에서 45초</td><td>급의 문턱</td></tr>
+          <tr><th>친 것 가운데 한판</th><td>일반부에서 8%에서 15%</td><td>온점 구간의 너비</td></tr>
+          <tr><th>가장 많이 쓴 부위의 몫</th><td>70% 밑</td><td>그 부위를 친 뒤 굳는 시간</td></tr>
+          <tr><th>한판 가운데 응수의 몫</th><td>20%에서 45%</td><td>딱 맞는 받기 폭</td></tr>
+          <tr><th>깃발이 안 오른 까닭을 맞힌 비율</th><td>70% 위</td><td>소리와 다시보기. 판정 값은 안 건드려요</td></tr>
+          <tr><th>심판 탓을 한 횟수</th><td>경기당 한 번 밑</td><td>심판이 흔들리는 폭 0.03을 0으로</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="after-s">바라는 값은 모두 이 기획에서 정한 시작값이에요.</p>
+  </div>
+</section>
+
+<section id="risk">
+  <div class="wrap">
+    <h2>잘못될 수 있는 것</h2>
+    <div class="risks after">
+      <article><h3>맞았는데 왜 안 줘</h3><p>이 게임이 망한다면 여기서 망해요. 안 오른 깃발마다 모자란 조건 하나를 0.5초 동안 몸 위에 짚어 줘요. 초등부에서는 심판 셋이 같은 점수를 봐요.</p></article>
+      <article><h3>거리만 재다 끝나요</h3><p>먼 간합에서 10초면 심판이 불러요. 앞으로 나가며 중심을 쥐면 기세가 차서 들어가는 쪽이 이득이에요.</p></article>
+      <article><h3>온라인 상대가 없어요</h3><p>비슷한 게임 세 개의 리뷰가 다 상대를 못 찾겠다고 적었어요. 첫 판은 혼자 하기와 한 화면 둘로 완성해요. 멀리 있는 친구는 스팀 원격 플레이로 붙어요.</p></article>
+      <article><h3>검도를 모르면 못 해요</h3><p>규칙을 글로 안 가르쳐요. 기검체 교실은 조건을 하나씩 켜요. 초등부에서는 떼는 때를 자동으로 맞춰 줘요.</p></article>
+      <article><h3>검도를 아는 사람이 화내요</h3><p>유단자 세 명에게 세 번째 단계에서 보여 주고 판정 열다섯 장면을 같이 채점해요. 게임과 다른 답이 나온 장면부터 고쳐요.</p></article>
+      <article><h3>이름과 권리</h3><p>검도 단체의 마크, 실제 선수 이름, 대회 이름은 안 써요. 한국과 일본이 붙는 심판 편파 이야기도 넣지 않아요. 제목은 내기 전에 상표를 찾아봐요.</p></article>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="이어서 볼 쪽"><a href="../">게임</a><a href="../judge/">득점과 반칙</a><a href="../refs/">자료</a></nav>
+    <p>모형은 화면 없이 돌린 계산이에요. 게임은 아직 만들지 않았어요.</p>
+  </div>
+</footer>
+
+<script src="../../hub/back.js" data-cat="game" defer></script>
+</body>
+</html>
