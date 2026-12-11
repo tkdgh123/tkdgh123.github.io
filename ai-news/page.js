@@ -84,28 +84,25 @@ function storyCard(s) {
   return el;
 }
 
-/* 판마다 묶기: 같은 때 쓴 공지가 한 판이다 */
+/* 같은 날 아침이나 저녁에 쓴 공지를 한 판으로 묶는다. 새 판이 먼저 */
+const byEdition = stories => Map.groupBy([...stories].sort((a, b) => b.wrote - a.wrote), s => editionName(s.wrote));
+
 function drawStories() {
   const word = state.find.trim().toLowerCase();
   const match = s => (!state.kind || s.kind === state.kind)
     && (!word || [s.title, s.what, s.why, ...s.links.map(l => l.s)].join(" ").toLowerCase().includes(word));
-  const editions = new Map();
-  for (const s of state.stories.filter(match)) {
-    if (!editions.has(s.wrote)) editions.set(s.wrote, []);
-    editions.get(s.wrote).push(s);
-  }
-  const times = [...editions.keys()].sort((a, b) => b - a);
-  const box = $("#editions");
-  box.replaceChildren(...times.slice(0, state.shown).map(t => {
-    const el = copy("t-edition"), list = editions.get(t).sort((a, b) => b.big - a.big || b.at - a.at);
-    el.classList.toggle("evening", isEvening(t));
-    $("h2", el).textContent = editionName(t);
+  const editions = [...byEdition(state.stories.filter(match))];
+  $("#editions").replaceChildren(...editions.slice(0, state.shown).map(([name, list]) => {
+    const el = copy("t-edition");
+    el.classList.toggle("evening", isEvening(list[0].wrote));
+    list.sort((a, b) => b.big - a.big || b.at - a.at);
+    $("h2", el).textContent = name;
     $("header p", el).textContent = `공지 ${list.length}개`;
     $(".stories", el).append(...list.map(storyCard));
     return el;
   }));
-  $("#none").hidden = times.length > 0;
-  $("#more").hidden = times.length <= state.shown;
+  $("#none").hidden = editions.length > 0;
+  $("#more").hidden = editions.length <= state.shown;
 }
 
 /* 방금 들어온 글: 마지막 판 뒤에 들어왔고 아직 공지에 없는 글. 한국 매체 한 곳만 쓴 보도자료는 뺀다 */
@@ -229,8 +226,7 @@ function go() {
   if (story) {
     Object.assign(state, { kind: "", find: "" });
     $("#find").value = "";
-    const times = [...new Set(state.stories.map(s => s.wrote))].sort((a, b) => b - a);
-    state.shown = Math.max(state.shown, times.indexOf(story.wrote) + 1);
+    state.shown = Math.max(state.shown, [...byEdition(state.stories).keys()].indexOf(editionName(story.wrote)) + 1);
     markKind();
     drawStories();
     document.getElementById(target).scrollIntoView();
