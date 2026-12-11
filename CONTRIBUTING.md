@@ -77,7 +77,7 @@ GitHub Pages는 응답을 10분 동안 캐시해요. 올린 뒤에도 옛 화면
 
 `ai-news/` 화면은 `main`이 아닌 두 가지에서 파일을 하나씩 받아 그려요. 소식이 하루에도 여러 번 바뀌어서 `main`에는 커밋을 더하지 않아요.
 
-- `ai-news` 가지의 `feed.json`: Actions(`.github/workflows/ai-news.yml`)가 30분마다 `.github/ai_news.py`로 모은 원래 글 이레 치와 모델 목록 60일 치예요. 읽는 곳은 `ai-news/sources.json`에 한 줄씩 적혀 있어요. 매체를 더하거나 뺄 때는 이 파일만 고치면 돼요.
+- `ai-news` 가지의 `feed.json`: Actions(`.github/workflows/ai-news.yml`)가 30분마다 `.github/ai_news.py`로 모은 원래 글 이레 치와 모델 목록 60일 치예요. 읽는 곳은 `ai-news/sources.json`에 한 줄씩 적혀 있어요. 매체를 더하거나 뺄 때는 이 파일만 고치면 돼요. 깃허브 예약이 건너뛰어 목록이 한 시간 넘게 묵으면 관리자 노트북이 같은 코드로 모아 올려요.
 - `ai-news-ko` 가지의 `stories.json`: 아침과 저녁에 쓴 한국어 공지예요. 관리자 노트북의 `news.py`가 Claude Haiku로 골라 쓰고, 숫자와 영어 이름이 원문에 있는지 맞춰 본 뒤 올려요. 노트북이 꺼져 있으면 공지는 다음에 켰을 때 올라오고, 그동안에도 "방금 들어온 글" 칸은 채워져요.
 
 ## 외부 서비스
