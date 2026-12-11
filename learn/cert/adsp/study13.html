@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ADsP 공부 13. 다변량 분석</title>
+<meta name="description" content="ADsP 13단원 다변량 분석. 변수가 여러 개일 때 변수 사이의 관계를 요약하는 방법이 다변량 분석이고 시험은 주성분 분석의 고유값, 기여율, summary 출력 읽기를 가장 깊게 물어요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>ADsP</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 데이터와 데이터베이스</a></li>
+<li><a href="study2.html">2 빅데이터의 이해와 가치</a></li>
+<li><a href="study3.html">3 데이터 사이언스와 전략 인사이트</a></li>
+<li><a href="study4.html">4 분석 기획과 분석 과제 발굴</a></li>
+<li><a href="study5.html">5 분석 방법론과 프로젝트 관리</a></li>
+<li><a href="study6.html">6 분석 마스터 플랜과 우선순위</a></li>
+<li><a href="study7.html">7 분석 거버넌스와 성숙도</a></li>
+<li><a href="study8.html">8 R 기초</a></li>
+<li><a href="study9.html">9 데이터 마트와 전처리</a></li>
+<li><a href="study10.html">10 통계학 개론과 확률</a></li>
+<li><a href="study11.html">11 기초 통계분석</a></li>
+<li><a href="study12.html">12 회귀분석</a></li>
+<li class="here"><a href="study13.html" aria-current="page">13 다변량 분석</a>
+<ol>
+<li><a href="#k13-1">다변량 분석은 변수 여러 개를 한 번에 보는 분석이에요</a></li>
+<li><a href="#k13-2">공분산과 상관계수는 단위에 다르게 반응해요</a></li>
+<li><a href="#k13-3">상관행렬은 변수 짝을 모두 모아 놓은 표예요</a></li>
+<li><a href="#k13-4">다차원 척도법은 거리표로 지도를 그려요</a></li>
+<li><a href="#k13-5">주성분 분석은 변수를 분산이 큰 새 축으로 바꿔요</a></li>
+<li><a href="#k13-6">공분산행렬을 쓸지 상관행렬을 쓸지는 단위로 정해요</a></li>
+<li><a href="#k13-7">고유값은 주성분이 담은 분산이고 고유벡터는 방향이에요</a></li>
+<li><a href="#k13-8">주성분 몇 개를 쓸까</a></li>
+<li><a href="#k13-9">princomp와 prcomp 출력 읽기</a></li>
+<li><a href="#k13-10">적재값은 주성분이 어떤 변수로 이뤄졌는지 알려 줘요</a></li>
+<li><a href="#k13-11">요인분석은 변수 뒤에 숨은 공통 요인을 찾아요</a></li>
+<li><a href="#k13-12">정준상관분석은 변수 묶음 둘 사이의 상관을 재요</a></li>
+</ol></li>
+<li><a href="study14.html">14 시계열 분석</a></li>
+<li><a href="study15.html">15 데이터 마이닝 개요와 모델 평가</a></li>
+<li><a href="study16.html">16 분류분석 1, 로지스틱 회귀와 의사결정나무</a></li>
+<li><a href="study17.html">17 분류분석 2, 앙상블과 인공신경망</a></li>
+<li><a href="study18.html">18 군집분석</a></li>
+<li><a href="study19.html">19 연관분석</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u13">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 12">
+<section id="k13">
+<h2>다변량 분석</h2>
+<p class="where">3과목 데이터 분석, 통계분석(다변량 분석: 상관분석, 다차원 척도법, 주성분 분석, 요인분석, 정준상관분석)</p>
+<p class="gist">변수가 여러 개일 때 변수 사이의 관계를 요약하는 방법이 다변량 분석이고 시험은 <b>주성분 분석</b>의 고유값, 기여율, summary 출력 읽기를 가장 깊게 물어요.</p>
+<p>앞 단원의 회귀분석은 변수 하나를 결과로 두고 나머지로 설명했어요. 이 단원은 결과와 원인을 나누지 않고 변수 여러 개를 한꺼번에 놓고 관계를 살펴요. 상관행렬로 변수 짝의 관계를 읽는 데서 시작해 거리표로 지도를 그리는 다차원 척도법, 변수를 적은 수의 축으로 줄이는 주성분 분석, 숨은 요인을 찾는 요인분석, 변수 묶음끼리 비교하는 정준상관분석 순서로 가요.</p>
+
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산. USArrests, iris는 Rdatasets CSV(check/F/k13_calc*.py) -->
+
+<h3 id="k13-1">다변량 분석은 변수 여러 개를 한 번에 보는 분석이에요<span class="sub">방법별로 무엇을 구하나</span></h3>
+<p>한빛몰 고객 한 명에 연령, 구매 횟수, 평균 결제액, 방문 시간 같은 변수가 수십 개 붙어 있다고 해 봐요. 변수를 하나씩 따로 보면 변수끼리 같이 움직이는 모습을 놓쳐요. 한꺼번에 보면 변수가 너무 많아서 사람이 읽지 못해요. 다변량 분석(multivariate analysis)은 이 두 문제를 풀려고 변수 사이의 관계를 구조로 요약해 줘요.</p>
+<div class="tbl"><table>
+<thead><tr><th>방법</th><th>무엇을 하나</th><th>입력</th><th>R 함수</th></tr></thead>
+<tbody>
+<tr><th>상관분석</th><td>두 변수가 얼마나 같이 움직이는지 숫자 하나로 재요</td><td>수치형 변수들</td><td><code>cor</code>, <code>cor.test</code></td></tr>
+<tr><th>다차원 척도법(MDS)</th><td>개체 사이 거리표를 보존하는 2차원 지도를 그려요</td><td>거리(비유사도) 행렬</td><td><code>cmdscale</code>, <code>isoMDS</code></td></tr>
+<tr><th>주성분 분석(PCA)</th><td>변수를 분산이 큰 새 축 몇 개로 줄여요</td><td>수치형 변수들</td><td><code>princomp</code>, <code>prcomp</code></td></tr>
+<tr><th>요인분석</th><td>변수 뒤에 숨은 공통 요인을 찾아요</td><td>수치형 변수들</td><td><code>factanal</code></td></tr>
+<tr><th>정준상관분석</th><td>변수 묶음 둘 사이의 상관을 재요</td><td>변수 집합 둘</td><td><code>cancor</code></td></tr>
+</tbody></table></div>
+<p class="tip">"( )는 변수를 줄이고 ( )는 거리를 지도로 그린다" 같은 짝짓기가 나와요. 차원 축소는 PCA와 요인분석, 거리 보존 배치는 MDS, 두 변수 집합은 정준상관이에요. 군집분석과 판별분석도 다변량 방법이지만 데이터 마이닝 단원에서 따로 다뤄요.</p>
+
+<h3 id="k13-2">공분산과 상관계수는 단위에 다르게 반응해요<span class="sub">두 변수의 관계를 숫자로</span></h3>
+<p>두 변수가 같은 방향으로 움직이는지를 재는 첫 도구는 공분산(covariance)이에요. 표본공분산은 두 변수의 편차를 곱해서 평균한 값이에요.</p>
+<div class="memo"><b>s<sub>xy</sub> = Σ(x − x̄)(y − ȳ) / (n − 1)</b><p>양수이면 한쪽이 클 때 다른 쪽도 커지는 경향, 음수이면 반대 경향, 0이면 선형 관계가 없어요. x와 y가 같은 변수이면 s<sub>xx</sub>가 분산이에요.</p></div>
+<p>공분산은 단위를 따라 값이 변해서 "얼마나 센지"를 말하지 못해요. 키를 cm로 쟀을 때와 m로 쟀을 때 공분산이 100배 차이 나요. 이를 고친 값이 상관계수(Pearson correlation coefficient)예요. 공분산을 두 표준편차의 곱으로 나눠서 단위를 지워요.</p>
+<div class="memo"><b>r = s<sub>xy</sub> / (s<sub>x</sub> × s<sub>y</sub>)</b><p>−1과 1 사이예요. 1에 가까우면 강한 양의 선형 관계, −1에 가까우면 강한 음의 선형 관계, 0 근처면 선형 관계가 거의 없어요. 단위를 바꿔도 값이 같아요.</p></div>
+<figure class="ex">
+<figcaption>학습 시간과 점수로 공분산과 상관계수 구하기</figcaption>
+<p>학생 다섯 명의 주간 학습 시간 x(시간)와 점수 y예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>학생</th><th>x</th><th>y</th><th>x − x̄</th><th>y − ȳ</th><th>곱</th><th>(x − x̄)²</th><th>(y − ȳ)²</th></tr></thead>
+<tbody>
+<tr><td>가</td><td>1</td><td>45</td><td>−3</td><td>−15</td><td>45</td><td>9</td><td>225</td></tr>
+<tr><td>나</td><td>3</td><td>65</td><td>−1</td><td>5</td><td>−5</td><td>1</td><td>25</td></tr>
+<tr><td>다</td><td>4</td><td>50</td><td>0</td><td>−10</td><td>0</td><td>0</td><td>100</td></tr>
+<tr><td>라</td><td>5</td><td>70</td><td>1</td><td>10</td><td>10</td><td>1</td><td>100</td></tr>
+<tr><td>마</td><td>7</td><td>70</td><td>3</td><td>10</td><td>30</td><td>9</td><td>100</td></tr>
+<tr><th>합</th><td>20</td><td>300</td><td>0</td><td>0</td><td class="hit">80</td><td class="hit">20</td><td class="hit">550</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>평균은 x̄ = 20 / 5 = 4, ȳ = 300 / 5 = 60이에요.</li>
+<li>공분산은 s<sub>xy</sub> = 80 / (5 − 1) = 20으로 구해요.</li>
+<li>분산은 s<sub>x</sub>² = 20 / 4 = 5, s<sub>y</sub>² = 550 / 4 = 137.5이고 표준편차는 s<sub>x</sub> = 2.236, s<sub>y</sub> = 11.73.</li>
+<li>상관계수 r = 20 / (2.236 × 11.73) = 0.763. 같은 값을 편차 합으로 계산하면 80 / √(20 × 550) = 80 / 104.9 = 0.763이에요.</li>
+<li>점수를 10으로 나눠서 단위를 바꾸면 공분산은 2.0이 되고 상관계수는 그대로 0.763이에요.</li>
+</ol>
+</figure>
+<p class="tip">"단위를 바꾸면 공분산은 변하고 상관계수는 변하지 않는다"가 자주 쓰이는 옳은 문장이에요. 공분산 값만 보고 "이 관계가 더 강하다"고 비교하는 보기는 틀렸어요. 공분산은 −∞에서 ∞까지 가능하고 상관계수만 −1과 1 사이로 묶여요.</p>
+<p>상관계수에는 몇 가지 성질이 있어요. 선형 관계만 재요. 완벽한 곡선(y = x²)이라도 대칭이면 r이 0에 가까워요. r이 0이어도 독립은 아니고 독립이면 r은 0이에요. 이상치 한 점에 크게 흔들려요. 그리고 상관이 높다고 원인과 결과인 것은 아니에요. 아이스크림 판매량과 물놀이 사고 수는 상관이 높지만 둘 다 기온이 올라서 늘어요. 이런 제3의 변수를 교란변수(confounder)라 해요.</p>
+<div class="try">
+<p>두 변수의 표본공분산이 12이고 표준편차가 각각 3과 5예요. 상관계수를 구하세요. 두 변수 단위를 모두 10배(예: cm를 mm로)로 바꾸면 공분산과 상관계수는 각각 어떻게 되나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> r = 0.8, 공분산은 1200, 상관계수는 0.8 그대로</p>
+<p>r = 12 / (3 × 5) = 0.8이에요. 두 변수를 모두 10배 하면 공분산은 10 × 10 = 100배가 되어 1200이에요. 표준편차는 30과 50이 되어 상관계수는 1200 / (30 × 50) = 0.8로 변하지 않아요.</p>
+</details>
+</div>
+
+<h3 id="k13-3">상관행렬은 변수 짝을 모두 모아 놓은 표예요<span class="sub">cor(), 피어슨, 스피어만, 켄달</span></h3>
+<p>변수가 p개이면 변수 짝이 p(p − 1) / 2개예요. 상관계수를 행렬에 모은 것이 상관행렬(correlation matrix)이에요. 대각선은 자기 자신과의 상관이라 항상 1이고 위쪽 삼각과 아래쪽 삼각이 같은 값이에요(대칭행렬). R에서는 <code>cor(데이터프레임)</code>이 만들어요. 미국 50개 주의 인구 10만 명당 폭행 살인(Murder), 폭행(Assault), 강간(Rape) 체포 수와 도시 인구 비율(UrbanPop)을 담은 USArrests 데이터로 봐요.</p>
+<figure class="ex">
+<figcaption>USArrests의 상관행렬</figcaption>
+<!-- 확인: R 없음, numpy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>round(cor(USArrests), 3)</kbd>
+<samp>         Murder Assault UrbanPop  Rape
+Murder    1.000   0.802    0.070 0.564
+Assault   0.802   1.000    0.259 0.665
+UrbanPop  0.070   0.259    1.000 0.411
+Rape      0.564   0.665    0.411 1.000</samp></pre>
+<ol class="steps">
+<li>가장 강한 짝은 Murder와 Assault로 r = 0.802예요. 폭행이 많은 주에서 살인도 많은 경향이 있어요.</li>
+<li>Murder와 UrbanPop은 0.070으로 사실상 선형 관계가 없어요. 도시 인구 비율이 살인 체포율과 거의 상관없다는 뜻이에요.</li>
+<li>모든 상관이 양수라서 한 변수가 클수록 나머지도 대체로 커요. 이 구조가 뒤에서 첫 주성분 하나가 전체의 62%를 설명하는 이유예요.</li>
+<li>대각선은 모두 1이에요. Assault 행 Rape 열(0.665)과 Rape 행 Assault 열(0.665)처럼 위아래가 같아요.</li>
+</ol>
+</figure>
+<p>피어슨 상관계수는 선형 관계와 이상치에 민감해서 자료의 순위로 계산하는 방법이 따로 있어요. 스피어만(Spearman) 순위 상관은 두 변수 값을 각각 순위로 바꾼 뒤 피어슨 상관을 구해요. 켄달(Kendall) 타우는 순서가 같은 쌍과 다른 쌍의 비율로 재요. 둘 다 <code>cor(x, y, method = "spearman")</code>, <code>method = "kendall"</code>로 구해요. 순서만 있는 자료(만족도 1에서 5점)나 이상치가 있는 자료에 써요.</p>
+<figure class="ex">
+<figcaption>이상치 하나가 피어슨과 스피어만에 주는 영향</figcaption>
+<p>x = 1, 2, 3, 4, 5이고 y = 10, 20, 30, 40, 500이에요. y는 x가 클수록 항상 커요.</p>
+<ol class="steps">
+<li>순위로 바꾸면 x의 순위가 1에서 5이고 y의 순위도 1에서 5라서 두 순위가 완전히 같아요.</li>
+<li>스피어만 상관은 순위 차이 d가 모두 0이라 ρ = 1 − 6Σd² / (n(n² − 1)) = 1 − 0 = 1이에요.</li>
+<li>피어슨 상관은 500이라는 큰 값에 끌려가서 r = 0.743으로 내려가요.</li>
+<li>두 값의 차이가 "순서는 완벽한데 간격은 선형이 아니다"를 보여 줘요. 스피어만은 순서만 보기 때문이에요.</li>
+</ol>
+</figure>
+<figure class="ex">
+<figcaption>순위만 있는 자료로 스피어만 상관 구하기</figcaption>
+<p>평론가 두 명이 영화 다섯 편의 순위를 매겼어요. 평론가 A는 1, 2, 3, 4, 5위이고 평론가 B는 같은 영화에 2, 1, 4, 3, 5위를 줬어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>영화</th><th>A 순위</th><th>B 순위</th><th>d = 순위 차</th><th>d²</th></tr></thead>
+<tbody>
+<tr><td>가</td><td>1</td><td>2</td><td>−1</td><td>1</td></tr>
+<tr><td>나</td><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>다</td><td>3</td><td>4</td><td>−1</td><td>1</td></tr>
+<tr><td>라</td><td>4</td><td>3</td><td>1</td><td>1</td></tr>
+<tr><td>마</td><td>5</td><td>5</td><td>0</td><td>0</td></tr>
+<tr><th>합</th><td></td><td></td><td>0</td><td class="hit">4</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>순위 차 제곱의 합은 Σd² = 4예요.</li>
+<li>ρ = 1 − 6Σd² / (n(n² − 1)) = 1 − 6 × 4 / (5 × 24) = 1 − 24 / 120 = 0.8이에요.</li>
+<li>두 평론가의 취향이 강하게 비슷해요. 순위가 모두 같으면 Σd² = 0이라 ρ = 1이고 순위가 정반대이면 ρ = −1이에요.</li>
+</ol>
+</figure>
+<p>상관계수가 0이 아닌지를 검정할 때는 <code>cor.test()</code>를 써요. 귀무가설은 "모집단 상관이 0이다"이고 검정통계량은 t = r√(n − 2) / √(1 − r²)이에요. 자유도는 n − 2예요. iris의 꽃받침 길이와 꽃잎 길이로 해 봐요.</p>
+<figure class="ex">
+<figcaption>cor.test로 상관의 유의성 검정</figcaption>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>cor.test(iris$Sepal.Length, iris$Petal.Length)</kbd>
+<samp>	Pearson's product-moment correlation
+
+data:  iris$Sepal.Length and iris$Petal.Length
+t = 21.646, df = 148, p-value &lt; 2.2e-16
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ 0.8270363 0.9055080
+sample estimates:
+      cor
+0.8717538</samp></pre>
+<ol class="steps">
+<li>표본상관 r = 0.8718이고 자유도 148은 n − 2 = 150 − 2예요.</li>
+<li>t를 직접 구하면 0.8718 × √148 / √(1 − 0.7600) = 10.606 / 0.4899 = 21.65예요.</li>
+<li>p-값이 2.2e-16보다 작아서 상관이 0이라는 귀무가설을 기각해요.</li>
+<li>95% 신뢰구간 (0.827, 0.906)이 0을 포함하지 않아서 같은 결론이에요.</li>
+</ol>
+</figure>
+<div class="mix"><h4>피어슨, 스피어만, 켄달</h4>
+<ul>
+<li>피어슨은 값 그대로 쓰는 선형 상관이고 이상치에 약해요. 연속형 수치 변수에 써요.</li>
+<li>스피어만은 순위로 바꾼 뒤의 피어슨이라서 단조 관계(오르기만 하거나 내리기만 함)를 재고 이상치에 강해요.</li>
+<li>켄달은 쌍의 순서가 일치하는 비율로 재요. 표본이 작거나 동순위가 많을 때 써요.</li>
+</ul></div>
+<p class="tip">"순서 척도 자료의 상관은 스피어만", "상관계수는 인과관계를 의미하지 않는다", "상관계수가 0이면 선형 관계가 없다는 뜻이고 독립을 뜻하지는 않는다"가 반복되는 옳은 문장이에요. 상관행렬은 대칭이고 대각선이 1이라는 점도 물어요.</p>
+<div class="try">
+<p>어떤 3×3 상관행렬에서 변수 A와 B의 상관이 0.9, A와 C가 −0.1, B와 C가 0.05예요. 이 행렬의 대각선 값과 아래쪽 삼각의 값(세 개)을 적고, 다중공선성이 의심되는 변수 짝을 말하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 대각선은 모두 1이고 아래쪽 삼각은 r<sub>BA</sub> = 0.9, r<sub>CA</sub> = −0.1, r<sub>CB</sub> = 0.05예요. 의심 짝은 A와 B예요.</p>
+<p>상관행렬은 대칭이라 위쪽과 아래쪽이 같아요. 두 독립변수의 상관이 0.9이면 VIF = 1 / (1 − 0.81) = 5.26으로 높아서 회귀에 둘 다 넣을 때 공선성을 의심해요.</p>
+</details>
+</div>
+
+<div class="try">
+<p>n = 6인 두 변수의 순위 차 제곱의 합이 Σd² = 14예요. 스피어만 순위 상관계수를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 약 0.6</p>
+<p>ρ = 1 − 6 × 14 / (6 × 35) = 1 − 84 / 210 = 1 − 0.4 = 0.6이에요. n(n² − 1) = 6 × 35 = 210이에요.</p>
+</details>
+</div>
+
+<h3 id="k13-4">다차원 척도법은 거리표로 지도를 그려요<span class="sub">MDS, 계량과 비계량, stress</span></h3>
+<p>도시 사이의 거리표만 있고 지도가 없다고 해 봐요. 거리표에서 도시 위치를 평면에 복원할 수 있어요. 다차원 척도법(Multidimensional Scaling, MDS)은 개체 사이의 거리(비유사도) 행렬을 받아서 그 거리를 최대한 보존하는 저차원(보통 2차원) 점 배치를 찾는 방법이에요. 변수가 수십 개인 개체들의 유사도를 눈으로 보려고 쓰고, 브랜드 인식 지도처럼 설문으로 얻은 유사도도 입력이 돼요. 결과 그림에서 가까운 점은 비슷한 개체예요.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>계량적 MDS(metric)</th><th>비계량적 MDS(non-metric)</th></tr></thead>
+<tbody>
+<tr><th>입력 자료</th><td>구간, 비율 척도의 거리</td><td>순서 척도의 비유사도(순위만 의미가 있을 때)</td></tr>
+<tr><th>보존하는 것</th><td>거리의 실제 값</td><td>거리의 순서(가까운 쌍과 먼 쌍의 순위)</td></tr>
+<tr><th>방법</th><td>거리 제곱을 이중 중심화한 행렬의 고유값 분해(고전적 MDS)</td><td>순위를 유지하는 단조 변환 + 반복 최적화로 stress를 줄여요</td></tr>
+<tr><th>R 함수</th><td><code>cmdscale(d, k = 2)</code></td><td><code>MASS::isoMDS(d, k = 2)</code></td></tr>
+</tbody></table></div>
+<p>입력 거리는 변수 값에서 계산해서 만들 수도 있어요. 두 개체 A(1, 2)와 B(4, 6)의 유클리드 거리는 √((4 − 1)² + (6 − 2)²) = √25 = 5이고 맨해튼 거리는 |4 − 1| + |6 − 2| = 7이에요. R의 <code>dist(x, method = "euclidean")</code>, <code>"manhattan"</code>이 이 거리 행렬을 만들어요. 변수 단위가 서로 다르면 먼저 표준화한 뒤에 거리를 재요. 변수 사이 상관까지 반영하는 거리는 마할라노비스 거리(<code>mahalanobis()</code>)예요.</p>
+<p>고전적 MDS는 거리 행렬의 제곱 D²에 이중 중심화를 해서 B = −½ J D² J를 만들고(J는 평균을 빼는 행렬) B를 고유값 분해해서 큰 고유값 몇 개로 좌표를 만들어요. 좌표 = 고유벡터 × √고유값이에요. 세 지점 사이 거리가 3, 4, 5인 경우를 cmdscale에 넣어 봐요.</p>
+<figure class="ex">
+<figcaption>거리 3, 4, 5의 세 지점을 cmdscale로 복원하기</figcaption>
+<!-- 확인: R 없음, numpy로 같은 값 계산(이중 중심화 후 고유값 분해). 부호와 방향은 R에서 다르게 나올 수 있음 -->
+<pre class="run" data-tool="R">&gt; <kbd>d &lt;- as.dist(matrix(c(0, 3, 4, 3, 0, 5, 4, 5, 0), 3))</kbd>
+&gt; <kbd>fit &lt;- cmdscale(d, k = 2, eig = TRUE)</kbd>
+&gt; <kbd>fit$points</kbd>
+<samp>           [,1]       [,2]
+[1,] -0.6581288  1.5312231
+[2,] -2.1523110 -1.0702033
+[3,]  2.8104398 -0.4610198</samp>
+&gt; <kbd>round(fit$eig, 3)</kbd>
+<samp>[1] 12.964  3.703  0.000</samp>
+&gt; <kbd>fit$GOF</kbd>
+<samp>[1] 1 1</samp></pre>
+<ol class="steps">
+<li>세 점 사이 거리를 확인하면 1번과 2번은 √(1.494² + 2.601²) = 3.00, 1번과 3번은 4.00, 2번과 3번은 5.00이에요. 3, 4, 5가 그대로 복원돼요.</li>
+<li>고유값은 12.964, 3.703, 0이에요. 점이 평면 위에 있어서 세 번째 고유값이 0이에요.</li>
+<li>GOF(적합도)가 1이에요. 2차원으로 줄여도 거리 정보를 하나도 잃지 않았다는 뜻이에요.</li>
+<li>점들의 위치는 회전하거나 뒤집어도 사이 거리가 같아서 R이나 컴퓨터에 따라 좌표 부호와 방향이 다르게 나올 수 있어요. 해석은 점 사이 거리로 해요.</li>
+</ol>
+</figure>
+<p>3차원 점을 2차원에 눌러 그리면 거리가 일부 어긋나요. 어긋난 정도를 재는 값이 스트레스(stress)예요. 원래 거리(또는 순서를 맞춘 값)와 지도 위 거리가 얼마나 다른지를 나타내고 0에 가까울수록 좋아요.</p>
+<div class="memo"><b>stress = √( Σ(d<sub>ij</sub> − d̂<sub>ij</sub>)² / Σd<sub>ij</sub>² )</b><p>d<sub>ij</sub>는 지도 위 거리, d̂<sub>ij</sub>는 원래 거리(비계량 MDS에서는 순서를 유지하게 맞춘 값)예요. Kruskal의 stress 기준은 0.2에 가까우면 나쁨, 0.1 보통, 0.05 좋음, 0.025 매우 좋음, 0 완벽이에요.</p></div>
+<div class="tbl"><table>
+<thead><tr><th>stress</th><th>적합도 평가</th></tr></thead>
+<tbody>
+<tr><td>0.20</td><td>나쁨(poor)</td></tr>
+<tr><td>0.10</td><td>보통(fair)</td></tr>
+<tr><td>0.05</td><td>좋음(good)</td></tr>
+<tr><td>0.025</td><td>매우 좋음(excellent)</td></tr>
+<tr><td>0</td><td>완벽(perfect)</td></tr>
+</tbody></table></div>
+<p>책에 따라 표의 낱말이나 경계가 조금 달라요. 순서는 같아서 "작을수록 좋고 0.05 이하이면 좋은 적합, 0.2 이상이면 나쁜 적합"으로 외우면 어느 책이든 맞아요. <code>isoMDS</code>의 <code>$stress</code>는 이 값에 100을 곱한 퍼센트로 나와요.</p>
+<!-- 검산 X3: Kruskal(1964) 원표(0.2 나쁨, 0.1 보통, 0.05 좋음, 0.025 매우 좋음, 0 완벽)와 같음. 0.05 미만 매우 좋음, 0.05~0.1 좋음, 0.1~0.2 보통, 0.2 초과 나쁨으로 줄인 판본(metricgate.com, primer-e)도 있어 본문에 책마다 다르다고 이미 적음 -->
+<figure class="ex">
+<figcaption>stress 손으로 계산하기</figcaption>
+<p>원래 거리 3, 4, 5인 세 쌍이 지도에서는 3.2, 3.9, 5.1로 나타났어요.</p>
+<ol class="steps">
+<li>차이를 제곱해서 더하면 (3.2 − 3)² + (3.9 − 4)² + (5.1 − 5)² = 0.04 + 0.01 + 0.01 = 0.06이에요.</li>
+<li>지도 거리 제곱의 합은 3.2² + 3.9² + 5.1² = 10.24 + 15.21 + 26.01 = 51.46이에요.</li>
+<li>stress = √(0.06 / 51.46) = √0.001166 = 0.0341이에요.</li>
+<li>0.05보다 작아서 "좋음"이에요.</li>
+</ol>
+</figure>
+<div class="mix"><h4>MDS와 군집분석</h4>
+<p>MDS는 점을 지도 위에 놓아서 거리를 눈으로 보게 하고 군집을 만들어 주지는 않아요. 점들이 모여 보이는 것을 사람이 해석해요. 군집분석은 개체를 묶음으로 나눠 이름을 붙여 줘요. 두 방법을 같이 써서 MDS 지도 위에 군집 색을 입히기도 해요.</p></div>
+<p class="tip">MDS 문제는 "거리표에서 지도를 그린다", "stress는 작을수록 좋다", "비계량 MDS는 순서만 보존한다" 중에서 나와요. 고유값이 큰 축부터 쓰는 점과 좌표가 회전이나 반전으로 유일하지 않다는 점도 보기에 나와요.</p>
+<div class="try">
+<p>어떤 MDS 결과에서 stress가 0.31이에요. 적합도를 평가하세요. 스트레스를 줄이려면 어떻게 해야 하는지도 말하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 나쁜 적합이에요. 지도의 차원 수 k를 늘려요(예: 2차원에서 3차원).</p>
+<p>0.2보다 크면 지도가 원래 거리를 잘 보존하지 못해요. 차원을 늘리면 더 많은 정보를 담을 수 있어서 stress가 줄어요. 대신 3차원 이상은 눈으로 보기 어려워져요.</p>
+</details>
+</div>
+
+<h3 id="k13-5">주성분 분석은 변수를 분산이 큰 새 축으로 바꿔요<span class="sub">PCA의 목적과 성질</span></h3>
+<p>변수가 열 개이면 개체 하나가 10차원의 점이라 그림으로 볼 수 없고 변수끼리 겹쳐서 회귀에 넣으면 다중공선성이 생겨요. 주성분 분석(Principal Component Analysis, PCA)은 원래 변수들을 섞어서 서로 상관이 없는 새 변수(주성분)를 만들고 분산이 큰 순서대로 앞의 몇 개만 남기는 방법이에요. 변수가 줄어도 자료가 가진 정보(분산)는 대부분 남아요. 결과는 시각화(2차원 산점도), 회귀의 입력 변수(주성분 회귀), 잡음 줄이기에 써요.</p>
+<p>점들이 타원 구름처럼 퍼져 있다고 해 봐요. 구름이 가장 길게 뻗은 방향이 첫째 주성분(PC1) 축이에요. 이 방향이 점들의 값이 가장 크게 달라지는 방향이라 정보가 제일 많아요. 둘째 주성분(PC2)은 PC1과 직각이면서 남은 분산이 가장 큰 방향이에요. 변수가 p개이면 직각인 축이 p개 생겨요. 앞의 몇 개만 쓰면 차원이 줄어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>성질</th><th>내용</th></tr></thead>
+<tbody>
+<tr><th>선형결합</th><td>각 주성분은 원래 변수들의 가중합이에요. PC<sub>1</sub> = a<sub>11</sub>x<sub>1</sub> + a<sub>12</sub>x<sub>2</sub> + … + a<sub>1p</sub>x<sub>p</sub></td></tr>
+<tr><th>직교(상관 0)</th><td>주성분끼리는 서로 상관이 0이에요. 그래서 회귀에서 다중공선성이 사라져요</td></tr>
+<tr><th>분산 순서</th><td>Var(PC<sub>1</sub>) ≥ Var(PC<sub>2</sub>) ≥ … 이고 각 분산이 고유값이에요</td></tr>
+<tr><th>분산 보존</th><td>주성분 분산의 합이 원래 변수 분산의 합과 같아요(고유값의 합 = 총분산)</td></tr>
+<tr><th>비지도</th><td>종속변수 없이 x들만 써요. 분산이 큰 방향이 예측에 유용한지는 따로 확인해야 해요</td></tr>
+</tbody></table></div>
+<p class="tip">"주성분들은 서로 상관이 없다", "주성분은 원래 변수의 선형결합이다", "첫째 주성분이 분산이 가장 크다", "고유값의 합은 총분산이다"가 옳은 문장으로 나와요. "주성분이 원래 변수보다 해석하기 쉽다"는 틀린 문장이에요. 변수를 섞기 때문에 의미가 흐려져요.</p>
+
+<h3 id="k13-6">공분산행렬을 쓸지 상관행렬을 쓸지는 단위로 정해요<span class="sub">표준화</span></h3>
+<p>PCA는 분산이 큰 방향을 찾아요. 그런데 변수의 단위가 다르면 단위가 큰 변수의 분산이 전체를 압도해요. 몸무게(kg)와 키(m)를 같이 넣으면 키는 숫자가 작아서 분산이 작고 몸무게 쪽 방향이 주성분 1이 돼요. 의미 없는 결과예요. 이럴 때는 변수를 표준화(평균 0, 표준편차 1)해서 상관행렬로 분석해요. 변수 단위가 같고 분산의 크기 차이도 의미가 있을 때만 공분산행렬을 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>공분산행렬 사용</th><th>상관행렬 사용(표준화)</th></tr></thead>
+<tbody>
+<tr><th>R 옵션</th><td><code>princomp(x)</code>, <code>prcomp(x)</code></td><td><code>princomp(x, cor = TRUE)</code>, <code>prcomp(x, scale. = TRUE)</code></td></tr>
+<tr><th>변수의 분산</th><td>원래 값 그대로라서 분산이 큰 변수가 유리해요</td><td>모두 1이라서 변수가 같은 비중으로 들어가요</td></tr>
+<tr><th>고유값의 합</th><td>원래 분산의 합</td><td>변수의 개수 p</td></tr>
+<tr><th>쓰는 때</th><td>단위가 같은 변수(같은 척도의 설문 문항)</td><td>단위가 다른 변수. 보통 이쪽</td></tr>
+</tbody></table></div>
+<p>USArrests가 그 예예요. 네 변수의 분산을 보면 Assault가 6945, UrbanPop이 209.5, Rape가 87.7, Murder가 19.0이에요. Assault가 압도적이라서 표준화 없이 PCA를 하면 이 변수만 따라가요.</p>
+<div class="tbl"><table>
+<thead><tr><th>USArrests의 PCA</th><th>PC1 표준편차</th><th>PC1 분산 비율</th><th>PC1에서 가중치가 가장 큰 변수</th></tr></thead>
+<tbody>
+<tr><th>표준화 없이(공분산행렬)</th><td>83.73</td><td class="hit">96.6%</td><td>Assault(0.995)</td></tr>
+<tr><th>표준화(상관행렬)</th><td>1.575</td><td>62.0%</td><td>네 변수가 비슷해요(0.28에서 0.58)</td></tr>
+</tbody></table></div>
+<p>표준화 없이는 PC1이 사실상 Assault 하나이고 96.6%라는 높은 비율은 이 변수 하나의 큰 분산 때문이에요. 표준화하면 네 변수가 모두 기여하는 "전반적 범죄 수준" 축이 나와요.</p>
+<div class="mix"><h4>공분산행렬 PCA와 상관행렬 PCA</h4>
+<ul>
+<li>두 결과는 보통 달라요. 상관행렬 PCA는 변수를 표준화한 공분산행렬 PCA와 같아요.</li>
+<li>표준화한 변수 p개의 고유값 합은 p예요. 공분산행렬을 쓰면 합이 원 분산의 합이라 고유값이 1 이상이라는 기준을 쓰지 못해요.</li>
+<li>변수의 단위가 서로 다른데 표준화하지 않고 분석하는 일은 시험에서 대표적인 오류로 나와요.</li>
+</ul></div>
+
+<h3 id="k13-7">고유값은 주성분이 담은 분산이고 고유벡터는 방향이에요<span class="sub">2 × 2 손계산</span></h3>
+<p>주성분은 공분산행렬(또는 상관행렬) S의 고유분해로 구해요. 고유값(eigenvalue) λ와 고유벡터(eigenvector) v는 Sv = λv를 만족하는 짝이에요. 행렬 S를 곱해도 방향이 바뀌지 않고 길이만 λ배가 되는 벡터가 v예요. 고유벡터는 새 축의 방향(가중치), 고유값은 그 축 위에서의 분산이에요. 가장 큰 고유값의 고유벡터가 PC1이에요. 고유값을 구하는 식은 |S − λI| = 0이고 2 × 2 행렬은 λ² − (대각합)λ + (행렬식) = 0이라는 이차방정식이에요.</p>
+<figure class="ex">
+<figcaption>공분산행렬 [[6, 2], [2, 3]]의 고유값과 고유벡터</figcaption>
+<p>두 변수의 분산이 6과 3이고 공분산이 2인 행렬이에요.</p>
+<ol class="steps">
+<li>대각합은 6 + 3 = 9이고 행렬식은 6 × 3 − 2 × 2 = 14예요.</li>
+<li>특성방정식은 λ² − 9λ + 14 = 0이고 (λ − 7)(λ − 2) = 0이라서 고유값은 7과 2예요.</li>
+<li>고유값의 합 7 + 2 = 9가 대각합(총분산)과 같아요. 항상 같아서 검산으로 써요.</li>
+<li>λ = 7의 고유벡터는 (S − 7I)v = 0에서 −x + 2y = 0이라서 v ∝ (2, 1)이에요. 길이를 1로 맞추면 (2, 1) / √5 = (0.894, 0.447)이에요.</li>
+<li>λ = 2의 고유벡터는 4x + 2y = 0에서 (−1, 2) / √5 = (−0.447, 0.894)예요. 두 벡터의 내적은 0.894 × (−0.447) + 0.447 × 0.894 = 0으로 직교해요.</li>
+<li>PC1의 분산 비율은 7 / 9 = 77.8%이고 PC2는 2 / 9 = 22.2%예요.</li>
+<li>평균을 뺀 관측 (3, 2)의 주성분 점수는 PC1 = 0.894 × 3 + 0.447 × 2 = 3.58, PC2 = −0.447 × 3 + 0.894 × 2 = 0.45예요.</li>
+</ol>
+</figure>
+<p>PC1의 가중치 (0.894, 0.447)는 분산이 큰 첫째 변수에 더 크게 실려요. 두 변수의 공분산이 양수라서 가중치도 같은 부호예요. 두 변수가 표준화되어 상관행렬 [[1, 0.6], [0.6, 1]]이면 고유값은 1 + 0.6 = 1.6과 1 − 0.6 = 0.4이고 고유벡터는 (0.707, 0.707)과 (−0.707, 0.707)이에요. 상관이 r인 두 변수의 PCA는 PC1이 항상 두 변수의 평균 방향이고 고유값이 1 + r과 1 − r이에요. 고유값 합은 2 = p예요. PC1이 설명하는 비율은 1.6 / 2 = 80%예요.</p>
+<p class="tip">고유값 문제는 두 꼴이에요. (1) 고유값을 주고 기여율, 누적 기여율을 계산(손계산), (2) 문장의 참과 거짓(고유값은 해당 주성분의 분산, 고유값의 합은 총분산, 고유벡터는 변수의 가중치). 표준화한 변수가 p개이면 고유값 합이 p임을 이용해 빠진 고유값을 구하는 문제도 있어요.</p>
+<div class="try">
+<p>표준화한 변수 4개로 PCA를 했는데 고유값이 1.9, 1.2, 0.6까지만 주어졌어요. 네 번째 고유값과 제2주성분의 분산 비율을 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 0.3, 30%</p>
+<p>표준화한 변수 4개라서 고유값 합이 4예요. 네 번째 고유값은 4 − (1.9 + 1.2 + 0.6) = 0.3이에요. 제2주성분의 비율은 1.2 / 4 = 0.30이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>공분산행렬 [[5, 0], [0, 2]]의 고유값과 PC1의 방향은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 고유값 5와 2, PC1은 첫째 변수 방향 (1, 0)</p>
+<p>대각행렬이면 대각 원소가 그대로 고유값이에요. 두 변수의 공분산이 0이라 서로 섞이지 않고 분산이 큰 첫째 변수가 PC1이에요. 변수 사이 상관이 없으면 주성분 분석으로 줄일 것이 없어요.</p>
+</details>
+</div>
+
+<h3 id="k13-8">주성분 몇 개를 쓸까<span class="sub">기여율, 누적 기여율, 고유값 1, 스크리 도표</span></h3>
+<p>주성분을 몇 개 남길지는 정답이 없고 기준이 몇 개 있어요. 기여율(proportion of variance)은 주성분 하나가 설명하는 분산 비율이에요. 누적 기여율(cumulative proportion)은 앞에서부터 더한 비율이에요.</p>
+<div class="memo"><b>기여율 = 고유값 / 고유값의 합</b><p>누적 기여율은 앞의 기여율을 차례로 더한 값이에요. 상관행렬을 쓰면 고유값의 합이 변수 개수 p라서 기여율 = 고유값 / p예요.</p></div>
+<div class="tbl"><table>
+<thead><tr><th>기준</th><th>방법</th><th>쓰는 법</th></tr></thead>
+<tbody>
+<tr><th>누적 기여율</th><td>누적 비율이 70에서 90%(대개 80%)에 처음 닿는 개수</td><td>시험의 기본 기준이에요. 80%라는 값은 책에서 가장 많이 써요</td></tr>
+<tr><th>고유값 1 이상(Kaiser)</th><td>고유값이 1 이상인 주성분만 남겨요</td><td>상관행렬일 때만 써요. 고유값 1은 표준화한 변수 하나의 분산이에요</td></tr>
+<tr><th>스크리 도표(scree plot)</th><td>고유값을 큰 순서대로 이은 선이 팔꿈치(elbow)처럼 꺾이는 점</td><td>꺾이기 직전까지 남겨요. 사람이 눈으로 판단해요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>USArrests의 고유값으로 세 기준 적용하기</figcaption>
+<p>표준화한 USArrests(변수 4개)의 고유값이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>PC1</th><th>PC2</th><th>PC3</th><th>PC4</th></tr></thead>
+<tbody>
+<tr><th>고유값</th><td>2.480</td><td>0.990</td><td>0.357</td><td>0.173</td></tr>
+<tr><th>기여율</th><td>0.620</td><td>0.247</td><td>0.089</td><td>0.043</td></tr>
+<tr><th>누적 기여율</th><td>0.620</td><td class="hit">0.868</td><td>0.957</td><td>1.000</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>고유값의 합은 2.480 + 0.990 + 0.357 + 0.173 = 4.000으로 변수 개수와 같아요.</li>
+<li>기여율은 2.480 / 4 = 0.620, 0.990 / 4 = 0.2474, 0.357 / 4 = 0.089, 0.173 / 4 = 0.043이에요.</li>
+<li>누적 80% 기준으로는 PC2까지(86.8%)에서 처음 80% 이상이 되니 2개를 써요.</li>
+<li>고유값 1 기준으로는 PC1(2.480)만 1 이상이고 PC2는 0.990으로 간발의 차이로 아래예요. 1개를 써요.</li>
+<li>스크리 도표는 2.48에서 0.99로 크게 꺾였다가 0.357, 0.173으로 완만해져서 팔꿈치가 PC2 근처예요. 2개를 써요.</li>
+</ol>
+</figure>
+<p>세 기준이 항상 같은 개수를 주지는 않아요. 위 예처럼 1개와 2개로 갈리면 기준 이름이 문제에 명시돼요. 문제에서 "80% 이상 설명하려면"이라고 하면 누적 기여율을, "고유값이 1보다 큰"이라고 하면 Kaiser 기준을 적용하면 돼요. R에서 <code>screeplot(pc, type = "lines")</code>가 스크리 도표를 그려요.</p>
+<div class="mix"><h4>기여율과 누적 기여율</h4>
+<p>기여율은 주성분 하나가 설명하는 비율이라 PC가 뒤로 갈수록 작아져요. 누적 기여율은 앞에서부터 더한 값이라 항상 증가해서 마지막은 1(100%)이에요. 보기에서 "누적 기여율이 감소한다"고 쓰면 틀려요.</p></div>
+<p class="tip">"누적 기여율 80% 이상이 되는 최소 주성분 개수"가 가장 자주 묻는 꼴이에요. 고유값 세 개를 보여 주고 합이 변수 수와 같은 점을 이용해서 빠진 값을 구하게 하기도 해요. 스크리 도표는 고유값이 급격히 줄어드는 팔꿈치 직전까지 선택해요.</p>
+<div class="try">
+<p>표준화한 변수 5개의 PCA에서 고유값이 2.6, 1.2, 0.6, 0.4, 0.2예요. 누적 기여율이 80% 이상이 되는 최소 주성분 개수와 고유값 1 이상 기준의 개수를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 누적 80% 기준 3개, 고유값 1 이상 기준 2개</p>
+<p>합이 2.6 + 1.2 + 0.6 + 0.4 + 0.2 = 5.0으로 변수 개수와 같아요. 기여율은 0.52, 0.24, 0.12, 0.08, 0.04이고 누적은 0.52, 0.76, 0.88, 0.96, 1.00이에요. 80%를 처음 넘는 곳은 3개째(0.88)예요. 고유값이 1 이상인 것은 2.6과 1.2 둘이에요.</p>
+</details>
+</div>
+
+<h3 id="k13-9">princomp와 prcomp 출력 읽기<span class="sub">Standard deviation, Proportion of Variance, Cumulative Proportion</span></h3>
+<p>R에서 PCA를 하는 함수가 둘이에요. 두 함수는 같은 분석을 하지만 계산 방법과 출력 이름이 달라서 시험에서 구분을 물어요.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>princomp</th><th>prcomp</th></tr></thead>
+<tbody>
+<tr><th>계산 방법</th><td>공분산(상관)행렬의 고유값 분해(eigen)</td><td>자료행렬의 특이값 분해(SVD). 수치적으로 더 안정적이라 R 문서가 권장해요</td></tr>
+<tr><th>분산 계산의 분모</th><td>n</td><td>n − 1(표본 분산)</td></tr>
+<tr><th>표준화 옵션</th><td><code>cor = TRUE</code></td><td><code>scale. = TRUE</code>(끝에 점이 있어요)</td></tr>
+<tr><th>주성분 이름</th><td>Comp.1, Comp.2, …</td><td>PC1, PC2, …</td></tr>
+<tr><th>가중치(고유벡터) 이름</th><td><code>loadings</code></td><td><code>rotation</code></td></tr>
+<tr><th>점수(주성분 값)</th><td><code>scores</code></td><td><code>x</code></td></tr>
+<tr><th>표준편차</th><td><code>sdev</code></td><td><code>sdev</code></td></tr>
+</tbody></table></div>
+<p>표준화하면(cor = TRUE, scale. = TRUE) 두 함수의 표준편차가 같아져요. n과 n − 1의 차이가 상관행렬에서는 사라지기 때문이에요. 표준화하지 않으면 princomp의 표준편차가 √((n − 1) / n)배 작아요. USArrests는 n = 50이라서 PC1이 prcomp 83.73, princomp 82.89예요(83.73 × √(49 / 50) = 82.89).</p>
+<figure class="ex">
+<figcaption>USArrests를 표준화한 PCA의 summary</figcaption>
+<!-- 확인: R 없음, numpy로 같은 값 계산(상관행렬의 고유분해, sdev는 고유값의 제곱근) -->
+<pre class="run" data-tool="R">&gt; <kbd>pc &lt;- prcomp(USArrests, scale. = TRUE)</kbd>
+&gt; <kbd>summary(pc)</kbd>
+<samp>Importance of components:
+                          PC1    PC2     PC3     PC4
+Standard deviation     1.5749 0.9949 0.59713 0.41645
+Proportion of Variance 0.6201 0.2474 0.08914 0.04336
+Cumulative Proportion  0.6201 0.8675 0.95664 1.00000</samp>
+&gt; <kbd>summary(princomp(USArrests, cor = TRUE))</kbd>
+<samp>Importance of components:
+                          Comp.1    Comp.2    Comp.3     Comp.4
+Standard deviation     1.5748783 0.9948694 0.5971291 0.41644938
+Proportion of Variance 0.6200604 0.2474413 0.0891408 0.04335752
+Cumulative Proportion  0.6200604 0.8675017 0.9566425 1.00000000</samp></pre>
+<ol class="steps">
+<li>Standard deviation은 주성분의 표준편차이고 고유값의 제곱근이에요. 1.5749² = 2.480이 첫째 고유값이에요.</li>
+<li>Proportion of Variance는 기여율이에요. 고유값 / 합이라서 2.480 / 4 = 0.620이에요. 표준편차를 제곱해서 합(4)으로 나눈 값과 같아요.</li>
+<li>Cumulative Proportion은 누적 기여율이에요. 0.6201 + 0.2474 = 0.8675예요.</li>
+<li>누적 80%를 PC2에서 처음 넘으니 두 개를 쓰면 86.75%의 정보를 담아요.</li>
+<li>두 함수의 숫자가 같고 이름과 표시 자릿수만 다르다는 점을 확인해요.</li>
+</ol>
+</figure>
+<p>출력에서 값을 직접 구하는 문제도 나와요. 표준편차만 주어지면 제곱해서 고유값을 만들고 합으로 나누면 기여율이에요. 표준화한 자료라면 합이 변수 개수라서 따로 더하지 않아도 돼요.</p>
+<figure class="ex">
+<figcaption>표준편차만 보고 기여율 복원하기</figcaption>
+<p>변수 4개를 표준화해서 PCA를 했더니 표준편차만 남고 나머지 줄이 지워졌어요.</p>
+<pre class="run" data-tool="R"><samp>Importance of components:
+                          PC1    PC2    PC3    PC4
+Standard deviation     1.4000 1.0000 0.8000 0.6300
+Proportion of Variance      ?      ?      ?      ?
+Cumulative Proportion       ?      ?      ?      ?</samp></pre>
+<ol class="steps">
+<li>고유값은 표준편차의 제곱이라 1.96, 1.00, 0.64, 0.397이에요.</li>
+<li>표준화한 변수 4개라서 합이 4에 가까워요(1.96 + 1.00 + 0.64 + 0.397 = 3.997). 합이 변수 수 4로 정해져 있어서 4로 나눠요.</li>
+<li>기여율은 1.96 / 4 = 0.490, 1.00 / 4 = 0.250, 0.64 / 4 = 0.160, 0.397 / 4 = 0.099예요.</li>
+<li>누적 기여율은 0.490, 0.740, 0.900, 1.000이에요. 80%를 처음 넘는 곳은 PC3예요.</li>
+</ol>
+</figure>
+<div class="mix"><h4>Standard deviation과 Proportion of Variance</h4>
+<p>Standard deviation은 표준편차(분산의 제곱근)이고 Proportion of Variance는 분산의 비율이에요. 표준편차 비율과 분산 비율을 섞으면 안 돼요. PC1의 표준편차가 1.5749, PC2가 0.9949일 때 PC1의 기여율은 1.5749 / (1.5749 + 0.9949 + …)로 계산하면 틀리고 제곱한 값끼리 나눠야 해요.</p></div>
+<p class="tip">출력 읽기 문제는 "Cumulative Proportion이 0.8 이상이 되는 첫 주성분은?", "PC2의 Proportion of Variance는?", "표준편차에서 고유값 구하기"예요. 표준편차를 제곱하는 단계를 빼먹은 보기가 오답으로 깔려요.</p>
+<div class="try">
+<p>변수 5개를 표준화한 PCA에서 Standard deviation이 PC1 1.8, PC2 1.1이었어요. PC1의 Proportion of Variance와 PC2까지의 Cumulative Proportion을 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> PC1 0.648, 누적 0.89</p>
+<p>고유값은 1.8² = 3.24와 1.1² = 1.21이에요. 표준화한 변수 5개라서 합이 5예요. PC1 비율은 3.24 / 5 = 0.648이고 PC2 비율은 1.21 / 5 = 0.242라서 누적은 0.648 + 0.242 = 0.890이에요. 표준편차를 제곱하지 않고 1.8 / 5로 계산하면 0.36이 나와 오답이에요.</p>
+</details>
+</div>
+
+<h3 id="k13-10">적재값은 주성분이 어떤 변수로 이뤄졌는지 알려 줘요<span class="sub">loadings, rotation, biplot</span></h3>
+<p>고유벡터의 성분을 적재값(loading)이라 불러요. 주성분이 원래 변수를 얼마나 가중해서 만든 값인지를 나타내요. prcomp에서는 <code>pc$rotation</code>, princomp에서는 <code>pc$loadings</code>로 봐요. 적재값의 부호와 크기를 읽어서 주성분이 무엇을 뜻하는지 이름을 붙여요.</p>
+<figure class="ex">
+<figcaption>prcomp의 rotation(적재값) 읽기</figcaption>
+<!-- 확인: R 없음, numpy로 같은 값 계산. 부호는 R 버전에 따라 반대로 나올 수 있음 -->
+<pre class="run" data-tool="R">&gt; <kbd>pc$rotation</kbd>
+<samp>                PC1        PC2        PC3         PC4
+Murder   -0.5358995  0.4181809 -0.3412327  0.64922780
+Assault  -0.5831836  0.1879856 -0.2681484 -0.74340748
+UrbanPop -0.2781909 -0.8728062 -0.3780158  0.13387773
+Rape     -0.5434321 -0.1673186  0.8177779  0.08902432</samp></pre>
+<ol class="steps">
+<li>PC1은 네 변수의 적재값이 모두 같은 부호이고 크기도 비슷해요(−0.28에서 −0.58). 범죄 체포율 전반이 높은 주를 한쪽 끝에 놓는 "종합 범죄 수준" 축이에요. UrbanPop의 가중치가 작아서 도시화율은 덜 반영돼요.</li>
+<li>PC2는 UrbanPop(−0.87)이 압도적이고 Murder(+0.42)가 반대 부호예요. 도시화 정도를 나타내는 축이에요.</li>
+<li>각 열을 제곱해서 더하면 1이에요. PC1은 0.287 + 0.340 + 0.077 + 0.295 = 1.0이에요. 고유벡터는 길이가 1이에요.</li>
+<li>주성분 점수는 표준화한 변수에 적재값을 곱해서 더해요. PC1 = −0.536 × Murder − 0.583 × Assault − 0.278 × UrbanPop − 0.543 × Rape(모두 표준화한 값)예요.</li>
+<li>부호는 계산 방법에 따라 열 전체가 뒤집혀 나올 수 있어요. 뒤집어도 같은 축이라서 부호보다 변수 사이의 상대 크기와 같은 부호인지 반대 부호인지를 읽어요.</li>
+</ol>
+</figure>
+<figure class="ex">
+<figcaption>알라바마(Alabama)의 주성분 점수 구하기</figcaption>
+<p>Alabama의 값은 Murder 13.2, Assault 236, UrbanPop 58, Rape 21.2예요. 네 변수의 평균은 7.788, 170.76, 65.54, 21.232이고 표준편차는 4.356, 83.34, 14.47, 9.366이에요.</p>
+<ol class="steps">
+<li>표준화한 값은 (13.2 − 7.788) / 4.356 = 1.243, (236 − 170.76) / 83.34 = 0.783, (58 − 65.54) / 14.47 = −0.521, (21.2 − 21.232) / 9.366 = −0.003이에요.</li>
+<li>PC1 = −0.536 × 1.243 − 0.583 × 0.783 − 0.278 × (−0.521) − 0.543 × (−0.003) = −0.666 − 0.457 + 0.145 + 0.002 = −0.976이에요.</li>
+<li>PC2 = 0.418 × 1.243 + 0.188 × 0.783 − 0.873 × (−0.521) − 0.167 × (−0.003) = 0.520 + 0.147 + 0.455 + 0.001 = 1.122예요.</li>
+<li>이 점수는 R의 <code>pc$x</code> 첫 줄(PC1 −0.976, PC2 1.122)과 같아요. PC1이 음수인 쪽이 범죄 체포율이 높은 쪽이라서(적재값이 모두 음수) Alabama는 평균보다 범죄 수준이 높아요.</li>
+</ol>
+</figure>
+<p>주성분 점수는 새 변수라서 다른 분석의 입력으로 다시 써요. 변수 열 개로 회귀하면 공선성이 생기는 자료에서 점수 앞의 두세 개로 회귀하는 방법을 주성분 회귀(principal component regression)라 해요. 주성분끼리 상관이 0이라서 다중공선성이 사라져요. 한계도 있어요. 분산이 큰 방향이 y를 잘 설명한다는 보장이 없고 주성분의 의미가 흐려서 해석이 어려워요. 새 자료는 원래 자료의 평균과 표준편차로 같은 방식으로 표준화한 뒤 같은 적재값을 곱해서 변환하고 R에서는 <code>predict(pc, newdata)</code>가 해 줘요.</p>
+<p>PCA를 쓰기 전에는 세 가지를 확인해요. 변수들 사이에 상관이 있어야 줄일 것이 생겨요. 상관행렬의 값이 거의 모두 0 근처이면 주성분이 원래 변수와 다를 게 없어요. 분산으로 일하는 방법이라 이상치에 민감하니 이상치를 먼저 살펴요. 결측치가 있으면 계산이 안 되니 채우거나 빼요. 정규분포일 필요는 없어요.</p>
+<p>biplot은 주성분 점수(점)와 변수의 적재값(화살표)을 한 그림에 겹쳐 그려요. 보통 PC1을 가로, PC2를 세로로 놓아요. R에서는 <code>biplot(pc)</code>로 그려요.</p>
+<div class="tbl"><table>
+<thead><tr><th>그림에서 보이는 것</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>점의 위치</th><td>개체의 PC1과 PC2 점수예요. 점이 가까우면 비슷한 개체예요</td></tr>
+<tr><th>화살표 방향</th><td>변수가 커지는 방향이에요. 점이 화살표 방향 끝에 있으면 그 변수 값이 커요</td></tr>
+<tr><th>화살표 길이</th><td>변수가 두 주성분에 기여하는 정도(분산 설명)예요. 길수록 영향이 커요</td></tr>
+<tr><th>두 화살표 사이 각도</th><td>작으면(같은 방향) 양의 상관, 직각이면 상관이 거의 없음, 반대 방향이면 음의 상관이에요</td></tr>
+</tbody></table></div>
+<p>USArrests의 biplot에서는 Murder, Assault, Rape의 화살표가 같은 방향으로 모여 있어요. 세 변수의 상관이 높다는 뜻이고 위 상관행렬(0.56에서 0.80)과 맞아요. UrbanPop 화살표는 거의 직각 방향이라 다른 변수와 상관이 낮아요(Murder와 0.07).</p>
+<div class="mix"><h4>적재값(loading)과 점수(score)</h4>
+<p>적재값은 변수 쪽 숫자예요. 주성분이 변수들로 어떻게 만들어졌는지 알려 주고 열마다 제곱합이 1이에요. 점수는 개체 쪽 숫자예요. 각 개체가 새 축에서 갖는 좌표라서 개체 수만큼 있어요. 변수 해석은 적재값으로, 개체 비교와 시각화는 점수로 해요.</p></div>
+<p class="tip">"PC1의 적재값이 모든 변수에서 같은 부호이면 종합 수준을 나타내는 축", "적재값이 큰 변수가 그 주성분을 대표한다", "biplot에서 화살표가 가까우면 상관이 높다"가 옳은 문장으로 나와요. 주성분 이름은 사람이 붙이고 분석 결과가 알려 주지 않는다는 점도 물어요.</p>
+<div class="try">
+<p>PC1의 적재값이 (0.6, 0.6, 0.5, −0.1)예요. 어느 변수들이 PC1을 대표하고 네 번째 변수는 어떤 위치인지 말하세요. 이 벡터가 고유벡터라면 마지막 값이 맞는지도 확인하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 앞의 세 변수가 대표하고 네 번째는 영향이 작고 반대 부호예요. 제곱합 0.36 + 0.36 + 0.25 + 0.01 = 0.98로 거의 1이에요.</p>
+<p>고유벡터는 길이가 1이라 제곱합이 1이어야 해요. 0.98은 소수 둘째 자리 반올림 때문에 생긴 차이라고 볼 수 있어요. 적재값의 절댓값이 큰 변수가 그 주성분을 대표하고 −0.1은 영향이 작아요.</p>
+</details>
+</div>
+
+<h3 id="k13-11">요인분석은 변수 뒤에 숨은 공통 요인을 찾아요<span class="sub">공통성, 요인적재량, 회전</span></h3>
+<p>학생 시험에서 국어와 영어 점수가 함께 오르내리고 수학과 과학 점수가 함께 오르내리면 눈에 보이지 않는 두 능력(언어 능력과 수리 능력)이 점수들을 만든다고 생각할 수 있어요. 눈에 보이는 변수들을 만들어 낸 이 숨은 변수를 요인(factor)이라 하고 요인을 찾는 분석이 요인분석(factor analysis)이에요. 변수가 많은 설문에서 문항 묶음을 찾을 때 써요. 요인분석의 모형은 각 변수가 요인의 가중합에 고유한 오차를 더한 꼴이에요.</p>
+<div class="memo"><b>x<sub>i</sub> = λ<sub>i1</sub>F<sub>1</sub> + λ<sub>i2</sub>F<sub>2</sub> + … + λ<sub>im</sub>F<sub>m</sub> + ε<sub>i</sub></b><p>F는 공통 요인, λ<sub>ij</sub>는 요인적재량(factor loading), ε<sub>i</sub>는 그 변수에만 있는 고유 요인(오차)이에요. 요인 수 m은 변수 수 p보다 훨씬 작아요.</p></div>
+<p>표준화한 변수에서는 변수 하나의 분산 1이 둘로 나뉘어요. 요인들이 함께 설명하는 부분이 공통성(communality)이고 요인으로 설명되지 않는 나머지가 고유분산(uniqueness)이에요. 공통성은 그 변수의 적재량 제곱의 합이에요. 요인적재량은 변수와 요인 사이의 상관계수 역할을 해서 −1과 1 사이이고 절댓값이 클수록 그 요인과 연결이 강해요.</p>
+<figure class="ex">
+<figcaption>요인 2개의 적재량에서 공통성과 고유분산 구하기</figcaption>
+<p>네 과목 점수를 표준화해서 요인 둘을 뽑고 회전한 적재량이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>과목</th><th>요인 1</th><th>요인 2</th><th>공통성</th><th>고유분산</th></tr></thead>
+<tbody>
+<tr><th>국어</th><td class="hit">0.85</td><td>0.20</td><td>0.7625</td><td>0.2375</td></tr>
+<tr><th>영어</th><td class="hit">0.80</td><td>0.25</td><td>0.7025</td><td>0.2975</td></tr>
+<tr><th>수학</th><td>0.15</td><td class="hit">0.90</td><td>0.8325</td><td>0.1675</td></tr>
+<tr><th>과학</th><td>0.25</td><td class="hit">0.85</td><td>0.7850</td><td>0.2150</td></tr>
+<tr><th>열 제곱합</th><td>1.4475</td><td>1.6350</td><td></td><td></td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>국어의 공통성은 0.85² + 0.20² = 0.7225 + 0.04 = 0.7625예요. 국어 점수 변동의 76.25%를 두 요인이 설명해요.</li>
+<li>고유분산은 1 − 0.7625 = 0.2375예요. 국어에만 있는 부분이에요.</li>
+<li>요인 1에서는 국어와 영어의 적재량이 크고 요인 2에서는 수학과 과학이 커요. 요인 1을 "언어 능력", 요인 2를 "수리 능력"으로 이름 붙일 수 있어요.</li>
+<li>열 제곱합은 요인이 설명하는 분산이에요. 요인 1은 0.85² + 0.80² + 0.15² + 0.25² = 1.4475이고 변수 수 4로 나누면 36.2%예요. 요인 2는 1.635 / 4 = 40.9%이고 둘을 더하면 77.1%예요.</li>
+<li>공통성의 합 0.7625 + 0.7025 + 0.8325 + 0.785 = 3.0825가 열 제곱합의 합 1.4475 + 1.635 = 3.0825와 같아요.</li>
+</ol>
+</figure>
+<p>요인을 뽑은 직후의 적재량은 모든 요인에 걸쳐 있어서 해석이 어려워요. 축을 돌려서 각 변수가 한 요인에만 크게 걸리게 만드는 단계가 회전(rotation)이에요. 직교 회전(varimax)은 요인끼리 상관이 없게 유지하고 사각 회전(promax, oblimin)은 요인끼리 상관을 허용해요. 회전해도 공통성과 설명하는 분산 합은 바뀌지 않아요. 요인을 몇 개로 할지는 고유값 1 이상이나 스크리 도표 같은 PCA와 같은 기준으로 정해요. 요인분석에 적합한 자료인지는 변수들 사이에 상관이 충분한지로 봐요. KMO 값이 0.6 이상이고 Bartlett 구형성 검정의 p-값이 0.05보다 작으면 적합해요(Bartlett의 귀무가설은 "상관행렬이 단위행렬이다", 즉 변수들이 무상관이에요).</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>주성분 분석(PCA)</th><th>요인분석(FA)</th></tr></thead>
+<tbody>
+<tr><th>목적</th><td>변수를 줄이면서 전체 분산을 최대한 보존</td><td>변수들 사이 상관을 만든 숨은 공통 요인을 찾기</td></tr>
+<tr><th>모형</th><td>주성분 = 변수의 선형결합(변수에서 주성분으로 향해요)</td><td>변수 = 요인의 선형결합 + 오차(요인에서 변수로 향해요)</td></tr>
+<tr><th>오차항</th><td>없음. 모든 분산을 다 써요</td><td>있음(고유분산). 공통분산만 설명해요</td></tr>
+<tr><th>결과의 유일성</th><td>유일해요(고유벡터)</td><td>회전하면 해가 여러 개예요</td></tr>
+<tr><th>회전</th><td>보통 하지 않아요</td><td>해석을 쉽게 하려고 해요(varimax 등)</td></tr>
+<tr><th>R 함수</th><td><code>prcomp</code>, <code>princomp</code></td><td><code>factanal</code></td></tr>
+<tr><th>해석</th><td>주성분은 변수를 섞은 점수라 이름 붙이기 어려워요</td><td>요인에 이름을 붙이는 것이 목적이에요</td></tr>
+</tbody></table></div>
+<div class="mix"><h4>주성분 분석과 요인분석</h4>
+<p>PCA는 "변수를 합쳐서 새 변수를 만든다"이고 FA는 "새 변수(요인)가 원래 변수를 만들었다고 가정한다"예요. 화살표 방향이 반대예요. 두 방법 모두 상관행렬이나 공분산행렬을 입력으로 쓰고 변수를 줄이는 데 쓸 수 있어서 비슷해 보여요. 오차항이 있는지와 해석을 위해 회전하는지가 구분 포인트예요.</p></div>
+<p class="tip">"( )는 변수들의 공통 요인을 찾아 해석하는 분석"이면 요인분석, "( )는 분산을 최대로 보존하는 선형결합"이면 PCA예요. 요인분석 보기에는 "varimax 회전", "공통성", "요인적재량", "KMO"가 단서로 붙어요. "주성분 분석은 오차항이 있다"는 틀린 문장이에요.</p>
+<div class="try">
+<p>표준화한 변수의 요인적재량이 요인 1에서 0.6, 요인 2에서 0.5예요. 이 변수의 공통성과 고유분산을 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 공통성 0.61, 고유분산 0.39</p>
+<p>공통성 = 0.6² + 0.5² = 0.36 + 0.25 = 0.61이에요. 고유분산 = 1 − 0.61 = 0.39예요. 직교 회전이면 요인끼리 독립이라 적재량 제곱을 더해도 돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>다음 설명이 PCA인지 요인분석인지 쓰세요. (1) 변수 뒤에 있는 공통 요인에 이름을 붙이려고 varimax 회전을 한다. (2) 자료의 분산을 가장 많이 보존하는 방향부터 새 축을 만든다.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) 요인분석, (2) PCA</p>
+<p>회전과 요인 이름 붙이기는 요인분석의 특징이에요. 분산이 큰 방향 순서로 직교 축을 만드는 것은 PCA(고유값 큰 순서)예요.</p>
+</details>
+</div>
+
+<h3 id="k13-12">정준상관분석은 변수 묶음 둘 사이의 상관을 재요<span class="sub">개요</span></h3>
+<p>상관계수는 변수 둘 사이를 재고 다중회귀는 변수 여러 개로 변수 하나를 설명해요. 둘 다 한쪽이 변수 하나예요. 변수 여러 개로 이뤄진 묶음과 변수 여러 개로 이뤄진 다른 묶음 사이의 관계를 보고 싶을 때가 있어요. 학생의 성적 변수들(국어, 영어, 수학)과 생활 습관 변수들(수면, 학습 시간)의 관계처럼요. 정준상관분석(canonical correlation analysis)은 두 묶음 X, Y에서 각각 변수들의 가중합 U = a′X와 V = b′Y를 만들고 둘의 상관이 가장 커지게 가중치를 정해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>용어</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>정준변량(canonical variate)</th><td>묶음에서 뽑은 가중합 U, V. 정준변량 쌍은 여러 개가 나와요</td></tr>
+<tr><th>정준상관계수(canonical correlation)</th><td>정준변량 쌍 (U, V)의 상관계수. r<sub>1</sub> ≥ r<sub>2</sub> ≥ … 순서로 나와요</td></tr>
+<tr><th>쌍의 개수</th><td>두 묶음의 변수 수 중 작은 쪽(min(p, q))이에요</td></tr>
+<tr><th>서로 직교</th><td>다른 쌍의 정준변량끼리는 상관이 0이에요. 첫 쌍이 가장 강하고 다음 쌍은 남은 부분에서 가장 강한 쌍이에요</td></tr>
+</tbody></table></div>
+<p>정준상관은 상관의 확장이에요. 두 묶음이 모두 변수 하나씩이면 단순 상관계수이고 한 묶음이 변수 하나이면 다중회귀의 다중상관계수(R)예요. R에서는 <code>cancor(X, Y)</code>가 정준상관계수와 가중치를 구해요.</p>
+<figure class="ex">
+<figcaption>iris의 꽃받침 묶음과 꽃잎 묶음 사이 정준상관</figcaption>
+<!-- 확인: R 없음, numpy로 같은 값 계산(SVD로 정준상관 계산) -->
+<pre class="run" data-tool="R">&gt; <kbd>sepal &lt;- iris[, c("Sepal.Length", "Sepal.Width")]</kbd>
+&gt; <kbd>petal &lt;- iris[, c("Petal.Length", "Petal.Width")]</kbd>
+&gt; <kbd>cancor(sepal, petal)$cor</kbd>
+<samp>[1] 0.9409690 0.1239369</samp></pre>
+<ol class="steps">
+<li>각 묶음에 변수가 2개씩이라서 정준상관계수도 2개 나와요.</li>
+<li>첫째 정준상관 0.941은 꽃받침 변수들의 가중합과 꽃잎 변수들의 가중합이 매우 강하게 이어진다는 뜻이에요. 제곱한 0.885가 한 가중합이 다른 가중합 변동을 설명하는 비율이에요.</li>
+<li>둘째 정준상관 0.124는 첫째 쌍으로 설명하고 남은 부분에서의 약한 관계예요.</li>
+<li>정준상관은 큰 것부터 나와서 첫째 값이 가장 커요.</li>
+</ol>
+</figure>
+<p class="tip">정준상관은 개요 수준으로 나와요. "두 변수 집합 사이의 상관", "정준상관계수의 개수는 변수 수가 적은 쪽과 같다", "단순상관과 다중상관의 확장"이 옳은 문장이에요.</p>
+<div class="try">
+<p>X 묶음에 변수 3개, Y 묶음에 변수 2개가 있어요. 정준상관계수는 몇 개이고 어떤 순서로 나오나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 2개, 큰 것부터 r<sub>1</sub> ≥ r<sub>2</sub></p>
+<p>쌍의 개수는 두 묶음의 변수 수 중 작은 쪽 min(3, 2) = 2예요. 첫째 정준상관이 가장 크고 이후 쌍은 앞 쌍과 직교하는 조건에서 가장 큰 상관이에요.</p>
+</details>
+</div>
+
+<div class="mix"><h4>다변량 방법 한눈에 구분하기</h4>
+<ul>
+<li>변수를 줄이는 방법은 PCA와 요인분석이에요. 분산 보존이면 PCA, 공통 요인 해석이면 요인분석이에요.</li>
+<li>거리표에서 지도를 그리는 방법은 MDS이고 입력은 개체 사이 거리표예요.</li>
+<li>변수 묶음 둘의 관계는 정준상관분석이에요.</li>
+<li>회귀분석은 결과 변수 하나를 설명하는 방법이라서 다변량 방법의 위 셋과 목적이 달라요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/playlist?list=PLno8wKm9Wlnnu28jD1w8pYw8vjkm5xQpx">ADsP 3과목 재생목록</a><span>데이터에듀(민트책 저자 채널). 통계분석의 다차원 척도법과 주성분 분석 부분을 책과 같이 보면 좋아요</span></li>
+<li><a href="https://www.youtube.com/playlist?list=PLBIeYeqQlu8vD1SrHO10Beta26th8Lr-K">Adsp 자격시험 강의 재생목록</a><span>Datarian, 한국어 영상 30개. 행렬과 회귀 영상으로 고유값 계산의 바탕을 다질 수 있어요</span></li>
+<li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/prcomp.html">R 문서 prcomp</a><span>scale. 옵션과 summary 출력의 정의</span></li>
+<li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/princomp.html">R 문서 princomp</a><span>cor 옵션과 prcomp와의 차이</span></li>
+<li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cmdscale.html">R 문서 cmdscale</a><span>고전적 다차원 척도법의 eig와 GOF</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study12.html"><small>앞 단원</small>12. 회귀분석</a>
+<a class="quiz" href="quiz.html#u13"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study14.html"><small>다음 단원</small>14. 시계열 분석</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KDATA 데이터분석 준전문가(ADsP) 자격소개 https://www.dataq.or.kr/www/sub/a_06.do , 2026-12-10 확인. 3과목(데이터 이해 10, 데이터분석 기획 10, 데이터분석 30), 객관식 50문항, 90분, 60점 합격, 과목별 40% 미만 과락. 같이 보기 영상은 아이리포 ADsP 모든 것 재생목록(https://www.youtube.com/playlist?list=PLDI0745yTBjWrBEfdg8P0M0v0ih6g76yl)에서 단원에 맞는 편만 골랐고 2026-12-10에 재생 가능과 조회수를 확인했어요 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

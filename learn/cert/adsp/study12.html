@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ADsP 공부 12. 회귀분석</title>
+<meta name="description" content="ADsP 12단원 회귀분석. 회귀분석은 잔차 제곱합이 가장 작은 직선(또는 평면)을 찾아 한 값으로 다른 값을 설명하고 예측하는 방법이에요. 결과표는 계수의 t 검정과 모형 전체의 F 검정을">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>ADsP</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 데이터와 데이터베이스</a></li>
+<li><a href="study2.html">2 빅데이터의 이해와 가치</a></li>
+<li><a href="study3.html">3 데이터 사이언스와 전략 인사이트</a></li>
+<li><a href="study4.html">4 분석 기획과 분석 과제 발굴</a></li>
+<li><a href="study5.html">5 분석 방법론과 프로젝트 관리</a></li>
+<li><a href="study6.html">6 분석 마스터 플랜과 우선순위</a></li>
+<li><a href="study7.html">7 분석 거버넌스와 성숙도</a></li>
+<li><a href="study8.html">8 R 기초</a></li>
+<li><a href="study9.html">9 데이터 마트와 전처리</a></li>
+<li><a href="study10.html">10 통계학 개론과 확률</a></li>
+<li><a href="study11.html">11 기초 통계분석</a></li>
+<li class="here"><a href="study12.html" aria-current="page">12 회귀분석</a>
+<ol>
+<li><a href="#k12-1">회귀분석은 한 값을 다른 값으로 설명하는 식을 찾는 일이에요</a></li>
+<li><a href="#k12-2">최소제곱법으로 직선 긋기</a></li>
+<li><a href="#k12-3">결정계수는 설명한 변동의 비율이에요</a></li>
+<li><a href="#k12-4">계수의 t 검정과 모형의 F 검정</a></li>
+<li><a href="#k12-5">summary(lm) 출력의 모든 칸</a></li>
+<li><a href="#k12-6">다중선형회귀는 다른 변수를 고정하고 읽어요</a></li>
+<li><a href="#k12-7">범주형 독립변수는 더미 변수로 바꿔요</a></li>
+<li><a href="#k12-8">회귀분석의 가정 다섯 가지</a></li>
+<li><a href="#k12-9">진단 그래프 네 개 읽기</a></li>
+<li><a href="#k12-10">다중공선성은 독립변수끼리 겹치는 문제예요</a></li>
+<li><a href="#k12-11">변수 선택은 쓸모 있는 변수만 남기는 일이에요</a></li>
+<li><a href="#k12-12">이상치와 영향점은 회귀선을 끌고 가는 점이에요</a></li>
+<li><a href="#k12-13">다항회귀는 곡선도 선형 모형으로 맞춰요</a></li>
+<li><a href="#k12-14">규제 회귀는 계수 크기에 벌점을 줘요</a></li>
+<li><a href="#k12-15">로지스틱 회귀는 분류 단원에서 다뤄요</a></li>
+</ol></li>
+<li><a href="study13.html">13 다변량 분석</a></li>
+<li><a href="study14.html">14 시계열 분석</a></li>
+<li><a href="study15.html">15 데이터 마이닝 개요와 모델 평가</a></li>
+<li><a href="study16.html">16 분류분석 1, 로지스틱 회귀와 의사결정나무</a></li>
+<li><a href="study17.html">17 분류분석 2, 앙상블과 인공신경망</a></li>
+<li><a href="study18.html">18 군집분석</a></li>
+<li><a href="study19.html">19 연관분석</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u12">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 11">
+<section id="k12">
+<h2>회귀분석</h2>
+<p class="where">3과목 데이터 분석, 통계분석(기초 통계분석과 다변량 분석에 걸친 회귀분석)</p>
+<p class="gist">회귀분석은 잔차 제곱합이 가장 작은 직선(또는 평면)을 찾아 한 값으로 다른 값을 설명하고 예측하는 방법이에요. 결과표는 <b>계수의 t 검정</b>과 모형 전체의 F 검정을 나눠서 읽어요.</p>
+<p>이 단원은 3과목에서 R 출력이 가장 자주 붙는 곳이에요. 직선 하나를 손으로 긋는 데서 시작해 summary(lm) 출력의 칸을 하나씩 읽고 다중회귀, 더미 변수, 진단과 변수 선택, 규제까지 이어가요. 앞 단원의 가설검정(p-값, 유의수준 0.05, 자유도)을 알고 있다고 보고 써요.</p>
+
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산. 손계산 예제는 x=1..5, y=2,3,5,4,6. 출력은 R 내장 데이터 women, mtcars, iris를 Rdatasets CSV로 받아 계산(check/F/k12_calc*.py, rprint.py) -->
+
+<h3 id="k12-1">회귀분석은 한 값을 다른 값으로 설명하는 식을 찾는 일이에요<span class="sub">회귀모형과 용어</span></h3>
+<p>한빛몰은 광고비를 쓴 만큼 매출이 오르는지 알고 싶어요. 광고비가 1만 원 늘 때 매출이 평균 얼마나 느는지를 숫자 하나로 말할 수 있으면 다음 달 광고비를 정하기 쉬워요. 이렇게 어떤 값(결과)을 다른 값(원인 후보)으로 설명하는 식을 데이터에서 찾는 방법이 회귀분석(regression analysis)이에요. 식이 없으면 "광고를 많이 하면 대체로 좋다"는 말밖에 못 하고 얼마나 쓸지는 정할 수 없어요.</p>
+<p>결과를 나타내는 변수를 종속변수(반응변수, y)라 하고 설명에 쓰는 변수를 독립변수(설명변수, x)라 해요. 독립변수가 하나면 단순선형회귀(simple linear regression)이고 둘 이상이면 다중선형회귀(multiple linear regression)예요. 단순선형회귀의 모형은 이래요.</p>
+<div class="memo"><b>y = β<sub>0</sub> + β<sub>1</sub>x + ε</b><p>β<sub>0</sub>은 절편(x가 0일 때 y의 기댓값), β<sub>1</sub>은 기울기(x가 1 늘 때 y의 평균 변화), ε은 오차항(식이 설명하지 못하는 나머지)이에요.</p></div>
+<p>β<sub>0</sub>과 β<sub>1</sub>은 모집단의 참값이라 우리는 몰라요. 표본 자료로 추정한 값을 b<sub>0</sub>, b<sub>1</sub>(또는 β̂<sub>0</sub>, β̂<sub>1</sub>)이라 쓰고 이 값으로 만든 식 ŷ = b<sub>0</sub> + b<sub>1</sub>x가 회귀식이에요. ŷ(y 모자)는 식이 내놓는 예측값(적합값)이고 실제값 y와의 차이 e = y − ŷ를 잔차(residual)라 해요. 오차 ε은 참값 쪽에 있어서 볼 수 없고 잔차 e는 우리가 계산해서 볼 수 있어요. 가정을 검사할 때 잔차를 오차 대신 쓰는 이유가 이거예요.</p>
+<p class="tip">"회귀계수", "잔차", "적합값", "오차항" 낱말 짝짓기가 나와요. 오차항은 모집단 쪽이라 관측할 수 없고 잔차는 표본에서 계산한 값이에요. 기울기는 "x가 1단위 늘 때 y의 평균 변화량"이 정의이고 인과관계를 뜻하지는 않아요.</p>
+<p>회귀는 상관과 가까운 말이지만 쓰임이 달라요. 상관계수는 두 변수의 관계 방향과 세기를 −1에서 1 사이 숫자 하나로 말하고 어느 쪽이 원인인지는 가리지 않아요. 회귀는 한 변수를 결과로 정해 놓고 식을 세워서 예측까지 해요. 단순회귀에서는 둘이 이어져 있어서 R²가 상관계수 r의 제곱과 같아요.</p>
+
+<h3 id="k12-2">최소제곱법으로 직선 긋기<span class="sub">회귀계수 손계산</span></h3>
+<p>점들 사이에 그을 수 있는 직선은 무수히 많아요. 그중 어느 직선이 가장 좋은지 정할 기준이 필요해요. 최소제곱법(least squares)은 잔차를 제곱해서 모두 더한 값 SSE = Σ(y − ŷ)²이 가장 작은 직선을 고르는 방법이에요. 제곱하는 이유는 양수 잔차와 음수 잔차가 서로 지워지는 일을 막고 큰 잔차를 더 크게 벌주기 위해서예요. SSE를 b<sub>0</sub>과 b<sub>1</sub>로 각각 미분해서 0으로 놓으면 공식이 나와요.</p>
+<div class="tbl"><table>
+<thead><tr><th>값</th><th>공식</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>S<sub>xx</sub></th><td>Σ(x − x̄)²</td><td>x 편차의 제곱합</td></tr>
+<tr><th>S<sub>xy</sub></th><td>Σ(x − x̄)(y − ȳ)</td><td>x 편차와 y 편차의 곱의 합</td></tr>
+<tr><th>기울기 b<sub>1</sub></th><td>S<sub>xy</sub> / S<sub>xx</sub></td><td>x가 1 늘 때 y의 평균 변화</td></tr>
+<tr><th>절편 b<sub>0</sub></th><td>ȳ − b<sub>1</sub>x̄</td><td>직선은 항상 (x̄, ȳ)를 지나요</td></tr>
+</tbody></table></div>
+<p>기울기를 S<sub>xy</sub> / S<sub>xx</sub> 대신 r × (s<sub>y</sub> / s<sub>x</sub>)로 쓰기도 해요. 상관계수 r에 y와 x의 표준편차 비를 곱한 꼴이라서 x와 y가 비슷하게 흩어져 있으면 기울기는 r에 가까워요.</p>
+<figure class="ex">
+<figcaption>한빛몰 광고비와 매출로 회귀식 구하기</figcaption>
+<p>다섯 달의 광고비 x(만 원)와 매출 y(백만 원)예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>달</th><th>x</th><th>y</th><th>x − x̄</th><th>y − ȳ</th><th>(x − x̄)(y − ȳ)</th><th>(x − x̄)²</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>1</td><td>2</td><td>−2</td><td>−2</td><td>4</td><td>4</td></tr>
+<tr><td>2</td><td>2</td><td>3</td><td>−1</td><td>−1</td><td>1</td><td>1</td></tr>
+<tr><td>3</td><td>3</td><td>5</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><td>4</td><td>4</td><td>4</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>5</td><td>5</td><td>6</td><td>2</td><td>2</td><td>4</td><td>4</td></tr>
+<tr><th>합</th><td>15</td><td>20</td><td>0</td><td>0</td><td class="hit">9</td><td class="hit">10</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>평균은 x̄ = 15 / 5 = 3, ȳ = 20 / 5 = 4예요.</li>
+<li>편차를 구해 곱하면 S<sub>xy</sub> = 9, S<sub>xx</sub> = 10이에요.</li>
+<li>기울기는 b<sub>1</sub> = 9 / 10 = 0.9예요.</li>
+<li>절편은 b<sub>0</sub> = 4 − 0.9 × 3 = 1.3이에요.</li>
+<li>회귀식은 ŷ = 1.3 + 0.9x예요. 광고비가 1만 원 늘 때 매출이 평균 0.9백만 원 늘어요.</li>
+<li>광고비 6만 원일 때 예측 매출은 1.3 + 0.9 × 6 = 6.7백만 원이에요.</li>
+</ol>
+<p>편차의 합이 x도 y도 0이에요. 평균을 기준으로 잡았으니 당연해요. 계산하다가 편차 합이 0이 안 되면 어디선가 틀린 거라서 검산에 써요.</p>
+</figure>
+<p class="tip">손계산 문제는 "x̄, ȳ, S<sub>xy</sub>, S<sub>xx</sub>를 주고 기울기와 절편을 구하라"거나 "회귀식이 ŷ = 1.3 + 0.9x일 때 x = 6의 예측값"으로 나와요. 절편은 항상 ȳ − b<sub>1</sub>x̄이에요. 자료 범위 밖의 x에 식을 쓰는 일(외삽)은 조심해야 한다는 보기도 나와요.</p>
+<p>이 방법으로 구한 직선은 잔차 합이 항상 0이에요. 그래서 "잔차의 합이 0이 아니므로 모형이 틀렸다"는 보기는 틀린 문장이에요. 최소제곱 직선이면 모형이 좋든 나쁘든 잔차 합은 0이에요.</p>
+
+<h3 id="k12-3">결정계수는 설명한 변동의 비율이에요<span class="sub">SST, SSR, SSE와 R²</span></h3>
+<p>y는 평균 주위로 흩어져 있어요. 이 전체 흩어짐을 총변동 SST = Σ(y − ȳ)²라 해요. 회귀식이 설명한 부분이 회귀변동 SSR = Σ(ŷ − ȳ)²이고 식이 설명하지 못하고 남은 부분이 오차변동 SSE = Σ(y − ŷ)²예요. 이 셋 사이에 SST = SSR + SSE가 성립해요. 결정계수(coefficient of determination) R²는 총변동 가운데 회귀식이 설명한 비율이에요.</p>
+<div class="memo"><b>R² = SSR / SST = 1 − SSE / SST</b><p>0과 1 사이 값이에요. 1에 가까울수록 식이 y의 흩어짐을 잘 설명해요. 단순회귀에서는 R² = r²(상관계수의 제곱)이에요.</p></div>
+<figure class="ex">
+<figcaption>한빛몰 자료로 SST, SSR, SSE와 R² 구하기</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>x</th><th>y</th><th>ŷ = 1.3 + 0.9x</th><th>잔차 y − ŷ</th><th>(y − ŷ)²</th><th>(y − ȳ)²</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>2</td><td>2.2</td><td>−0.2</td><td>0.04</td><td>4</td></tr>
+<tr><td>2</td><td>3</td><td>3.1</td><td>−0.1</td><td>0.01</td><td>1</td></tr>
+<tr><td>3</td><td>5</td><td>4.0</td><td class="hit">1.0</td><td>1.00</td><td>1</td></tr>
+<tr><td>4</td><td>4</td><td>4.9</td><td>−0.9</td><td>0.81</td><td>0</td></tr>
+<tr><td>5</td><td>6</td><td>5.8</td><td>0.2</td><td>0.04</td><td>4</td></tr>
+<tr><th>합</th><td></td><td></td><td>0</td><td class="hit">1.90</td><td class="hit">10</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>SST는 (y − ȳ)² 열의 합이라 10이에요.</li>
+<li>SSE는 잔차 제곱 열의 합이라 1.9예요.</li>
+<li>SSR = SST − SSE = 10 − 1.9 = 8.1이에요.</li>
+<li>R² = 8.1 / 10 = 0.81이에요. 매출 변동의 81%를 광고비로 설명해요.</li>
+<li>확인으로 r = S<sub>xy</sub> / √(S<sub>xx</sub> × S<sub>yy</sub>) = 9 / √(10 × 10) = 0.9이고 r² = 0.81이에요.</li>
+</ol>
+</figure>
+<p>독립변수를 하나 더 넣으면 R²는 쓸모없는 변수를 넣어도 줄어들지 않아요. 변수를 늘리는 것만으로 R²가 오르면 변수가 많은 모형이 늘 이기게 돼요. 이 편향을 고친 값이 수정 결정계수(adjusted R²)예요.</p>
+<div class="memo"><b>수정 R² = 1 − (1 − R²)(n − 1) / (n − k − 1)</b><p>n은 관측 수, k는 독립변수 수예요. 변수를 더 넣었을 때 설명력이 충분히 늘지 않으면 오히려 내려가요. 모형 안에서 변수 개수가 다른 모형을 비교할 때 R²보다 수정 R²를 써요.</p></div>
+<p>한빛몰 자료는 n = 5, k = 1이라서 수정 R² = 1 − (1 − 0.81) × 4 / 3 = 1 − 0.19 × 1.333 = 0.7467이에요. 항상 수정 R² ≤ R²예요.</p>
+<div class="mix"><h4>결정계수와 수정 결정계수</h4>
+<ul>
+<li>R²는 변수를 추가하면 반드시 같거나 커져요. 수정 R²는 추가한 변수가 도움이 안 되면 내려가요.</li>
+<li>수정 R²는 음수가 될 수 있어요. R²는 0 이상이에요.</li>
+<li>변수 개수가 다른 모형끼리 견줄 때는 수정 R²를 보고 같은 변수 개수일 때는 R²로 비교해도 순위가 같아요.</li>
+</ul></div>
+<p class="tip">"독립변수를 추가하면 R²는 증가하지만 수정 R²는 감소할 수 있다"는 문장이 옳은 보기로 나와요. R² 값이 높다는 사실만으로 모형이 맞다고 결론짓는 보기는 틀려요. 비선형 관계에서도, 이상치 하나 때문에도 R²는 높아질 수 있어요.</p>
+<div class="try">
+<p>n = 20인 자료에서 독립변수 3개로 회귀했더니 R² = 0.75였어요. 수정 R²를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 0.703</p>
+<p>수정 R² = 1 − (1 − 0.75)(20 − 1) / (20 − 3 − 1) = 1 − 0.25 × 19 / 16 = 1 − 0.2969 = 0.7031이에요. 분모 n − k − 1은 오차의 자유도 16이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>SST = 200이고 SSE = 50일 때 SSR과 R²를 구하세요. 이 자료가 단순회귀이고 기울기가 양수면 상관계수 r은 얼마예요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> SSR = 150, R² = 0.75, r = +0.866</p>
+<p>SSR = SST − SSE = 150이에요. R² = 150 / 200 = 0.75예요. 단순회귀라서 r = ±√0.75 = ±0.866이고 기울기가 양수라서 r은 +0.866이에요. 부호는 기울기 부호를 따라가요.</p>
+</details>
+</div>
+
+<h3 id="k12-4">계수의 t 검정과 모형의 F 검정<span class="sub">회귀분석에서 가설검정이 두 번 나오는 이유</span></h3>
+<p>표본으로 구한 b<sub>1</sub>은 표본이 바뀌면 달라져요. 이 값이 "정말 0이 아닌지"를 묻는 검정이 회귀계수의 t 검정이에요. 귀무가설은 H<sub>0</sub>: β<sub>1</sub> = 0(x는 y에 영향이 없다)이고 대립가설은 H<sub>1</sub>: β<sub>1</sub> ≠ 0이에요. 검정통계량은 추정값을 표준오차로 나눈 값이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>값</th><th>공식</th><th>비고</th></tr></thead>
+<tbody>
+<tr><th>잔차 분산 s²(MSE)</th><td>SSE / (n − k − 1)</td><td>오차 분산의 추정. √s²이 Residual standard error</td></tr>
+<tr><th>기울기의 표준오차</th><td>SE(b<sub>1</sub>) = s / √S<sub>xx</sub></td><td>x가 넓게 퍼질수록 작아져요</td></tr>
+<tr><th>절편의 표준오차</th><td>SE(b<sub>0</sub>) = s × √(1/n + x̄² / S<sub>xx</sub>)</td><td></td></tr>
+<tr><th>t 통계량</th><td>t = b / SE(b)</td><td>자유도 n − k − 1의 t 분포를 따라요</td></tr>
+<tr><th>신뢰구간</th><td>b ± t<sub>(0.975, 자유도)</sub> × SE(b)</td><td>95% 신뢰구간이 0을 포함하면 유의하지 않아요</td></tr>
+</tbody></table></div>
+<p>한편 모형 전체가 쓸모 있는지는 F 검정으로 물어요. 귀무가설은 H<sub>0</sub>: β<sub>1</sub> = β<sub>2</sub> = … = β<sub>k</sub> = 0(모든 기울기가 0)이고 대립가설은 "0이 아닌 기울기가 적어도 하나 있다"예요. F 통계량은 설명한 변동의 평균을 설명하지 못한 변동의 평균으로 나눈 값이에요.</p>
+<div class="memo"><b>F = MSR / MSE = (SSR / k) / (SSE / (n − k − 1))</b><p>MSR은 회귀 평균제곱, MSE는 오차 평균제곱이에요. 자유도는 k와 n − k − 1이에요. R²로 쓰면 F = (R² / k) / ((1 − R²) / (n − k − 1))이에요.</p></div>
+<figure class="ex">
+<figcaption>한빛몰 자료에서 t, F, 신뢰구간 구하기</figcaption>
+<ol class="steps">
+<li>잔차 분산은 s² = SSE / (n − 2) = 1.9 / 3 = 0.6333이고 s = 0.7958로 구해요.</li>
+<li>SE(b<sub>1</sub>) = 0.7958 / √10 = 0.2517.</li>
+<li>t = 0.9 / 0.2517 = 3.576. 자유도 3에서 p-값은 0.0374라서 유의수준 0.05에서 기울기는 0이 아니에요.</li>
+<li>F = (8.1 / 1) / (1.9 / 3) = 12.79로 p-값은 t 검정과 같은 0.0374.</li>
+<li>단순회귀는 F = t²이라서 3.576² = 12.79가 맞아떨어져요.</li>
+<li>t<sub>(0.975, 3)</sub> = 3.182이므로 기울기의 95% 신뢰구간은 0.9 ± 3.182 × 0.2517 = (0.099, 1.701)이에요. 0을 포함하지 않아서 t 검정 결론과 같아요.</li>
+</ol>
+</figure>
+<div class="mix"><h4>t 검정과 F 검정</h4>
+<ul>
+<li>t 검정은 계수 하나가 0인지를 묻고 F 검정은 모든 계수가 한꺼번에 0인지를 물어요.</li>
+<li>독립변수가 하나뿐일 때는 두 검정이 같고 F = t²이에요.</li>
+<li>독립변수가 둘 이상이면 F가 유의한데도 개별 t가 모두 유의하지 않은 일이 생겨요. 변수들이 서로 비슷해서 효과를 나눠 가질 때예요(다중공선성).</li>
+</ul></div>
+<p class="tip">"회귀식의 유의성은 ( ) 검정으로, 개별 회귀계수의 유의성은 ( ) 검정으로 한다"에서 앞은 F, 뒤는 t예요. 한빛몰 예처럼 같은 계산에서 기울기의 신뢰구간이 0을 포함하는지로 유의성을 말하는 보기도 있어요.</p>
+<p>신뢰구간에는 두 종류가 있어요. x = x<sub>0</sub>에서 평균 y의 신뢰구간(confidence interval)과 새 관측 하나의 예측구간(prediction interval)이에요. 예측구간은 개별 관측의 오차까지 포함해서 신뢰구간보다 항상 넓어요. 한빛몰 자료에서 x<sub>0</sub> = 3일 때 평균 매출의 표준오차는 s × √(1/5) = 0.356이고 새 관측의 예측 표준오차는 s × √(1 + 1/5) = 0.872예요. x<sub>0</sub>가 x̄에서 멀어질수록 둘 다 커지고 x<sub>0</sub> = x̄에서 가장 좁아요. R에서는 <code>predict(model, newdata, interval = "confidence")</code>와 <code>interval = "prediction"</code>으로 구해요.</p>
+<div class="try">
+<p>어떤 회귀에서 기울기 추정값이 2.4이고 표준오차가 0.8이에요. 자유도 20에서 t 통계량을 구하고 유의수준 0.05에서 결론을 말하세요(t<sub>(0.975, 20)</sub> = 2.086).</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> t = 3.0, 기각(유의해요)</p>
+<p>t = 2.4 / 0.8 = 3.0이에요. 3.0 &gt; 2.086이라서 귀무가설(기울기 = 0)을 기각해요. 신뢰구간으로 확인하면 2.4 ± 2.086 × 0.8 = (0.73, 4.07)이고 0을 포함하지 않아요.</p>
+</details>
+</div>
+
+<h3 id="k12-5">summary(lm) 출력의 모든 칸<span class="sub">women 데이터로 읽기</span></h3>
+<p>R에서는 <code>lm(y ~ x, data = d)</code>가 회귀 모형을 만들고 <code>summary()</code>가 위 계산을 한 번에 보여 줘요. R에 들어 있는 women 데이터는 미국 여성 15명의 키(height, 인치)와 몸무게(weight, 파운드)예요. 몸무게를 키로 설명해요.</p>
+<figure class="ex">
+<figcaption>weight ~ height의 summary(lm)</figcaption>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>model &lt;- lm(weight ~ height, data = women)</kbd>
+&gt; <kbd>summary(model)</kbd>
+<samp>Call:
+lm(formula = weight ~ height, data = women)
+
+Residuals:
+    Min      1Q  Median      3Q     Max
+-1.7333 -1.1333 -0.3833  0.7417  3.1167
+
+Coefficients:
+             Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept) -87.51667    5.93694  -14.74 1.71e-09 ***
+height        3.45000    0.09114   37.85 1.09e-14 ***
+---
+Signif. codes:  0 &lsquo;***&rsquo; 0.001 &lsquo;**&rsquo; 0.01 &lsquo;*&rsquo; 0.05 &lsquo;.&rsquo; 0.1 &lsquo; &rsquo; 1
+
+Residual standard error: 1.525 on 13 degrees of freedom
+Multiple R-squared:  0.991,	Adjusted R-squared:  0.9903
+F-statistic:  1433 on 1 and 13 DF,  p-value: 1.091e-14</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>칸</th><th>이 출력에서</th><th>읽는 법</th></tr></thead>
+<tbody>
+<tr><th>Call</th><td>lm(formula = weight ~ height, data = women)</td><td>어떤 식으로 돌렸는지. ~ 왼쪽이 종속변수예요</td></tr>
+<tr><th>Residuals</th><td>−1.7333 ~ 3.1167</td><td>잔차의 최솟값, 1사분위, 중앙값, 3사분위, 최댓값. 중앙값이 0 가까이고 1Q와 3Q가 부호 반대로 비슷하면 좌우 대칭에 가까워요</td></tr>
+<tr><th>Estimate</th><td>−87.51667, 3.45</td><td>b<sub>0</sub>, b<sub>1</sub>. 키가 1인치 늘 때 몸무게가 평균 3.45파운드 늘어요</td></tr>
+<tr><th>Std. Error</th><td>5.93694, 0.09114</td><td>추정값의 표준오차. 작을수록 추정이 안정해요</td></tr>
+<tr><th>t value</th><td>−14.74, 37.85</td><td>Estimate / Std. Error. 3.45 / 0.09114 = 37.85</td></tr>
+<tr><th>Pr(&gt;|t|)</th><td>1.71e-09, 1.09e-14</td><td>t 검정의 양쪽 p-값. 1.09e-14는 1.09 × 10<sup>−14</sup></td></tr>
+<tr><th>유의 별표</th><td>***</td><td>p &lt; 0.001이면 ***, &lt; 0.01이면 **, &lt; 0.05이면 *, &lt; 0.1이면 점(.)</td></tr>
+<tr><th>Residual standard error</th><td>1.525 on 13 degrees of freedom</td><td>잔차 표준편차 s = √(SSE / 13). 자유도 13 = 15 − 2</td></tr>
+<tr><th>Multiple R-squared</th><td>0.991</td><td>R². 몸무게 변동의 99.1%를 키로 설명해요</td></tr>
+<tr><th>Adjusted R-squared</th><td>0.9903</td><td>1 − (1 − 0.991) × 14 / 13 에 해당하는 수정 R²</td></tr>
+<tr><th>F-statistic</th><td>1433 on 1 and 13 DF</td><td>모형 전체의 F. 자유도는 (독립변수 수 1, 오차 자유도 13)</td></tr>
+<tr><th>p-value (맨 끝)</th><td>1.091e-14</td><td>F 검정의 p-값. 모든 기울기가 0이라는 가설을 기각해요</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>회귀식은 몸무게 = −87.52 + 3.45 × 키예요. 키 66인치인 사람의 예측 몸무게는 −87.52 + 3.45 × 66 = 140.18파운드예요.</li>
+<li>t 값은 3.45 / 0.09114 = 37.85, −87.51667 / 5.93694 = −14.74로 직접 확인돼요.</li>
+<li>단순회귀라서 F = t²예요. 37.85² = 1432.9로 출력의 1433과 같아요.</li>
+<li>기울기의 95% 신뢰구간은 3.45 ± 2.160 × 0.09114 = (3.253, 3.647)이에요(t<sub>(0.975, 13)</sub> = 2.160).</li>
+<li>절편 −87.52는 키가 0인치일 때의 몸무게라서 뜻이 없어요. 자료 범위(58에서 72인치) 밖이라서 해석하지 않아요.</li>
+</ol>
+</figure>
+<p class="tip">R 출력 문제는 "옳지 않은 것은?"으로 나와요. 보기는 대개 (1) 유의한 변수 고르기(별표나 p-값 0.05 비교), (2) 계수 해석("x가 1 늘 때 y가 b 변한다"), (3) 모형 설명력(R² 값), (4) F 검정 결과예요. 보기 속 숫자가 출력과 같은지부터 확인해요. 출력에 없는 값을 단정하는 보기는 대부분 틀려요.</p>
+<div class="mix"><h4>Residual standard error와 표준오차</h4>
+<p>Residual standard error는 잔차의 표준편차(s)이고 y와 같은 단위예요. 이 출력에서 1.525파운드는 예측이 평균적으로 그만큼 빗나간다는 뜻이에요. Std. Error 칸은 계수 추정값 자체의 불확실성이에요. 이름이 비슷해서 헷갈려요. 앞의 것은 모형 하나에 값이 하나이고 뒤의 것은 계수마다 한 줄씩 있어요.</p></div>
+<div class="try">
+<p>어떤 summary(lm) 출력에서 한 계수의 Estimate가 −0.84이고 Std. Error가 0.21이에요. t value를 구하세요. 이 계수의 p-값이 0.0004라면 별표는 몇 개예요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> t = −4.0, 별 세 개(***)</p>
+<p>t = −0.84 / 0.21 = −4.0이에요. p = 0.0004는 0.001보다 작아서 별 세 개예요. 0.001 이상 0.01 미만이면 두 개, 0.01 이상 0.05 미만이면 한 개, 0.05 이상 0.1 미만이면 점 하나예요.</p>
+</details>
+</div>
+
+<h3 id="k12-6">다중선형회귀는 다른 변수를 고정하고 읽어요<span class="sub">독립변수가 둘 이상일 때</span></h3>
+<p>한 가지 원인으로 결과가 다 설명되는 일은 드물어요. 자동차 연비는 무게 말고 마력과도 이어져 있어요. 독립변수를 여럿 넣은 모형 y = β<sub>0</sub> + β<sub>1</sub>x<sub>1</sub> + β<sub>2</sub>x<sub>2</sub> + … + β<sub>k</sub>x<sub>k</sub> + ε이 다중선형회귀예요. 단순회귀와 읽는 법이 다른 점이 둘 있어요. 계수 해석에 "다른 독립변수가 같을 때"라는 조건이 붙고 자유도가 n − k − 1이 돼요.</p>
+<p>R의 mtcars 데이터(자동차 32대)로 연비(mpg, 갤런당 마일)를 무게(wt, 1000파운드)와 마력(hp)으로 설명해 봐요.</p>
+<figure class="ex">
+<figcaption>mpg ~ wt + hp의 summary(lm)</figcaption>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>summary(lm(mpg ~ wt + hp, data = mtcars))</kbd>
+<samp>Call:
+lm(formula = mpg ~ wt + hp, data = mtcars)
+
+Residuals:
+   Min     1Q Median     3Q    Max
+-3.941 -1.600 -0.182  1.050  5.854
+
+Coefficients:
+            Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept) 37.22727    1.59879  23.285  &lt; 2e-16 ***
+wt          -3.87783    0.63273  -6.129 1.12e-06 ***
+hp          -0.03177    0.00903  -3.519  0.00145 **
+---
+Signif. codes:  0 &lsquo;***&rsquo; 0.001 &lsquo;**&rsquo; 0.01 &lsquo;*&rsquo; 0.05 &lsquo;.&rsquo; 0.1 &lsquo; &rsquo; 1
+
+Residual standard error: 2.593 on 29 degrees of freedom
+Multiple R-squared:  0.8268,	Adjusted R-squared:  0.8148
+F-statistic: 69.21 on 2 and 29 DF,  p-value: 9.109e-12</samp></pre>
+<ol class="steps">
+<li>wt 계수 −3.878은 마력이 같을 때 차가 1000파운드 무거워지면 연비가 평균 3.88 줄어든다는 뜻이에요. hp 계수 −0.0318은 무게가 같을 때 마력이 1 늘면 연비가 평균 0.032 줄어요.</li>
+<li>세 계수의 p-값이 모두 0.05보다 작아서 유의해요. 별표는 위에서부터 세 개, 세 개, 두 개예요.</li>
+<li>잔차의 자유도는 n − k − 1 = 32 − 2 − 1 = 29예요. 출력의 29 degrees of freedom과 같아요.</li>
+<li>F 통계량을 R²로 확인하면 (0.8268 / 2) / ((1 − 0.8268) / 29) = 0.4134 / 0.005972 = 69.2예요. 출력의 69.21과 같아요.</li>
+<li>수정 R²를 확인하면 1 − (1 − 0.8268) × 31 / 29 = 0.8149예요(출력은 반올림 전 값으로 0.8148).</li>
+<li>무게 3(3000파운드)이고 마력 100인 차의 예측 연비는 37.227 − 3.878 × 3 − 0.0318 × 100 = 22.42예요.</li>
+</ol>
+</figure>
+<p class="tip">다중회귀의 계수 해석은 "나머지 독립변수가 일정할 때"가 꼭 들어가요. 이 조건 없이 "무게가 1 늘면 연비가 3.88 줄어든다"고 쓴 보기는 틀린 해석이에요. 단순회귀로 따로 돌린 wt 계수(−5.34)와 다중회귀의 wt 계수(−3.88)가 다른 점도 같은 이유예요. 출력 하나로 "모형 유의, 변수 유의, 수정 R²"를 모두 물어요.</p>
+<div class="mix"><h4>단순회귀의 계수와 다중회귀의 계수</h4>
+<p>단순회귀에서 wt의 계수는 마력의 영향까지 섞인 값이에요. 무거운 차가 마력도 큰 경향이 있어서 무게 효과로 보이는 부분에 마력 효과가 들어 있어요. 다중회귀는 마력을 따로 떼어 낸 뒤의 무게 효과라서 값이 달라요. 독립변수끼리 상관이 없을 때만 두 값이 같아요.</p></div>
+<div class="try">
+<p>n = 40인 자료로 독립변수 4개의 다중회귀를 돌렸더니 SSR = 120, SSE = 70이에요. F 통계량과 자유도를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> F = 15, 자유도 (4, 35)</p>
+<p>MSR = SSR / k = 120 / 4 = 30이고 MSE = SSE / (n − k − 1) = 70 / 35 = 2예요. F = 30 / 2 = 15예요. 자유도는 (4, 35)예요.</p>
+<p>R²로 확인하면 R² = 120 / 190 = 0.6316이고 (0.6316 / 4) / (0.3684 / 35) = 0.1579 / 0.010526 = 15.0이에요.</p>
+</details>
+</div>
+
+<h3 id="k12-7">범주형 독립변수는 더미 변수로 바꿔요<span class="sub">기준 범주와 k − 1개</span></h3>
+<p>회귀식에는 숫자만 넣을 수 있어요. 성별, 지역, 붓꽃 품종 같은 범주형 변수는 0과 1 값을 가진 더미 변수(dummy variable)로 바꿔서 넣어요. 범주가 k개이면 더미 변수는 k − 1개만 만들어요. 하나는 모든 더미가 0인 기준 범주(reference level)로 남겨 두고 다른 범주를 기준과 견줘요. k개를 다 만들면 더미 합이 항상 1이라서 절편 열과 완전히 겹쳐 다중공선성이 생겨요(더미 변수 함정).</p>
+<p>R은 factor 변수를 넣으면 알아서 더미를 만들고 알파벳 순으로 맨 앞 범주를 기준으로 잡아요. iris의 Species는 setosa, versicolor, virginica 세 범주라서 더미가 둘 생기고 setosa가 기준이에요.</p>
+<figure class="ex">
+<figcaption>Sepal.Length ~ Species의 summary(lm)</figcaption>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>summary(lm(Sepal.Length ~ Species, data = iris))</kbd>
+<samp>Call:
+lm(formula = Sepal.Length ~ Species, data = iris)
+
+Residuals:
+    Min      1Q  Median      3Q     Max
+-1.6880 -0.3285 -0.0060  0.3120  1.3120
+
+Coefficients:
+                  Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept)         5.0060     0.0728  68.762  &lt; 2e-16 ***
+Speciesversicolor   0.9300     0.1030   9.033 8.77e-16 ***
+Speciesvirginica    1.5820     0.1030  15.366  &lt; 2e-16 ***
+---
+Signif. codes:  0 &lsquo;***&rsquo; 0.001 &lsquo;**&rsquo; 0.01 &lsquo;*&rsquo; 0.05 &lsquo;.&rsquo; 0.1 &lsquo; &rsquo; 1
+
+Residual standard error: 0.5148 on 147 degrees of freedom
+Multiple R-squared:  0.6187,	Adjusted R-squared:  0.6135
+F-statistic: 119.3 on 2 and 147 DF,  p-value: &lt; 2.2e-16</samp></pre>
+<div class="tbl"><table>
+<thead><tr><th>품종</th><th>versicolor 더미</th><th>virginica 더미</th><th>예측 꽃받침 길이</th></tr></thead>
+<tbody>
+<tr><td>setosa(기준)</td><td>0</td><td>0</td><td>5.006</td></tr>
+<tr><td>versicolor</td><td class="hit">1</td><td>0</td><td>5.006 + 0.930 = 5.936</td></tr>
+<tr><td>virginica</td><td>0</td><td class="hit">1</td><td>5.006 + 1.582 = 6.588</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>절편 5.006은 기준 범주 setosa의 평균 꽃받침 길이예요. 세 품종의 실제 평균은 5.006, 5.936, 6.588이라서 회귀식의 예측과 정확히 같아요.</li>
+<li>Speciesversicolor의 0.930은 setosa보다 versicolor가 평균 0.93 더 길다는 뜻이에요.</li>
+<li>두 계수 모두 p-값이 0.001보다 작아서 기준 범주와 평균이 달라요.</li>
+<li>versicolor와 virginica를 서로 비교하려면 두 계수를 빼요. 1.582 − 0.930 = 0.652예요. 이 차이의 유의성은 이 출력에 나오지 않아요. 기준 범주를 바꿔서(relevel) 다시 돌려야 볼 수 있어요.</li>
+<li>범주 하나(Species)를 넣었는데 계수가 두 줄인 이유는 범주가 셋이라 더미가 k − 1 = 2개이기 때문이에요.</li>
+</ol>
+</figure>
+<p>범주형 변수가 두 수준뿐이면(성별) 더미 하나로 충분하고 그 계수는 두 집단의 평균 차이예요. 단순회귀에서 독립변수가 0/1 더미 하나일 때 t 검정은 독립 표본 t 검정(등분산 가정)과 같은 결과가 나와요.</p>
+<p class="tip">더미 변수 문제는 세 꼴이에요. (1) 범주가 4개일 때 더미 변수는 몇 개(3개), (2) 계수 해석(기준 범주와의 차이), (3) 4개를 다 넣으면 어떤 문제(다중공선성)가 생기나예요. "기준 범주는 계수가 없다"는 문장이 옳아요.</p>
+<div class="try">
+<p>지역(서울, 부산, 대구, 광주)으로 월 매출을 설명하는 회귀에서 서울을 기준으로 더미를 만들었어요. 절편이 120이고 부산 계수가 −15, 대구 계수가 −22, 광주 계수가 5예요. 대구와 광주 중 평균 매출이 더 큰 지역과 그 차이를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 광주가 27 더 커요</p>
+<p>서울 120, 부산 105, 대구 98, 광주 125예요. 대구와 광주를 직접 빼면 125 − 98 = 27이고 계수끼리 빼도 5 − (−22) = 27로 같아요. 더미 변수는 3개(= 4 − 1)이고 기준은 서울이에요.</p>
+</details>
+</div>
+
+<h3 id="k12-8">회귀분석의 가정 다섯 가지<span class="sub">선형성, 독립성, 등분산성, 비상관성, 정상성</span></h3>
+<p>최소제곱 추정값이 좋은 성질을 갖고 t 검정과 F 검정의 p-값이 믿을 만하려면 오차항 ε이 어떤 모양이어야 하는지 몇 가지를 가정해야 해요. 가정이 틀어졌는데 summary 숫자만 읽으면 p-값이 거짓말을 해요. 수험서는 다섯 가지로 묶어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>가정</th><th>내용</th><th>어기면</th><th>확인과 해결</th></tr></thead>
+<tbody>
+<tr><th>선형성</th><td>독립변수와 종속변수가 직선 관계예요</td><td>곡선 관계를 직선으로 맞춰 예측이 한쪽으로 치우쳐요</td><td>잔차 대 적합값 그림에 곡선 모양이 보여요. 다항항을 넣거나 변수에 로그를 취해요</td></tr>
+<tr><th>독립성</th><td>독립변수와 오차가 서로 관련되지 않아요. 다중회귀에서는 독립변수끼리도 서로 독립이어야 한다고 설명하는 책이 많아요</td><td>계수 추정이 한쪽으로 치우쳐요. 독립변수끼리 겹치면 다중공선성이에요</td><td>상관행렬과 VIF를 봐요</td></tr>
+<tr><th>등분산성</th><td>오차의 분산이 x 값에 상관없이 일정해요</td><td>표준오차가 틀려서 t 검정과 신뢰구간이 부정확해요</td><td>잔차 대 적합값 그림에서 퍼짐이 깔때기 모양이면 위반이에요. 종속변수에 로그나 제곱근을 취하거나 가중회귀를 써요</td></tr>
+<tr><th>비상관성</th><td>오차끼리 서로 상관이 없어요(자기상관 없음)</td><td>표준오차가 작게 나와서 유의하지 않은 변수가 유의해 보여요</td><td>Durbin-Watson 통계량이 2 근처인지 봐요. 시간 순서가 있는 자료에서 중요해요</td></tr>
+<tr><th>정상성(정규성)</th><td>오차가 평균 0인 정규분포를 따라요</td><td>표본이 작으면 t, F 검정이 부정확해요</td><td>Q-Q 그림이 직선 위에 놓이는지, Shapiro-Wilk 검정의 p-값이 0.05보다 큰지 봐요</td></tr>
+</tbody></table></div>
+<p>정리하면 오차항 ε이 평균 0, 분산 σ²으로 일정하고 서로 상관이 없으며 정규분포를 따른다는 가정이에요. 독립이고 동일한 분포를 따르는 오차라는 뜻으로 "ε ~ iid N(0, σ²)"으로 줄여 써요. 책마다 "독립성"과 "비상관성"에 붙이는 설명이 조금씩 달라요. 어느 책이든 두 낱말의 뜻을 자기상관 쪽(오차끼리)과 독립변수 쪽(오차와 x, 혹은 x끼리)으로 나눠서 쓰니 시험 보기가 문장 그대로 나오면 문장의 뜻을 보고 골라요.</p>
+<!-- 검산 X3: 독립성 정의가 자료마다 달라 두 설명을 함께 적은 현재 글이 맞음. 근거 wikidocs.net/48108, velog bom8231 등 ADsP 정리 글이 독립성을 잔차와 독립변수가 무관함(다중회귀는 독립변수끼리도 상관 없음), 비상관성을 잔차끼리 무상관으로 나눔 -->
+<p>가정 위반을 확인하는 검정이 R 함수로 정해져 있어요. 시험은 함수 이름과 귀무가설을 짝지어 물어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>확인할 것</th><th>검정과 R 함수</th><th>귀무가설 H<sub>0</sub></th><th>p &lt; 0.05이면</th></tr></thead>
+<tbody>
+<tr><th>정규성</th><td>Shapiro-Wilk, <code>shapiro.test(resid(model))</code></td><td>잔차가 정규분포를 따른다</td><td>정규성 위반</td></tr>
+<tr><th>등분산성</th><td>Breusch-Pagan, <code>lmtest::bptest(model)</code></td><td>오차의 분산이 일정하다</td><td>이분산 의심</td></tr>
+<tr><th>자기상관</th><td>Durbin-Watson, <code>lmtest::dwtest(model)</code></td><td>오차에 자기상관이 없다</td><td>자기상관 의심</td></tr>
+<tr><th>다중공선성</th><td>분산팽창요인, <code>car::vif(model)</code></td><td>검정 없이 값을 봐요</td><td>VIF &gt; 10이면 의심</td></tr>
+</tbody></table></div>
+<p>Durbin-Watson 통계량은 DW = Σ(e<sub>t</sub> − e<sub>t−1</sub>)² / Σe<sub>t</sub>²이고 0에서 4 사이예요. 2 근처이면 자기상관이 없고 0에 가까우면 양의 자기상관(앞 잔차가 양수면 다음도 양수), 4에 가까우면 음의 자기상관이에요. 근사로 DW ≈ 2(1 − r)이고 r은 인접 잔차의 상관이에요.</p>
+<figure class="ex">
+<figcaption>Durbin-Watson 손으로 계산하기</figcaption>
+<p>시간 순서대로 잔차가 1, 2, 1, −1, −2, −1이에요.</p>
+<ol class="steps">
+<li>분모는 잔차 제곱합이라 1 + 4 + 1 + 1 + 4 + 1 = 12예요.</li>
+<li>이웃 잔차의 차이는 1, −1, −2, −1, 1이고 제곱하면 1, 1, 4, 1, 1이라서 합이 8이에요.</li>
+<li>DW = 8 / 12 = 0.667이에요. 2보다 훨씬 작아서 양의 자기상관이 있어요. 잔차가 양수 구간과 음수 구간으로 길게 이어지는 모습과 맞아요.</li>
+</ol>
+</figure>
+<div class="mix"><h4>비상관성과 독립성</h4>
+<p>비상관성은 "오차끼리"의 이야기고 Durbin-Watson으로 봐요. 시간이나 순서가 있는 자료(월별 매출)에서 문제가 돼요. 다중공선성은 "독립변수끼리"의 이야기고 VIF로 봐요. 두 문제는 원인도 확인법도 달라서 보기에서 섞어 놓는 일이 있어요.</p></div>
+<p class="tip">"다음 중 회귀분석의 가정이 아닌 것은?"에서 자주 걸리는 오답 보기는 "독립변수의 정규성"이에요. 정규성은 오차(잔차)의 가정이고 독립변수는 정규분포일 필요가 없어요. "종속변수가 정규분포여야 한다"도 정확히는 오차의 정규성에서 나온 조건이라서 같이 조심해요. 선형성은 "변수"가 아닌 계수 쪽 조건이라서 x²을 넣어도 계수가 일차식으로 들어가면 선형 모형이에요.</p>
+
+<h3 id="k12-9">진단 그래프 네 개 읽기<span class="sub">plot(model)</span></h3>
+<p>R에서 <code>plot(model)</code>은 회귀 진단 그래프를 차례로 네 장 그려요. <code>par(mfrow = c(2, 2))</code>를 먼저 치면 한 화면에 네 장이 모여요. 그림이 문제로 나오면 글로 모양을 설명하고 보기에서 이름을 골라요. 그림마다 무엇을 보는지를 알아야 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>그래프</th><th>가로축과 세로축</th><th>좋은 모양</th><th>나쁜 모양과 뜻</th></tr></thead>
+<tbody>
+<tr><th>1. Residuals vs Fitted(잔차 대 적합값)</th><td>적합값 ŷ, 잔차 e</td><td>0 주변에 점이 띠 모양으로 고르게 흩어져요</td><td>U자나 곡선이면 선형성 위반, 오른쪽으로 퍼지는 깔때기이면 등분산성 위반</td></tr>
+<tr><th>2. Normal Q-Q(정규 Q-Q)</th><td>이론상 정규분포 분위수, 표준화 잔차</td><td>점이 대각선 위에 놓여요</td><td>양 끝이 대각선에서 크게 벗어나면 꼬리가 두껍거나 한쪽으로 치우친 분포, 즉 정규성 위반</td></tr>
+<tr><th>3. Scale-Location(척도 대 위치)</th><td>적합값 ŷ, √|표준화 잔차|</td><td>빨간 선이 수평이고 점이 고르게 퍼져요</td><td>선이 오르거나 내리면 등분산성 위반</td></tr>
+<tr><th>4. Residuals vs Leverage(잔차 대 레버리지)</th><td>레버리지 h, 표준화 잔차</td><td>점들이 Cook 거리 점선(0.5, 1) 안쪽에 있어요</td><td>점선 바깥에 점이 있으면 회귀선에 큰 영향을 주는 영향점(이상치)</td></tr>
+</tbody></table></div>
+<p>1번 그림의 빨간 선(평활선)이 수평선 0에 가까우면 선형이에요. 선이 휘면 독립변수의 제곱항을 넣거나 로그 변환을 해요. 2번은 점이 선 위에 있으면 정규예요. 3번은 1번과 같은 정보인 등분산성을 잔차 크기로 한 번 더 봐요. 4번은 이상치와 영향점을 봐요. 오차의 독립성(비상관성)은 이 네 그림에 없어요. 시간 순서로 잔차를 그려 보거나 Durbin-Watson 검정으로 따로 봐요.</p>
+<div class="tbl"><table>
+<thead><tr><th>관찰한 그림</th><th>의심되는 문제</th><th>고치는 방법</th></tr></thead>
+<tbody>
+<tr><td>잔차 대 적합값이 포물선(U자)</td><td>선형성 위반</td><td>제곱항 추가, 로그 변환</td></tr>
+<tr><td>잔차 대 적합값이 깔때기(나팔) 모양</td><td>등분산성 위반</td><td>y에 로그나 제곱근 변환, 가중 최소제곱</td></tr>
+<tr><td>Q-Q 그림에서 양 끝이 휘어요</td><td>정규성 위반</td><td>변환, 이상치 확인, 표본이 크면 영향 작음</td></tr>
+<tr><td>시간 순서 잔차가 물결처럼 이어져요</td><td>자기상관</td><td>시계열 모형, 시차 변수 추가</td></tr>
+<tr><td>잔차 대 레버리지에서 한 점이 점선 밖</td><td>영향점</td><td>입력 오류 확인 후 제거 여부 판단</td></tr>
+</tbody></table></div>
+<p class="tip">그림 이름과 읽는 법을 짝짓는 문제가 나와요. "Q-Q plot은 정규성", "잔차 대 적합값은 선형성과 등분산성", "잔차 대 레버리지는 영향점"처럼 한 그림에 하나씩 외워요. 가정이 어긋났다고 해서 회귀 식을 바로 버리지 않고 변환을 먼저 시도해요.</p>
+<div class="try">
+<p>잔차 대 적합값 그림에서 적합값이 커질수록 잔차의 퍼짐이 함께 커져서 나팔 모양이에요. 위반한 가정과 해결 방법 하나를 말하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 등분산성 위반. 종속변수에 로그 변환(또는 제곱근 변환)을 하거나 가중 최소제곱을 써요.</p>
+<p>적합값이 클수록 분산이 커지는 이분산성의 대표 모양이에요. 매출, 소득처럼 값이 커질수록 흩어짐도 커지는 변수에서 자주 생겨요. 로그 변환은 큰 값을 더 많이 눌러서 흩어짐을 비슷하게 만들어요.</p>
+</details>
+</div>
+<div class="try">
+<p>어떤 모형의 잔차에 Shapiro-Wilk 검정을 했더니 p-값이 0.003이었어요. 유의수준 0.05에서 결론은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 정규성 가정을 의심해요(귀무가설 기각)</p>
+<p>Shapiro-Wilk의 귀무가설은 "정규분포를 따른다"예요. p-값 0.003이 0.05보다 작아서 기각하고 잔차가 정규분포를 따른다고 보기 어려워요. p-값이 0.05보다 컸다면 정규성을 기각하지 못한다는 뜻이고 정규성이 증명됐다는 뜻은 아니에요.</p>
+</details>
+</div>
+
+<h3 id="k12-10">다중공선성은 독립변수끼리 겹치는 문제예요<span class="sub">VIF와 해결</span></h3>
+<p>독립변수끼리 상관이 높으면 어느 변수의 효과인지 가르기 어려워요. 같은 일을 하는 변수 둘이 한 모형에 있는 상태예요. 이 상태를 다중공선성(multicollinearity)이라 해요. 계수의 값이 표본에 따라 크게 흔들리고 부호가 반대로 나오기도 해요. 표준오차가 커져서 t 값이 작아지고 변수가 유의하지 않게 나와요. 그런데 모형 전체의 설명력(R², F)은 높게 남아요.</p>
+<p>mtcars에 연비(mpg)를 무게, 배기량, 마력, 실린더 수 네 변수로 설명해 보면 이 현상이 보여요.</p>
+<figure class="ex">
+<figcaption>mpg ~ wt + disp + hp + cyl과 VIF</figcaption>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>m4 &lt;- lm(mpg ~ wt + disp + hp + cyl, data = mtcars)</kbd>
+&gt; <kbd>summary(m4)</kbd>
+<samp>Call:
+lm(formula = mpg ~ wt + disp + hp + cyl, data = mtcars)
+
+Residuals:
+    Min      1Q  Median      3Q     Max
+-4.0562 -1.4636 -0.4281  1.2854  5.8269
+
+Coefficients:
+            Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept) 40.82854    2.75747  14.807 1.76e-14 ***
+wt          -3.85390    1.01547  -3.795 0.000759 ***
+disp         0.01160    0.01173   0.989   0.3314
+hp          -0.02054    0.01215  -1.691   0.1024
+cyl         -1.29332    0.65588  -1.972   0.0589 .
+---
+Signif. codes:  0 &lsquo;***&rsquo; 0.001 &lsquo;**&rsquo; 0.01 &lsquo;*&rsquo; 0.05 &lsquo;.&rsquo; 0.1 &lsquo; &rsquo; 1
+
+Residual standard error: 2.513 on 27 degrees of freedom
+Multiple R-squared:  0.8486,	Adjusted R-squared:  0.8262
+F-statistic: 37.84 on 4 and 27 DF,  p-value: 1.061e-10</samp>
+&gt; <kbd>car::vif(m4)</kbd>
+<samp>      wt     disp       hp      cyl
+ 4.848016 10.373286 3.405983 6.737707</samp></pre>
+<ol class="steps">
+<li>F 검정의 p-값은 1.061e-10이라서 모형은 뚜렷하게 유의하고 R²도 0.85예요.</li>
+<li>그런데 disp, hp는 p-값이 0.05보다 크고 cyl도 0.0589라서 개별로는 유의하지 않아요. 모형은 쓸모 있는데 변수 하나하나는 쓸모없어 보여요.</li>
+<li>disp의 계수 부호가 +0.0116이에요. 배기량이 클수록 연비가 좋다는 비상식적인 부호가 나오는 것도 공선성의 흔한 증상이에요.</li>
+<li>VIF는 disp가 10.37로 10보다 커요. 배기량이 무게, 마력, 실린더 수로 거의 설명된다는 뜻이에요.</li>
+</ol>
+</figure>
+<p>분산팽창요인(Variance Inflation Factor, VIF)은 변수 하나를 나머지 독립변수들로 회귀했을 때의 결정계수 R<sub>j</sub>²를 써서 계산해요.</p>
+<div class="memo"><b>VIF<sub>j</sub> = 1 / (1 − R<sub>j</sub>²)</b><p>R<sub>j</sub>²는 x<sub>j</sub>를 나머지 독립변수로 설명한 결정계수예요. 허용오차(tolerance) = 1 − R<sub>j</sub>² = 1 / VIF예요. 보통 VIF가 10 이상(허용오차 0.1 이하)이면 다중공선성을 의심하고 5 이상부터 주의하는 책도 있어요.</p></div>
+<figure class="ex">
+<figcaption>VIF 손으로 계산하기</figcaption>
+<ol class="steps">
+<li>x<sub>1</sub>을 x<sub>2</sub>, x<sub>3</sub>로 회귀한 R<sub>1</sub>²이 0.90이면 VIF<sub>1</sub> = 1 / (1 − 0.90) = 10이에요.</li>
+<li>R<sub>2</sub>² = 0.75이면 VIF<sub>2</sub> = 1 / 0.25 = 4예요.</li>
+<li>독립변수가 둘뿐이면 R<sub>j</sub>²은 두 변수 상관계수의 제곱이에요. r = 0.9이면 VIF = 1 / (1 − 0.81) = 5.26이에요.</li>
+<li>VIF 10은 그 변수의 계수 분산이 공선성이 없을 때보다 10배라는 뜻이고 표준오차는 √10 = 3.16배예요.</li>
+</ol>
+</figure>
+<p>해결 방법은 이래요. 같은 뜻의 변수 중 하나를 빼요(위 예에서 VIF가 가장 큰 disp). 변수들을 합쳐 지수나 평균으로 만들어요. 주성분분석으로 서로 독립인 주성분을 만들어 회귀에 넣어요(주성분회귀). 릿지 회귀 같은 규제 방법을 써요. 자료를 더 모으는 방법도 있어요. disp를 빼면 어떻게 되는지 보면 해결이 눈에 보여요. wt, hp, cyl 세 변수의 VIF는 2.58, 3.26, 4.76으로 모두 10 아래로 내려가요.</p>
+<div class="mix"><h4>다중공선성의 증상과 아닌 것</h4>
+<ul>
+<li>증상은 R²와 F는 높은데 개별 t가 유의하지 않음, 계수 부호가 이상함, 표본을 바꾸면 계수가 크게 달라짐이에요.</li>
+<li>잔차의 정규성이나 등분산성은 다중공선성과 상관이 없어요.</li>
+<li>다중공선성이 있어도 예측값 자체는 쓸 만할 수 있어요. 해석이 흔들릴 뿐이에요.</li>
+</ul></div>
+<p class="tip">VIF 문제는 "VIF 10 이상이면 다중공선성 의심"을 묻는 개념형과 R²로 VIF를 구하는 손계산형이 있어요. 해결 방법에서 "독립변수를 추가한다"는 틀린 보기이고 "상관이 높은 변수를 제거한다"가 옳은 보기예요.</p>
+<div class="try">
+<p>변수 x<sub>3</sub>를 나머지 독립변수로 회귀한 결정계수가 0.96이에요. VIF와 허용오차를 구하고 다중공선성 여부를 판단하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> VIF = 25, 허용오차 = 0.04, 다중공선성 의심</p>
+<p>VIF = 1 / (1 − 0.96) = 1 / 0.04 = 25예요. 10을 크게 넘으므로 x<sub>3</sub>는 나머지 변수들과 심하게 겹쳐요. 허용오차는 0.04로 0.1보다 작아요.</p>
+</details>
+</div>
+
+<h3 id="k12-11">변수 선택은 쓸모 있는 변수만 남기는 일이에요<span class="sub">전진, 후진, 단계적과 AIC, BIC, Cp</span></h3>
+<p>후보 변수가 많으면 다 넣고 싶어져요. 그런데 쓸모없는 변수를 넣으면 R²는 오르지만 새 자료 예측은 나빠지고(과적합) 공선성이 생겨요. 설명력은 충분하면서 변수는 적은 모형을 고르는 일이 변수 선택(variable selection)이에요. 변수가 k개면 가능한 조합이 2<sup>k</sup>개라서 하나씩 넣거나 빼는 규칙을 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>방법</th><th>시작</th><th>한 걸음</th><th>멈춤</th></tr></thead>
+<tbody>
+<tr><th>전진 선택(forward selection)</th><td>변수 없는 모형</td><td>넣었을 때 기준이 가장 좋아지는 변수를 추가</td><td>더 넣어도 좋아지지 않을 때. 한 번 넣은 변수는 빼지 않아요</td></tr>
+<tr><th>후진 제거(backward elimination)</th><td>모든 변수를 넣은 모형</td><td>뺐을 때 기준이 가장 좋아지는(가장 쓸모없는) 변수를 제거</td><td>더 빼면 나빠질 때. 한 번 뺀 변수는 다시 넣지 않아요</td></tr>
+<tr><th>단계적 선택(stepwise)</th><td>변수 없음 또는 전체</td><td>추가와 제거를 번갈아 해요. 넣은 변수도 나중에 쓸모없어지면 뺄 수 있어요</td><td>추가해도 제거해도 기준이 안 좋아질 때</td></tr>
+</tbody></table></div>
+<p>R의 <code>step()</code>이 이 셋을 모두 해요. <code>direction = "backward"</code>, <code>"forward"</code>, <code>"both"</code> 중에서 고르고 기준은 기본이 AIC예요. 모형이 좋은지 재는 기준은 아래와 같아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>기준</th><th>공식(선형회귀)</th><th>뜻과 고르는 방향</th></tr></thead>
+<tbody>
+<tr><th>수정 R²</th><td>1 − (1 − R²)(n − 1) / (n − k − 1)</td><td>클수록 좋아요</td></tr>
+<tr><th>AIC</th><td>n × ln(SSE / n) + 2 × (모수 개수)</td><td>작을수록 좋아요. 적합이 좋을수록 앞 항이 작고 모수가 많을수록 벌점이 커요</td></tr>
+<tr><th>BIC</th><td>n × ln(SSE / n) + ln(n) × (모수 개수)</td><td>작을수록 좋아요. 벌점이 ln(n)배라서 n ≥ 8이면 AIC보다 변수를 더 아껴요</td></tr>
+<tr><th>Mallows Cp</th><td>SSE<sub>p</sub> / MSE<sub>full</sub> − (n − 2p)</td><td>p는 절편 포함 모수 개수이고 MSE<sub>full</sub>은 전체 모형의 오차 분산. Cp가 p에 가깝고 작을수록 좋아요</td></tr>
+</tbody></table></div>
+<p>AIC(Akaike Information Criterion)와 BIC(Bayesian Information Criterion)는 "적합도 + 복잡도 벌점"이라는 같은 틀이에요. 값 자체에는 뜻이 없고 같은 자료의 모형끼리 견줘서 작은 쪽을 골라요. R의 <code>AIC(model)</code>은 로그가능도로 계산해서 위 공식과 상수만큼 차이가 나지만 모형 순위는 같아요.</p>
+<p>mtcars의 네 변수(wt, disp, hp, cyl)로 가능한 모든 모형의 기준을 계산하면 이래요. 전체 모형의 MSE는 170.44 / 27 = 6.313이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>모형(독립변수)</th><th>SSE</th><th>AIC</th><th>BIC</th><th>Cp</th><th>수정 R²</th></tr></thead>
+<tbody>
+<tr><td>wt</td><td>278.32</td><td>73.22</td><td>76.15</td><td>16.09</td><td>0.7446</td></tr>
+<tr><td>wt, hp</td><td>195.05</td><td>63.84</td><td class="hit">68.24</td><td>4.90</td><td>0.8148</td></tr>
+<tr><td>wt, cyl</td><td>191.17</td><td>63.20</td><td class="hit">67.60</td><td>4.28</td><td>0.8185</td></tr>
+<tr><td>wt, hp, cyl</td><td>176.62</td><td class="hit">62.66</td><td>68.53</td><td class="hit">3.98</td><td class="hit">0.8263</td></tr>
+<tr><td>wt, disp, hp, cyl(전체)</td><td>170.44</td><td>63.53</td><td>70.85</td><td>5.00</td><td>0.8262</td></tr>
+</tbody></table></div>
+<p>AIC와 Cp와 수정 R²는 wt, hp, cyl 셋을 고르고 BIC는 변수가 더 적은 wt, cyl을 골라요. BIC가 변수를 더 적게 고르는 경향이 그대로 보여요. 전체 모형의 Cp는 정의상 항상 모수 개수 5와 같아요. 변수 4개를 다 넣으면 AIC가 오히려 올라가서(63.53) disp를 빼는 쪽이 낫다는 신호예요.</p>
+<figure class="ex">
+<figcaption>후진 제거를 step()으로 따라가기</figcaption>
+<!-- 확인: R 없음, numpy로 AIC=n*log(RSS/n)+2*(모수 수)를 계산해 step() 출력 모양으로 맞춤. check/F/k12_calc3.py -->
+<pre class="run" data-tool="R">&gt; <kbd>step(lm(mpg ~ wt + disp + hp + cyl, data = mtcars), direction = "backward")</kbd>
+<samp>Start:  AIC=63.53
+mpg ~ wt + disp + hp + cyl
+
+       Df Sum of Sq    RSS    AIC
+- disp  1     6.176 176.62 62.665
+&lt;none&gt;              170.44 63.526
+- hp    1    18.048 188.49 64.746
+- cyl   1    24.546 194.99 65.833
+- wt    1    90.925 261.37 75.210
+
+Step:  AIC=62.66
+mpg ~ wt + hp + cyl
+
+       Df Sum of Sq    RSS    AIC
+&lt;none&gt;              176.62 62.665
+- hp    1    14.551 191.17 63.198
+- cyl   1    18.427 195.05 63.838
+- wt    1   115.354 291.97 76.749
+
+Call:
+lm(formula = mpg ~ wt + hp + cyl, data = mtcars)
+
+Coefficients:
+(Intercept)           wt           hp          cyl
+   38.75179     -3.16697     -0.01804     -0.94162</samp></pre>
+<ol class="steps">
+<li>첫 표는 현재 모형(변수 4개)에서 변수 하나를 뺀 모형들의 AIC예요. 줄은 AIC가 작은 순서로 놓여요.</li>
+<li>&lt;none&gt;은 아무것도 빼지 않은 현재 모형이고 AIC가 63.526이에요. 이보다 작은 줄은 "- disp"의 62.665 하나라서 disp를 빼요.</li>
+<li>disp를 뺀 모형으로 둘째 표를 만들어요. 이번에는 &lt;none&gt;의 62.665가 가장 작아요. 뺄 변수가 없다는 뜻이라서 멈춰요.</li>
+<li>최종 모형은 mpg = 38.752 − 3.167 wt − 0.0180 hp − 0.942 cyl이에요.</li>
+<li>Sum of Sq는 그 변수를 뺄 때 늘어나는 잔차 제곱합이에요. disp는 6.176 늘어서 가장 적게 늘어요. 쓸모가 가장 적은 변수가 가장 먼저 빠져요.</li>
+</ol>
+</figure>
+<p class="tip">변수 선택 문제는 세 가지로 나와요. (1) 방법 이름과 설명 짝짓기(후진 제거는 전체에서 하나씩 제거, 단계적은 추가와 제거를 반복), (2) 기준 해석(AIC, BIC는 작을수록 좋고 수정 R²는 클수록 좋음), (3) step 출력을 보고 다음에 어떤 변수를 빼거나 넣는지예요. 전진 선택이 넣은 변수는 다시 빼지 않는다는 점이 단계적과의 차이예요.</p>
+<div class="mix"><h4>AIC와 BIC</h4>
+<p>둘 다 작을수록 좋은 모형이에요. 복잡도 벌점이 AIC는 모수 하나에 2, BIC는 ln(n)이에요. 표본이 8개를 넘으면 ln(n) &gt; 2라서 BIC가 변수를 더 엄격하게 걸러 내요. 위 표에서 AIC는 변수 셋, BIC는 변수 둘을 골랐어요.</p></div>
+<div class="try">
+<p>n = 50인 두 모형을 비교해요. 모형 A는 변수 3개(모수 4개)이고 SSE = 100, 모형 B는 변수 5개(모수 6개)이고 SSE = 90이에요. 두 모형의 AIC 차이만 계산해서(ln(100 / 50) = 0.693, ln(90 / 50) = 0.588) 더 나은 모형을 고르세요(작은 쪽이 좋은 모형이에요).</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 모형 B(AIC 41.39로 더 작아요)</p>
+<p>AIC<sub>A</sub> = 50 × 0.693 + 2 × 4 = 34.66 + 8 = 42.66이에요. AIC<sub>B</sub> = 50 × 0.588 + 2 × 6 = 29.39 + 12 = 41.39예요. 작은 쪽이 좋은 모형이라 B를 골라요.</p>
+<p>변수를 둘 더 넣어 줄인 SSE 항의 이득이 5.27(= 34.66 − 29.39)이고 모수 둘이 더 늘면서 붙은 벌점은 4(= 2 × 2)예요. 이득이 벌점보다 커서 B가 이겨요.</p>
+</details>
+</div>
+
+<h3 id="k12-12">이상치와 영향점은 회귀선을 끌고 가는 점이에요<span class="sub">레버리지, 표준화 잔차, Cook 거리, DFFITS</span></h3>
+<p>점 하나가 직선의 기울기를 혼자 바꾸는 일이 있어요. 그 점을 찾지 못하면 결론이 틀려요. 세 가지를 구분해요. 이상치(outlier)는 y 방향으로 회귀선에서 멀리 떨어진 점이에요(잔차가 커요). 높은 레버리지(high leverage) 점은 x 방향으로 다른 점들에서 멀리 떨어진 점이에요. 영향점(influential point)은 빼고 다시 돌렸을 때 회귀선이 크게 달라지는 점이에요. 이상치이면서 레버리지가 높은 점이 대개 영향점이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>측도</th><th>공식</th><th>기준</th><th>R 함수</th></tr></thead>
+<tbody>
+<tr><th>레버리지 h<sub>ii</sub></th><td>단순회귀에서 1/n + (x<sub>i</sub> − x̄)² / S<sub>xx</sub></td><td>평균은 모수 개수 / n. 그 두 배(2 × (k + 1) / n)를 넘으면 높다고 봐요</td><td><code>hatvalues(model)</code></td></tr>
+<tr><th>표준화 잔차</th><td>e<sub>i</sub> / (s × √(1 − h<sub>ii</sub>))</td><td>절댓값이 2(또는 3)를 넘으면 이상치</td><td><code>rstandard(model)</code></td></tr>
+<tr><th>스튜던트화 잔차</th><td>i번째 점을 빼고 구한 s로 계산한 표준화 잔차</td><td>절댓값이 2 또는 3을 넘으면 이상치</td><td><code>rstudent(model)</code></td></tr>
+<tr><th>Cook 거리 D<sub>i</sub></th><td>(표준화 잔차)² / (k + 1) × h<sub>ii</sub> / (1 − h<sub>ii</sub>)</td><td>1보다 크면 영향점(4/n을 쓰는 책도 있어요)</td><td><code>cooks.distance(model)</code></td></tr>
+<tr><th>DFFITS</th><td>스튜던트화 잔차 × √(h<sub>ii</sub> / (1 − h<sub>ii</sub>))</td><td>절댓값이 2 × √((k + 1) / n)를 넘으면 영향점</td><td><code>dffits(model)</code></td></tr>
+</tbody></table></div>
+<p>레버리지 h<sub>ii</sub>는 "이 점의 y가 자기 자신의 적합값을 얼마나 끌어당기나"를 나타내요. 모든 h<sub>ii</sub>의 합은 모수 개수(k + 1)이고 0과 1 사이예요. x가 평균에서 멀수록 커져요. Cook 거리는 i번째 점을 빼고 다시 회귀했을 때 모든 적합값이 얼마나 변하는지를 하나로 모은 값이에요. DFFITS는 그 점의 적합값 하나가 변하는 정도예요. <code>influence.measures(model)</code>이 이 측도들을 한 번에 보여 주고 영향점에 별표를 달아요.</p>
+<figure class="ex">
+<figcaption>점 하나가 기울기를 0.9에서 0.1로 바꾸는 예</figcaption>
+<p>앞의 한빛몰 다섯 점(기울기 0.9)에 여섯째 점 (x = 9, y = 3)을 추가해요. 한빛몰이 광고를 크게 늘린 달에 매출이 오히려 낮았다고 해요.</p>
+<ol class="steps">
+<li>여섯 점으로 다시 회귀하면 ŷ = 3.433 + 0.1x예요. 기울기가 0.9에서 0.1로 줄어서 광고가 효과 없어 보여요.</li>
+<li>x̄ = 24 / 6 = 4이고 S<sub>xx</sub> = 9 + 4 + 1 + 0 + 1 + 25 = 40이에요. 여섯째 점의 레버리지는 h = 1/6 + (9 − 4)² / 40 = 0.1667 + 0.625 = 0.792예요. 기준 2 × 2 / 6 = 0.667보다 커요.</li>
+<li>여섯째 점의 잔차는 3 − (3.433 + 0.9) = −1.333이에요. 이 모형의 s = 1.615예요.</li>
+<li>표준화 잔차는 −1.333 / (1.615 × √(1 − 0.792)) = −1.333 / 0.737 = −1.81이에요. 절댓값이 2보다 작아서 이상치로 안 잡혀요.</li>
+<li>Cook 거리는 (−1.81)² / 2 × 0.792 / 0.208 = 1.636 × 3.81 = 6.2예요. 기준 1을 훌쩍 넘어서 영향점이에요.</li>
+<li>스튜던트화 잔차는 −3.67이고 DFFITS는 −3.67 × √(0.792 / 0.208) = −7.16이에요. 기준 2 × √(2 / 6) = 1.155를 크게 넘어요.</li>
+</ol>
+<div class="tbl"><table>
+<thead><tr><th>점(x, y)</th><th>레버리지 h</th><th>표준화 잔차</th><th>Cook 거리</th><th>DFFITS</th></tr></thead>
+<tbody>
+<tr><td>(1, 2)</td><td>0.392</td><td>−1.22</td><td>0.477</td><td>−1.07</td></tr>
+<tr><td>(2, 3)</td><td>0.267</td><td>−0.46</td><td>0.038</td><td>−0.25</td></tr>
+<tr><td>(3, 5)</td><td>0.192</td><td>0.87</td><td>0.090</td><td>0.41</td></tr>
+<tr><td>(4, 4)</td><td>0.167</td><td>0.11</td><td>0.001</td><td>0.04</td></tr>
+<tr><td>(5, 6)</td><td>0.192</td><td>1.42</td><td>0.240</td><td>0.85</td></tr>
+<tr><td class="hit">(9, 3)</td><td class="hit">0.792</td><td class="hit">−1.81</td><td class="hit">6.216</td><td class="hit">−7.16</td></tr>
+</tbody></table></div>
+<p>레버리지가 높은 점은 회귀선을 자기 쪽으로 끌어당겨서 잔차가 작아 보이는 함정이 있어요. 그래서 표준화 잔차만 보면 이 점을 놓치고 Cook 거리와 DFFITS가 찾아내요. 다섯 점으로만 구한 기울기는 0.9이고 이 점이 기울기를 혼자 0.1로 바꿨어요.</p>
+</figure>
+<div class="mix"><h4>이상치와 레버리지와 영향점</h4>
+<ul>
+<li>이상치는 y 방향으로 멀리 있는 점이에요. 잔차가 커요.</li>
+<li>높은 레버리지 점은 x 방향으로 멀리 있는 점이에요. 잔차는 작을 수 있어요.</li>
+<li>영향점은 뺐을 때 회귀 결과가 크게 바뀌는 점이고 Cook 거리와 DFFITS로 잡아요. 이상치나 높은 레버리지가 곧 영향점은 아니에요. 회귀선 가까이에 있는 높은 레버리지 점은 영향이 작아요.</li>
+</ul></div>
+<p class="tip">"Cook 거리가 1보다 크면 영향점", "레버리지의 평균은 (k + 1) / n", "DFFITS는 적합값의 변화" 같은 정의 문제가 나와요. 영향점이 발견되면 바로 지우지 않고 입력 오류인지 먼저 확인하고 점을 뺀 결과와 넣은 결과를 둘 다 보는 것이 순서예요.</p>
+<div class="try">
+<p>n = 25이고 독립변수가 3개(모수 4개)인 모형에서 어떤 점의 레버리지가 0.40이에요. 레버리지 기준 2 × (k + 1) / n을 구하고 이 점이 높은 레버리지인지 판단하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 기준 0.32, 높은 레버리지예요</p>
+<p>2 × 4 / 25 = 0.32예요. 0.40 &gt; 0.32라서 높은 레버리지 점이에요. 레버리지의 평균은 4 / 25 = 0.16이고 이 점은 평균의 2.5배예요. 높은 레버리지 점이 곧 영향점은 아니라서 Cook 거리를 같이 봐요.</p>
+</details>
+</div>
+
+<h3 id="k12-13">다항회귀는 곡선도 선형 모형으로 맞춰요<span class="sub">x², 교호작용</span></h3>
+<p>점들이 곡선으로 놓여 있으면 직선은 맞지 않아요. 독립변수에 제곱항을 넣은 식 y = β<sub>0</sub> + β<sub>1</sub>x + β<sub>2</sub>x²이 다항회귀(polynomial regression)예요. x와 x²을 서로 다른 두 독립변수로 보면 계수가 여전히 일차식으로 들어가서 같은 최소제곱법으로 풀어요. 선형성 가정은 계수가 일차식으로 들어가는지를 봐요. 변수 모양은 상관없어요.</p>
+<p>women 데이터는 몸무게가 키에 따라 직선보다 조금 더 가파르게 늘어요. 직선으로 맞춘 잔차가 U자로 놓이는데(가운데는 음수, 양 끝은 양수) 제곱항을 넣으면 사라져요.</p>
+<figure class="ex">
+<figcaption>weight ~ height + I(height^2)</figcaption>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>summary(lm(weight ~ height + I(height^2), data = women))</kbd>
+<samp>Call:
+lm(formula = weight ~ height + I(height^2), data = women)
+
+Residuals:
+     Min       1Q   Median       3Q      Max
+-0.50941 -0.29611 -0.00941  0.28615  0.59706
+
+Coefficients:
+             Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept) 261.87818   25.19677  10.393 2.36e-07 ***
+height       -7.34832    0.77769  -9.449 6.58e-07 ***
+I(height^2)   0.08306    0.00598  13.891 9.32e-09 ***
+---
+Signif. codes:  0 &lsquo;***&rsquo; 0.001 &lsquo;**&rsquo; 0.01 &lsquo;*&rsquo; 0.05 &lsquo;.&rsquo; 0.1 &lsquo; &rsquo; 1
+
+Residual standard error: 0.3841 on 12 degrees of freedom
+Multiple R-squared:  0.9995,	Adjusted R-squared:  0.9994
+F-statistic: 1.139e+04 on 2 and 12 DF,  p-value: &lt; 2.2e-16</samp></pre>
+<ol class="steps">
+<li>제곱항의 p-값이 9.32e-09로 유의해요. 직선보다 곡선이 낫다는 뜻이에요.</li>
+<li>Residual standard error가 1.525에서 0.3841로, 수정 R²가 0.9903에서 0.9994로 좋아졌어요.</li>
+<li>R에서 제곱항은 <code>I(height^2)</code>로 써야 해요. I()를 빼고 <code>height^2</code>만 쓰면 formula 문법에서 다른 뜻이라 제곱항이 안 들어가요. <code>poly(height, 2)</code>를 써도 돼요.</li>
+<li>height와 height²의 상관은 0.9996이라 두 변수가 거의 같이 움직여요. 다항회귀는 공선성이 생기기 쉬운 모형이에요. 평균을 뺀(중심화한) 키를 쓰면 상관이 0으로 줄어요.</li>
+<li>차수를 올리면 R²는 반드시 오르지만 새 자료 예측은 나빠질 수 있어요. 가장 높은 차수 계수가 유의한지를 보며 차수를 정해요. 보통 2차나 3차까지만 써요.</li>
+</ol>
+</figure>
+<p>독립변수가 둘 이상일 때 한 변수의 효과가 다른 변수 값에 따라 달라지면 교호작용(interaction)을 넣어요. y = β<sub>0</sub> + β<sub>1</sub>x<sub>1</sub> + β<sub>2</sub>x<sub>2</sub> + β<sub>3</sub>x<sub>1</sub>x<sub>2</sub>예요. R에서는 <code>lm(y ~ x1 * x2)</code>가 x1, x2, x1:x2를 모두 넣어요. x2가 한 단위 늘 때 y의 변화가 β<sub>2</sub> + β<sub>3</sub>x<sub>1</sub>이라서 x1에 따라 기울기가 달라져요. 광고 효과가 가격 수준에 따라 달라지는 상황이 그 예예요.</p>
+<p class="tip">다항회귀가 "비선형 회귀"인지 묻는 보기가 있어요. 계수가 일차식으로 들어가서 선형회귀 모형이고 비선형 관계를 표현할 뿐이에요. 제곱항을 넣었는데 낮은 차수 항(x)을 빼는 것도 보통 하지 않아요.</p>
+<div class="try">
+<p>회귀식 ŷ = 12 − 4x + 0.5x²에서 x = 2와 x = 6일 때 예측값을 구하세요. 이 곡선의 최솟값 위치는 어디예요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> x = 2에서 6, x = 6에서 6, 최솟값 위치는 x = 4</p>
+<p>x = 2이면 12 − 8 + 0.5 × 4 = 6이에요. x = 6이면 12 − 24 + 0.5 × 36 = 6이에요. 두 값이 같으니 대칭축은 두 x의 가운데인 x = 4예요. 공식으로는 −β<sub>1</sub> / (2β<sub>2</sub>) = 4 / (2 × 0.5) = 4이고 이때 값은 12 − 16 + 8 = 4예요.</p>
+</details>
+</div>
+
+<h3 id="k12-14">규제 회귀는 계수 크기에 벌점을 줘요<span class="sub">릿지, 라쏘, 엘라스틱넷</span></h3>
+<p>변수가 많고 서로 겹치면 최소제곱 계수가 불안정하게 커져요. 표본에서는 잘 맞고 새 자료에서는 빗나가요(과적합). 계수가 너무 커지지 못하게 손실에 벌점을 더하는 방법이 규제(정규화, regularization) 회귀예요. 벌점의 세기를 정하는 λ(람다)는 크면 계수를 더 강하게 줄여요. λ = 0이면 그냥 최소제곱이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>방법</th><th>최소화하는 식</th><th>벌점</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>릿지(Ridge)</th><td>SSE + λ Σβ<sub>j</sub>²</td><td>L2(계수 제곱합)</td><td>계수를 줄이지만 정확히 0으로 만들지는 않아요. 공선성이 있을 때 안정해요</td></tr>
+<tr><th>라쏘(Lasso)</th><td>SSE + λ Σ|β<sub>j</sub>|</td><td>L1(계수 절댓값 합)</td><td>일부 계수를 정확히 0으로 만들어서 변수 선택이 돼요</td></tr>
+<tr><th>엘라스틱넷(Elastic Net)</th><td>SSE + λ₁ Σ|β<sub>j</sub>| + λ₂ Σβ<sub>j</sub>²</td><td>L1과 L2를 섞음</td><td>공선성이 큰 변수 묶음을 함께 남기거나 함께 없애요. 라쏘는 그중 하나만 고르는 경향이 있어요</td></tr>
+</tbody></table></div>
+<p>세 방법 모두 절편은 벌점에 넣지 않고 변수들의 단위가 다르면 벌점이 불공평해지므로 먼저 표준화(평균 0, 표준편차 1)해요. λ는 교차검증(cross-validation)으로 정해요. R에서는 glmnet 패키지의 <code>glmnet(x, y, alpha = 0)</code>이 릿지, <code>alpha = 1</code>이 라쏘, 그 사이 값이 엘라스틱넷이에요. <code>cv.glmnet</code>이 λ를 골라 줘요.</p>
+<p>왜 L1은 0을 만들고 L2는 안 만드는지는 단순한 한 변수 경우로 손에 잡혀요. 평균을 뺀 x, y에서 최소제곱 기울기는 S<sub>xy</sub> / S<sub>xx</sub>예요. 릿지의 해는 분모에 λ가 더해진 S<sub>xy</sub> / (S<sub>xx</sub> + λ)이고 λ가 커져도 분모만 커지니 0에 다가가기만 해요. 라쏘의 해는 분자에서 λ / 2를 빼는 꼴이라 분자가 0 아래로 내려가는 순간 계수가 0에서 멈춰요.</p>
+<figure class="ex">
+<figcaption>한빛몰 자료에서 λ를 키울 때 기울기 변화</figcaption>
+<p>앞의 다섯 점은 S<sub>xy</sub> = 9, S<sub>xx</sub> = 10이에요. 릿지는 9 / (10 + λ), 라쏘는 (9 − λ / 2) / 10(0 미만이면 0)이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>λ</th><th>최소제곱</th><th>릿지 기울기</th><th>라쏘 기울기</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0.9</td><td>9 / 10 = 0.900</td><td>0.900</td></tr>
+<tr><td>2</td><td>0.9</td><td>9 / 12 = 0.750</td><td>(9 − 1) / 10 = 0.800</td></tr>
+<tr><td>5</td><td>0.9</td><td>9 / 15 = 0.600</td><td>(9 − 2.5) / 10 = 0.650</td></tr>
+<tr><td>10</td><td>0.9</td><td>9 / 20 = 0.450</td><td>(9 − 5) / 10 = 0.400</td></tr>
+<tr><td>18</td><td>0.9</td><td>9 / 28 = 0.321</td><td class="hit">(9 − 9) / 10 = 0</td></tr>
+<tr><td>40</td><td>0.9</td><td>9 / 50 = 0.180</td><td class="hit">0</td></tr>
+</tbody></table></div>
+<p>릿지는 λ가 커져도 0.321, 0.180으로 0에 닿지 않고 라쏘는 λ = 18에서 0이 돼요. 변수가 여럿이면 라쏘는 λ를 키우면서 쓸모없는 변수부터 차례로 0으로 만들어 변수 선택 효과를 내요.</p>
+</figure>
+<div class="mix"><h4>릿지와 라쏘</h4>
+<ul>
+<li>릿지는 L2 벌점이고 계수를 작게 만들지만 0으로는 만들지 못해요. 변수가 그대로 남아요.</li>
+<li>라쏘는 L1 벌점이고 일부 계수를 정확히 0으로 만들어서 변수가 줄어요.</li>
+<li>둘 다 λ가 클수록 계수가 작아지고 편향은 커지지만 분산은 줄어요. λ가 너무 크면 모형이 지나치게 단순해져요(과소적합).</li>
+</ul></div>
+<p class="tip">"변수 선택 효과가 있는 규제 방법은?"의 답은 라쏘(L1)예요. "공선성이 있을 때 계수를 안정시키는" 쪽은 릿지가 대표로 나오고 둘을 섞은 것이 엘라스틱넷이에요. 규제 회귀의 계수는 최소제곱 계수보다 절댓값이 같거나 작은 쪽으로 줄어들어요.</p>
+<div class="try">
+<p>변수 하나 모형에서 S<sub>xy</sub> = 24, S<sub>xx</sub> = 8이에요. 최소제곱 기울기와 λ = 4인 릿지 기울기를 구하세요. 라쏘(SSE + λ|β|)에서 기울기가 0이 되는 최소 λ는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 3.0, 2.0, λ = 48</p>
+<p>최소제곱은 24 / 8 = 3.0이에요. 릿지는 24 / (8 + 4) = 2.0이에요. 라쏘의 기울기는 (24 − λ / 2) / 8이고 분자가 0이 되는 λ = 48에서부터 0이에요.</p>
+</details>
+</div>
+
+<h3 id="k12-15">로지스틱 회귀는 분류 단원에서 다뤄요<span class="sub">결과가 두 범주일 때</span></h3>
+<p>종속변수가 연속값이 아니고 합격과 불합격처럼 두 범주이면 선형회귀 대신 로지스틱 회귀를 써요. 확률을 0에서 1 사이로 유지하는 로짓 변환을 써서 풀고 R에서는 <code>glm(y ~ x, family = binomial)</code>이에요. 계수 해석(오즈비)과 summary(glm) 읽는 법은 분류분석 단원에서 다뤄요.</p>
+
+<div class="mix"><h4>R 함수 이름 짝짓기</h4>
+<ul>
+<li><code>lm</code>은 선형회귀 모형을 만들고 <code>summary</code>는 계수 표와 R²를 보여요.</li>
+<li><code>predict</code>는 예측값과 신뢰구간, 예측구간을 구해요. <code>residuals</code>(<code>resid</code>)는 잔차, <code>fitted</code>는 적합값이에요.</li>
+<li><code>step</code>은 변수 선택, <code>car::vif</code>는 VIF, <code>cooks.distance</code>는 Cook 거리, <code>hatvalues</code>는 레버리지예요.</li>
+<li><code>glm(family = binomial)</code>은 로지스틱, <code>glmnet</code>은 릿지, 라쏘, 엘라스틱넷이에요.</li>
+</ul></div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/playlist?list=PLBIeYeqQlu8vD1SrHO10Beta26th8Lr-K">Adsp 자격시험 강의 재생목록</a><span>Datarian, 한국어 영상 30개. 회귀분석, 다중회귀, 로지스틱 영상이 들어 있어요</span></li>
+<li><a href="https://www.youtube.com/playlist?list=PLno8wKm9Wlnnu28jD1w8pYw8vjkm5xQpx">ADsP 3과목 재생목록</a><span>데이터에듀(민트책 저자 채널). 통계분석 회귀 부분을 책과 같이 보면 좋아요</span></li>
+<li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/summary.lm.html">R 문서 summary.lm</a><span>summary(lm) 출력의 각 칸 정의</span></li>
+<li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/step.html">R 문서 step</a><span>변수 선택 함수의 direction과 AIC 계산</span></li>
+<li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/influence.measures.html">R 문서 influence.measures</a><span>레버리지, Cook 거리, DFFITS 정의와 기준</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study11.html"><small>앞 단원</small>11. 기초 통계분석</a>
+<a class="quiz" href="quiz.html#u12"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study13.html"><small>다음 단원</small>13. 다변량 분석</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KDATA 데이터분석 준전문가(ADsP) 자격소개 https://www.dataq.or.kr/www/sub/a_06.do , 2026-12-10 확인. 3과목(데이터 이해 10, 데이터분석 기획 10, 데이터분석 30), 객관식 50문항, 90분, 60점 합격, 과목별 40% 미만 과락. 같이 보기 영상은 아이리포 ADsP 모든 것 재생목록(https://www.youtube.com/playlist?list=PLDI0745yTBjWrBEfdg8P0M0v0ih6g76yl)에서 단원에 맞는 편만 골랐고 2026-12-10에 재생 가능과 조회수를 확인했어요 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

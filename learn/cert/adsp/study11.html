@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ADsP 공부 11. 기초 통계분석</title>
+<meta name="description" content="ADsP 11단원 기초 통계분석. 자료를 요약하는 기술통계로 모양을 보고 검정으로 집단의 차이가 우연인지 가려요. 어떤 검정을 쓸지는 비교하는 대상의 개수와 자료의 척도가 정해요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>ADsP</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 데이터와 데이터베이스</a></li>
+<li><a href="study2.html">2 빅데이터의 이해와 가치</a></li>
+<li><a href="study3.html">3 데이터 사이언스와 전략 인사이트</a></li>
+<li><a href="study4.html">4 분석 기획과 분석 과제 발굴</a></li>
+<li><a href="study5.html">5 분석 방법론과 프로젝트 관리</a></li>
+<li><a href="study6.html">6 분석 마스터 플랜과 우선순위</a></li>
+<li><a href="study7.html">7 분석 거버넌스와 성숙도</a></li>
+<li><a href="study8.html">8 R 기초</a></li>
+<li><a href="study9.html">9 데이터 마트와 전처리</a></li>
+<li><a href="study10.html">10 통계학 개론과 확률</a></li>
+<li class="here"><a href="study11.html" aria-current="page">11 기초 통계분석</a>
+<ol>
+<li><a href="#k11-1">중심 위치를 나타내는 값</a></li>
+<li><a href="#k11-2">흩어진 정도를 나타내는 값</a></li>
+<li><a href="#k11-3">사분위수와 상자그림 계산</a></li>
+<li><a href="#k11-4">왜도와 첨도</a></li>
+<li><a href="#k11-5">자료를 그림으로 보기</a></li>
+<li><a href="#k11-6">단일 표본 t 검정</a></li>
+<li><a href="#k11-7">대응 표본 t 검정</a></li>
+<li><a href="#k11-8">독립 표본 t 검정과 등분산 검정</a></li>
+<li><a href="#k11-9">일원 분산분석</a></li>
+<li><a href="#k11-10">이원 분산분석과 교호작용</a></li>
+<li><a href="#k11-11">사후검정</a></li>
+<li><a href="#k11-12">카이제곱 검정</a></li>
+<li><a href="#k11-13">비모수 검정</a></li>
+<li><a href="#k11-14">상관분석</a></li>
+<li><a href="#k11-15">R 출력으로 검정 읽기와 검정 고르기</a></li>
+</ol></li>
+<li><a href="study12.html">12 회귀분석</a></li>
+<li><a href="study13.html">13 다변량 분석</a></li>
+<li><a href="study14.html">14 시계열 분석</a></li>
+<li><a href="study15.html">15 데이터 마이닝 개요와 모델 평가</a></li>
+<li><a href="study16.html">16 분류분석 1, 로지스틱 회귀와 의사결정나무</a></li>
+<li><a href="study17.html">17 분류분석 2, 앙상블과 인공신경망</a></li>
+<li><a href="study18.html">18 군집분석</a></li>
+<li><a href="study19.html">19 연관분석</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u11">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 10">
+<section id="k11">
+<h2>기초 통계분석</h2>
+<p class="where">3과목 데이터분석, 통계분석 (기초 통계분석: 기술통계, 그래프, t 검정, 분산분석, 카이제곱 검정, 비모수 검정, 상관분석)</p>
+<p class="gist">자료를 요약하는 <b>기술통계</b>로 모양을 보고 검정으로 집단의 차이가 우연인지 가려요. 어떤 검정을 쓸지는 비교하는 대상의 개수와 자료의 척도가 정해요.</p>
+<p>앞 단원에서 만든 가설검정의 틀을 이제 실제 자료에 적용해요. 먼저 평균, 분산, 사분위수, 왜도와 첨도로 자료를 요약하고 그래프로 읽는 법을 익혀요. 그다음 집단이 하나, 둘, 셋 이상일 때의 평균 비교와 범주형 자료의 카이제곱 검정, 정규성을 가정하지 않는 비모수 검정을 차례로 풀어요. 마지막에 두 변수의 관계를 재는 상관분석과 R 출력 읽는 법으로 마무리해요. 계산은 손으로 풀리는 크기로 맞췄고 R 출력은 시험에서 보는 모양 그대로 실었어요.</p>
+
+<h3 id="k11-1">중심 위치를 나타내는 값<span class="sub">평균, 중앙값, 최빈값</span></h3>
+<p>기술통계(descriptive statistics)는 가진 자료를 몇 개의 숫자와 그림으로 줄여서 보여 주는 방법이에요. 자료 전체를 대표하는 값이 중심 위치(central tendency)이고 세 가지를 써요.</p>
+<p>평균(mean)은 모두 더해 개수로 나눈 값 x̄ = Σxᵢ / n이에요. 모든 값을 쓰니 정보가 많지만 극단적인 값에 끌려가요. 중앙값(median)은 크기순으로 세웠을 때 가운데 값이고 개수가 짝수면 가운데 두 값의 평균이에요. 이상값에 거의 흔들리지 않아요. 최빈값(mode)은 가장 자주 나온 값이에요. 범주형 자료에도 쓸 수 있는 유일한 위치 값이고 하나가 아닐 수도 있어요.</p>
+<p>세 값의 위치는 분포 모양을 알려 줘요. 좌우 대칭이면 셋이 같거나 가까워요. 오른쪽으로 꼬리가 길면(소득, 구매액, 대기 시간) 평균이 가장 크고 그다음이 중앙값, 최빈값이 가장 작아요. 왼쪽으로 꼬리가 길면 순서가 반대예요.</p>
+<figure class="ex">
+<figcaption>이상값이 평균과 중앙값에 미치는 영향</figcaption>
+<p>한빛몰 아홉 개 지점의 일 주문 건수가 2, 4, 4, 5, 7, 8, 9, 12, 25건이에요.</p>
+<ol class="steps">
+<li>합이 76이므로 평균은 76 / 9 = 8.44건이고 크기순으로 다섯 번째인 7건이 중앙값이에요.</li>
+<li>4건이 두 번 나와서 최빈값이에요.</li>
+<li>25건 지점을 빼고 8개로 계산하면 평균은 51 / 8 = 6.38이고 중앙값은 (5 + 7) / 2 = 6이에요. 25 하나가 평균을 2건 넘게 끌어올렸고 중앙값은 1건 움직였어요.</li>
+<li>평균 8.44 &gt; 중앙값 7 &gt; 최빈값 4이라 오른쪽 꼬리가 긴 분포예요.</li>
+</ol>
+</figure>
+<p class="tip">이상값이 있거나 한쪽으로 치우친 자료를 대표하는 값으로는 중앙값이 알맞아요. 평균, 중앙값, 최빈값의 크기 순서를 보고 치우침의 방향을 읽는 보기가 나와요.</p>
+
+<h3 id="k11-2">흩어진 정도를 나타내는 값<span class="sub">범위, 분산, 표준편차, 변동계수</span></h3>
+<p>평균이 같아도 자료가 모여 있는지 흩어져 있는지는 달라요. 산포(dispersion)를 나타내는 값은 다음과 같아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>값</th><th>식</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>범위(range)</th><td>최댓값 - 최솟값</td><td>두 값만 써서 이상값에 약해요</td></tr>
+<tr><th>분산(variance)</th><td>s² = Σ(xᵢ - x̄)² / (n - 1)</td><td>평균과의 차이를 제곱해 평균 낸 값이에요. 단위가 제곱이 돼요</td></tr>
+<tr><th>표준편차(standard deviation)</th><td>s = √s²</td><td>원래 자료와 단위가 같아요</td></tr>
+<tr><th>변동계수(coefficient of variation)</th><td>CV = s / x̄ (또는 × 100%)</td><td>단위가 없어서 단위나 크기가 다른 자료의 흩어짐을 비교해요</td></tr>
+<tr><th>사분위범위(IQR)</th><td>Q3 - Q1</td><td>가운데 50%의 폭이라서 이상값에 강해요</td></tr>
+</tbody></table></div>
+<p>분산을 n - 1로 나누는 이유는 앞 단원에서 본 불편성 때문이에요. R의 <code>var</code>와 <code>sd</code>도 n - 1을 써요. 모집단 전체를 가진 경우에만 n으로 나눠요.</p>
+<figure class="ex">
+<figcaption>분산, 표준편차, 변동계수 손계산</figcaption>
+<p>다섯 상품의 일 판매량이 8, 10, 10, 12, 15개예요.</p>
+<ol class="steps">
+<li>평균은 55 / 5 = 11이에요.</li>
+<li>평균과의 차이는 -3, -1, -1, 1, 4이고 제곱하면 9, 1, 1, 1, 16이라 제곱합이 28이에요.</li>
+<li>표본분산은 28 / (5 - 1) = 7이고 표준편차는 √7 = 2.65예요. n으로 나누면 5.6이 되는데 모분산 쪽 값이에요.</li>
+<li>변동계수는 2.65 / 11 = 0.24, 곧 24%예요. 범위는 15 - 8 = 7이에요.</li>
+</ol>
+<p>같은 날 가격이 1,000원 안팎인 상품의 표준편차가 100원이고 50,000원 안팎인 상품이 2,000원이라고 해요. 표준편차만 보면 후자가 20배 흩어져 있어 보이지만 변동계수는 0.10과 0.04라서 상대적으로는 전자가 더 흩어져 있어요.</p>
+</figure>
+<div class="mix"><h4>표준편차와 변동계수</h4>
+<p>표준편차는 자료와 같은 단위의 절대적인 흩어짐이고 변동계수는 평균 대비 상대적인 흩어짐이에요. 키(cm)와 몸무게(kg)처럼 단위가 다른 자료나 평균 크기가 크게 다른 두 집단은 변동계수로 비교해요.</p></div>
+<div class="try">
+<p>자료 3, 5, 7, 9, 11의 표본분산과 변동계수를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 분산 10, 변동계수 √10 / 7 ≈ 0.45</p>
+<p>풀이 평균은 7이고 편차 제곱은 16, 4, 0, 4, 16으로 합이 40이에요. 40 / 4 = 10이고 표준편차 3.16을 평균 7로 나누면 0.45예요.</p>
+</details>
+</div>
+<div class="try">
+<p>모든 자료에 5를 더하면 평균, 분산, 변동계수는 각각 어떻게 변할까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 평균은 5 늘고 분산은 그대로, 변동계수는 줄어요</p>
+<p>풀이 평균은 5 커지고 편차는 변하지 않아 분산과 표준편차는 그대로예요. 변동계수는 같은 표준편차를 더 커진 평균으로 나누니 작아져요.</p>
+</details>
+</div>
+
+<h3 id="k11-3">사분위수와 상자그림 계산<span class="sub">Q1, Q3, IQR, 울타리</span></h3>
+<p>사분위수(quartile)는 크기순으로 정렬한 자료를 4등분하는 세 값이에요. 제1사분위수 Q1은 아래 25%의 경계, Q2는 중앙값, 제3사분위수 Q3은 아래 75%의 경계예요. Q3 - Q1이 사분위범위(IQR)이고 가운데 절반의 폭이에요. 백분위수(percentile)는 같은 방식으로 100등분했을 때의 경계이고 Q1이 25백분위수예요.</p>
+<p>사분위수를 계산하는 방법은 책마다 조금 달라요. R의 <code>quantile</code> 기본은 위치 1 + (n - 1)p를 구해 이웃한 두 값을 비례 배분하는 방법이에요. 자료가 9개이면 Q1은 3번째 값이고 Q3은 7번째 값이에요. 방법에 따라 값이 달라질 수 있으니 문제에 방법이 적혀 있으면 그대로 따라요.</p>
+<p>상자그림(box plot)의 수염은 Q1 - 1.5 × IQR과 Q3 + 1.5 × IQR 안쪽에서 가장 멀리 있는 자료까지 그리고 그 바깥의 자료는 점으로 따로 찍어 이상값으로 봐요. 이 두 경계를 울타리(fence)라 불러요.</p>
+<figure class="ex">
+<figcaption>상자그림의 울타리로 이상값 찾기</figcaption>
+<p>앞의 주문 건수 2, 4, 4, 5, 7, 8, 9, 12, 25를 다시 써요.</p>
+<ol class="steps">
+<li>n = 9라서 Q1은 3번째인 4이고 Q2는 5번째인 7이고 Q3은 7번째인 9예요.</li>
+<li>IQR = 9 - 4 = 5예요.</li>
+<li>아래 울타리는 4 - 1.5 × 5 = -3.5이고 위 울타리는 9 + 1.5 × 5 = 16.5예요.</li>
+<li>25는 16.5보다 커서 이상값이에요. 수염은 울타리 안쪽에서 가장 큰 값인 12까지 그려요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>x &lt;- c(2, 4, 4, 5, 7, 8, 9, 12, 25)</kbd>
+&gt; <kbd>summary(x)</kbd>
+<samp>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+  2.000   4.000   7.000   8.444   9.000  25.000 </samp>
+&gt; <kbd>IQR(x)</kbd>
+<samp>[1] 5</samp>
+&gt; <kbd>sd(x)</kbd>
+<samp>[1] 6.912147</samp></pre>
+<p><code>summary</code>는 최솟값, 1사분위수, 중앙값, 평균, 3사분위수, 최댓값을 한 번에 보여 줘요. 평균 8.444가 중앙값 7보다 크다는 점에서 오른쪽 꼬리를 읽을 수 있어요.</p>
+<div class="try">
+<p>어느 자료에서 Q1 = 20, Q3 = 32예요. 상자그림에서 이상값으로 찍히는 기준은 어떤 값을 벗어날 때일까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 2보다 작거나 50보다 큰 값</p>
+<p>풀이 IQR = 12이고 1.5 × 12 = 18이에요. 아래 20 - 18 = 2, 위 32 + 18 = 50이에요.</p>
+</details>
+</div>
+
+<h3 id="k11-4">왜도와 첨도<span class="sub">분포의 치우침과 뾰족함</span></h3>
+<p>왜도(skewness)는 분포가 좌우 어느 쪽으로 치우쳤는지를 나타내요. 공식은 g₁ = [Σ(xᵢ - x̄)³ / n] / [Σ(xᵢ - x̄)² / n]^(3/2)이에요. 대칭이면 0이에요. 양수는 오른쪽 꼬리가 길고 평균 &gt; 중앙값 &gt; 최빈값이에요. 음수는 왼쪽 꼬리가 길고 평균 &lt; 중앙값 &lt; 최빈값이에요. 부호가 꼬리의 방향을 말해요. 봉우리가 왼쪽에 있어도 꼬리가 오른쪽이면 양수예요.</p>
+<p>첨도(kurtosis)는 분포가 얼마나 뾰족하고 꼬리가 두꺼운지를 나타내요. g₂ = [Σ(xᵢ - x̄)⁴ / n] / [Σ(xᵢ - x̄)² / n]²이고 정규분포는 3이에요. 이 값에서 3을 뺀 초과첨도(excess kurtosis)를 쓰는 곳도 많아서 이때는 정규분포가 0이에요. 기준을 정규분포로 두고 0보다 크면 정규보다 뾰족하고 꼬리가 두꺼워요. 0보다 작으면 정규보다 납작해요.</p>
+<figure class="ex">
+<figcaption>왜도 손계산</figcaption>
+<p>자료 1, 2, 2, 3, 12의 왜도를 구해요.</p>
+<ol class="steps">
+<li>평균은 20 / 5 = 4예요. 편차는 -3, -2, -2, -1, 8이에요.</li>
+<li>편차의 제곱합은 9 + 4 + 4 + 1 + 64 = 82이고 n으로 나눈 2차 모멘트는 16.4예요.</li>
+<li>편차의 세제곱합은 -27 - 8 - 8 - 1 + 512 = 468이고 3차 모멘트는 93.6이에요.</li>
+<li>g₁ = 93.6 / 16.4^1.5 = 93.6 / 66.4 = 1.41이에요. 양수이고 12가 오른쪽으로 길게 늘어난 모양이에요.</li>
+</ol>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>분포 모양</th><th>왜도</th><th>평균, 중앙값, 최빈값</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>오른쪽 꼬리가 긺</th><td>양수</td><td>평균 &gt; 중앙값 &gt; 최빈값</td><td>소득, 주문 금액, 대기 시간</td></tr>
+<tr><th>좌우 대칭</th><td>0</td><td>세 값이 같음</td><td>정규분포</td></tr>
+<tr><th>왼쪽 꼬리가 긺</th><td>음수</td><td>평균 &lt; 중앙값 &lt; 최빈값</td><td>쉬운 시험의 점수</td></tr>
+</tbody></table></div>
+<p class="tip">첨도는 기준을 먼저 읽어요. 3을 기준으로 하는 정의에서 정규분포는 3이고 3을 뺀 정의에서는 0이에요. 첨도가 클수록 뾰족하고 양쪽 꼬리가 두껍다는 방향은 어느 쪽이든 같아요.</p>
+<div class="try">
+<p>어느 반 시험 점수의 평균이 82점, 중앙값이 86점이에요. 왜도의 부호와 꼬리의 방향은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 음수, 왼쪽 꼬리</p>
+<p>풀이 평균이 중앙값보다 작으니 낮은 점수 몇 개가 평균을 끌어내렸어요. 왼쪽으로 꼬리가 길고 왜도는 음수예요.</p>
+</details>
+</div>
+
+<h3 id="k11-5">자료를 그림으로 보기<span class="sub">히스토그램, 상자그림, 산점도, 줄기와 잎</span></h3>
+<p>그래프는 숫자 요약이 놓치는 모양을 보여 줘요. 어떤 변수에 어떤 그림을 쓰는지가 시험 포인트예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>그래프</th><th>자료</th><th>읽는 것</th></tr></thead>
+<tbody>
+<tr><th>막대그래프</th><td>범주형 한 변수</td><td>범주별 빈도. 막대 사이를 띄워요</td></tr>
+<tr><th>히스토그램(histogram)</th><td>연속형 한 변수</td><td>구간별 도수로 분포의 모양, 치우침, 봉우리 수를 봐요. 막대를 붙여 그려요</td></tr>
+<tr><th>상자그림(box plot)</th><td>연속형 한 변수, 집단별 비교</td><td>Q1, 중앙값, Q3와 이상값을 한 번에 봐요</td></tr>
+<tr><th>산점도(scatter plot)</th><td>연속형 두 변수</td><td>관계의 방향, 강도, 직선 여부, 이상점</td></tr>
+<tr><th>줄기와 잎 그림</th><td>작은 연속형 자료</td><td>원래 값을 남기면서 분포 모양을 보여 줘요</td></tr>
+<tr><th>원그래프, 띠그래프</th><td>범주형 비율</td><td>전체에서 차지하는 비율</td></tr>
+</tbody></table></div>
+<p>히스토그램은 구간(계급) 폭에 따라 모양이 달라져요. 폭이 너무 좁으면 들쭉날쭉하고 너무 넓으면 특징이 사라져요. 상자그림에서 상자는 Q1에서 Q3까지이고 상자 안의 선이 중앙값이에요. 중앙값이 상자의 가운데에서 한쪽으로 치우치거나 수염의 길이가 다르면 분포가 치우쳤다는 신호예요. 산점도는 점이 오른쪽 위로 올라가면 양의 관계이고 오른쪽 아래로 내려가면 음의 관계예요. 점이 직선 주위에 촘촘할수록 선형 관계가 강해요.</p>
+<p>줄기와 잎 그림은 앞자리를 줄기, 끝자리를 잎으로 나눠 적어요. 자료 12, 15, 21, 23, 23, 28, 34이면 줄기 1에 잎 2, 5이고 줄기 2에 잎 1, 3, 3, 8이고 줄기 3에 잎 4예요. 옆으로 눕히면 히스토그램과 같은 모양이 돼요.</p>
+<div class="try">
+<p>상자그림에서 중앙값 선이 상자의 아래쪽에 붙어 있고 위쪽 수염이 훨씬 길어요. 이 자료의 분포는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 오른쪽 꼬리가 긴 분포(왜도 양수)</p>
+<p>풀이 중앙값이 Q1 쪽에 붙었다는 것은 아래 절반이 촘촘하고 위쪽이 길게 흩어졌다는 뜻이에요. 위쪽 수염이 길어 오른쪽 꼬리가 길어요.</p>
+</details>
+</div>
+
+<h3 id="k11-6">단일 표본 t 검정<span class="sub">표본 평균을 기준값과 비교해요</span></h3>
+<p>집단이 하나이고 그 평균이 어떤 기준값 μ₀와 같은지 보는 검정이에요. 모분산을 모르니 표본 표준편차 s로 대신하고 검정통계량이 t 분포를 따라요. 자료가 정규분포를 따르거나 표본이 충분히 커야 해요.</p>
+<p>H₀: μ = μ₀, 검정통계량 t = (x̄ - μ₀) / (s / √n), 자유도 n - 1이에요. 대립가설이 μ ≠ μ₀이면 양측이라 |t|가 임계값보다 크면 기각해요.</p>
+<figure class="ex">
+<figcaption>라면 봉지 무게 검정</figcaption>
+<p>미래푸드는 봉지 무게를 평균 120g이라고 적어 뒀어요. 아홉 봉지를 재니 118, 121, 119, 117, 122, 116, 120, 118, 119g이에요. 유의수준 5%로 평균이 120g과 다른지 봐요.</p>
+<ol class="steps">
+<li>합은 1070이라서 x̄ = 1070 / 9 = 118.89g이에요.</li>
+<li>편차 제곱합은 28.89라서 s² = 28.89 / 8 = 3.61이고 s = 1.90이에요.</li>
+<li>표준오차는 1.90 / √9 = 0.633이에요.</li>
+<li>t = (118.89 - 120) / 0.633 = -1.754이고 자유도는 9 - 1 = 8이에요.</li>
+<li>양측 5% 임계값은 2.306이라서 |t| = 1.754가 더 작아요. 기각하지 못해요. 평균이 120g과 다르다는 증거가 부족해요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>t.test(x, mu = 120)</kbd>
+<samp>
+	One Sample t-test
+
+data:  x
+t = -1.7541, df = 8, p-value = 0.1175
+alternative hypothesis: true mean is not equal to 120
+95 percent confidence interval:
+ 117.4282 120.3496
+sample estimates:
+mean of x 
+ 118.8889 </samp></pre>
+<p>출력을 읽는 순서는 정해져 있어요. 맨 위 줄이 검정 이름이고 <code>t</code>, <code>df</code>, <code>p-value</code>가 한 줄에 나와요. p-value 0.1175가 0.05보다 커서 기각하지 못해요. 대립가설 줄이 "not equal to 120"이라서 양측검정이에요. 95% 신뢰구간 (117.43, 120.35)에 기준값 120이 들어 있다는 점이 같은 결론이에요. 양측검정에서는 신뢰구간이 기준값을 포함하면 기각하지 못하고 포함하지 않으면 기각해요.</p>
+<p class="tip">R 출력 문제는 p-value와 유의수준의 비교, 신뢰구간이 가설의 값을 포함하는지, 대립가설 줄로 단측인지 양측인지를 묻는 꼴이 많아요. <code>alternative = "less"</code>를 주면 대립가설이 "less than"으로 바뀌어요.</p>
+
+<h3 id="k11-7">대응 표본 t 검정<span class="sub">같은 대상의 전후를 비교해요</span></h3>
+<p>같은 사람을 두 번 재거나 짝지은 두 대상을 비교하는 검정이에요. 짝마다 차이 dᵢ = 후 - 전을 구한 뒤 그 차이가 0과 다른지를 단일 표본 t 검정으로 봐요. 자유도는 짝의 수 - 1이에요. 두 측정이 같은 사람에게서 나와 서로 연결돼 있어서 사람 사이의 차이가 사라지고 순수한 변화만 남아요. 그래서 같은 자료를 독립으로 다루는 것보다 검정력이 높아요.</p>
+<figure class="ex">
+<figcaption>학습 앱 사용 전후의 점수 변화</figcaption>
+<div class="tbl"><table>
+<thead><tr><th>학생</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+<tbody>
+<tr><th>전</th><td>62</td><td>70</td><td>55</td><td>68</td><td>74</td><td>60</td><td>66</td><td>58</td></tr>
+<tr><th>후</th><td>68</td><td>75</td><td>54</td><td>76</td><td>79</td><td>66</td><td>70</td><td>65</td></tr>
+<tr><th>차이 d</th><td class="hit">6</td><td class="hit">5</td><td class="hit">-1</td><td class="hit">8</td><td class="hit">5</td><td class="hit">6</td><td class="hit">4</td><td class="hit">7</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>차이의 합은 40이라서 평균 d̄ = 5이에요. 편차 제곱합은 52이고 s_d² = 52 / 7 = 7.43이라 s_d = 2.73이에요.</li>
+<li>표준오차는 2.73 / √8 = 0.964이에요.</li>
+<li>t = 5 / 0.964 = 5.19이고 자유도는 7이에요.</li>
+<li>5% 임계값 2.365보다 훨씬 커서 기각해요. 앱을 쓴 뒤 점수가 평균 5점 올랐다고 결론 내요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>t.test(after, before, paired = TRUE)</kbd>
+<samp>
+	Paired t-test
+
+data:  after and before
+t = 5.1887, df = 7, p-value = 0.001269
+alternative hypothesis: true mean difference is not equal to 0
+95 percent confidence interval:
+ 2.721391 7.278609
+sample estimates:
+mean difference 
+              5 </samp></pre>
+<p>검정 이름이 Paired t-test이고 자유도가 짝 8쌍보다 하나 적은 7이에요. 신뢰구간 (2.72, 7.28)이 0을 포함하지 않으니 같은 결론이에요. 추정값은 두 평균의 차이 5예요.</p>
+<div class="mix"><h4>독립 표본과 대응 표본</h4>
+<p>서로 다른 사람들로 이루어진 두 집단은 독립이에요. 같은 사람의 전과 후, 쌍둥이나 부부처럼 짝지은 두 측정은 대응이에요. 대응은 두 집단의 크기가 반드시 같고 짝이 있어요. 크기가 다르면 독립이에요.</p></div>
+
+<h3 id="k11-8">독립 표본 t 검정과 등분산 검정<span class="sub">서로 다른 두 집단의 평균 차이</span></h3>
+<p>두 집단이 서로 독립일 때 평균이 같은지 보는 검정이에요. H₀: μ₁ = μ₂이고 두 집단 모두 정규분포를 따른다고 가정해요. 계산 방식은 두 집단의 모분산이 같은지에 따라 갈려요.</p>
+<p>두 모분산이 같다고 볼 수 있으면 합동분산(pooled variance) s_p² = [(n₁ - 1)s₁² + (n₂ - 1)s₂²] / (n₁ + n₂ - 2)를 구해 t = (x̄₁ - x̄₂) / √[s_p² (1/n₁ + 1/n₂)]를 써요. 자유도는 n₁ + n₂ - 2예요. 같다고 볼 수 없으면 각 분산을 따로 써서 t = (x̄₁ - x̄₂) / √(s₁²/n₁ + s₂²/n₂)를 구하고 자유도는 Welch-Satterthwaite 근사식으로 소수까지 나와요. R의 <code>t.test</code>는 기본이 이 Welch 방식이고 <code>var.equal = TRUE</code>를 줘야 합동분산 방식이에요.</p>
+<p>두 분산이 같은지는 F 검정(<code>var.test</code>)으로 먼저 봐요. H₀: σ₁² = σ₂²이고 검정통계량은 두 표본분산의 비 F = s₁² / s₂²이고 자유도는 (n₁ - 1, n₂ - 1)이에요. p-값이 유의수준보다 크면 분산이 같다고 보고 합동분산 t 검정을 써요.</p>
+<figure class="ex">
+<figcaption>두 지점의 배송 시간 비교</figcaption>
+<p>한빛몰 A 지점 여섯 건의 배송 시간(시간)은 32, 35, 30, 38, 34, 33이고 B 지점 일곱 건은 40, 44, 38, 46, 41, 42, 39예요.</p>
+<ol class="steps">
+<li>A의 평균은 202 / 6 = 33.67, 분산은 37.33 / 5 = 7.47이에요. B의 평균은 290 / 7 = 41.43, 분산은 47.71 / 6 = 7.95예요.</li>
+<li>등분산 검정은 F = 7.47 / 7.95 = 0.939이고 자유도는 (5, 6)이에요. p-값이 0.965라서 분산이 다르다는 증거가 없어요. 합동분산을 써요.</li>
+<li>s_p² = (5 × 7.47 + 6 × 7.95) / 11 = 7.73이에요. 평균 차이의 표준오차는 √[7.73 × (1/6 + 1/7)] = 1.547이에요.</li>
+<li>t = (33.67 - 41.43) / 1.547 = -5.02이고 자유도는 6 + 7 - 2 = 11이에요. 임계값 2.201보다 절댓값이 커서 기각해요. 두 지점의 평균 배송 시간이 달라요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>var.test(a, b)</kbd>
+<samp>
+	F test to compare two variances
+
+data:  a and b
+F = 0.93892, num df = 5, denom df = 6, p-value = 0.9651
+alternative hypothesis: true ratio of variances is not equal to 1
+95 percent confidence interval:
+ 0.1568120 6.5515189
+sample estimates:
+ratio of variances 
+         0.9389222 </samp>
+&gt; <kbd>t.test(a, b, var.equal = TRUE)</kbd>
+<samp>
+	Two Sample t-test
+
+data:  a and b
+t = -5.0175, df = 11, p-value = 0.0003916
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+ -11.166762  -4.357048
+sample estimates:
+mean of x mean of y 
+ 33.66667  41.42857 </samp></pre>
+<p>첫 출력에서 분산비의 95% 신뢰구간이 1을 포함하고 p-value가 0.9651이라서 등분산을 받아들여요. 두 번째 출력은 <code>var.equal = TRUE</code>라서 이름이 Two Sample t-test이고 자유도가 정수 11이에요. 신뢰구간 (-11.17, -4.36)은 μ₁ - μ₂의 구간이고 0을 포함하지 않아요. 같은 자료를 기본값인 Welch로 돌리면 이름이 Welch Two Sample t-test이고 자유도가 10.797로 소수가 나와요. p-value는 0.000406이에요.</p>
+<p class="tip">출력의 첫 줄과 자유도 모양으로 어떤 검정인지 알아봐요. 자유도가 소수이면 Welch, 정수 n₁ + n₂ - 2이면 합동분산, 단일 표본과 대응은 n - 1이에요. 신뢰구간에 0이 들어 있으면 두 평균이 같다는 가설을 기각하지 못해요.</p>
+<div class="try">
+<p>한 지점이 9건에서 평균 50, 분산 16이고 다른 지점이 11건에서 평균 46, 분산 16이에요. 등분산을 가정한 평균 차이의 t 값은? (√(16 × 20/99) = 1.8)</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 약 2.22</p>
+<p>풀이 분산이 같으니 합동분산은 16이에요. 표준오차는 √[16 × (1/9 + 1/11)] = √(16 × 20 / 99) = 1.8이에요. t = (50 - 46) / 1.8 = 2.22예요. 자유도는 18이고 양측 5% 임계값 2.101보다 커서 기각해요.</p>
+</details>
+</div>
+<div class="try">
+<p>같은 학생 25명의 두 과목 점수를 비교하려고 해요. 어떤 t 검정이 알맞고 자유도는 얼마일까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 대응 표본 t 검정, 자유도 24</p>
+<p>풀이 같은 학생의 두 점수라 짝이 있어요. 차이 25개에 단일 표본 t를 쓰니 자유도는 25 - 1 = 24예요.</p>
+</details>
+</div>
+<div class="try">
+<p>독립 두 집단의 분산을 비교하는 F 검정에서 F = 4.0, 자유도가 (8, 10)이에요. 이 검정통계량은 어떻게 얻은 값일까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 첫째 표본분산 ÷ 둘째 표본분산, 자유도는 각 표본 크기 - 1 (9건, 11건)</p>
+<p>풀이 F = s₁² / s₂²이고 분자 자유도 n₁ - 1 = 8, 분모 자유도 n₂ - 1 = 10이니 표본은 각각 9개와 11개예요.</p>
+</details>
+</div>
+
+<h3 id="k11-9">일원 분산분석<span class="sub">세 집단 이상의 평균을 한 번에 비교해요</span></h3>
+<p>집단이 셋 이상이면 t 검정을 짝마다 되풀이하지 않고 분산분석(Analysis of Variance, ANOVA)을 써요. 집단이 넷이면 쌍이 6개라서 유의수준 5%로 여섯 번 검정하면 어딘가에서 잘못 기각할 위험이 5%보다 훨씬 커져요. 분산분석은 모든 평균이 같은지를 한 번에 검정해서 이 위험을 막아요.</p>
+<p>이름은 분산분석이지만 비교하는 것은 평균이에요. 전체 변동을 집단 사이의 변동과 집단 안의 변동으로 쪼개서 비교하기 때문에 분산이라는 이름이 붙었어요. H₀는 모든 집단의 평균이 같다이고 H₁은 적어도 한 집단의 평균이 다르다예요. 한 요인(예: 광고 종류)의 수준이 여럿이라서 일원(one-way)이에요.</p>
+<ul>
+<li>총제곱합 SST는 모든 자료와 전체 평균의 차이의 제곱합이에요.</li>
+<li>집단 간 제곱합(처리 제곱합) SSB는 각 집단 크기 × (집단 평균 - 전체 평균)²의 합이에요.</li>
+<li>집단 내 제곱합(오차 제곱합) SSW는 각 자료와 자기 집단 평균의 차이의 제곱합이에요.</li>
+<li>SST = SSB + SSW가 항상 성립해요.</li>
+</ul>
+<p>집단이 k개이고 전체 자료가 N개이면 자유도는 집단 간 k - 1, 집단 내 N - k, 전체 N - 1이에요. 제곱합을 자유도로 나눈 것이 평균제곱(MS)이고 F = MSB / MSW예요. 집단 평균 차이가 크면 MSB가 커서 F가 커지고 F가 임계값보다 크면 H₀를 기각해요.</p>
+<p>세 가정이 필요해요. 각 집단이 정규분포를 따르고(정규성) 집단의 분산이 같고(등분산성) 관측이 서로 독립이어야 해요. 정규성은 Shapiro-Wilk 검정이나 Q-Q 그림으로 보고 등분산성은 Bartlett 검정이나 Levene 검정으로 봐요. 정규성이 깨지면 크루스칼-왈리스 검정을 써요.</p>
+<figure class="ex">
+<figcaption>광고 세 종류의 클릭 수 비교</figcaption>
+<p>한빛몰이 광고 A, B, C를 다섯 번씩 내보내 하루 클릭 수(백 회)를 쟀어요. A는 23, 25, 21, 24, 22이고 B는 27, 29, 26, 28, 30이고 C는 24, 26, 25, 27, 23이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>광고</th><th>합</th><th>평균</th><th>집단 내 제곱합</th></tr></thead>
+<tbody>
+<tr><th>A</th><td>115</td><td>23</td><td>10</td></tr>
+<tr><th>B</th><td>140</td><td>28</td><td>10</td></tr>
+<tr><th>C</th><td>125</td><td>25</td><td>10</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>전체 평균은 380 / 15 = 25.33이에요.</li>
+<li>집단 간 제곱합은 SSB = 5 × (23 - 25.33)² + 5 × (28 - 25.33)² + 5 × (25 - 25.33)² = 27.22 + 35.56 + 0.56 = 63.33이에요.</li>
+<li>SSW는 집단마다 평균과의 차이 제곱을 더해 10 + 10 + 10 = 30이 돼요.</li>
+<li>자유도는 집단 간 3 - 1 = 2이고 집단 내 15 - 3 = 12예요. MSB = 63.33 / 2 = 31.67이고 MSW = 30 / 12 = 2.5예요.</li>
+<li>F = 31.67 / 2.5 = 12.67이에요. 자유도 (2, 12)의 5% 임계값은 3.89라서 크게 넘어요. p-값은 0.0011이에요. 세 광고의 평균이 모두 같다고 볼 수 없어요.</li>
+</ol>
+</figure>
+<table class="grid"><thead><tr><th>요인</th><th>자유도</th><th>제곱합</th><th>평균제곱</th><th>F</th></tr></thead><tbody>
+<tr><td>집단 간</td><td>2</td><td>63.33</td><td>31.67</td><td rowspan="2">12.67</td></tr>
+<tr><td>집단 내(오차)</td><td>12</td><td>30.00</td><td>2.50</td></tr>
+<tr><td>합계</td><td>14</td><td>93.33</td><td></td><td></td></tr>
+</tbody></table>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>fit &lt;- aov(click ~ ad, data = d)</kbd>
+&gt; <kbd>summary(fit)</kbd>
+<samp>            Df Sum Sq Mean Sq F value Pr(&gt;F)   
+ad           2  63.33   31.67   12.67 0.0011 **
+Residuals   12  30.00    2.50                   
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</samp></pre>
+<p>R의 분산분석표는 한 줄이 요인 하나예요. 위 줄은 집단 간, 아래 줄 Residuals가 집단 내 오차예요. Df, Sum Sq, Mean Sq, F value, Pr(&gt;F) 순서이고 F value는 첫 줄에만 있어요. Pr(&gt;F)가 0.0011이고 별표가 두 개라서 1% 수준에서 유의해요. 표가 일부만 채워진 문제는 Df는 k - 1과 N - k, Mean Sq는 Sum Sq / Df, F는 MS의 비로 빈칸을 메워요.</p>
+<p class="tip">분산분석표 빈칸 문제는 거꾸로 푸는 일이 많아요. 자유도에서 집단 수와 전체 표본 수를 알아내고(집단 간 2, 집단 내 12이면 집단 3개, 자료 15개) F는 평균제곱의 비로 구해요. 이름과 달리 비교하는 대상이 평균이라는 점도 함정으로 나와요.</p>
+<div class="try">
+<p>네 집단에서 각 6명씩 총 24명을 조사해 일원 분산분석을 했어요. 집단 간 제곱합이 90, 집단 내 제곱합이 100일 때 F 값은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 6</p>
+<p>풀이 자유도는 집단 간 4 - 1 = 3, 집단 내 24 - 4 = 20이에요. MSB = 90 / 3 = 30, MSW = 100 / 20 = 5이고 F = 30 / 5 = 6이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>일원 분산분석에서 집단 간 평균제곱이 40이고 집단 내 평균제곱이 8이에요. 이 F 값과 의미는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> F = 5, 집단 사이의 변동이 집단 안의 변동의 5배라는 뜻이에요</p>
+<p>풀이 F = MSB / MSW = 40 / 8 = 5예요. 임계값과 비교해 크면 평균이 모두 같다는 H₀를 기각해요.</p>
+</details>
+</div>
+
+<h3 id="k11-10">이원 분산분석과 교호작용<span class="sub">요인이 둘일 때의 분산분석표</span></h3>
+<p>요인이 둘이면 이원 분산분석(two-way ANOVA)이에요. 요인 A의 효과, 요인 B의 효과, 그리고 둘이 함께 만드는 효과를 한꺼번에 검정해요. 한 요인의 효과가 다른 요인의 수준에 따라 달라지는 것이 교호작용(interaction)이에요. 교호작용이 없으면 요인별 효과를 더하기만 하면 되지만 있으면 한쪽의 효과를 따로 말할 수 없어요.</p>
+<p>요인 A의 수준이 a개, B의 수준이 b개, 각 칸의 반복이 r번이면 전체 N = abr이고 분산분석표의 자유도는 다음과 같아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>요인</th><th>자유도</th><th>평균제곱</th><th>F</th></tr></thead>
+<tbody>
+<tr><th>A</th><td>a - 1</td><td>SSA / (a - 1)</td><td>MSA / MSE</td></tr>
+<tr><th>B</th><td>b - 1</td><td>SSB / (b - 1)</td><td>MSB / MSE</td></tr>
+<tr><th>교호작용 A × B</th><td>(a - 1)(b - 1)</td><td>SSAB / [(a - 1)(b - 1)]</td><td>MSAB / MSE</td></tr>
+<tr><th>오차</th><td>ab(r - 1)</td><td>SSE / [ab(r - 1)]</td><td></td></tr>
+<tr><th>합계</th><td>abr - 1</td><td></td><td></td></tr>
+</tbody></table></div>
+<p>세 가지 가설이 각각 따로 있어요. A의 효과가 없다, B의 효과가 없다, 교호작용이 없다예요. F는 모두 오차 평균제곱 MSE로 나눠요. 교호작용을 검정하려면 칸마다 반복이 둘 이상이어야 해요.</p>
+<figure class="ex">
+<figcaption>할인 여부와 배너 위치가 구매 수에 주는 영향</figcaption>
+<p>한빛몰이 가격 정책 두 가지(할인, 정가)와 배너 위치 세 곳(상단, 중단, 하단)을 칸마다 두 번씩 시험해 구매 수를 얻었어요. 칸 평균은 아래와 같고 오차 제곱합은 12예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>평균</th><th>상단</th><th>중단</th><th>하단</th><th>행 평균</th></tr></thead>
+<tbody>
+<tr><th>정가</th><td>11</td><td>15</td><td>19</td><td>15.0</td></tr>
+<tr><th>할인</th><td>17</td><td>23</td><td>21</td><td>20.33</td></tr>
+<tr><th>열 평균</th><td>14</td><td>19</td><td>20</td><td>17.67</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>자유도는 가격 2 - 1 = 1, 배너 3 - 1 = 2, 교호작용 1 × 2 = 2, 오차 2 × 3 × (2 - 1) = 6이에요. 합계는 12 - 1 = 11이에요.</li>
+<li>평균제곱은 가격 85.33 / 1 = 85.33, 배너 82.67 / 2 = 41.33, 교호작용 18.67 / 2 = 9.33, 오차 12 / 6 = 2예요.</li>
+<li>F는 가격 85.33 / 2 = 42.67, 배너 41.33 / 2 = 20.67, 교호작용 9.33 / 2 = 4.67이에요.</li>
+<li>자유도 (1, 6)의 5% 임계값은 5.99이고 (2, 6)은 5.14예요. 가격과 배너는 임계값보다 커서 유의해요. 교호작용 F = 4.67은 5.14보다 작아서 5%에서 유의하지 않아요. p-값은 0.060이에요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>summary(aov(buy ~ price * banner, data = d))</kbd>
+<samp>             Df Sum Sq Mean Sq F value   Pr(&gt;F)    
+price         1  85.33   85.33  42.667 0.000615 ***
+banner        2  82.67   41.33  20.667 0.002037 ** 
+price:banner  2  18.67    9.33   4.667 0.059916 .  
+Residuals     6  12.00    2.00                     
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</samp></pre>
+<p>식 <code>price * banner</code>는 두 요인의 주효과와 교호작용 <code>price:banner</code>를 모두 넣어요. <code>price + banner</code>로 쓰면 교호작용이 빠져요. 표에서 교호작용 줄의 p-value가 0.0599라서 점 하나(.)가 붙었고 이는 10% 수준에서만 유의하다는 표시예요. 교호작용이 유의하지 않으니 가격과 배너의 효과를 따로 해석해도 좋아요.</p>
+<p>교호작용은 상호작용 그림(interaction plot)에서 선이 평행하지 않으면 있다고 봐요. 위 평균은 정가에서 배너가 하단일 때 가장 높고 할인에서는 중단일 때 가장 높아서 선이 약간 어긋나요. 완전히 평행하면 교호작용이 없고 선이 교차하면 강한 교호작용이에요.</p>
+<div class="try">
+<p>요인 A가 3수준, B가 4수준이고 각 칸에서 5번씩 반복했어요. 이원 분산분석표의 교호작용과 오차의 자유도는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 교호작용 6, 오차 48</p>
+<p>풀이 교호작용은 (3 - 1)(4 - 1) = 6이에요. 오차는 ab(r - 1) = 3 × 4 × 4 = 48이에요. 합계는 60 - 1 = 59이고 2 + 3 + 6 + 48 = 59가 맞아요.</p>
+</details>
+</div>
+
+<h3 id="k11-11">사후검정<span class="sub">어느 집단끼리 다른가</span></h3>
+<p>분산분석이 유의하다는 것은 적어도 한 쌍은 다르다는 말이에요. 어느 쌍이 다른지는 사후검정(post-hoc test, 다중비교)으로 봐요. 쌍마다 t 검정을 하면 오류가 쌓이므로 전체 오류율을 α로 묶어 두는 방법을 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>방법</th><th>생각</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>Tukey HSD</th><td>스튜던트화 범위 분포로 모든 쌍을 한꺼번에 비교해요. HSD = q × √(MSE / n)</td><td>모든 쌍 비교에서 가장 널리 써요. 집단 크기가 같을 때 정확해요</td></tr>
+<tr><th>Bonferroni</th><td>비교 횟수 m으로 유의수준을 나눠 α / m으로 검정해요(또는 p-값에 m을 곱해요)</td><td>간단하고 보수적이라 비교가 많으면 검정력이 떨어져요</td></tr>
+<tr><th>Scheffé</th><td>모든 가능한 대비를 허용해요</td><td>가장 보수적이에요</td></tr>
+<tr><th>Duncan, LSD</th><td>쌍별 비교에 가깝게 느슨해요</td><td>오류가 쌓일 수 있어요</td></tr>
+</tbody></table></div>
+<p>가장 단순한 길은 Bonferroni예요. 세 집단은 쌍이 3개라서 유의수준 5%를 3으로 나눈 0.0167로 각 쌍을 검정하거나 쌍별 p-값에 3을 곱해서 0.05와 비교해요.</p>
+<figure class="ex">
+<figcaption>광고 세 종류의 사후검정</figcaption>
+<ol class="steps">
+<li>앞의 분산분석에서 MSE = 2.5이고 집단별 n = 5, 집단 내 자유도 12예요. Tukey는 q(3, 12, 0.05) = 3.77을 써서 HSD = 3.77 × √(2.5 / 5) = 3.77 × 0.707 = 2.67이에요.</li>
+<li>평균은 A 23, B 28, C 25라서 평균 차이가 B와 A 5, C와 A 2, B와 C 3이에요.</li>
+<li>2.67보다 큰 차이는 B와 A(5)와 B와 C(3)이에요. C와 A의 2는 작아서 차이가 있다고 볼 수 없어요.</li>
+<li>Bonferroni는 쌍별 t 값을 구해요. 표준오차가 √(2.5 × 2 / 5) = 1이라서 B와 A는 t = 5, B와 C는 t = 3이에요. p-값이 0.0003과 0.0111이고 3을 곱하면 0.0009와 0.033이라서 같은 두 쌍이 유의해요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>TukeyHSD(fit)</kbd>
+<samp>  Tukey multiple comparisons of means
+    95% family-wise confidence level
+
+Fit: aov(formula = click ~ ad, data = d)
+
+$ad
+    diff       lwr      upr     p adj
+B-A    5  2.332136 7.667864 0.0008342
+C-A    2 -0.667864 4.667864 0.1545800
+C-B   -3 -5.667864 -0.332136 0.0277219</samp></pre>
+<p>줄 하나가 쌍 하나이고 <code>diff</code>는 앞의 평균에서 뒤의 평균을 뺀 값이에요. 신뢰구간(lwr, upr)이 0을 포함하지 않거나 p adj가 0.05보다 작은 쌍이 유의해요. B-A와 C-B가 유의하고 C-A는 구간이 0을 포함해서 유의하지 않아요. 평균이 가장 큰 B가 다른 두 광고와 모두 다르다고 결론 내요.</p>
+<div class="mix"><h4>분산분석과 사후검정</h4>
+<p>분산분석은 "평균이 다 같은가"에 한 번 답해요. 사후검정은 분산분석이 유의할 때 "어느 쌍이 다른가"를 가려요. 분산분석에서 기각하지 못했다면 사후검정을 하지 않아요. 사후검정은 쌍별 비교의 오류율을 한꺼번에 조정한다는 점에서 t 검정을 되풀이하는 것과 달라요.</p></div>
+<div class="try">
+<p>다섯 집단의 모든 쌍을 Bonferroni로 비교하려고 해요. 비교 횟수와 쌍별 유의수준(전체 5%)은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 10번, 0.005</p>
+<p>풀이 쌍의 수는 C(5, 2) = 10이에요. 0.05 / 10 = 0.005를 각 쌍의 기준으로 써요.</p>
+</details>
+</div>
+
+<h3 id="k11-12">카이제곱 검정<span class="sub">적합도, 독립성, 동질성</span></h3>
+<p>범주형 자료는 평균을 낼 수 없으니 칸마다 센 도수를 비교해요. 관측도수 O와 H₀가 참일 때 기대되는 기대도수 E를 견줘서 χ² = Σ (O - E)² / E를 계산하고 이 값이 크면 H₀를 의심해요. 통계량이 자유도 df의 카이제곱 분포를 따르고 한쪽(오른쪽) 꼬리만 봐요. 모든 칸의 기대도수가 5 이상이어야 근사가 믿을 만해요. 세 가지 용도가 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>검정</th><th>무엇을 묻나</th><th>자료</th><th>기대도수</th><th>자유도</th></tr></thead>
+<tbody>
+<tr><th>적합도</th><td>한 범주형 변수의 분포가 주어진 비율과 같은가</td><td>한 변수, 범주 k개</td><td>전체 × 가정한 비율</td><td>k - 1</td></tr>
+<tr><th>독립성</th><td>한 집단에서 뽑은 표본에서 두 범주형 변수가 서로 독립인가</td><td>분할표 r × c</td><td>행 합 × 열 합 / 전체</td><td>(r - 1)(c - 1)</td></tr>
+<tr><th>동질성</th><td>여러 집단에서 같은 범주 비율이 같은가</td><td>분할표 r × c(집단별로 따로 표본 추출)</td><td>행 합 × 열 합 / 전체</td><td>(r - 1)(c - 1)</td></tr>
+</tbody></table></div>
+<p>독립성과 동질성은 표본을 뽑는 방식만 다르고 계산은 똑같아요. 한 모집단에서 두 변수를 함께 조사하면 독립성이고 집단별로 따로 표본을 뽑아 비율을 견주면 동질성이에요.</p>
+<figure class="ex">
+<figcaption>적합도 검정, 주사위가 공정한가</figcaption>
+<p>주사위를 60번 던져 1에서 6까지 8, 14, 9, 11, 7, 11번 나왔어요.</p>
+<ol class="steps">
+<li>공정하면 각 눈이 나올 기대도수는 60 / 6 = 10이에요.</li>
+<li>칸별 (O - E)² / E는 0.4, 1.6, 0.1, 0.1, 0.9, 0.1이에요. 예를 들어 두 번째 칸은 (14 - 10)² / 10 = 1.6이에요.</li>
+<li>합은 χ² = 3.2이고 자유도는 6 - 1 = 5예요. 5% 임계값 11.07보다 작아서 기각하지 못해요. 공정하지 않다는 증거가 없어요.</li>
+</ol>
+</figure>
+<figure class="ex">
+<figcaption>독립성 검정, 연령대와 선호 채널</figcaption>
+<p>미래카드가 고객 150명에게 선호 채널(앱, 웹)을 물었어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>관측도수</th><th>앱</th><th>웹</th><th>합</th></tr></thead>
+<tbody>
+<tr><th>20대</th><td>30</td><td>20</td><td>50</td></tr>
+<tr><th>30대</th><td>25</td><td>35</td><td>60</td></tr>
+<tr><th>40대 이상</th><td>15</td><td>25</td><td>40</td></tr>
+<tr><th>합</th><td>70</td><td>80</td><td>150</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>기대도수는 행 합 × 열 합 / 150이에요. 20대 앱은 50 × 70 / 150 = 23.33이고 20대 웹은 50 × 80 / 150 = 26.67이에요.</li>
+<li>같은 방식으로 30대는 28.00과 32.00, 40대 이상은 18.67과 21.33이에요.</li>
+<li>칸별 (O - E)² / E는 1.905, 1.667, 0.321, 0.281, 0.720, 0.630이고 합은 χ² = 5.52예요.</li>
+<li>자유도는 (3 - 1)(2 - 1) = 2예요. 5% 임계값 5.99보다 작아서 기각하지 못해요. p-값은 0.063이라서 연령대와 선호 채널이 관련 있다는 증거가 부족해요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>chisq.test(c(55, 30, 15), p = c(0.5, 0.3, 0.2))</kbd>
+<samp>
+	Chi-squared test for given probabilities
+
+data:  c(55, 30, 15)
+X-squared = 1.75, df = 2, p-value = 0.4169
+</samp>
+&gt; <kbd>chisq.test(tab)</kbd>
+<samp>
+	Pearson's Chi-squared test
+
+data:  tab
+X-squared = 5.5246, df = 2, p-value = 0.06315
+</samp></pre>
+<p>첫 출력은 적합도 검정이고 이름이 "for given probabilities"예요. 100건이 55, 30, 15로 나뉘었는데 기대 비율 0.5, 0.3, 0.2에서의 기대도수가 50, 30, 20이라서 칸별 값 0.5, 0, 1.25의 합이 1.75예요. 둘째 출력은 분할표를 넣은 독립성 검정이에요.</p>
+<p>2 × 2 표에서는 R이 기본으로 연속성 보정(Yates)을 적용해요. 보정은 (|O - E| - 0.5)²을 써서 통계량을 조금 작게 만들어요. 18, 12 / 8, 22인 표에서 보정 없이 계산하면 χ² = 6.79이고 보정하면 5.50이에요. 출력에는 "with Yates' continuity correction"이 붙어요.</p>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>chisq.test(matrix(c(18, 8, 12, 22), nrow = 2))</kbd>
+<samp>
+	Pearson's Chi-squared test with Yates' continuity correction
+
+data:  matrix(c(18, 8, 12, 22), nrow = 2)
+X-squared = 5.4977, df = 1, p-value = 0.01904
+</samp></pre>
+<figure class="ex">
+<figcaption>동질성 검정, 두 지점의 만족도 분포</figcaption>
+<p>한빛몰 두 지점의 고객 100명씩을 따로 뽑아 만족도(높음, 보통, 낮음)를 받았어요. 1지점은 40, 35, 25명이고 2지점은 20, 45, 35명이에요.</p>
+<ol class="steps">
+<li>열 합은 60, 80, 60이고 전체는 200이에요. 지점별 합이 100이라서 기대도수는 100 × 60 / 200 = 30, 40, 30이에요. 두 지점이 같아요.</li>
+<li>1지점의 (O - E)² / E는 3.33, 0.63, 0.83이고 2지점도 똑같아서 합은 χ² = 9.58이에요.</li>
+<li>자유도는 (2 - 1)(3 - 1) = 2이고 5% 임계값 5.99보다 커서 기각해요. p-값은 0.0083이라서 두 지점의 만족도 분포가 같지 않아요.</li>
+</ol>
+</figure>
+<div class="mix"><h4>독립성 검정과 동질성 검정</h4>
+<p>계산은 같고 질문이 달라요. 독립성은 한 표본에서 "두 변수가 관련 있나"를 묻고 동질성은 "집단마다 비율이 같나"를 물어요. 표본 추출을 어떻게 했는지 보고 구분해요. 적합도는 변수가 하나이고 비교 대상이 이론 비율이에요.</p></div>
+<p class="tip">기대도수를 직접 계산시키는 문제가 많아요. 행 합 × 열 합 / 전체, 그리고 자유도 (r - 1)(c - 1)을 바로 쓸 수 있어야 해요. 기대도수가 5보다 작은 칸이 많으면 카이제곱 근사가 나빠서 피셔의 정확 검정을 써요.</p>
+<div class="try">
+<p>3 × 4 분할표의 독립성 검정에서 자유도는? 한 칸의 행 합이 40, 열 합이 30, 전체가 200이면 그 칸의 기대도수는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 자유도 6, 기대도수 6</p>
+<p>풀이 (3 - 1)(4 - 1) = 6이에요. 기대도수는 40 × 30 / 200 = 6이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>주사위를 120번 던져 짝수가 70번 나왔어요. 짝수와 홀수가 같은 확률인지 적합도 검정을 하면 χ²와 자유도는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> χ² = 3.33, 자유도 1</p>
+<p>풀이 기대도수는 짝수 60, 홀수 60이에요. (70 - 60)² / 60 + (50 - 60)² / 60 = 1.667 + 1.667 = 3.33이에요. 범주가 둘이라서 자유도는 2 - 1 = 1이고 5% 임계값 3.84보다 작아요.</p>
+</details>
+</div>
+
+<h3 id="k11-13">비모수 검정<span class="sub">부호, 윌콕슨, 맨-휘트니, 크루스칼-왈리스, 런</span></h3>
+<p>자료가 정규분포를 따른다고 믿기 어렵거나 순서척도이거나 표본이 아주 작을 때는 값 자체 대신 부호나 순위를 써요. 모수 검정에 짝이 있고 이 짝을 고르는 것이 시험 포인트예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>모수 검정</th><th>비모수 검정</th></tr></thead>
+<tbody>
+<tr><th>한 집단의 중앙값 또는 짝 자료의 전후 차이(부호만)</th><td>단일, 대응 t 검정</td><td>부호검정(sign test)</td></tr>
+<tr><th>짝 자료의 전후 차이(크기도 반영)</th><td>대응 표본 t 검정</td><td>윌콕슨 부호순위 검정(Wilcoxon signed-rank)</td></tr>
+<tr><th>독립 두 집단</th><td>독립 표본 t 검정</td><td>맨-휘트니 U 검정(윌콕슨 순위합 검정)</td></tr>
+<tr><th>독립 세 집단 이상</th><td>일원 분산분석</td><td>크루스칼-왈리스 검정(Kruskal-Wallis)</td></tr>
+<tr><th>자료의 나열이 무작위인가</th><td>없음</td><td>런 검정(runs test)</td></tr>
+</tbody></table></div>
+<p>부호검정은 차이의 부호만 써요. 차이가 0인 쌍은 버리고 양수의 개수를 B(n, 0.5)로 검정해요. 윌콕슨 부호순위는 차이의 절댓값에 순위를 매기고 부호별로 순위를 합해 W⁺와 W⁻를 만들어요. 두 합이 크게 다르면 H₀를 기각해요. 맨-휘트니는 두 집단을 합쳐 순위를 매기고 한 집단의 순위합 R에서 U = R - n(n + 1) / 2를 구해요. 크루스칼-왈리스는 합친 순위의 집단별 순위합 Rⱼ로 H = 12 / [N(N + 1)] × Σ(Rⱼ² / nⱼ) - 3(N + 1)을 구하고 H가 자유도 k - 1의 카이제곱에 근사해요. 런 검정의 런은 같은 부호가 연달아 이어진 덩어리예요.</p>
+<figure class="ex">
+<figcaption>부호검정과 윌콕슨 부호순위</figcaption>
+<p>열 명이 새 교육 후 점수가 올랐는지 봤어요. 차이(후 - 전)에서 양수가 8명, 음수가 1명, 0이 1명이에요.</p>
+<ol class="steps">
+<li>0을 버리면 n = 9이고 양수는 8명이에요. H₀: 양수일 확률이 0.5예요.</li>
+<li>양쪽 p-값은 2 × P(X ≥ 8) = 2 × (9 + 1) / 512 = 0.039예요. 5%에서 기각해요.</li>
+<li>윌콕슨은 다른 여덟 쌍으로 풀어요. 차이가 3, -1, 4, 5, -2, 6, 8, 7이면 절댓값의 순위가 3, 1, 4, 5, 2, 6, 8, 7이에요.</li>
+<li>양수의 순위합 W⁺ = 3 + 4 + 5 + 6 + 8 + 7 = 33이고 음수의 순위합 W⁻ = 1 + 2 = 3이에요. 합은 36 = 8 × 9 / 2예요.</li>
+<li>n = 8의 양측 5%에서 작은 쪽 합이 3 이하이면 기각해요. W = 3이라 기각이에요. 정확 검정 p-값은 0.039예요.</li>
+</ol>
+</figure>
+<figure class="ex">
+<figcaption>맨-휘트니와 크루스칼-왈리스</figcaption>
+<p>맨-휘트니. 한 지점의 주문 처리 시간이 12, 15, 9, 20, 14분이고 다른 지점이 18, 22, 25, 17, 28, 24분이에요.</p>
+<ol class="steps">
+<li>열한 개를 합쳐 작은 순으로 순위를 매기면 첫 지점의 순위는 2, 4, 1, 7, 3이고 합 R₁ = 17이에요.</li>
+<li>U₁ = 17 - 5 × 6 / 2 = 2이고 U₂ = 5 × 6 - 2 = 28이에요. 작은 쪽 U = 2가 통계량이에요.</li>
+<li>n₁ = 5, n₂ = 6의 표에서 양측 5%의 기준은 3이고 U = 2는 그보다 작아서 기각해요. p-값은 0.017이에요.</li>
+</ol>
+<p>크루스칼-왈리스. 세 지점의 처리 시간이 12, 15, 9, 20 / 18, 22, 25, 17, 28 / 30, 26, 21, 35분이에요.</p>
+<ol class="steps">
+<li>열세 개를 합쳐 순위를 매긴 집단별 순위합은 12, 37, 42예요(합 91 = 13 × 14 / 2).</li>
+<li>H = 12 / (13 × 14) × (12² / 4 + 37² / 5 + 42² / 4) - 3 × 14 = 0.06593 × (36 + 273.8 + 441) - 42 = 49.50 - 42 = 7.50이에요.</li>
+<li>자유도 3 - 1 = 2의 5% 임계값 5.99보다 커서 기각해요. p-값은 0.023이에요.</li>
+</ol>
+</figure>
+<p>런 검정은 순서가 무작위인지 봐요. 어떤 기계의 합격(+)과 불합격(-)이 +++++---++++----- 순으로 나왔어요. + 9개, - 8개이고 런은 +++++, ---, ++++, -----으로 4개예요. 무작위라면 런의 기대값은 2 × 9 × 8 / 17 + 1 = 9.47이고 분산은 3.96이에요. z = (4 - 9.47) / 1.99 = -2.75라서 5%에서 기각해요. 런이 너무 적으면 같은 결과가 몰려 있다는 뜻이에요. 반대로 +-+-+-처럼 런이 지나치게 많아도 무작위가 아니에요.</p>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>wilcox.test(x, y)</kbd>
+<samp>
+	Wilcoxon rank sum exact test
+
+data:  x and y
+W = 2, p-value = 0.01732
+alternative hypothesis: true location shift is not equal to 0
+</samp>
+&gt; <kbd>kruskal.test(list(g1, g2, g3))</kbd>
+<samp>
+	Kruskal-Wallis rank sum test
+
+data:  list(g1, g2, g3)
+Kruskal-Wallis chi-squared = 7.5033, df = 2, p-value = 0.02348
+</samp></pre>
+<p>R에서 두 독립 집단의 맨-휘트니는 <code>wilcox.test(x, y)</code>이고 출력 이름이 Wilcoxon rank sum test예요. 통계량 W가 위에서 말한 U예요. 짝 자료는 <code>paired = TRUE</code>를 주면 Wilcoxon signed rank test가 되고 통계량이 V예요.</p>
+<p class="tip">"정규분포 가정이 필요 없다", "순위를 이용한다", "이상값의 영향이 작다"가 비모수 검정의 설명이에요. 모수 검정에 비해 가정이 맞는 자료에서는 검정력이 조금 낮아요. 독립 두 집단은 맨-휘트니, 세 집단 이상은 크루스칼-왈리스로 짝지어 외워요.</p>
+<div class="try">
+<p>세 집단의 만족도(5점 척도)를 비교하려고 해요. 정규성을 믿기 어렵다면 알맞은 검정은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 크루스칼-왈리스 검정</p>
+<p>풀이 독립 세 집단이고 순서척도라 일원 분산분석의 비모수 짝인 크루스칼-왈리스예요.</p>
+</details>
+</div>
+<div class="try">
+<p>윌콕슨 부호순위 검정에서 n = 10쌍이고 W⁺ = 45예요. W⁻는 얼마일까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 10</p>
+<p>풀이 W⁺ + W⁻ = n(n + 1) / 2 = 55예요. W⁻ = 55 - 45 = 10이에요.</p>
+</details>
+</div>
+
+<h3 id="k11-14">상관분석<span class="sub">피어슨, 스피어만, 켄달</span></h3>
+<p>상관분석(correlation analysis)은 두 변수가 함께 움직이는 정도를 -1에서 1 사이의 숫자 하나로 요약해요. 부호는 방향이고 절댓값이 강도예요. 1에 가까우면 강한 양의 관계, -1에 가까우면 강한 음의 관계, 0 근처면 관계가 없어요. 산점도를 같이 그려서 숫자를 해석해요.</p>
+<p>피어슨 상관계수(Pearson) r = Cov(X, Y) / (sₓ sᵧ) = Σ(xᵢ - x̄)(yᵢ - ȳ) / √[Σ(xᵢ - x̄)² Σ(yᵢ - ȳ)²]이에요. 두 변수가 모두 연속형이고 정규분포에 가깝고 관계가 직선이라는 가정에서 의미가 커요. 선형 관계만 재고 이상값에 약해요. 스피어만 순위상관계수(Spearman) ρ는 자료를 순위로 바꿔서 같은 계산을 한 값이에요. 순위가 겹치지 않으면 ρ = 1 - 6Σd² / [n(n² - 1)]이고 d는 두 변수의 순위 차이예요. 순서척도에도 쓰고 직선이 아니어도 단조롭게(늘 증가하거나 늘 감소) 움직이면 ±1이 나와요. 켄달의 타우(Kendall) τ는 모든 쌍을 비교해 같은 방향으로 움직인 쌍(일치쌍 C)과 반대로 움직인 쌍(불일치쌍 D)의 차이를 전체 쌍 수 n(n - 1) / 2로 나눠요.</p>
+<div class="tbl"><table>
+<thead><tr><th>상관계수</th><th>쓰는 자료</th><th>재는 관계</th><th>이상값</th></tr></thead>
+<tbody>
+<tr><th>피어슨 r</th><td>연속형(구간, 비율)</td><td>선형 관계</td><td>민감해요</td></tr>
+<tr><th>스피어만 ρ</th><td>순서척도 이상</td><td>단조 관계(순위)</td><td>강해요</td></tr>
+<tr><th>켄달 τ</th><td>순서척도 이상</td><td>일치쌍과 불일치쌍의 차이</td><td>강해요. 표본이 작을 때 선호해요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>세 상관계수를 한 자료에서 계산하기</figcaption>
+<p>광고비를 1에서 8까지 올린 여덟 달의 매출(백만 원)이 52, 55, 61, 58, 70, 74, 72, 85였어요.</p>
+<ol class="steps">
+<li>피어슨. 광고비 평균 4.5, 매출 평균 65.875예요. 공분산은 26.21이고 표준편차는 광고비 2.449, 매출 11.23이라서 r = 0.953이에요.</li>
+<li>스피어만. 매출의 순위는 1, 2, 4, 3, 5, 7, 6, 8이에요. 광고비 순위 1에서 8과의 차이는 0, 0, -1, 1, 0, -1, 1, 0이고 Σd² = 4예요. ρ = 1 - 6 × 4 / (8 × 63) = 1 - 24 / 504 = 0.952예요.</li>
+<li>켄달. 쌍은 8 × 7 / 2 = 28개이고 일치 26쌍, 불일치 2쌍이에요(3번째와 4번째, 6번째와 7번째가 뒤집혀요). τ = (26 - 2) / 28 = 0.857이에요.</li>
+</ol>
+</figure>
+<p>세 값은 같은 자료에서도 다르게 나와요. 켄달 τ는 보통 스피어만 ρ보다 작아요. 피어슨은 점이 직선에 붙은 정도를 재고 스피어만은 순서가 같은 방향인 정도를 재요.</p>
+<figure class="ex">
+<figcaption>피어슨과 스피어만이 갈리는 경우</figcaption>
+<ol class="steps">
+<li>x가 1에서 6일 때 y가 2, 4, 8, 16, 32, 64로 두 배씩 늘어요. y는 x가 클수록 항상 커요.</li>
+<li>순위가 모두 같아서 스피어만 ρ = 1이에요. 곡선이라 피어슨 r = 0.906이에요.</li>
+<li>x가 -2, -1, 0, 1, 2이고 y = x²이면 관계는 완벽하지만 v 모양이라서 피어슨 r = 0이에요.</li>
+</ol>
+</figure>
+<p>상관계수 r을 제곱한 r²은 한 변수가 다른 변수의 변동을 얼마나 설명하는지를 보여 줘요. r = 0.953이면 r² = 0.908이라 매출 변동의 약 91%가 광고비와 직선으로 연결돼요. 회귀분석의 결정계수와 같은 값이에요. 해석 기준은 문헌마다 달라서 보통 절댓값 0.7 이상이면 강한 관계, 0.3 안팎이면 약한 관계로 읽어요.</p>
+<div class="mix"><h4>상관관계와 인과관계</h4>
+<p>상관이 높다고 한 변수가 다른 변수의 원인인 것은 아니에요. 아이스크림 판매량과 익사 사고가 함께 늘어도 둘 다 기온이라는 제3의 변수 때문이에요. 상관계수는 방향과 강도만 말하고 원인은 말하지 않아요. 원인은 실험 설계와 다른 근거로 따져요.</p></div>
+<p>상관이 0인지 검정하려면 H₀: ρ = 0으로 t = r √(n - 2) / √(1 - r²)을 구해요. 자유도는 n - 2예요. r = 0.953, n = 8이면 t = 0.953 × √6 / √(1 - 0.908) = 7.70이고 자유도 6의 5% 임계값 2.447을 크게 넘어요.</p>
+<!-- 확인: R 없음, numpy/scipy로 같은 값 계산 -->
+<pre class="run" data-tool="R">&gt; <kbd>cor.test(ad, sales)</kbd>
+<samp>
+	Pearson's product-moment correlation
+
+data:  ad and sales
+t = 7.6989, df = 6, p-value = 0.0002516
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ 0.7557468 0.9916838
+sample estimates:
+      cor 
+0.9529318 
+</samp>
+&gt; <kbd>cor(ad, sales, method = "spearman")</kbd>
+<samp>[1] 0.952381</samp>
+&gt; <kbd>cor(ad, sales, method = "kendall")</kbd>
+<samp>[1] 0.8571429</samp></pre>
+<p>cor.test의 출력은 t 검정과 같은 순서로 읽어요. 검정 이름이 Pearson's product-moment correlation이고 t 통계량의 자유도가 n - 2인 6이에요. 대립가설이 "true correlation is not equal to 0"이라서 양측검정이에요. p-value 0.0002516이 0.05보다 작아서 상관이 0이라는 가설을 기각해요. 신뢰구간 (0.756, 0.992)이 0을 포함하지 않는다는 점도 같은 결론이에요. 맨 아래 cor가 표본 상관계수 0.953이에요. <code>method = "spearman"</code>이나 <code>"kendall"</code>을 주면 순위 상관을 구해요.</p>
+<p class="tip">상관계수는 부호와 크기를 따로 읽어요. 출력에서 cor가 음수이면 음의 관계예요. 신뢰구간이 0을 포함하면 상관이 없다고 봐요. 피어슨은 선형만 재서 r이 0이어도 곡선 관계가 있을 수 있어요.</p>
+<div class="try">
+<p>두 변수의 순위 차이 제곱합이 Σd² = 6이고 n = 6이에요. 스피어만 상관계수는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 약 0.829</p>
+<p>풀이 ρ = 1 - 6 × 6 / (6 × 35) = 1 - 36 / 210 = 0.829예요.</p>
+</details>
+</div>
+<div class="try">
+<p>n = 5쌍에서 일치쌍이 8쌍, 불일치쌍이 2쌍이에요. 켄달 τ는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 0.6</p>
+<p>풀이 전체 쌍은 5 × 4 / 2 = 10이고 일치와 불일치의 합과 같아요. τ = (8 - 2) / 10 = 0.6이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>r = 0.6이면 한 변수가 다른 변수의 변동을 몇 퍼센트 설명할까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 36%</p>
+<p>풀이 r² = 0.36이에요. 상관이 0.6이어도 설명하는 변동은 36%예요.</p>
+</details>
+</div>
+
+<h3 id="k11-15">R 출력으로 검정 읽기와 검정 고르기<span class="sub">출력 한 줄씩 짚는 순서</span></h3>
+<p>R의 검정 출력은 모양이 거의 같아요. 위에서 아래로 한 번씩 확인하면 어떤 검정이든 읽혀요. 첫째 줄의 이름으로 검정을 알아봐요. 둘째 <code>data:</code> 줄은 쓴 자료예요. 셋째 줄에 검정통계량, 자유도, p-value가 나와요. 넷째 대립가설 줄로 양측인지 단측인지 확인해요. 신뢰구간이 나오면 가설의 값(0 또는 기준값)이 들어 있는지 봐요. 마지막 추정값에서 표본 평균이나 상관계수를 읽어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>출력의 이름</th><th>검정</th><th>자유도 모양</th><th>귀무가설</th></tr></thead>
+<tbody>
+<tr><th>One Sample t-test</th><td>단일 표본 t</td><td>n - 1</td><td>모평균 = 기준값</td></tr>
+<tr><th>Paired t-test</th><td>대응 표본 t</td><td>짝 수 - 1</td><td>차이의 평균 = 0</td></tr>
+<tr><th>Welch Two Sample t-test</th><td>독립 표본 t(이분산)</td><td>소수</td><td>두 평균이 같다</td></tr>
+<tr><th>Two Sample t-test</th><td>독립 표본 t(등분산)</td><td>n₁ + n₂ - 2</td><td>두 평균이 같다</td></tr>
+<tr><th>F test to compare two variances</th><td>등분산 F</td><td>(n₁ - 1, n₂ - 1)</td><td>두 분산이 같다</td></tr>
+<tr><th>Pearson's Chi-squared test</th><td>카이제곱 독립성(동질성)</td><td>(r - 1)(c - 1)</td><td>두 변수가 독립</td></tr>
+<tr><th>Chi-squared test for given probabilities</th><td>카이제곱 적합도</td><td>k - 1</td><td>분포가 주어진 비율과 같다</td></tr>
+<tr><th>Pearson's product-moment correlation</th><td>상관 검정</td><td>n - 2</td><td>상관계수 = 0</td></tr>
+<tr><th>Wilcoxon rank sum test, signed rank test</th><td>맨-휘트니, 윌콕슨 부호순위</td><td>없음(W, V)</td><td>위치가 같다</td></tr>
+<tr><th>Kruskal-Wallis rank sum test</th><td>크루스칼-왈리스</td><td>k - 1</td><td>집단 분포가 같다</td></tr>
+</tbody></table></div>
+<p>어떤 검정을 쓸지는 세 가지로 정해요. 비교할 변수가 몇 개인가(하나, 둘, 셋 이상), 자료의 척도가 무엇인가(양적, 범주), 정규분포를 가정할 수 있는가예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>정규성 가정 가능</th><th>정규성 가정 불가</th></tr></thead>
+<tbody>
+<tr><th>한 집단의 평균을 기준값과 비교</th><td>단일 표본 t 검정</td><td>부호검정, 윌콕슨 부호순위</td></tr>
+<tr><th>같은 대상의 전후, 짝 비교</th><td>대응 표본 t 검정</td><td>부호검정, 윌콕슨 부호순위</td></tr>
+<tr><th>독립 두 집단의 평균 비교</th><td>독립 표본 t 검정(등분산 F 확인)</td><td>맨-휘트니 U</td></tr>
+<tr><th>독립 세 집단 이상의 평균 비교</th><td>일원 분산분석, 이후 Tukey 사후검정</td><td>크루스칼-왈리스</td></tr>
+<tr><th>요인이 둘</th><td>이원 분산분석(교호작용 확인)</td><td>(시험 범위 밖)</td></tr>
+<tr><th>범주형 두 변수의 관련성</th><td colspan="2">카이제곱 독립성 검정</td></tr>
+<tr><th>범주형 분포가 이론 비율과 같은가</th><td colspan="2">카이제곱 적합도 검정</td></tr>
+<tr><th>두 연속형 변수의 관계</th><td>피어슨 상관</td><td>스피어만, 켄달</td></tr>
+</tbody></table></div>
+<div class="try">
+<p>다음 R 출력에서 옳은 결론은? "Welch Two Sample t-test, t = 2.80, df = 14.3, p-value = 0.01395, 95 percent confidence interval: 1.32 9.88"</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 5% 수준에서 두 집단의 평균이 다르다고 결론 내요</p>
+<p>풀이 p-value 0.01395가 0.05보다 작아요. 신뢰구간 (1.32, 9.88)이 0을 포함하지 않는 것도 같은 결론이에요. df가 소수라서 등분산을 가정하지 않은 Welch 방식이고 1%에서는 기각하지 못해요(0.01395 &gt; 0.01).</p>
+</details>
+</div>
+<div class="try">
+<p>"서로 다른 두 학과 학생의 키를 비교하는데 한 학과가 7명뿐이라 정규분포를 믿기 어렵다." 알맞은 검정은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 맨-휘트니 U 검정(윌콕슨 순위합 검정)</p>
+<p>풀이 독립 두 집단이고 정규성을 가정하기 어려우니 순위를 쓰는 맨-휘트니가 맞아요. 짝이 없어서 부호순위는 아니에요.</p>
+</details>
+</div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=HQxAYkJrZVg">7.2.1 기술통계와 추론통계 ~ 7.2.2 기술통계</a><span>아이리포, 한국어 영상 12분. 평균, 분산, 사분위수, 왜도와 첨도를 다뤄요</span></li>
+<li><a href="https://www.youtube.com/watch?v=GvUfl5C1SO8">7.2.3 추론통계(1)</a><span>아이리포, 한국어 영상 17분. 점추정과 구간추정, 표본분포를 설명해요</span></li>
+<li><a href="https://www.youtube.com/watch?v=Unp_PnIl82k">7.2.3 추론통계(2) 통계적 가설검정</a><span>아이리포, 한국어 영상 11분. 귀무가설, 오류, p-value와 검정 방법을 정리해요</span></li>
+<li><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/t.test.html">R 문서, t.test</a><span>R 공식 문서. 단일, 대응, 독립 표본 t 검정의 인수와 출력 항목을 설명해요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study10.html"><small>앞 단원</small>10. 통계학 개론과 확률</a>
+<a class="quiz" href="quiz.html#u11"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study12.html"><small>다음 단원</small>12. 회귀분석</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KDATA 데이터분석 준전문가(ADsP) 자격소개 https://www.dataq.or.kr/www/sub/a_06.do , 2026-12-10 확인. 3과목(데이터 이해 10, 데이터분석 기획 10, 데이터분석 30), 객관식 50문항, 90분, 60점 합격, 과목별 40% 미만 과락. 같이 보기 영상은 아이리포 ADsP 모든 것 재생목록(https://www.youtube.com/playlist?list=PLDI0745yTBjWrBEfdg8P0M0v0ih6g76yl)에서 단원에 맞는 편만 골랐고 2026-12-10에 재생 가능과 조회수를 확인했어요 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

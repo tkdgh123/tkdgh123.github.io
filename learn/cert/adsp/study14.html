@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ADsP 공부 14. 시계열 분석</title>
+<meta name="description" content="ADsP 14단원 시계열 분석. 시계열은 시간 순서가 의미를 갖는 자료이고 모형은 ACF와 PACF가 어느 시차에서 끊기는지로 고르며 정상이 아니면 차분으로 정상으로 만든 뒤 적합해요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>ADsP</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 데이터와 데이터베이스</a></li>
+<li><a href="study2.html">2 빅데이터의 이해와 가치</a></li>
+<li><a href="study3.html">3 데이터 사이언스와 전략 인사이트</a></li>
+<li><a href="study4.html">4 분석 기획과 분석 과제 발굴</a></li>
+<li><a href="study5.html">5 분석 방법론과 프로젝트 관리</a></li>
+<li><a href="study6.html">6 분석 마스터 플랜과 우선순위</a></li>
+<li><a href="study7.html">7 분석 거버넌스와 성숙도</a></li>
+<li><a href="study8.html">8 R 기초</a></li>
+<li><a href="study9.html">9 데이터 마트와 전처리</a></li>
+<li><a href="study10.html">10 통계학 개론과 확률</a></li>
+<li><a href="study11.html">11 기초 통계분석</a></li>
+<li><a href="study12.html">12 회귀분석</a></li>
+<li><a href="study13.html">13 다변량 분석</a></li>
+<li class="here"><a href="study14.html" aria-current="page">14 시계열 분석</a>
+<ol>
+<li><a href="#k14-1">시계열 자료</a></li>
+<li><a href="#k14-2">시계열의 네 가지 구성 요소</a></li>
+<li><a href="#k14-3">분해 시계열</a></li>
+<li><a href="#k14-4">정상성</a></li>
+<li><a href="#k14-5">비정상을 정상으로</a></li>
+<li><a href="#k14-6">자기상관함수 ACF</a></li>
+<li><a href="#k14-7">부분자기상관함수 PACF</a></li>
+<li><a href="#k14-8">AR 모형</a></li>
+<li><a href="#k14-9">MA 모형</a></li>
+<li><a href="#k14-10">ARMA 모형과 그래프 읽기</a></li>
+<li><a href="#k14-11">ARIMA 모형과 표기 읽기</a></li>
+<li><a href="#k14-12">이동평균법과 지수평활법</a></li>
+<li><a href="#k14-13">박스-젠킨스 절차와 모형 진단</a></li>
+<li><a href="#k14-14">정상성 조건과 가역성 확인</a></li>
+<li><a href="#k14-15">차수 정하는 연습</a></li>
+<li><a href="#k14-16">R로 시계열 다루기</a></li>
+</ol></li>
+<li><a href="study15.html">15 데이터 마이닝 개요와 모델 평가</a></li>
+<li><a href="study16.html">16 분류분석 1, 로지스틱 회귀와 의사결정나무</a></li>
+<li><a href="study17.html">17 분류분석 2, 앙상블과 인공신경망</a></li>
+<li><a href="study18.html">18 군집분석</a></li>
+<li><a href="study19.html">19 연관분석</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u14">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 13">
+<section id="k14">
+<h2>시계열 분석</h2>
+<p class="where">3과목 데이터 분석, 통계분석(시계열 예측: 시계열 자료의 구성 요소, 정상성과 차분, 자기상관, AR, MA, ARIMA, 평활법)</p>
+<p class="gist">시계열은 시간 순서가 의미를 갖는 자료이고 모형은 <b>ACF와 PACF</b>가 어느 시차에서 끊기는지로 고르며 정상이 아니면 차분으로 정상으로 만든 뒤 적합해요.</p>
+<p>앞 단원까지는 관측값의 순서를 바꿔도 결과가 같은 자료를 다뤘어요. 이 단원은 순서를 바꾸면 의미가 사라지는 자료를 다뤄요. 구성 요소를 가르는 법, 정상성을 따지는 법, ACF와 PACF 막대를 읽어 모형을 고르는 법, 지수평활로 다음 값을 예측하는 법을 차례로 풀어요. 후기에서 가장 까다롭다고 한 곳이라 숫자를 손으로 계산하는 문제를 많이 넣었어요.</p>
+
+<h3 id="k14-1">시계열 자료<span class="sub">순서가 바뀌면 뜻이 사라지는 자료</span></h3>
+<p>시계열(time series)은 일정한 시간 간격으로 관측한 값을 시간 순서대로 늘어놓은 자료예요. 월별 매출, 일별 기온, 분기별 실업률이 그렇고 y<sub>1</sub>, y<sub>2</sub>, …, y<sub>n</sub>처럼 첨자 t가 시점을 나타내요. 같은 시점에 여러 대상을 한 번 잰 횡단면 자료와 달리 시계열은 한 대상을 오래 지켜본 값이에요.</p>
+<p>보통의 회귀분석은 관측값끼리 서로 독립이라고 가정해요. 시계열은 이 가정이 깨져요. 오늘 매출은 어제 매출과 비슷하기 마련이라서 이웃한 값끼리 상관이 있어요. 이 상관을 모형에 넣는 것이 시계열 분석이고 그 상관을 재는 도구가 뒤에 나오는 자기상관함수예요. 목적은 둘로 나뉘어요. 과거 움직임을 구성 요소로 나눠 설명하는 일과 다음 시점 값을 예측하는 일이에요.</p>
+<p>한빛몰의 일별 방문자 수 열을 예로 들면 월요일 방문자 수는 일요일과 닮고 일요일은 토요일과 닮아요. 이웃한 날이 서로 영향을 주고받는 이 성질이 모형 선택의 재료가 되어요. 방문자 수 100개를 무작위로 섞어도 평균과 분산은 그대로지만 시간 순서의 정보는 다 사라져요. 시계열 분석은 이 순서의 정보를 읽는 방법이에요.</p>
+<p>자료 간격이 불규칙하거나 중간 값이 비면 이 단원의 방법을 그대로 쓸 수 없어요. 시험에서는 간격이 일정한 자료만 나와요.</p>
+
+<h3 id="k14-2">시계열의 네 가지 구성 요소<span class="sub">추세, 계절, 순환, 불규칙</span></h3>
+<p>한빛몰의 월 매출 그림에서 네 가지 움직임을 겹쳐 볼 수 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>성분</th><th>뜻</th><th>한빛몰 예</th><th>가르는 단서</th></tr></thead>
+<tbody>
+<tr><th>추세(trend)</th><td>오래 이어지는 오름이나 내림</td><td>회원이 늘어 해마다 매출이 커져요</td><td>방향이 몇 해째 같아요</td></tr>
+<tr><th>계절(seasonal)</th><td>주기가 고정된 되풀이</td><td>매년 11월 쇼핑 행사로 매출이 올라요</td><td>주기가 달력(월, 분기, 요일)에 묶여요</td></tr>
+<tr><th>순환(cyclical)</th><td>주기가 일정하지 않은 긴 오르내림</td><td>경기 호황과 불황을 따라 몇 해 간격으로 출렁여요</td><td>주기 길이가 매번 달라요</td></tr>
+<tr><th>불규칙(irregular)</th><td>위 셋으로 설명 안 되는 나머지</td><td>태풍으로 배송이 끊긴 주</td><td>예측이 안 되는 잡음이에요</td></tr>
+</tbody></table></div>
+<p class="tip">보기에 "주기가 일정하다"가 있으면 계절이고 "주기가 일정하지 않다"가 있으면 순환이에요. 순환은 기간이 1년을 넘는 경우가 많아요.</p>
+<p>짧은 자료에서는 추세와 순환을 가르기 어려워서 둘을 묶어 추세순환 성분으로 다루기도 해요. 이 단원의 분해 예제도 그렇게 해요.</p>
+
+<h3 id="k14-3">분해 시계열<span class="sub">가법 모형과 승법 모형</span></h3>
+<p>분해 시계열(decomposition)은 자료를 구성 요소로 쪼개는 방법이에요. 쪼갠 성분을 어떻게 다시 합치느냐에 따라 두 모형이 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>모형</th><th>식</th><th>쓰는 때</th></tr></thead>
+<tbody>
+<tr><th>가법(additive)</th><td>y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + I<sub>t</sub></td><td>계절 진폭이 추세와 상관없이 일정해요</td></tr>
+<tr><th>승법(multiplicative)</th><td>y<sub>t</sub> = T<sub>t</sub> × S<sub>t</sub> × I<sub>t</sub></td><td>추세가 커질수록 계절 진폭도 커져요</td></tr>
+</tbody></table></div>
+<p>T는 추세, S는 계절, I는 불규칙이에요. 승법 모형은 로그를 취하면 가법 모형이 돼요. log y<sub>t</sub> = log T<sub>t</sub> + log S<sub>t</sub> + log I<sub>t</sub>이기 때문이에요. 이것이 로그 변환이 분산을 안정시키는 이유와 이어져요.</p>
+<figure class="ex">
+<figcaption>분기 매출에서 계절 성분 뽑기</figcaption>
+<p>한빛몰의 3년치 분기 매출이에요(단위 억 원). 1분기부터 4분기가 이어져요.</p>
+<div class="tbl"><table>
+<thead><tr><th>연도</th><th>1분기</th><th>2분기</th><th>3분기</th><th>4분기</th></tr></thead>
+<tbody>
+<tr><th>1년차</th><td>20</td><td>26</td><td>18</td><td>12</td></tr>
+<tr><th>2년차</th><td>24</td><td>31</td><td>21</td><td>15</td></tr>
+<tr><th>3년차</th><td>29</td><td>36</td><td>25</td><td>17</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>주기가 4라서 4개 이동평균으로 추세를 구해요. 짝수 개 평균은 한 칸 어긋나서 양 끝을 절반씩 쓰는 중심화 이동평균으로 맞춰요. 1년차 3분기는 (0.5×20 + 26 + 18 + 12 + 0.5×24) / 4 = 19.5예요.</li>
+<li>같은 식으로 4분기부터 1년 뒤 3분기(3년차 2분기)까지 구하면 20.625, 21.625, 22.375, 23.375, 24.625, 25.75, 26.5가 이어져요. 양 끝 두 분기씩은 계산할 수 없어요.</li>
+<li>실제 값에서 추세를 빼요. 1년차 3분기는 18 - 19.5 = -1.5이고 1년차 4분기는 12 - 20.625 = -8.625예요. 나머지는 2.375, 8.625, -2.375, -9.625, 3.25, 9.5가 나와요.</li>
+<li>분기마다 평균을 내요. 1분기 (2.375 + 3.25) / 2 = 2.8125이고 2분기 9.0625이고 3분기 -1.9375이고 4분기 -9.125예요. 네 값의 합이 0.8125라서 평균 0.203을 빼 합이 0이 되게 맞춰요.</li>
+<li>계절 성분은 1분기 +2.61, 2분기 +8.86, 3분기 -2.14, 4분기 -9.33이에요. 2분기에 평균보다 8.86억 원 더 팔리고 4분기에 9.33억 원 덜 팔려요.</li>
+</ol>
+<p>같은 자료를 승법으로 풀면 실제 값을 이동평균으로 나눠요. 1년차 3분기는 18 / 19.5 = 0.923이고 2년차 2분기는 31 / 22.375 = 1.385예요. 계절 지수가 1보다 크면 평균보다 높은 분기예요.</p>
+</figure>
+<!-- 확인: R 없음, numpy로 중심화 이동평균과 분기 평균을 같은 방식으로 계산. 계절 성분 2.609, 8.859, -2.141, -9.328 -->
+<p class="tip">가법은 합이 0이 되게 맞추고 승법은 평균이 1이 되게 맞춰요. 보기에서 "계절 성분의 합"이 나오면 모형을 먼저 확인해요.</p>
+
+<h3 id="k14-4">정상성<span class="sub">시간이 지나도 성질이 변하지 않는 자료</span></h3>
+<p>시계열 모형은 대부분 자료가 정상(stationary)이라고 가정해요. 정상성이 없으면 어느 구간으로 모형을 적합하느냐에 따라 결과가 달라지기 때문이에요. 약정상(weak stationarity)의 조건은 세 가지예요.</p>
+<ol>
+<li>평균이 모든 시점에서 일정해요. E(y<sub>t</sub>) = μ예요.</li>
+<li>분산이 모든 시점에서 일정해요. Var(y<sub>t</sub>) = σ²예요.</li>
+<li>공분산이 두 시점 사이의 간격(시차 k)에만 달려 있어요. Cov(y<sub>t</sub>, y<sub>t+k</sub>) = γ<sub>k</sub>예요. 언제 쟀느냐는 상관이 없어요.</li>
+</ol>
+<p>그림으로 보면 정상 시계열은 일정한 수평선 둘레에서 비슷한 폭으로 흔들려요. 오르는 추세가 있으면 평균이 변하니 비정상이고 계절이 있어도 시점에 따라 평균이 달라지니 비정상이에요. 흔들림 폭이 점점 커지는 자료는 분산이 변하는 비정상이에요.</p>
+<div class="mix"><h4>정상인 것과 아닌 것</h4>
+<ul>
+<li>정상이에요. 평균 100 둘레에서 폭 5로 무작위로 흔들리는 일별 불량 개수.</li>
+<li>비정상이에요. 해마다 평균이 10씩 오르는 연 매출(평균 변함).</li>
+<li>비정상이에요. 매년 12월만 높은 월 전력 사용량(계절로 평균 변함).</li>
+<li>비정상이에요. 값이 커질수록 흔들림도 커지는 주가(분산 변함).</li>
+</ul></div>
+
+<h3 id="k14-5">비정상을 정상으로<span class="sub">차분, 계절 차분, 로그 변환</span></h3>
+<p>평균이 변하면 차분(differencing)을 쓰고 분산이 변하면 로그 같은 변환을 써요. 1차 차분은 바로 앞 값과의 차이예요.</p>
+<p>(1차 차분) ∇y<sub>t</sub> = y<sub>t</sub> - y<sub>t-1</sub></p>
+<p>직선으로 오르는 추세는 1차 차분 한 번에 사라지고 포물선 모양 추세는 두 번 차분해야 사라져요. 차분 횟수를 d라 하고 ARIMA의 가운데 숫자가 이 d예요. 차분하면 관측값이 한 개씩 줄어요.</p>
+<figure class="ex">
+<figcaption>열두 달 매출을 차분하기</figcaption>
+<p>월 매출이 20, 22, 21, 25, 27, 26, 30, 32, 31, 35, 36, 38이에요. 매달 오르는 추세가 있어요.</p>
+<ol class="steps">
+<li>앞 여섯 달 평균은 23.5이고 뒤 여섯 달 평균은 33.67이에요. 평균이 시간에 따라 달라서 비정상이에요.</li>
+<li>1차 차분은 22-20 = 2, 21-22 = -1, 25-21 = 4로 이어져서 2, -1, 4, 2, -1, 4, 2, -1, 4, 1, 2가 돼요. 열한 개로 줄었어요.</li>
+<li>차분한 값은 0 위쪽의 일정한 수준 둘레에서 움직여서 추세가 사라졌어요. 한 번 차분했으니 d = 1이에요.</li>
+<li>한 번 더 차분하면 -3, 5, -2, -3, 5, -2, -3, 5, -3, 1로 열 개가 남아요. 이미 정상인 자료를 더 차분하면 불필요하게 잡음만 키워요(과대 차분).</li>
+</ol>
+</figure>
+<p>계절이 있는 자료는 계절 차분(seasonal differencing)을 해요. 주기가 s이면 s시점 전 값을 빼요.</p>
+<p>(계절 차분) ∇<sub>s</sub>y<sub>t</sub> = y<sub>t</sub> - y<sub>t-s</sub></p>
+<p>월 자료는 s = 12이고 분기 자료는 s = 4예요. 앞의 분기 매출에서 1년차와 2년차를 계절 차분하면 24-20 = 4, 31-26 = 5, 21-18 = 3, 15-12 = 3이에요. 계절 모양은 지워지고 오르는 추세만 남아서 4, 5, 3, 3처럼 비슷한 값이 돼요. 계절 차분 뒤에도 추세가 남아 있으면 1차 차분을 더해요. 계절 차분은 s개를 잃어요.</p>
+<table class="grid"><thead><tr><th>문제가 되는 성질</th><th>쓰는 방법</th><th>잃는 관측값</th></tr></thead><tbody>
+<tr><td>추세(평균 변함)</td><td>1차 차분</td><td>1개</td></tr>
+<tr><td>포물선 추세</td><td>2차 차분</td><td>2개</td></tr>
+<tr><td>계절</td><td>계절 차분(주기 s)</td><td>s개</td></tr>
+<tr><td>분산 변함</td><td>로그 변환, 제곱근 변환</td><td>없음</td></tr>
+</tbody></table>
+<p class="tip">분산이 문제면 변환을 먼저 하고 평균이 문제면 차분을 해요. 둘 다 있으면 변환을 먼저 해요. 차분 먼저 하면 분산 문제가 가려져요.</p>
+<figure class="ex">
+<figcaption>임의보행의 ACF 막대와 차분 뒤 ACF</figcaption>
+<p>임의보행(random walk)은 y<sub>t</sub> = y<sub>t-1</sub> + ε<sub>t</sub>로 만든 자료예요. 100개를 만들어 보면 시차 1부터 5까지 자기상관이 0.93, 0.87, 0.82, 0.78, 0.73으로 천천히 줄어요. 1차 차분하면 ε<sub>t</sub>만 남아서 0.01, -0.02, -0.11, -0.07, -0.07로 모두 0 둘레로 떨어져요.</p>
+</figure>
+<!-- 확인: R 없음, numpy 난수(seed 14)로 임의보행 100개 생성해 같은 값 계산 -->
+<p class="tip">ACF가 시차 여러 개에 걸쳐 1 가까이에서 천천히 줄면 비정상 신호예요. 차분해서 ACF가 바로 0 근처로 떨어지면 d = 1이 맞아요.</p>
+
+<h3 id="k14-6">자기상관함수 ACF<span class="sub">자기 자신과 시차 k만큼 어긋난 상관</span></h3>
+<p>백색잡음(white noise) ε<sub>t</sub>는 평균 0, 분산 σ²이 일정하고 서로 상관이 없는 확률변수열이에요. 시차가 달라도 상관이 0이라서 과거를 보고 다음 값을 맞힐 방법이 없어요. 주사위를 던진 결과 열이 그런 모습이에요.</p>
+<p>시계열 모형은 y<sub>t</sub>를 과거 값과 백색잡음으로 표현해요. 모형이 잘 맞으면 남은 잔차가 백색잡음이어야 해요. 잔차에 규칙이 남아 있다면 모형이 설명하지 못한 구조가 있다는 뜻이라 모형을 고쳐야 해요. 이 확인에 뒤에 나오는 Ljung-Box 검정을 써요.</p>
+<p>자기상관(autocorrelation)은 같은 시계열의 y<sub>t</sub>와 k시점 전 값 y<sub>t-k</sub>의 상관이에요. 시차 k를 가로축에 놓고 자기상관을 세로축에 놓은 그림이 ACF 그래프(correlogram)예요. 정의는 이렇게 써요.</p>
+<p>ρ<sub>k</sub> = γ<sub>k</sub> / γ<sub>0</sub> = Cov(y<sub>t</sub>, y<sub>t-k</sub>) / Var(y<sub>t</sub>)</p>
+<p>γ<sub>k</sub>는 시차 k의 자기공분산이고 γ<sub>0</sub>은 분산이에요. ρ<sub>0</sub>은 항상 1이고 -1 ≤ ρ<sub>k</sub> ≤ 1이에요. 표본에서는 자료 평균을 ȳ라 할 때 r<sub>k</sub> = Σ(y<sub>t</sub> - ȳ)(y<sub>t-k</sub> - ȳ) / Σ(y<sub>t</sub> - ȳ)²로 구해요. 분모는 전체 편차 제곱합이고 분자는 시차를 맞춰 곱한 합이에요.</p>
+<figure class="ex">
+<figcaption>다섯 개 값으로 r<sub>1</sub>, r<sub>2</sub> 손으로 구하기</figcaption>
+<p>자료가 2, 6, 4, 8, 5예요.</p>
+<ol class="steps">
+<li>평균은 25 / 5 = 5이고 편차는 -3, 1, -1, 3, 0이에요.</li>
+<li>분모는 편차 제곱합이라서 9 + 1 + 1 + 9 + 0 = 20이에요.</li>
+<li>시차 1의 분자는 이웃한 편차끼리 곱해 더해요. (-3)(1) + (1)(-1) + (-1)(3) + (3)(0) = -7이라서 r<sub>1</sub> = -7 / 20 = -0.35예요.</li>
+<li>시차 2의 분자는 두 칸 떨어진 편차끼리예요. (-3)(-1) + (1)(3) + (-1)(0) = 6이라서 r<sub>2</sub> = 6 / 20 = 0.30이에요.</li>
+</ol>
+</figure>
+<!-- 확인: numpy로 r1=-0.35, r2=0.30 검산 -->
+<p>표본 ACF 막대는 0 둘레에서 우연히 흔들려요. 그래서 그래프에 점선 두 줄을 그어 유의성을 가려요. 자료가 백색잡음이면 표본 자기상관이 대략 평균 0, 표준편차 1/√n인 분포를 따라서 ±1.96/√n이 95% 한계선이에요. n = 100이면 ±0.196이고 n = 25이면 ±0.392이고 n = 400이면 ±0.098이에요. 막대가 점선 밖으로 나가면 그 시차의 자기상관이 0이 아니라고 봐요. 자료가 많을수록 점선이 안으로 좁아져요.</p>
+<p class="tip">점선 폭 1.96/√n에서 n이 커지면 점선이 좁아져요. 그림에서 점선이 좁다면 자료가 많다는 뜻이에요.</p>
+
+<h3 id="k14-7">부분자기상관함수 PACF<span class="sub">중간 시차의 영향을 걷어낸 상관</span></h3>
+<p>y<sub>t</sub>와 y<sub>t-2</sub>가 상관을 보이는 이유 하나는 둘 사이에 y<sub>t-1</sub>이 끼어 있어서예요. 오늘이 어제와 닮고 어제가 그제와 닮으면 오늘과 그제도 닮아 보여요. 부분자기상관(partial autocorrelation)은 y<sub>t-1</sub>, …, y<sub>t-k+1</sub>의 영향을 모두 걷어내고 남은 y<sub>t</sub>와 y<sub>t-k</sub> 사이의 직접 상관이에요. 시차 1에서는 중간 값이 없으니 ACF와 PACF가 같아요.</p>
+<p>계산은 k차 자기회귀를 적합해서 마지막 계수 φ<sub>kk</sub>를 꺼내요. 시차 2의 PACF는 y<sub>t</sub> = φ<sub>21</sub>y<sub>t-1</sub> + φ<sub>22</sub>y<sub>t-2</sub> + 오차에서 φ<sub>22</sub>예요. 공식으로는 φ<sub>22</sub> = (ρ<sub>2</sub> - ρ<sub>1</sub>²) / (1 - ρ<sub>1</sub>²)이에요.</p>
+<figure class="ex">
+<figcaption>시차 2의 PACF 손계산</figcaption>
+<p>ρ<sub>1</sub> = 0.7이고 ρ<sub>2</sub> = 0.49인 자료예요.</p>
+<ol class="steps">
+<li>분자는 ρ<sub>2</sub> - ρ<sub>1</sub>² = 0.49 - 0.49 = 0이에요.</li>
+<li>분모는 1 - 0.49 = 0.51이에요.</li>
+<li>φ<sub>22</sub> = 0 / 0.51 = 0이에요. 시차 2의 상관 0.49는 전부 y<sub>t-1</sub>을 거친 간접 상관이고 직접 상관은 없어요.</li>
+</ol>
+</figure>
+<p>이 자료가 곧 AR(1)이에요. 다음 절에서 ACF가 0.7의 거듭제곱으로 줄면 PACF가 시차 1 뒤에 끊기는 것을 확인해요.</p>
+
+<h3 id="k14-8">AR 모형<span class="sub">자기 자신의 과거 값으로 설명하는 모형</span></h3>
+<p>자기회귀(autoregressive, AR) 모형은 현재 값을 과거 p개 값의 선형결합과 백색잡음으로 쓴 모형이에요. AR(p)라 불러요.</p>
+<p>AR(1): y<sub>t</sub> = φ<sub>1</sub>y<sub>t-1</sub> + ε<sub>t</sub></p>
+<p>AR(2): y<sub>t</sub> = φ<sub>1</sub>y<sub>t-1</sub> + φ<sub>2</sub>y<sub>t-2</sub> + ε<sub>t</sub></p>
+<p>평균이 0이 아니면 y<sub>t</sub> 대신 y<sub>t</sub> - μ를 써요. AR(1)이 정상이 되려면 |φ<sub>1</sub>| &lt; 1이어야 해요. φ<sub>1</sub> = 1이면 임의보행이라 비정상이고 |φ<sub>1</sub>| &gt; 1이면 값이 폭발해요. AR(2)는 φ<sub>1</sub> + φ<sub>2</sub> &lt; 1, φ<sub>2</sub> - φ<sub>1</sub> &lt; 1, |φ<sub>2</sub>| &lt; 1을 모두 만족해야 해요.</p>
+<p>AR(1)의 이론 자기상관은 ρ<sub>k</sub> = φ<sub>1</sub><sup>k</sup>예요. φ<sub>1</sub> = 0.7이면 0.7, 0.49, 0.343, 0.2401로 지수적으로 줄어요. φ<sub>1</sub>이 음수이면 부호가 번갈아 바뀌며 줄어요. PACF는 시차 1에서 φ<sub>1</sub>이고 시차 2부터는 0이에요. 이것이 "PACF가 p 뒤에 절단"의 뜻이에요.</p>
+<pre class="run" data-tool="ACF와 PACF 이론값 막대, AR(1) φ = 0.7"><span class="c">  ACF                          PACF</span>
+  1   0.70 ██████████████       0.70 ██████████████
+  2   0.49 ██████████           0.00
+  3   0.34 ███████              0.00
+  4   0.24 █████                0.00
+  5   0.17 ███                  0.00
+  6   0.12 ██                   0.00</pre>
+<!-- 확인: numpy로 이론 ACF와 PACF(Durbin-Levinson) 계산 -->
+<pre class="run" data-tool="ACF와 PACF 이론값 막대, AR(1) φ = -0.7"><span class="c">  ACF                          PACF</span>
+  1  -0.70 ░░░░░░░░░░░░░░      -0.70 ░░░░░░░░░░░░░░
+  2   0.49 ██████████           0.00
+  3  -0.34 ░░░░░░░              0.00
+  4   0.24 █████                0.00
+  5  -0.17 ░░░                  0.00
+  6   0.12 ██                   0.00</pre>
+<p>막대 그림의 ░는 음수예요. φ가 음수일 때 ACF가 + - + -로 번갈아 가며 줄어드는 모양을 감쇠하는 진동이라고 해요.</p>
+<p>AR(2)에서는 ρ<sub>1</sub> = φ<sub>1</sub> / (1 - φ<sub>2</sub>)이고 ρ<sub>2</sub> = φ<sub>1</sub>ρ<sub>1</sub> + φ<sub>2</sub>예요. φ<sub>1</sub> = 0.5, φ<sub>2</sub> = 0.3이면 ρ<sub>1</sub> = 0.5 / 0.7 = 0.714이고 ρ<sub>2</sub> = 0.5 × 0.714 + 0.3 = 0.657이에요. 그 뒤로는 ρ<sub>k</sub> = φ<sub>1</sub>ρ<sub>k-1</sub> + φ<sub>2</sub>ρ<sub>k-2</sub>로 이어서 0.543, 0.469처럼 줄어요. PACF는 시차 1이 0.714이고 시차 2가 φ<sub>2</sub> = 0.3이고 시차 3부터 0이에요.</p>
+<pre class="run" data-tool="ACF와 PACF 이론값 막대, AR(2) φ1 = 0.5, φ2 = 0.3"><span class="c">  ACF                          PACF</span>
+  1   0.71 ██████████████       0.71 ██████████████
+  2   0.66 █████████████        0.30 ██████
+  3   0.54 ███████████          0.00
+  4   0.47 █████████            0.00
+  5   0.40 ████████             0.00
+  6   0.34 ███████              0.00</pre>
+<p class="tip">AR(p)는 PACF가 시차 p까지 막대가 있고 p+1부터 끊겨요. ACF는 끊기지 않고 서서히 줄어요. "절단 시차 = 차수"로 읽어요.</p>
+<figure class="ex">
+<figcaption>AR(1)로 다음 값 예측하기</figcaption>
+<p>평균이 0인 AR(1) y<sub>t</sub> = 0.6y<sub>t-1</sub> + ε<sub>t</sub>에서 오늘 값이 10이에요. 미래 오차의 기댓값은 0이라서 예측은 0.6배씩 줄어요.</p>
+<ol class="steps">
+<li>1일 뒤 예측은 0.6 × 10 = 6이에요.</li>
+<li>2일 뒤는 0.6 × 6 = 3.6이에요. 한꺼번에 쓰면 0.6² × 10이에요.</li>
+<li>3일 뒤는 0.6³ × 10 = 2.16이에요. 멀수록 평균 0으로 돌아가요.</li>
+</ol>
+</figure>
+
+<h3 id="k14-9">MA 모형<span class="sub">과거의 충격으로 설명하는 모형</span></h3>
+<p>이동평균(moving average, MA) 모형은 현재 값을 현재와 과거 q개의 백색잡음의 선형결합으로 쓴 모형이에요. MA(q)라 불러요. 뒤에 나오는 이동평균법(값들의 평균을 내 매끄럽게 하는 방법)과 이름만 같고 다른 개념이에요.</p>
+<p>MA(1): y<sub>t</sub> = μ + ε<sub>t</sub> + θ<sub>1</sub>ε<sub>t-1</sub></p>
+<p>MA(2): y<sub>t</sub> = μ + ε<sub>t</sub> + θ<sub>1</sub>ε<sub>t-1</sub> + θ<sub>2</sub>ε<sub>t-2</sub></p>
+<p>R의 arima는 이 식처럼 + 부호를 쓰고 일부 교재는 - θ로 써서 θ의 부호가 서로 반대예요. 시험 보기에서 부호만 보고 판단하지 않아요. MA는 유한한 개수의 백색잡음 합이라서 θ 값에 상관없이 항상 정상이에요. 다만 예측에 쓰려면 가역성(invertibility)이 필요해서 MA(1)은 |θ<sub>1</sub>| &lt; 1이어야 해요.</p>
+<p>MA(q)의 자기상관은 시차 q까지만 값이 있고 q+1부터 정확히 0이에요. 이유는 y<sub>t</sub>와 y<sub>t-k</sub>가 공통으로 가진 충격 ε이 k ≤ q일 때만 있기 때문이에요. MA(1)의 시차 1 자기상관은 ρ<sub>1</sub> = θ<sub>1</sub> / (1 + θ<sub>1</sub>²)이라서 θ<sub>1</sub> = 0.6이면 0.6 / 1.36 = 0.441이에요. 이 값은 θ<sub>1</sub>이 아무리 커도 0.5를 넘을 수 없어요. MA(2)는 ρ<sub>1</sub> = (θ<sub>1</sub> + θ<sub>1</sub>θ<sub>2</sub>) / (1 + θ<sub>1</sub>² + θ<sub>2</sub>²)이고 ρ<sub>2</sub> = θ<sub>2</sub> / (1 + θ<sub>1</sub>² + θ<sub>2</sub>²)이에요. θ<sub>1</sub> = 0.5, θ<sub>2</sub> = 0.4이면 분모가 1.41이라서 ρ<sub>1</sub> = 0.7 / 1.41 = 0.496이고 ρ<sub>2</sub> = 0.4 / 1.41 = 0.284예요. PACF는 끊기지 않고 서서히 줄어요.</p>
+<pre class="run" data-tool="ACF와 PACF 이론값 막대, MA(1) θ = 0.6"><span class="c">  ACF                          PACF</span>
+  1   0.44 █████████            0.44 █████████
+  2   0.00                     -0.24 ░░░░░
+  3   0.00                      0.14 ███
+  4   0.00                     -0.08 ░░
+  5   0.00                      0.05 █
+  6   0.00                     -0.03 ░</pre>
+<pre class="run" data-tool="ACF와 PACF 이론값 막대, MA(2) θ1 = 0.5, θ2 = 0.4"><span class="c">  ACF                          PACF</span>
+  1   0.50 ██████████           0.50 ██████████
+  2   0.28 ██████               0.05 █
+  3   0.00                     -0.21 ░░░░
+  4   0.00                      0.09 ██
+  5   0.00                      0.04 █
+  6   0.00                     -0.05 ░</pre>
+<!-- 확인: numpy로 이론 ACF와 PACF 계산 -->
+<p class="tip">MA(q)는 ACF가 시차 q 뒤에 끊기고 PACF가 서서히 줄어요. AR과 모든 것이 거울처럼 뒤집혀 있어요. 둘을 짝지어 외우지 말고 "끊기는 쪽의 이름이 모형 이름"이라고 외워요. ACF가 끊기면 MA, PACF가 끊기면 AR이에요.</p>
+
+<h3 id="k14-10">ARMA 모형과 그래프 읽기<span class="sub">ACF와 PACF 막대로 모형 고르기</span></h3>
+<p>ARMA(p, q)는 AR(p)와 MA(q)를 합친 모형이에요. ARMA(1, 1)은 y<sub>t</sub> = φ<sub>1</sub>y<sub>t-1</sub> + ε<sub>t</sub> + θ<sub>1</sub>ε<sub>t-1</sub>이에요. 과거 값과 과거 충격이 함께 들어가서 ACF와 PACF가 둘 다 어느 시차에서도 딱 끊기지 않고 서서히 줄어요. φ<sub>1</sub> = 0.7, θ<sub>1</sub> = 0.4이면 ρ<sub>1</sub> = (1 + φθ)(φ + θ) / (1 + 2φθ + θ²) = 1.28 × 1.1 / 1.72 = 0.819이고 ρ<sub>2</sub>부터는 ρ<sub>k</sub> = φ<sub>1</sub>ρ<sub>k-1</sub>이라서 0.573, 0.401로 이어져요.</p>
+<pre class="run" data-tool="ACF와 PACF 이론값 막대, ARMA(1,1) φ = 0.7, θ = 0.4"><span class="c">  ACF                          PACF</span>
+  1   0.82 ████████████████     0.82 ████████████████
+  2   0.57 ███████████         -0.29 ░░░░░░
+  3   0.40 ████████             0.12 ██
+  4   0.28 ██████              -0.05 ░
+  5   0.20 ████                 0.02
+  6   0.14 ███                 -0.01</pre>
+<!-- 확인: numpy로 이론 ACF와 PACF 계산 -->
+<div class="tbl"><table>
+<thead><tr><th>모형</th><th>ACF</th><th>PACF</th></tr></thead>
+<tbody>
+<tr><th>AR(p)</th><td>지수적으로 감소하거나 진동</td><td class="hit">시차 p 뒤에 절단</td></tr>
+<tr><th>MA(q)</th><td class="hit">시차 q 뒤에 절단</td><td>지수적으로 감소하거나 진동</td></tr>
+<tr><th>ARMA(p, q)</th><td>서서히 감소</td><td>서서히 감소</td></tr>
+<tr><th>백색잡음</th><td>모든 시차에서 점선 안</td><td>모든 시차에서 점선 안</td></tr>
+<tr><th>비정상(추세)</th><td>1 근처에서 아주 천천히 감소</td><td>시차 1만 1 근처</td></tr>
+</tbody></table></div>
+<p>실제 그림은 이론값과 달리 표본이라 막대가 흔들려요. n = 100이라 점선이 ±0.196이고 별표(*)가 점선 밖이에요.</p>
+<pre class="run" data-tool="표본 ACF와 PACF, 자료 A (n = 100)"><span class="c">  ACF                          PACF</span>
+  1   0.68 ██████████████ *     0.68 ██████████████ *
+  2   0.45 █████████ *         -0.02
+  3   0.29 ██████ *            -0.02
+  4   0.16 ███                 -0.05 ░
+  5   0.05 █                   -0.06 ░
+  6   0.05 █                    0.11 ██</pre>
+<pre class="run" data-tool="표본 ACF와 PACF, 자료 B (n = 100)"><span class="c">  ACF                          PACF</span>
+  1   0.43 █████████ *          0.43 █████████ *
+  2  -0.03 ░                   -0.26 ░░░░░ *
+  3  -0.02                      0.14 ███
+  4  -0.07 ░                   -0.18 ░░░░
+  5  -0.12 ░░                   0.00
+  6   0.01                      0.07 █</pre>
+<!-- 확인: R 없음, numpy 난수(seed 14)로 AR(1) 0.7과 MA(1) 0.6을 만들어 같은 방식으로 표본 ACF, PACF 계산 -->
+<figure class="ex">
+<figcaption>두 자료의 모형 고르기</figcaption>
+<ol class="steps">
+<li>자료 A의 ACF는 0.68, 0.45, 0.29로 서서히 줄고 PACF는 시차 1만 점선 밖이고 시차 2부터 점선 안이에요. PACF가 시차 1 뒤에 끊겼으니 AR(1)이에요. 계수는 시차 1 값이 0.68이라서 φ<sub>1</sub>이 0.7 가까이예요.</li>
+<li>자료 B의 ACF는 시차 1만 점선 밖이고 시차 2부터 점선 안이에요. ACF가 시차 1 뒤에 끊겼으니 MA(1)이에요. PACF는 0.43, -0.26, 0.14, -0.18로 부호가 번갈아 가며 줄어서 MA에 맞아요.</li>
+<li>시차 6의 0.11처럼 점선 안의 작은 막대는 우연이라고 보고 무시해요.</li>
+</ol>
+</figure>
+<p>계절 자료는 시차 s 주변에서 반복해서 솟아요. 월 자료에서 해마다 같은 달이 높으면 시차 12의 막대가 크게 올라와요. 12개월 주기의 계절 자료는 ACF가 0.72, 0.42, -0.02, -0.42, -0.73, -0.82 순으로 반년 뒤(시차 6)에 가장 낮아지고 시차 12에서 0.77로 다시 높아져요. 이런 파도 모양이 보이면 계절 차분을 해야 해요.</p>
+<!-- 확인: numpy로 주기 12 계절 자료(seed 3)의 표본 ACF 계산 -->
+<div class="mix"><h4>AR과 MA, 절단과 감소</h4>
+<ul>
+<li>절단(cut off)은 어느 시차 뒤로 막대가 0이 되는 모양이에요. 감소(tail off)는 서서히 줄어드는 모양이에요.</li>
+<li>AR은 ACF가 감소하고 PACF가 절단해요. MA는 ACF가 절단하고 PACF가 감소해요. ARMA는 둘 다 감소해요.</li>
+<li>ACF와 PACF가 둘 다 시차 1 뒤에 끊기는 모형은 백색잡음을 빼면 없어요.</li>
+</ul></div>
+
+<h3 id="k14-11">ARIMA 모형과 표기 읽기<span class="sub">차분을 포함한 ARMA</span></h3>
+<p>ARIMA(p, d, q)는 AutoRegressive Integrated Moving Average의 약자예요. 자료를 d번 차분해서 정상으로 만든 뒤 그 차분 자료에 ARMA(p, q)를 적합해요. 세 숫자의 뜻은 이래요.</p>
+<div class="tbl"><table>
+<thead><tr><th>기호</th><th>뜻</th><th>정하는 법</th></tr></thead>
+<tbody>
+<tr><th>p</th><td>AR 차수</td><td>차분 뒤 PACF가 끊기는 시차</td></tr>
+<tr><th>d</th><td>차분 횟수</td><td>정상이 될 때까지 차분한 횟수</td></tr>
+<tr><th>q</th><td>MA 차수</td><td>차분 뒤 ACF가 끊기는 시차</td></tr>
+</tbody></table></div>
+<table class="grid"><thead><tr><th>표기</th><th>읽는 법</th></tr></thead><tbody>
+<tr><td>ARIMA(1,0,0)</td><td>차분 없이 AR(1)이에요</td></tr>
+<tr><td>ARIMA(0,0,1)</td><td>차분 없이 MA(1)이에요</td></tr>
+<tr><td>ARIMA(1,0,1)</td><td>ARMA(1,1)이에요</td></tr>
+<tr><td>ARIMA(0,1,0)</td><td>한 번 차분하면 백색잡음이에요. 임의보행이에요</td></tr>
+<tr><td>ARIMA(1,1,0)</td><td>한 번 차분한 자료가 AR(1)이에요</td></tr>
+<tr><td>ARIMA(0,1,1)</td><td>한 번 차분한 자료가 MA(1)이에요. 단순 지수평활과 같은 예측을 해요</td></tr>
+<tr><td>ARIMA(2,2,0)</td><td>두 번 차분한 자료가 AR(2)예요</td></tr>
+</tbody></table>
+<p>ARIMA를 식으로 쓰면 차분한 자료 w<sub>t</sub> = y<sub>t</sub> - y<sub>t-1</sub>에 ARMA를 적용한 꼴이에요. ARIMA(1,1,0)이고 φ<sub>1</sub> = 0.5라면 w<sub>t</sub> = 0.5w<sub>t-1</sub> + ε<sub>t</sub>예요. 어제 매출이 100이고 그제 매출이 96이었다면 어제의 변화량 w가 4라서 오늘 변화량 예측은 0.5 × 4 = 2이고 오늘 매출 예측은 100 + 2 = 102예요. 차분 모형은 변화량을 예측하고 마지막에 다시 더해서 원래 단위로 되돌려요. 이렇게 되돌리는 일을 적분(integration)이라 하고 ARIMA 이름의 I가 여기서 왔어요.</p>
+<p>ARIMA(0,1,1)의 예측은 단순 지수평활과 같아요. 다음 값 예측이 마지막 값과 마지막 예측의 가중 평균이 되어서 α = 1 + θ<sub>1</sub>(R의 + 부호 기준)일 때 일치해요. θ<sub>1</sub> = -0.7이면 α = 0.3이에요. 지수평활은 ARIMA 모형군 안에 들어 있어서 두 방법의 예측이 같을 수 있어요.</p>
+<p>d = 0이면 ARIMA는 ARMA와 같아요. 차분한 뒤 자료는 원래 자료보다 d개 짧아요.</p>
+<p>계절 ARIMA(SARIMA)는 계절 부분을 괄호 하나 더 붙여요. ARIMA(p,d,q)(P,D,Q)[s]에서 앞 괄호는 계절이 아닌 부분이고 뒤 괄호는 계절 부분이에요. P는 계절 AR, D는 계절 차분 횟수, Q는 계절 MA 차수예요. s는 한 주기의 길이로 월 자료는 12이고 분기 자료는 4예요. ARIMA(0,1,1)(0,1,1)[12]는 월 자료를 1차 차분하고 12개월 계절 차분한 뒤 두 개의 MA 항을 적합한 모형이에요(항공 승객 자료에 쓰여서 항공 모형이라 불러요). 차분 때문에 관측값이 1 + 12 = 13개 줄어요.</p>
+<figure class="ex">
+<figcaption>월 전력 사용량에 어떤 차분을 할지 정하기</figcaption>
+<p>한빛시청이 3년치 월 전력 사용량(36개월)을 봐요. 그림은 해마다 조금씩 늘고 여름과 겨울에 높아요. ACF는 시차 12, 24에서 큰 봉우리가 생기고 시차 1에서 시차 11까지 서서히 줄어요.</p>
+<ol class="steps">
+<li>해마다 늘어서 평균이 변하고 계절도 있어요. 비정상이에요.</li>
+<li>계절 차분 y<sub>t</sub> - y<sub>t-12</sub>를 먼저 해요. 12개를 잃어서 24개가 남아요. 계절 봉우리가 사라져요.</li>
+<li>남은 추세가 있으면 1차 차분을 더해요. 이제 24 - 1 = 23개가 남아요. 모형 표기는 d = 1, D = 1이에요.</li>
+<li>차분한 자료의 ACF가 시차 1과 시차 12에서만 점선 밖이면 비계절 MA(1)과 계절 MA(1)이 후보예요. 이름은 ARIMA(0,1,1)(0,1,1)[12]예요.</li>
+</ol>
+</figure>
+<p>예측 구간은 ARIMA에서 d가 클수록 빨리 넓어져요. 정상 AR(1)에서는 먼 미래 구간이 평균 둘레 폭으로 멈추지만 d = 1이면 구간이 계속 퍼져서 먼 미래일수록 예측을 믿기 어려워져요. 차분하면서 평균으로 돌아가는 성질이 사라지기 때문이에요.</p>
+<p class="tip">ARIMA(p,d,q)에서 d를 고르는 문제는 "몇 번 차분해야 정상이 되는가"예요. 계절 괄호의 D는 계절 차분 횟수이고 s는 따로 [ ] 안에 적혀요. 차수를 d, D에 모두 더해 총 차분 횟수를 묻는 문제가 있으니 ARIMA(1,1,0)(0,1,0)[4]는 d = 1과 D = 1이에요.</p>
+
+<h3 id="k14-12">이동평균법과 지수평활법<span class="sub">평균으로 매끄럽게 하고 예측해요</span></h3>
+<p>이동평균법(moving average smoothing)은 최근 m개 값의 평균으로 불규칙 변동을 지우고 다음 값을 예측해요. 이 방법은 AR이나 MA 같은 확률 모형이 아니고 평균을 내는 계산 방법이에요. m이 클수록 곡선이 매끄럽지만 변화를 늦게 따라가요. 지수평활법(exponential smoothing)은 과거 값 모두를 쓰되 최근 값에 큰 가중치를 줘요.</p>
+<p>단순 지수평활: S<sub>t</sub> = α y<sub>t</sub> + (1 - α) S<sub>t-1</sub> (0 &lt; α &lt; 1)</p>
+<p>α가 1에 가까우면 최근 값을 거의 그대로 따라가고 0에 가까우면 과거를 길게 기억해서 곡선이 매끄러워요. 다음 값 예측은 마지막 S<sub>t</sub>예요. 단순 지수평활은 추세와 계절이 없는 자료에 써요.</p>
+<figure class="ex">
+<figcaption>열두 달 매출의 이동평균과 지수평활</figcaption>
+<p>앞서 차분한 열두 달 매출 20, 22, 21, 25, 27, 26, 30, 32, 31, 35, 36, 38로 13번째 달을 예측해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>달</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>…</th><th>10</th><th>11</th><th>12</th></tr></thead>
+<tbody>
+<tr><th>매출</th><td>20</td><td>22</td><td>21</td><td>25</td><td>27</td><td></td><td>35</td><td>36</td><td>38</td></tr>
+<tr><th>3개월 이동평균</th><td></td><td></td><td>21.0</td><td>22.7</td><td>24.3</td><td></td><td>32.7</td><td>34.0</td><td class="hit">36.3</td></tr>
+<tr><th>지수평활 α = 0.3</th><td>20</td><td>20.6</td><td>20.7</td><td>22.0</td><td>23.5</td><td></td><td>30.6</td><td>32.2</td><td class="hit">34.0</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>이동평균은 (35 + 36 + 38) / 3 = 36.33이에요. 이 값이 13번째 달 예측이에요.</li>
+<li>지수평활은 S<sub>1</sub> = 20으로 시작해서 S<sub>2</sub> = 0.3 × 22 + 0.7 × 20 = 20.6이고 S<sub>3</sub> = 0.3 × 21 + 0.7 × 20.6 = 20.72로 이어요. 마지막 S<sub>12</sub> = 33.97이 13번째 달 예측이에요.</li>
+<li>두 값 36.3과 34.0이 다른 건 추세 때문이에요. 두 방법 모두 오르는 추세를 뒤늦게 따라가서 예측이 실제보다 낮아요.</li>
+</ol>
+</figure>
+<!-- 확인: numpy로 3개월 이동평균과 지수평활 S12 = 33.97 계산 -->
+<p>추세가 있는 자료는 홀트(Holt) 선형 추세법을 써요. 수준 ℓ<sub>t</sub>와 기울기 b<sub>t</sub>를 따로 평활해요. ℓ<sub>t</sub> = α y<sub>t</sub> + (1 - α)(ℓ<sub>t-1</sub> + b<sub>t-1</sub>)이고 b<sub>t</sub> = β(ℓ<sub>t</sub> - ℓ<sub>t-1</sub>) + (1 - β) b<sub>t-1</sub>이에요. h시점 뒤 예측은 ℓ<sub>t</sub> + h × b<sub>t</sub>예요.</p>
+<figure class="ex">
+<figcaption>홀트 방법 손계산(α = 0.5, β = 0.5)</figcaption>
+<p>자료가 10, 12, 14, 17이에요. 시작은 ℓ = 10, b = 12 - 10 = 2예요.</p>
+<ol class="steps">
+<li>y = 12에서 예측 ℓ + b = 12가 맞았어요. ℓ = 0.5 × 12 + 0.5 × 12 = 12이고 b = 0.5 × (12 - 10) + 0.5 × 2 = 2예요.</li>
+<li>y = 14에서 ℓ = 0.5 × 14 + 0.5 × (12 + 2) = 14이고 b = 0.5 × 2 + 0.5 × 2 = 2예요.</li>
+<li>y = 17에서 ℓ = 0.5 × 17 + 0.5 × (14 + 2) = 16.5이고 b = 0.5 × (16.5 - 14) + 0.5 × 2 = 2.25예요.</li>
+<li>다음 값 예측은 16.5 + 2.25 = 18.75이고 두 시점 뒤는 16.5 + 2 × 2.25 = 21이에요.</li>
+</ol>
+</figure>
+<!-- 확인: numpy로 홀트 갱신 계산, 18.75와 21.0 -->
+<p>계절까지 있으면 홀트-윈터스(Holt-Winters) 방법이에요. 수준, 기울기, 계절 세 가지를 α, β, γ로 평활해요. 계절이 가법이면 예측이 ℓ + h × b + s이고 승법이면 (ℓ + h × b) × s예요. 계절 진폭이 일정하면 가법, 추세와 함께 커지면 승법을 써요.</p>
+<table class="grid"><thead><tr><th>방법</th><th>평활하는 것</th><th>알맞은 자료</th></tr></thead><tbody>
+<tr><td>이동평균법</td><td>최근 m개 평균</td><td>추세와 계절 없음</td></tr>
+<tr><td>단순 지수평활</td><td>수준</td><td>추세와 계절 없음</td></tr>
+<tr><td>홀트</td><td>수준, 기울기</td><td>추세 있음, 계절 없음</td></tr>
+<tr><td>홀트-윈터스</td><td>수준, 기울기, 계절</td><td>추세와 계절 모두 있음</td></tr>
+</tbody></table>
+<div class="mix"><h4>MA 모형과 이동평균법</h4>
+<ul>
+<li>MA(q) 모형은 백색잡음의 가중합으로 쓴 확률 모형이에요. ACF가 시차 q 뒤에 끊겨요.</li>
+<li>이동평균법은 관측값 m개의 평균을 내는 평활 계산이에요. 모형 차수를 따지지 않아요.</li>
+<li>보기에서 "ACF가 q 뒤에 절단"이라는 말이 붙으면 MA 모형이고 "최근 m개의 평균"이 붙으면 이동평균법이에요.</li>
+</ul></div>
+
+<h3 id="k14-13">박스-젠킨스 절차와 모형 진단<span class="sub">식별, 추정, 진단, 예측</span></h3>
+<p>박스-젠킨스(Box-Jenkins) 방법은 ARIMA 모형을 만드는 표준 절차예요. 네 단계를 돌아요.</p>
+<ol class="steps">
+<li>식별: 그래프와 ACF로 정상성을 확인하고 필요하면 차분과 변환을 해서 d를 정해요. 정상이 된 자료의 ACF와 PACF 막대로 p와 q 후보를 골라요.</li>
+<li>추정: 후보 모형의 계수 φ, θ를 최대가능도법 등으로 추정해요.</li>
+<li>진단: 잔차가 백색잡음인지 확인해요. 잔차 ACF가 모두 점선 안이고 Ljung-Box 검정이 유의하지 않으면 통과예요. 통과하지 못하면 식별로 돌아가요.</li>
+<li>예측: 통과한 모형으로 미래를 예측해요. 후보가 여럿이면 AIC가 가장 작은 모형을 골라요.</li>
+</ol>
+<p>AIC(Akaike information criterion)는 -2 ln L + 2k예요. L은 최대 가능도이고 k는 추정한 모수 개수예요. 적합도가 높을수록 첫 항이 작아지고 모수가 많을수록 둘째 항이 커져서 복잡한 모형에 벌점을 줘요. BIC는 벌점이 k ln n이라서 n이 8 이상이면 AIC보다 강해요. 둘 다 작을수록 좋은 모형이에요. 대수우도가 -125.69이고 모수가 3개(ar1, 절편, 분산)이면 AIC = 251.38 + 6 = 257.38이에요.</p>
+<p>단위근 검정(unit root test)은 정상성을 숫자로 가려요. 널리 쓰는 ADF(Augmented Dickey-Fuller) 검정은 Δy<sub>t</sub> = a + γ y<sub>t-1</sub> + 오차를 적합해서 γ = 0인지 봐요.</p>
+<table class="grid"><thead><tr><th>검정</th><th>귀무가설</th><th>대립가설</th><th>p 값이 0.05보다 작을 때</th></tr></thead><tbody>
+<tr><td>ADF</td><td>단위근이 있다(비정상)</td><td>정상이다</td><td>정상이라고 봐요</td></tr>
+<tr><td>Ljung-Box</td><td>잔차에 자기상관이 없다</td><td>자기상관이 있다</td><td>모형이 부족해요</td></tr>
+</tbody></table>
+<figure class="ex">
+<figcaption>DF 통계량을 임의보행과 AR(1)에 적용하기</figcaption>
+<p>임의보행 100개에서 Δy를 y<sub>t-1</sub>에 회귀하면 γ의 추정값이 -0.0034이고 t값이 -0.12예요. AR(1) 자료(φ = 0.7)에서는 γ가 -0.316이고 t값이 -4.24예요. 절편이 있는 경우 5% 임계값은 대략 -2.86이에요.</p>
+<ol class="steps">
+<li>임의보행은 -0.12가 -2.86보다 커서 귀무가설을 기각하지 못해요. 단위근이 있으니 차분해야 해요.</li>
+<li>AR(1) 자료는 -4.24가 -2.86보다 작아서 귀무가설을 기각해요. 정상이에요.</li>
+<li>임계값은 보통의 t 분포와 달라서 이 값을 외우기보다 R에서는 p 값을 읽어요.</li>
+</ol>
+</figure>
+<!-- 확인: R 없음, numpy로 DF 회귀의 t값 계산. 임계값 -2.86은 Dickey-Fuller 표의 근사값 -->
+<p>진단에서 잔차 ACF 막대 하나가 점선을 살짝 넘었다고 바로 모형을 버리지 않아요. 95% 한계선이라서 막대 스무 개 중 한 개쯤은 우연히 넘어요. 시차 1이나 시차 s처럼 의미 있는 자리에서 크게 넘거나 여러 막대가 함께 넘으면 그때 모형을 고쳐요. 여러 시차를 한꺼번에 보는 검정이 Ljung-Box예요.</p>
+<p>Ljung-Box 통계량은 Q = n(n + 2) Σ r<sub>k</sub>² / (n - k)(k = 1부터 m까지)이고 귀무가설 아래에서 카이제곱 분포를 따라요. 자유도는 시차 수 m이에요(ARMA 잔차에서는 모수 개수 p + q를 빼요). n = 20, r<sub>1</sub> = 0.3, r<sub>2</sub> = -0.1, r<sub>3</sub> = 0.2이면 Q = 22 × 20 × (0.09 / 19 + 0.01 / 18 + 0.04 / 17)이고 3.36이에요. 자유도 3의 5% 임계값 7.81보다 작아서 백색잡음이라는 귀무가설을 기각하지 못해요.</p>
+<!-- 확인: numpy와 scipy로 Q = 3.364, 카이제곱(3) 95% 분위수 7.815 -->
+<figure class="ex">
+<figcaption>AR 차수 후보를 AIC로 가리기</figcaption>
+<p>앞의 100개 자료에 AR(0)부터 AR(3)까지 적합했어요. 모수는 차수 p에 평균과 분산을 더한 p + 2개예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>모형</th><th>모수 k</th><th>대수우도</th><th>AIC = -2 ln L + 2k</th><th>BIC</th></tr></thead>
+<tbody>
+<tr><th>AR(0)</th><td>2</td><td>-156.70</td><td>317.40</td><td>322.61</td></tr>
+<tr><th>AR(1)</th><td>3</td><td>-125.69</td><td class="hit">257.38</td><td class="hit">265.20</td></tr>
+<!-- 검산 X4: 전 대수우도 -126.12, AIC 260.24, BIC 270.66 / 후 -125.58, 259.16, 269.58. 근거 최대가능도 적합에서 모수를 늘리면 대수우도는 줄지 않아요(중첩 모형). AIC = -2lnL + 2k, BIC = -2lnL + k ln100을 다시 계산 -->
+<tr><th>AR(2)</th><td>4</td><td>-125.58</td><td>259.16</td><td>269.58</td></tr>
+<tr><th>AR(3)</th><td>5</td><td>-125.52</td><td>261.04</td><td>274.07</td></tr>
+</tbody></table></div>
+<p>AR(1)에서 AR(0)로 갈 때 대수우도가 31 가까이 나빠져서 AIC가 크게 올라요. AR(2)와 AR(3)은 모수를 더 쓰는데 대수우도는 0.1에서 0.2 늘어난 정도라서 벌점만 커져요. AIC도 BIC도 AR(1)이 가장 작아요. PACF가 시차 1에서 끊기던 그림과 같은 결론이에요.</p>
+</figure>
+<!-- 확인: R 없음, numpy로 AR(p) 최소제곱 적합 후 대수우도 -n/2(ln(2π s²) + 1)로 AIC, BIC 계산 -->
+<p>예측이 얼마나 맞았는지는 실제 값과 예측값의 차이로 재요. 모형 비교에 쓰는 지표는 평균 절대 오차(MAE)와 평균 제곱근 오차(RMSE), 평균 절대 백분율 오차(MAPE)예요. 세 지표의 계산은 다음 단원의 회귀 평가 절에서 손으로 풀어요. 시계열에서는 마지막 몇 개 시점을 떼어 놓았다가(시험 구간) 그 구간을 예측해서 이 값을 구해요. 훈련 구간의 적합 오차는 과대적합 때문에 낙관적이라서 쓰지 않아요.</p>
+<p>월 광고비로 월 매출을 설명하는 회귀식은 관측이 시간 순서이기 때문에 오차가 서로 닮기 쉬워요. 오차가 독립이라는 회귀 가정이 깨져요. 잔차의 시차 1 자기상관이 크면 회귀 계수의 표준오차가 실제보다 작게 계산되어서 유의하지 않은 변수를 유의하다고 보게 돼요. 이 확인에 쓰는 도구가 잔차의 ACF 그래프와 더빈-왓슨(Durbin-Watson) 검정이에요. 더빈-왓슨 통계량 d는 0에서 4 사이이고 2 근처이면 자기상관이 없고 0에 가까우면 양의 자기상관이고 4에 가까우면 음의 자기상관이에요. 근사로 d ≈ 2(1 - r<sub>1</sub>)이라서 r<sub>1</sub> = 0.5이면 d ≈ 1이에요.</p>
+<p class="tip">DW가 2 근처이면 독립이고 0 쪽이면 양의 자기상관이에요. d ≈ 2(1 - r<sub>1</sub>)에 r<sub>1</sub>을 넣어 어느 쪽인지 바로 알아요.</p>
+<p class="tip">ADF는 p가 작으면 정상이에요. Ljung-Box는 p가 크면 모형이 좋아요. 두 검정에서 "p가 작다"의 뜻이 반대라서 귀무가설부터 읽어요.</p>
+<div class="mix"><h4>정상성 확인과 잔차 확인</h4>
+<ul>
+<li>ADF는 원자료가 정상인지 봐요. 귀무가설이 비정상이라서 기각이 바라는 결과예요.</li>
+<li>Ljung-Box는 모형을 적합한 뒤 잔차를 봐요. 귀무가설이 백색잡음이라서 기각하지 않는 것이 바라는 결과예요.</li>
+</ul></div>
+
+<h3 id="k14-14">정상성 조건과 가역성 확인<span class="sub">계수가 어디까지 허용되나</span></h3>
+<p>AR 모형은 계수가 커지면 정상이 아니게 돼요. AR(1)에서 φ<sub>1</sub> = 0.9는 정상이지만 시차 10의 자기상관이 0.9<sup>10</sup> = 0.349로 오래 남아서 그래프에서 막대가 아주 천천히 줄어요. φ<sub>1</sub> = 1이면 임의보행이라 평균과 분산이 시간에 따라 변해요. φ<sub>1</sub> = 1.2이면 값이 시간이 갈수록 커지기만 해요. 그래서 "AR(1)이 정상이 되는 조건"을 묻는 문제의 답은 |φ<sub>1</sub>| &lt; 1이에요.</p>
+<p>AR(2)는 계수가 두 개라서 조건이 셋이에요. 계수 쌍 (φ<sub>1</sub>, φ<sub>2</sub>) = (0.5, 0.3)을 확인해요. φ<sub>1</sub> + φ<sub>2</sub> = 0.8 &lt; 1이고 φ<sub>2</sub> - φ<sub>1</sub> = -0.2 &lt; 1이고 |φ<sub>2</sub>| = 0.3 &lt; 1이라서 정상이에요. (0.6, 0.5)이면 φ<sub>1</sub> + φ<sub>2</sub> = 1.1이라서 첫 조건에서 걸려 비정상이에요.</p>
+<p>MA 모형은 정상성 걱정이 없어요. 대신 가역성(invertibility)을 따져요. 가역이라는 말은 현재 값을 과거 관측값들의 무한한 AR 식으로 바꿔 쓸 수 있다는 뜻이에요. MA(1)에서는 |θ<sub>1</sub>| &lt; 1이에요. θ<sub>1</sub> = 0.5와 θ<sub>1</sub> = 2는 ρ<sub>1</sub> = 0.5 / 1.25 = 0.4와 ρ<sub>1</sub> = 2 / 5 = 0.4로 자기상관이 같아요. 같은 ACF를 내는 두 모형 중 가역인 θ<sub>1</sub> = 0.5를 고르는 거예요.</p>
+<div class="mix"><h4>정상성과 가역성</h4>
+<ul>
+<li>정상성은 AR 부분의 계수에 거는 조건이에요. AR이 있으면 따져요.</li>
+<li>가역성은 MA 부분의 계수에 거는 조건이에요. MA가 있으면 따져요.</li>
+<li>ARMA는 AR 부분이 정상이고 MA 부분이 가역이어야 해요.</li>
+</ul></div>
+
+<h3 id="k14-15">차수 정하는 연습<span class="sub">정상화 뒤 막대로 p, d, q 읽기</span></h3>
+<p>차분과 ACF, PACF를 이어서 하나의 모형으로 읽는 연습이에요. 세 단계로 해요. 원자료의 그래프와 ACF로 d를 정하고 차분한 자료의 ACF와 PACF로 p와 q를 정해요.</p>
+<figure class="ex">
+<figcaption>세 가지 상황에서 ARIMA 차수 읽기</figcaption>
+<table class="grid"><thead><tr><th>상황</th><th>읽기</th><th>모형</th></tr></thead><tbody>
+<tr><td>원자료는 오르는 추세. 1차 차분하면 정상. 차분 자료의 ACF가 시차 1 뒤에 끊김</td><td>d = 1, q = 1, p = 0</td><td>ARIMA(0,1,1)</td></tr>
+<tr><td>원자료가 정상. PACF가 시차 2 뒤에 끊기고 ACF는 서서히 줄어듦</td><td>d = 0, p = 2, q = 0</td><td>ARIMA(2,0,0)</td></tr>
+<tr><td>원자료는 정상. ACF와 PACF 둘 다 서서히 줄어듦</td><td>d = 0, ARMA 꼴, 차수는 AIC로</td><td>ARIMA(1,0,1) 따위</td></tr>
+<tr><td>원자료의 ACF가 모든 시차에서 점선 안</td><td>모형 불필요, 백색잡음</td><td>ARIMA(0,0,0)</td></tr>
+</tbody></table>
+</figure>
+<p>가장 흔한 실수는 정상인 자료를 한 번 더 차분하는 거예요. 과대 차분을 하면 ACF의 시차 1이 -0.5 근처로 떨어지는 모양이 생겨요. 임의보행을 두 번 차분하면 ε<sub>t</sub> - ε<sub>t-1</sub> 꼴이 되어서 MA(1)에서 θ = -1일 때의 ρ<sub>1</sub> = -1 / 2 = -0.5가 되는 이치예요. ACF 시차 1이 -0.5에 가까우면 이미 정상인 자료를 지나치게 차분했다는 신호예요.</p>
+<p>추세가 약해서 차분을 해야 할지 헷갈리면 단위근 검정을 해요. ADF의 p 값이 0.05보다 작으면 차분이 필요 없다고 봐요. 반대로 p 값이 크면 차분해요. 단위근이 있는 자료를 차분 없이 AR로 적합하면 φ<sub>1</sub>이 1 가까이로 나와요.</p>
+
+<h3 id="k14-16">R로 시계열 다루기<span class="sub">ts, decompose, diff, acf, pacf, arima, auto.arima, forecast</span></h3>
+<p>R은 숫자 벡터를 ts()로 시계열 객체로 바꾸면서 시작해요. 시작 시점 start와 한 해 안의 관측 개수 frequency를 알려 줘요. 분기 자료는 frequency = 4이고 월 자료는 12예요.</p>
+<table class="grid"><thead><tr><th>함수</th><th>하는 일</th></tr></thead><tbody>
+<tr><td>ts(x, start, frequency)</td><td>벡터를 시계열로 만들어요</td></tr>
+<tr><td>decompose(x, type)</td><td>고전적 분해예요. type은 "additive" 또는 "multiplicative"예요</td></tr>
+<tr><td>diff(x, lag, differences)</td><td>차분이에요. 계절 차분은 lag = s이고 2차 차분은 differences = 2예요</td></tr>
+<tr><td>acf(x), pacf(x)</td><td>자기상관과 부분자기상관 그래프예요. plot = FALSE로 숫자만 받아요</td></tr>
+<tr><td>arima(x, order = c(p,d,q))</td><td>ARIMA 모형을 적합해요</td></tr>
+<tr><td>auto.arima(x)</td><td>forecast 패키지 함수예요. AIC로 p, d, q를 자동으로 골라요</td></tr>
+<tr><td>forecast(fit, h)</td><td>h시점 앞을 예측하고 예측 구간을 줘요</td></tr>
+<tr><td>Box.test(x, lag, type)</td><td>Ljung-Box 검정이에요. type = "Ljung-Box"예요</td></tr>
+<tr><td>adf.test(x)</td><td>tseries 패키지의 ADF 단위근 검정이에요</td></tr>
+<tr><td>HoltWinters(x)</td><td>지수평활이에요. 추세가 없으면 beta = FALSE, 계절이 없으면 gamma = FALSE예요</td></tr>
+</tbody></table>
+<p>앞의 분기 매출 3년치를 ts로 만들어 decompose로 쪼개면 계절 성분이 $figure에 들어 있어요.</p>
+<pre class="run" data-tool="R"><kbd>y &lt;- ts(c(20,26,18,12, 24,31,21,15, 29,36,25,17), start = c(1, 1), frequency = 4)</kbd>
+<kbd>decompose(y, type = "additive")$figure</kbd>
+<samp>[1]  2.609375  8.859375 -2.140625 -9.328125</samp></pre>
+<!-- 확인: R 없음, numpy로 decompose와 같은 중심화 이동평균 방식으로 계산 -->
+<p>seed 14로 만든 AR(1) 자료(길이 100, 평균 약 5)를 y에 담았다고 해 봐요. acf와 pacf를 숫자로 받아요.</p>
+<pre class="run" data-tool="R"><kbd>acf(y, lag.max = 6, plot = FALSE)</kbd>
+<samp>
+Autocorrelations of series ‘y’, by lag
+
+    0     1     2     3     4     5     6 
+1.000 0.679 0.449 0.286 0.157 0.048 0.053 </samp>
+<kbd>pacf(y, lag.max = 6, plot = FALSE)</kbd>
+<samp>
+Partial autocorrelations of series ‘y’, by lag
+
+     1      2      3      4      5      6 
+ 0.679 -0.022 -0.019 -0.047 -0.060  0.112 </samp></pre>
+<!-- 확인: R 없음, numpy로 같은 데이터의 표본 ACF와 PACF 계산 -->
+<p>PACF는 시차 1만 크니 AR(1)이에요. arima로 적합해요.</p>
+<pre class="run" data-tool="R"><kbd>fit &lt;- arima(y, order = c(1, 0, 0))</kbd>
+<kbd>fit</kbd>
+<samp>
+Call:
+arima(x = y, order = c(1, 0, 0))
+
+Coefficients:
+         ar1  intercept
+      0.6843     4.8528
+s.e.  0.0729     0.2694
+
+sigma^2 estimated as 0.7232:  log likelihood = -125.69,  aic = 257.38</samp></pre>
+<!-- 확인: R 없음, numpy로 같은 데이터의 최소제곱 추정과 점근 표준오차 계산. R의 최대가능도 값과 소수 셋째 자리 이하가 다를 수 있음 -->
+<p>읽는 법은 이래요. ar1 = 0.684가 φ<sub>1</sub>이고 s.e. 0.073의 9배가 넘어서(0.6843 / 0.0729 = 9.4) 유의해요. intercept는 평균이라서 모형은 (y<sub>t</sub> - 4.85) = 0.684(y<sub>t-1</sub> - 4.85) + ε<sub>t</sub>예요. 이 모형에서 aic = -2 × (-125.69) + 2 × 3 = 257.38로 맞아요. 모수가 ar1, intercept, sigma^2 세 개라서 곱하는 수가 6이에요.</p>
+<p>진단은 잔차의 Ljung-Box 검정이에요.</p>
+<pre class="run" data-tool="R"><kbd>Box.test(residuals(fit), lag = 10, type = "Ljung-Box")</kbd>
+<samp>
+	Box-Ljung test
+
+data:  residuals(fit)
+X-squared = 5.0418, df = 10, p-value = 0.8884</samp></pre>
+<!-- 확인: R 없음, numpy와 scipy로 잔차 Q와 p 값 계산 -->
+<p>p 값이 0.8884로 0.05보다 훨씬 커서 잔차에 자기상관이 남아 있다는 증거가 없어요. 모형은 통과예요. 자동 선택과 예측은 forecast 패키지로 해요.</p>
+<pre class="run" data-tool="R"><kbd>library(forecast)</kbd>
+<kbd>auto.arima(y)</kbd>
+<samp>Series: y 
+ARIMA(1,0,0) with non-zero mean 
+
+Coefficients:
+         ar1    mean
+      0.6843  4.8528
+s.e.  0.0729  0.2694
+
+sigma^2 = 0.7232:  log likelihood = -125.69
+AIC=257.38   AICc=257.63   BIC=265.2</samp>
+<kbd>forecast(fit, h = 3)</kbd>
+<samp>    Point Forecast    Lo 80    Hi 80    Lo 95    Hi 95
+101          5.552    4.462    6.642    3.886    7.219
+102          5.331    4.011    6.652    3.312    7.351
+103          5.180    3.765    6.596    3.015    7.346</samp></pre>
+<!-- 확인: R 없음, numpy로 AICc = AIC + 2k(k+1)/(n-k-1), BIC = -2lnL + k ln n, 예측과 구간 계산 -->
+<p>예측값이 5.552, 5.331, 5.180으로 평균 4.85를 향해 줄어드는 모양이에요. 구간은 먼 미래일수록 넓어져요. 80% 구간 폭이 4.462부터 6.642로 시작해서 3시점 뒤에는 3.765부터 6.596이에요.</p>
+<p class="tip">auto.arima 출력의 첫머리 "ARIMA(1,0,0) with non-zero mean"은 AR(1)이고 평균이 0이 아니라는 읽기예요. 이 줄이 ARIMA(0,1,1)이면 한 번 차분했다는 뜻이에요.</p>
+
+<div class="try">
+<p>한빛몰이 일별 접속자 수를 보니 매주 토요일마다 접속자가 늘고 이 주기가 몇 해째 이어졌어요. 이 성분은 무엇일까요? (1) 추세 (2) 계절 (3) 순환 (4) 불규칙</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (2) 계절</p>
+<p>풀이 주기가 요일에 묶여 7일로 고정되어 있어요. 달력에 묶인 고정 주기는 계절이에요. 주기가 일정하지 않은 오르내림이었다면 순환이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>3, 7, 12, 18, 25로 이어지는 자료를 정상으로 만들려고 해요. 1차 차분과 2차 차분 결과를 쓰고 필요한 d를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 1차 차분 4, 5, 6, 7이고 2차 차분 1, 1, 1이에요. d = 2예요.</p>
+<p>풀이 7-3 = 4, 12-7 = 5, 18-12 = 6, 25-18 = 7이에요. 아직 오르는 추세가 남아요. 한 번 더 5-4 = 1, 6-5 = 1, 7-6 = 1로 상수가 돼요. 포물선 모양의 추세라서 두 번 차분했어요.</p>
+</details>
+</div>
+<div class="try">
+<p>자료 4, 7, 5, 8, 6의 시차 1 자기상관 r<sub>1</sub>과 시차 2 자기상관 r<sub>2</sub>를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> r<sub>1</sub> = -0.5, r<sub>2</sub> = 0.4</p>
+<p>풀이 평균 6이고 편차는 -2, 1, -1, 2, 0이에요. 편차 제곱합은 4 + 1 + 1 + 4 + 0 = 10이에요. 시차 1 분자는 (-2)(1) + (1)(-1) + (-1)(2) + (2)(0) = -5이고 시차 2 분자는 (-2)(-1) + (1)(2) + (-1)(0) = 4예요. 각각 10으로 나눠요.</p>
+</details>
+</div>
+<!-- 확인: numpy로 r1 = -0.5, r2 = 0.4 -->
+<div class="try">
+<p>AR(1) 모형 y<sub>t</sub> = 0.5y<sub>t-1</sub> + ε<sub>t</sub>의 이론 자기상관 ρ<sub>1</sub>, ρ<sub>2</sub>, ρ<sub>3</sub>와 시차 2의 부분자기상관을 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 0.5, 0.25, 0.125이고 PACF 시차 2는 0이에요.</p>
+<p>풀이 AR(1)의 ρ<sub>k</sub> = φ<sup>k</sup>이라서 0.5, 0.25, 0.125예요. PACF는 시차 1이 0.5이고 시차 2부터 0이에요. 공식으로도 (0.25 - 0.25) / (1 - 0.25) = 0이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>MA(1) 모형 y<sub>t</sub> = ε<sub>t</sub> + 0.8ε<sub>t-1</sub>의 ρ<sub>1</sub>과 ρ<sub>2</sub>를 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ρ<sub>1</sub> = 0.488, ρ<sub>2</sub> = 0</p>
+<p>풀이 ρ<sub>1</sub> = θ / (1 + θ²) = 0.8 / 1.64 = 0.488이에요. MA(1)은 시차 2부터 정확히 0이에요. 0.5를 넘지 않는 값이라서 계산이 맞는지 확인하는 기준도 돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>n = 64인 자료의 표본 ACF가 시차 1부터 4까지 0.72, 0.52, 0.38, 0.27이고 PACF가 0.72, 0.01, -0.03, 0.02예요. 점선은 ±0.245예요. 어떤 모형이 알맞을까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> AR(1)</p>
+<p>풀이 점선은 1.96 / √64 = 0.245라서 맞아요. ACF는 0.72, 0.52, 0.38로 서서히 줄어요(0.72 × 0.72 = 0.52). PACF는 시차 1만 점선 밖이고 시차 2부터 점선 안이에요. PACF가 끊기고 ACF가 줄면 AR이고 끊긴 시차가 1이라서 AR(1)이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>φ<sub>1</sub> = 0.5, θ<sub>1</sub> = 0.4인 ARMA(1, 1)에서 ρ<sub>1</sub>과 ρ<sub>2</sub>를 구하세요. ρ<sub>1</sub> = (1 + φθ)(φ + θ) / (1 + 2φθ + θ²)이고 시차 2부터 ρ<sub>k</sub> = φρ<sub>k-1</sub>이에요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> ρ<sub>1</sub> = 0.692, ρ<sub>2</sub> = 0.346</p>
+<p>풀이 φθ = 0.2예요. 분자는 1.2 × 0.9 = 1.08이고 분모는 1 + 0.4 + 0.16 = 1.56이라서 ρ<sub>1</sub> = 0.692예요. ρ<sub>2</sub>는 φρ<sub>1</sub> = 0.5 × 0.692 = 0.346이에요.</p>
+</details>
+</div>
+<!-- 확인: numpy로 ARMA(1,1) ρ1 = 0.692 -->
+<div class="try">
+<p>ARIMA(2,1,0)(0,1,1)[4]를 읽어 보세요. 월 자료에 쓴 것이 맞을까요? 차분으로 줄어드는 관측값은 몇 개일까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 분기 자료이고 관측값은 5개 줄어요.</p>
+<p>풀이 [4]가 한 주기의 길이 s예요. 분기 자료이므로 월 자료가 아니에요. 비계절 부분은 d = 1, p = 2이고 계절 부분은 D = 1, Q = 1이에요. 차분으로 d + s × D = 1 + 4 × 1 = 5개를 잃어요.</p>
+</details>
+</div>
+<div class="try">
+<p>월 매출이 50, 60, 40, 55예요. 단순 지수평활(α = 0.4)로 S<sub>1</sub>부터 S<sub>4</sub>를 구하고 다음 달 예측을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 50, 54, 48.4, 51.04이고 다음 달 예측은 51.04예요.</p>
+<p>풀이 S<sub>1</sub> = 50이에요. S<sub>2</sub> = 0.4 × 60 + 0.6 × 50 = 54예요. S<sub>3</sub> = 0.4 × 40 + 0.6 × 54 = 48.4예요. S<sub>4</sub> = 0.4 × 55 + 0.6 × 48.4 = 51.04예요. 예측은 마지막 평활값이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>어떤 ARIMA 모형의 잔차에 Ljung-Box 검정을 했더니 p 값이 0.03이에요. 어떻게 판단할까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 잔차에 자기상관이 남아 있어서 모형이 부족해요.</p>
+<p>풀이 Ljung-Box의 귀무가설은 잔차가 백색잡음이라는 말이에요. p = 0.03 &lt; 0.05라서 기각해요. 모형이 설명하지 못한 구조가 남았으니 차수를 늘리거나 계절 부분을 더해서 박스-젠킨스 식별 단계부터 다시 해요.</p>
+</details>
+</div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=9BTj9bK3M9U">7.4.1~7.4.2 시계열 데이터의 분석 기법</a><span>아이리포, 한국어 영상 12분. 시계열 성분과 정상성, 차분을 설명해요</span></li>
+<li><a href="https://www.youtube.com/watch?v=-JlYSw1qtto">7.4.3~7.4.4 전통적, 확률적 시계열분석기법</a><span>아이리포, 한국어 영상 8분. 이동평균, 지수평활, AR, MA, ARIMA를 다뤄요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study13.html"><small>앞 단원</small>13. 다변량 분석</a>
+<a class="quiz" href="quiz.html#u14"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study15.html"><small>다음 단원</small>15. 데이터 마이닝 개요와 모델 평가</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KDATA 데이터분석 준전문가(ADsP) 자격소개 https://www.dataq.or.kr/www/sub/a_06.do , 2026-12-10 확인. 3과목(데이터 이해 10, 데이터분석 기획 10, 데이터분석 30), 객관식 50문항, 90분, 60점 합격, 과목별 40% 미만 과락. 같이 보기 영상은 아이리포 ADsP 모든 것 재생목록(https://www.youtube.com/playlist?list=PLDI0745yTBjWrBEfdg8P0M0v0ih6g76yl)에서 단원에 맞는 편만 골랐고 2026-12-10에 재생 가능과 조회수를 확인했어요 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
