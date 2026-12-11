@@ -3,6 +3,7 @@
 // data-cat이 있으면 첫 화면의 그 분류 방으로 돌아간다. 다른 페이지 안 틀(iframe)에서는 보이지 않는다.
 // 그 자리에 페이지의 고정 막대(재생 막대·쪽수 막대 등)가 있으면 막대 바로 위로 올라가고,
 // 화면 전체가 게임판인 페이지에서는 화살표만 있는 작은 원으로 줄어든다.
+// 폭이 좁은 화면에서는 글을 가리지 않게 아래로 읽어 내려갈 때 비켜 있다가 위로 올리면 돌아온다.
 (() => {
   const me = document.currentScript;
   if (window.top !== window || document.getElementById("cu-home") || !me) return;
@@ -34,6 +35,7 @@
     #cu-home svg { width: 15px; height: 15px; flex: none }
     #cu-home.small { max-width: 34px; padding: 0 0 0 9px }
     #cu-home.small:hover, #cu-home.small:focus-visible { max-width: 120px; padding: 0 14px 0 9px }
+    #cu-home.away:not(:focus-visible) { transform: translateY(calc(100% + 24px)); pointer-events: none }
     @media print { #cu-home { display: none } }
   `;
   document.head.append(css);
@@ -80,6 +82,17 @@
   const later = () => { if (!busy) { busy = true; requestAnimationFrame(place); } };
   addEventListener("resize", later);
   addEventListener("scroll", later, { passive: true });
+  // 좁은 화면: 내려 읽는 동안 비켜 두기. 맨 위 근처와 위로 올릴 때는 보인다
+  const NARROW = matchMedia("(max-width: 700px)");
+  const HIDE_AFTER = 120;   // 이만큼 내려온 뒤부터 비킨다(px)
+  const NUDGE = 8;          // 이보다 작은 움직임은 손떨림으로 보고 무시한다(px)
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY, dy = y - lastY;
+    if (Math.abs(dy) < NUDGE) return;
+    a.classList.toggle("away", NARROW.matches && dy > 0 && y > HIDE_AFTER);
+    lastY = y;
+  }, { passive: true });
   addEventListener("load", later);
   // 늦게 나타나는 게임판, 누른 뒤 바뀌는 앱 화면도 따라간다.
   // 1.5초마다 계속 재면 게임 페이지에서 화면 배치를 강제로 다시 계산해 끊겨서, 필요한 때만 잰다
