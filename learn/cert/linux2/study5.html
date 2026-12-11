@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리눅스마스터 2급 공부 5. 파일 권한과 소유권</title>
+<meta name="description" content="리눅스마스터 2급 5단원 파일 권한과 소유권. 파일마다 소유자, 그룹, 나머지 세 칸이 있고 칸마다 r=4, w=2, x=1을 더한 숫자 하나가 들어가요. 숫자 세 자리와 -rwxr-x--- 같은 아홉 글자를">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>리눅스마스터 2급</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 리눅스의 이해</a></li>
+<li><a href="study2.html">2 리눅스 설치와 부팅</a></li>
+<li><a href="study3.html">3 디렉터리와 파일 명령어</a></li>
+<li><a href="study4.html">4 사용자와 그룹 관리</a></li>
+<li class="here"><a href="study5.html" aria-current="page">5 파일 권한과 소유권</a>
+<ol>
+<li><a href="#k5-1">ls -l 한 줄 읽기</a></li>
+<li><a href="#k5-2">소유자, 그룹, 기타 사용자</a></li>
+<li><a href="#k5-3">파일과 디렉터리에서 r, w, x의 뜻</a></li>
+<li><a href="#k5-4">chmod 숫자 표기</a></li>
+<li><a href="#k5-5">chmod 기호 표기</a></li>
+<li><a href="#k5-6">chown과 chgrp</a></li>
+<li><a href="#k5-7">umask</a></li>
+<li><a href="#k5-8">umask 보기와 정하는 곳</a></li>
+<li><a href="#k5-9">SetUID</a></li>
+<li><a href="#k5-10">SetGID</a></li>
+<li><a href="#k5-11">Sticky bit</a></li>
+<li><a href="#k5-12">숫자 앞자리와 대문자 S, T</a></li>
+<li><a href="#k5-13">특수 권한 파일 찾기</a></li>
+<li><a href="#k5-14">ACL</a></li>
+<li><a href="#k5-15">chattr와 lsattr</a></li>
+<li><a href="#k5-16">권한 판정 종합</a></li>
+</ol></li>
+<li><a href="study6.html">6 파일 시스템과 디스크 관리</a></li>
+<li><a href="study7.html">7 셸</a></li>
+<li><a href="study8.html">8 프로세스 관리</a></li>
+<li><a href="study9.html">9 작업 예약과 서비스 관리</a></li>
+<li><a href="study10.html">10 에디터</a></li>
+<li><a href="study11.html">11 소프트웨어 설치와 압축</a></li>
+<li><a href="study12.html">12 장치 설정과 주변장치</a></li>
+<li><a href="study13.html">13 X 윈도</a></li>
+<li><a href="study14.html">14 네트워크의 개념</a></li>
+<li><a href="study15.html">15 인터넷 서비스와 네트워크 설정</a></li>
+<li><a href="study16.html">16 응용분야와 기술 동향</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u5">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 4">
+<section id="k5">
+<h2>파일 권한과 소유권</h2>
+<p class="where">리눅스 운영 및 관리, 권한 및 그룹 설정(chmod, chown, chgrp, umask, 특수 권한, ACL, 파일 속성)</p>
+<p class="gist">파일마다 소유자, 그룹, 나머지 세 칸이 있고 칸마다 <b>r=4, w=2, x=1</b>을 더한 숫자 하나가 들어가요. 숫자 세 자리와 <code>-rwxr-x---</code> 같은 아홉 글자를 서로 바꿔 읽으면 이 단원 문제는 대부분 풀려요.</p>
+<p>앞 단원에서 사용자와 그룹을 만들었으니 이제 그 사용자가 파일로 무엇을 할 수 있는지 정할 차례예요. 먼저 <code>ls -l</code>의 한 줄을 칸별로 읽고 chmod, chown, chgrp로 값을 바꿔요. 다음으로 새 파일의 기본 권한을 정하는 umask를 계산하고 SetUID, SetGID, Sticky bit를 차례로 봐요. 끝으로 권한 세 칸으로 부족할 때 쓰는 ACL과 root도 못 지우게 막는 chattr를 다뤄요.</p>
+
+<h3 id="k5-1">ls -l 한 줄 읽기<span class="sub">열 칸과 종류 문자</span></h3>
+<p>리눅스는 모든 파일에 소유자(owner), 소유 그룹(group), 권한 비트(mode)를 붙여서 보관해요. 여러 사용자가 한 컴퓨터를 쓰는 유닉스에서 남의 파일을 함부로 읽거나 지우지 못하게 하려는 장치예요. 이 값이 없으면 로그인한 누구나 <code>/etc/shadow</code>를 열 수 있어요. <code>ls -l</code>은 이 값을 한 줄에 펼쳐 보여 줘요.</p>
+<figure class="ex">
+<figcaption>종류 문자가 다른 파일들의 ls -l</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>ls -ld /etc/passwd /bin /dev/null /dev/sda /run/systemd/private</kbd>
+<samp>lrwxrwxrwx 1 root root    7 Apr 22  2024 /bin -> usr/bin
+crw-rw-rw- 1 root root 1, 3 Dec 11 11:44 /dev/null
+brw-rw---- 1 root disk 8, 0 Dec 11 11:44 /dev/sda
+-rw-r--r-- 1 root root 1422 Nov  3 09:59 /etc/passwd
+srwx------ 1 root root    0 Dec 11 11:46 /run/systemd/private</samp>
+user@ubuntu:~$ <kbd>mkfifo pp; ls -l pp</kbd>
+<samp>prw-r--r-- 1 user user 0 Dec 11 11:45 pp</samp></pre>
+<p>맨 앞 한 글자가 파일 종류예요. <code>/bin</code>은 <code>l</code>이라 심볼릭 링크이고 화살표 뒤가 가리키는 곳이에요. <code>/dev/null</code>은 <code>c</code>(문자 장치)이고 <code>/dev/sda</code>는 <code>b</code>(블록 장치)예요. 장치 파일은 크기 칸 자리에 <code>1, 3</code>처럼 주 번호와 부 번호가 나와요. 맨 위 <code>/etc/passwd</code>의 <code>-</code>는 일반 파일이고 <code>s</code>는 소켓, <code>p</code>는 파이프(FIFO)예요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>문자</th><th>종류</th><th>예</th></tr></thead>
+<tbody>
+<tr><th><code>-</code></th><td>일반 파일</td><td><code>/etc/passwd</code></td></tr>
+<tr><th><code>d</code></th><td>디렉터리</td><td><code>/home</code></td></tr>
+<tr><th><code>l</code></th><td>심볼릭 링크</td><td><code>/bin -> usr/bin</code></td></tr>
+<tr><th><code>b</code></th><td>블록 장치</td><td><code>/dev/sda</code></td></tr>
+<tr><th><code>c</code></th><td>문자 장치</td><td><code>/dev/null</code>, <code>/dev/tty</code></td></tr>
+<tr><th><code>p</code></th><td>이름 있는 파이프</td><td><code>mkfifo</code>로 만든 파일</td></tr>
+<tr><th><code>s</code></th><td>소켓</td><td><code>/run/systemd/private</code></td></tr>
+</tbody></table></div>
+<p>한 줄은 공백으로 나뉜 일곱 칸이에요. 앞의 열 글자(종류 한 글자와 권한 아홉 글자), 하드 링크 수, 소유자, 그룹, 크기(바이트), 수정 시각, 이름 순서예요. 디렉터리의 링크 수는 자기 자신과 부모에서 오는 둘에 하위 디렉터리 수를 더한 값이에요. 하위 디렉터리가 셋 있는 디렉터리를 <code>ls -ld</code>로 보면 링크 수가 5예요. Rocky 같은 SELinux 배포판에서는 권한 글자 뒤에 점 하나(<code>-rw-r--r--.</code>)가 붙어요. ACL이 걸린 파일에는 점 대신 <code>+</code>가 붙어요.</p>
+<p class="tip">종류 문자를 고르는 문제에서 장치는 <code>b</code>와 <code>c</code>가 갈려요. 디스크처럼 블록 단위로 읽고 쓰면 <code>b</code>, 터미널과 <code>/dev/null</code>처럼 글자 흐름이면 <code>c</code>예요.</p>
+
+<h3 id="k5-2">소유자, 그룹, 기타 사용자<span class="sub">누구에게 어느 칸이 적용되나</span></h3>
+<p>권한 아홉 글자는 세 칸씩 나뉘어요. 첫 칸이 소유자(user, u), 둘째가 소유 그룹(group, g), 셋째가 나머지 모든 사용자(other, o)예요. 세 칸을 합쳐 가리킬 때는 all의 a를 써요. 커널은 파일에 접근하는 프로세스가 누구인지 보고 <b>한 칸만</b> 골라 적용해요. 프로세스의 사용자가 파일 소유자와 같으면 소유자 칸만 봐요. 소유자가 아니고 소유 그룹에 속하면 그룹 칸만 보고 둘 다 아니면 other 칸을 봐요. 위 칸이 더 넉넉해도 합쳐지지 않아요.</p>
+<figure class="ex">
+<figcaption>소유자 칸이 막으면 그룹 칸이 열려 있어도 막혀요</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>touch ox; chmod 070 ox; ls -l ox; id -gn</kbd>
+<samp>----rwx--- 1 user user 0 Dec 11 11:47 ox
+user</samp>
+user@ubuntu:~$ <kbd>cat ox</kbd>
+<samp>cat: ox: Permission denied</samp>
+user@ubuntu:~$ <kbd>chmod 007 ox; cat ox</kbd>
+<samp>cat: ox: Permission denied</samp></pre>
+<p>파일 소유자도 그룹도 user예요. 070은 그룹에만 rwx를 주는 값인데 소유자 본인이 읽으려고 하니 소유자 칸(---)이 적용돼 거부됐어요. 007로 바꿔 other에만 rwx를 줘도 마찬가지로 막혀요. 내가 소유자인 파일에서는 항상 소유자 칸이 판정해요. 소유자가 chmod로 자기 권한을 되돌릴 수는 있어요.</p>
+</figure>
+<p>root(UID 0)는 이 검사를 대부분 건너뛰어요. 읽기와 쓰기는 권한 비트가 어떻든 가능하고 실행만은 x가 누구에게든 한 군데 이상 있어야 해요. 그래서 권한이 <code>000</code>인 파일도 root는 읽어요. 반대로 root에게서도 파일을 지키려면 뒤에서 볼 chattr의 <code>i</code> 속성을 써요.</p>
+<p>chmod는 파일 소유자와 root만 쓸 수 있어요. 다른 사용자가 읽기 권한이 있는 파일이라도 권한을 바꾸지는 못해요.</p>
+
+<h3 id="k5-3">파일과 디렉터리에서 r, w, x의 뜻<span class="sub">같은 글자인데 대상에 따라 하는 일이 달라요</span></h3>
+<p>파일에서 r은 내용을 읽을 수 있다는 뜻이고 w는 내용을 바꿀 수 있다는 뜻이에요. x는 프로그램으로 실행할 수 있다는 뜻이에요. 디렉터리는 파일 이름과 inode 번호를 적어 둔 목록이라서 같은 글자의 뜻이 달라져요. r은 이름 목록을 읽어요(<code>ls</code>). w는 목록을 고쳐요. 파일을 새로 만들고 지우고 이름을 바꾸는 일이 모두 목록을 고치는 일이에요. x는 그 디렉터리를 거쳐 안으로 들어가는 일(<code>cd</code>, 경로 통과)이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>일반 파일</th><th>디렉터리</th></tr></thead>
+<tbody>
+<tr><th>r (4)</th><td>내용 읽기(<code>cat</code>, <code>less</code>)</td><td>안의 이름 목록 보기(<code>ls</code>)</td></tr>
+<tr><th>w (2)</th><td>내용 수정(<code>echo >></code>, 편집기 저장)</td><td>안에서 파일 생성, 삭제, 이름 변경(x도 함께 필요)</td></tr>
+<tr><th>x (1)</th><td>프로그램이나 스크립트로 실행</td><td>안으로 이동(<code>cd</code>), 안의 파일에 접근</td></tr>
+</tbody></table></div>
+<p class="tip">파일을 <b>지울 수 있는지</b>는 그 파일이 든 디렉터리의 w와 x가 정해요. 읽기 전용 파일도 디렉터리에 w가 있으면 지워져요.</p>
+<figure class="ex">
+<figcaption>디렉터리의 r과 x를 따로 빼 보기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mkdir dx; echo hi > dx/a; chmod 600 dx</kbd>
+user@ubuntu:~$ <kbd>ls dx; cat dx/a; cd dx</kbd>
+<samp>a
+cat: dx/a: Permission denied
+bash: cd: dx: Permission denied</samp>
+user@ubuntu:~$ <kbd>chmod 100 dx; ls dx; cat dx/a</kbd>
+<samp>ls: cannot open directory 'dx': Permission denied
+hi</samp>
+user@ubuntu:~$ <kbd>chmod 400 dx; ls -l dx</kbd>
+<samp>ls: cannot access 'dx/a': Permission denied
+total 0
+-????????? ? ? ? ?            ? a</samp></pre>
+<p>rw-(600)에서는 이름 목록은 보이는데 안의 파일을 읽지 못하고 cd도 안 돼요. x가 없기 때문이에요. --x(100)는 정반대예요. 목록은 못 보지만 파일 이름을 정확히 알면 읽혀요. r--(400)은 이름만 보이고 크기, 권한 같은 inode 정보는 읽지 못해서 물음표로 나와요. 디렉터리는 r과 x를 같이 줘야 쓸 만해요.</p>
+</figure>
+<p>스크립트를 직접 실행하려면(<code>./run.sh</code>) 파일에 x가 있어야 해요. 같은 파일을 <code>bash run.sh</code>로 돌릴 때는 r만 있으면 돼요. 복사(<code>cp a b</code>)에는 원본의 r과 대상 디렉터리의 w와 x가 필요해요. 이동(<code>mv</code>)과 삭제는 파일 권한과 상관없이 양쪽 디렉터리의 w와 x가 필요해요.</p>
+<figure class="ex">
+<figcaption>읽기 전용 파일이 디렉터리 w 하나로 지워져요</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mkdir dd; touch dd/x; chmod 444 dd/x; chmod 555 dd</kbd>
+user@ubuntu:~$ <kbd>rm -f dd/x</kbd>
+<samp>rm: cannot remove 'dd/x': Permission denied</samp>
+user@ubuntu:~$ <kbd>chmod 755 dd; rm -f dd/x; ls dd | wc -l</kbd>
+<samp>0</samp></pre>
+<p>파일 x는 444라 쓸 수 없는 상태인데 지우는 일은 dd가 555일 때 막히고 755로 바꾸니 풀렸어요. 지우기는 dd의 이름 목록을 고치는 일이라서 파일 안 내용과 무관하게 dd의 w를 봐요.</p>
+</figure>
+
+<p>파일에 닿으려면 경로에 든 <b>모든 상위 디렉터리에 x</b>가 있어야 해요. <code>/home/kim/doc/a.txt</code>를 읽는다면 <code>/</code>, <code>/home</code>, <code>/home/kim</code>, <code>/home/kim/doc</code>를 차례로 지나가요. 파일 권한이 644여도 중간 디렉터리 하나가 700이면 그 사용자는 파일에 도달하지 못해요. 홈 디렉터리를 700으로 두는 이유가 이거예요. 안에 든 파일 권한을 하나씩 건드리지 않아도 남이 들어오지 못해요.</p>
+<p>심볼릭 링크의 권한은 늘 <code>lrwxrwxrwx</code>예요. 링크 자체에는 의미가 없고 링크를 따라가 도착한 파일의 권한이 판정해요. <code>sl -> /etc/hostname</code>이라는 링크가 있다면 링크는 777로 보이지만 열리는지는 <code>/etc/hostname</code>의 권한이 결정해요. 그래서 <code>chmod 600 링크</code>를 하면 바뀌는 쪽은 가리키는 파일이에요.</p>
+
+<h3 id="k5-4">chmod 숫자 표기<span class="sub">8진수 세 자리를 만드는 법</span></h3>
+<p>chmod(change mode)는 권한 비트를 바꾸는 명령이에요. 숫자 표기는 칸마다 r=4, w=2, x=1을 더해 숫자 하나를 만들고 소유자, 그룹, 나머지 순으로 세 개를 이어 붙여요. 한 자리가 0에서 7 사이이므로 8진수예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>숫자</th><th>글자</th><th>더한 식</th></tr></thead>
+<tbody>
+<tr><th>7</th><td><code>rwx</code></td><td>4+2+1</td></tr>
+<tr><th>6</th><td><code>rw-</code></td><td>4+2</td></tr>
+<tr><th>5</th><td><code>r-x</code></td><td>4+1</td></tr>
+<tr><th>4</th><td><code>r--</code></td><td>4</td></tr>
+<tr><th>3</th><td><code>-wx</code></td><td>2+1</td></tr>
+<tr><th>2</th><td><code>-w-</code></td><td>2</td></tr>
+<tr><th>1</th><td><code>--x</code></td><td>1</td></tr>
+<tr><th>0</th><td><code>---</code></td><td>없음</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>숫자로 바꾸고 stat으로 확인하기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>touch f; for m in 644 750 600 640 421; do chmod $m f; stat -c '%a %A' f; done</kbd>
+<samp>644 -rw-r--r--
+750 -rwxr-x---
+600 -rw-------
+640 -rw-r-----
+421 -r---w---x</samp></pre>
+<p>750은 7, 5, 0이라 소유자 rwx, 그룹 r-x, 나머지 ---예요. 421은 4(r--), 2(-w-), 1(--x)이에요. 거꾸로 <code>-rwxr-x-w-</code>를 숫자로 바꾸려면 rwx=7, r-x=5, -w-=2라서 752예요. <code>stat -c '%a %A'</code>는 숫자와 글자를 한 줄에 같이 보여 줘서 검산에 좋아요.</p>
+</figure>
+<p>옵션은 몇 개만 알면 돼요. <code>-R</code>은 디렉터리 안을 모두 바꾸고 <code>-v</code>는 바꾼 파일을 하나씩 알려 줘요. <code>-c</code>는 실제로 바뀐 것만 알리고 <code>--reference=기준파일</code>은 다른 파일의 권한을 그대로 따라가요. 네 자리로 쓰면 맨 앞 자리가 특수 권한이에요. 그 내용은 아래 세 소제목에서 다뤄요.</p>
+<p class="tip">숫자와 글자를 바꾸는 문제는 칸마다 따로 풀어요. 한 칸이 5면 r-x이고 6이면 rw-예요. 보기에는 글자 순서가 뒤바뀐 것(<code>-wxr--</code> 같은 꼴)이 섞이니 r, w, x 순서를 꼭 확인해요.</p>
+
+<h3 id="k5-5">chmod 기호 표기<span class="sub">누구에게, 더할지 뺄지, 무엇을</span></h3>
+<p>기호 표기는 <b>대상, 연산자, 권한</b> 세 부분을 이어서 써요. 대상은 u(소유자), g(그룹), o(나머지), a(모두)이고 연산자는 <code>+</code>(더함), <code>-</code>(뺌), <code>=</code>(통째로 정함)예요. 권한은 r, w, x에 더해 X, s, t를 써요. 여러 지시는 쉼표로 이어요(<code>u=rwx,g=rx,o=</code>). 숫자 표기는 세 칸을 한 번에 덮어쓰고 기호 표기는 말한 칸만 바꾸는 점이 달라요.</p>
+<figure class="ex">
+<figcaption>기호로 한 칸씩 바꾸고 숫자로 확인하기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>chmod 644 f; chmod u+x f; stat -c '%a %A' f</kbd>
+<samp>744 -rwxr--r--</samp>
+user@ubuntu:~$ <kbd>chmod g=u f; stat -c '%a %A' f</kbd>
+<samp>774 -rwxrwxr--</samp>
+user@ubuntu:~$ <kbd>chmod a-x f; stat -c '%a %A' f</kbd>
+<samp>664 -rw-rw-r--</samp>
+user@ubuntu:~$ <kbd>chmod o= f; stat -c '%a %A' f</kbd>
+<samp>660 -rw-rw----</samp>
+user@ubuntu:~$ <kbd>chmod u=rwx,g=rx,o= f; stat -c '%a %A' f</kbd>
+<samp>750 -rwxr-x---</samp></pre>
+<p><code>g=u</code>는 소유자 칸의 권한을 그룹에 복사하라는 뜻이라 744가 774가 됐어요. <code>a-x</code>는 세 칸의 x를 모두 빼요. <code>o=</code>는 권한 자리를 비워서 나머지 칸을 000으로 만들어요. <code>=</code>는 기존 값을 신경 쓰지 않고 정하므로 마지막 줄은 어느 값에서 시작해도 750이에요.</p>
+</figure>
+<p>대상을 쓰지 않으면 a처럼 보이지만 완전히 같지는 않아요. 대상 없는 <code>+w</code>는 umask에 걸린 칸을 건드리지 않아요.</p>
+<figure class="ex">
+<figcaption>대상을 빼고 쓴 +w는 umask를 따라요</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>umask 022; touch p; chmod 444 p; chmod +w p; stat -c '%a' p</kbd>
+<samp>644</samp>
+user@ubuntu:~$ <kbd>chmod 444 p; chmod a+w p; stat -c '%a' p</kbd>
+<samp>666</samp></pre>
+<p>umask가 022이면 쓰기 비트 중 그룹과 나머지 칸이 막혀 있어요. <code>+w</code>는 소유자 칸에만 들어가 644가 되고 <code>a+w</code>는 대상을 직접 말했으므로 666이 돼요. 시험에서는 이 차이보다 <code>chmod +x 파일</code>이 세 칸에 모두 x를 준다는 정도로 물어요. umask 022에서도 x는 막히지 않아서 그렇게 돼요.</p>
+</figure>
+<p>대문자 X는 대상이 디렉터리이거나 이미 누군가에게 x가 있을 때만 x를 더해요. <code>chmod -R a+X 폴더</code>로 폴더 안 전체를 열어 줄 때 일반 파일이 실행 파일로 바뀌지 않게 해 줘요.</p>
+<figure class="ex">
+<figcaption>X로 폴더 전체를 열어 주기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mkdir t; touch t/f t/g; chmod 644 t/f; chmod 755 t/g</kbd>
+user@ubuntu:~$ <kbd>chmod -R a+X t; ls -l t</kbd>
+<samp>total 0
+-rw-r--r-- 1 user user 0 Dec 11 11:46 f
+-rwxr-xr-x 1 user user 0 Dec 11 11:46 g</samp></pre>
+<p>f는 x가 한 군데도 없어서 644 그대로이고 g는 이미 x가 있어서 755로 남았어요. 소문자 <code>a+x</code>를 썼다면 f도 755가 됐을 거예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>-R로 아래 전체를 한 번에 바꾸면 파일에도 x가 생겨요</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mkdir -p tr/a/b; touch tr/a/b/x; chgrp -R users tr; chmod -R 750 tr; ls -lR tr</kbd>
+<samp>tr:
+total 4
+drwxr-x--- 3 user users 4096 Dec 11 11:45 a
+
+tr/a:
+total 4
+drwxr-x--- 2 user users 4096 Dec 11 11:45 b
+
+tr/a/b:
+total 0
+-rwxr-x--- 1 user users 0 Dec 11 11:45 x</samp>
+user@ubuntu:~$ <kbd>find tr -type d -exec chmod 755 {} +; find tr -type f -exec chmod 644 {} +; ls -l tr/a/b</kbd>
+<samp>total 0
+-rw-r--r-- 1 user users 0 Dec 11 11:45 x</samp></pre>
+<p><code>-R 750</code>은 디렉터리와 파일을 가리지 않아서 일반 파일 x에도 실행 권한이 붙었어요. 디렉터리는 755, 파일은 644로 따로 주고 싶으면 <code>find</code>의 <code>-type d</code>와 <code>-type f</code>로 나눠서 chmod를 돌려요. <code>chgrp -R</code>도 같은 방식으로 아래 전체의 그룹을 바꿨어요.</p>
+</figure>
+<div class="mix"><h4>chmod -R 777을 쓰면 안 되는 이유</h4>
+<p>막힌 권한 오류를 풀려고 <code>chmod -R 777</code>을 쓰면 모든 파일을 누구나 고칠 수 있고 모든 일반 파일에 x가 붙어요. SSH 키 같은 파일은 권한이 너무 열려 있으면 프로그램이 사용을 거부하기도 해요. 필요한 사용자에게 필요한 권한만 주는 쪽이 맞아요.</p></div>
+
+<p>파일을 복사하면 새 파일의 권한은 원본 권한에서 umask가 막는 칸을 뺀 값이에요. 640인 파일을 umask 022에서 <code>cp</code>하면 640 그대로 남고 <code>cp -p</code>는 권한과 소유자와 시각을 원본대로 가져와요. <code>mv</code>는 같은 파일 시스템 안에서 이름만 바꿔서 권한이 그대로예요.</p>
+
+<h3 id="k5-6">chown과 chgrp<span class="sub">소유자와 그룹 바꾸기</span></h3>
+<p>chown(change owner)은 소유자와 소유 그룹을 바꾸고 chgrp(change group)는 그룹만 바꿔요. 형식은 <code>chown [옵션] 소유자[:그룹] 파일</code>이에요. 콜론 앞뒤 중 한쪽을 비우면 그쪽은 건드리지 않아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>chown kim f</code></th><td>소유자만 kim으로</td></tr>
+<tr><th><code>chown kim:dev f</code></th><td>소유자 kim, 그룹 dev로</td></tr>
+<tr><th><code>chown :dev f</code></th><td>그룹만 dev로(<code>chgrp dev f</code>와 같음)</td></tr>
+<tr><th><code>chown kim: f</code></th><td>소유자 kim, 그룹은 kim의 로그인 그룹으로</td></tr>
+<tr><th><code>chown -R kim:dev dir</code></th><td>디렉터리 아래를 모두 바꿈</td></tr>
+<tr><th><code>chown -h kim link</code></th><td>심볼릭 링크 자체를 바꿈(기본은 가리키는 파일)</td></tr>
+<tr><th><code>chgrp -R dev dir</code></th><td>그룹만 아래 전체에</td></tr>
+</tbody></table></div>
+<p>옛 문서에는 <code>chown kim.dev f</code>처럼 점으로 구분한 예가 있어요. 지금은 콜론이 표준이고 점은 경고가 떠요. 소유자를 바꾸는 chown은 root만 할 수 있어요. 일반 사용자는 자기 파일의 그룹을 <b>자기가 속한 그룹</b>으로만 바꿀 수 있어요.</p>
+<figure class="ex">
+<figcaption>일반 사용자가 할 수 있는 것과 없는 것</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>id -Gn</kbd>
+<samp>user adm cdrom sudo dip plugdev users</samp>
+user@ubuntu:~$ <kbd>touch cf; chgrp users cf; ls -l cf</kbd>
+<samp>-rw-r--r-- 1 user users 0 Dec 11 11:45 cf</samp>
+user@ubuntu:~$ <kbd>chown root cf</kbd>
+<samp>chown: changing ownership of 'cf': Operation not permitted</samp>
+user@ubuntu:~$ <kbd>chgrp root cf</kbd>
+<samp>chgrp: changing group of 'cf': Operation not permitted</samp>
+user@ubuntu:~$ <kbd>chown :adm cf; chown user:users cf; ls -l cf</kbd>
+<samp>-rw-r--r-- 1 user users 0 Dec 11 11:45 cf</samp></pre>
+<p><code>id -Gn</code>이 사용자가 속한 그룹을 모두 보여 줘요. users와 adm에는 속해 있어서 <code>chgrp users</code>가 되고 <code>:adm</code>도 돼요. 속하지 않은 root 그룹으로는 못 바꾸고 소유자를 root로 넘기는 일도 막혀요. 파일을 남에게 넘기는 일을 허용하면 쿼터를 피하려고 남에게 파일을 떠넘기는 문제가 생기기 때문이에요.</p>
+</figure>
+
+<p>chown과 chgrp를 <code>-R</code>로 돌릴 때 심볼릭 링크를 만나면 어떻게 할지는 <code>-H</code>(명령줄에 적은 링크만 따라감), <code>-L</code>(만나는 링크를 모두 따라감), <code>-P</code>(따라가지 않음, 기본)로 정해요. 새 사용자를 만들 때 홈 디렉터리와 그 안의 파일은 useradd가 자동으로 소유자와 그룹을 새 사용자에게 맞춰요. root가 사용자 파일을 복사해 주면 소유자가 root로 남으니 <code>chown -R kim:kim /home/kim</code>으로 되돌려 줘야 해요.</p>
+<p class="tip">chmod, chown, chgrp를 누가 쓸 수 있는지 묻는 꼴이 있어요. chmod는 소유자와 root, chown은 root, chgrp는 소유자(자기가 속한 그룹으로)와 root예요.</p>
+<div class="mix"><h4>chmod, chown, chgrp</h4>
+<p>chmod는 권한 비트(rwx와 특수 권한), chown은 소유자(그리고 그룹), chgrp는 그룹만 바꿔요. 셋 다 <code>-R</code>로 아래 전체에 적용하고 바꾼 결과는 <code>ls -l</code>의 권한 열, 셋째 칸, 넷째 칸으로 확인해요.</p></div>
+
+<h3 id="k5-7">umask<span class="sub">새 파일의 기본 권한을 정하는 값</span></h3>
+<p>파일이나 디렉터리를 만들 때 프로그램은 원하는 권한을 요청하고 커널이 umask에 든 비트를 지워서 실제 권한을 정해요. 파일을 만드는 프로그램은 보통 666(rw-rw-rw-)을 요청해요. 파일은 실행 파일일 때만 x가 의미 있으니 처음부터 x를 빼 두는 거예요. 디렉터리는 777(rwxrwxrwx)을 요청해요. 그래서 umask 022에서는 파일이 644이고 디렉터리는 755가 돼요.</p>
+<div class="memo"><b>파일 666, 디렉터리 777에서 umask 비트를 지워요</b>
+<p>umask 값은 지울 권한이에요. 만들어지는 권한이 아니에요.</p></div>
+<figure class="ex">
+<figcaption>umask를 바꿔 가며 새 파일과 디렉터리 만들기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>umask</kbd>
+<samp>0022</samp>
+user@ubuntu:~$ <kbd>for u in 022 002 077 027; do umask $u; rm -rf tf td; touch tf; mkdir td; echo "$u $(stat -c '%a' tf) $(stat -c '%a' td)"; done</kbd>
+<samp>022 644 755
+002 664 775
+077 600 700
+027 640 750</samp></pre>
+<p>첫 줄 <code>0022</code>의 맨 앞 0은 특수 권한 자리예요. 나머지 세 자리가 소유자, 그룹, 나머지 순이고 이 자리 숫자가 지울 비트예요. 027은 그룹에서 w(2)를 지우고 나머지에서 r, w, x(7)를 지워서 파일 640, 디렉터리 750이 돼요. 077은 그룹과 나머지를 모두 막아 600과 700이 되는 가장 엄격한 보통 값이에요.</p>
+</figure>
+<p>계산은 보통 666에서 umask를 빼는 식으로 외워요. 시험에 나오는 값은 대부분 그렇게 풀려요. 그런데 정확한 규칙은 <b>비트 지우기</b>예요. 뺄셈은 그 근사일 뿐이에요. umask에서 지우려는 비트가 기본 권한에 이미 없으면 그 칸에서는 아무 일도 안 일어나요. 파일의 666에는 x(1)가 없으니 umask에 1이 있어도 파일에는 영향이 없어요.</p>
+<figure class="ex">
+<figcaption>뺄셈과 달라지는 umask 값</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>for u in 033 035 011; do umask $u; rm -rf tf td; touch tf; mkdir td; echo "$u $(stat -c '%a' tf) $(stat -c '%a' td)"; done</kbd>
+<samp>033 644 744
+035 642 742
+011 666 766</samp></pre>
+<ol class="steps">
+<li>umask 035의 파일은 666에서 그룹 칸 3(<code>-wx</code>)을 지워요. 6(<code>rw-</code>)에는 x가 없어서 w만 지워져 4가 돼요.</li>
+<li>나머지 칸 5(<code>r-x</code>)는 r만 지워져 6(<code>rw-</code>)에서 2(<code>-w-</code>)가 남아요. 그래서 642예요. 단순히 빼면 631이 나와 틀려요.</li>
+<li>디렉터리는 777이라 x까지 모두 지워지므로 777에서 035를 빼서 742예요.</li>
+<li>umask 011은 파일에서 지울 게 하나도 없어 666 그대로이고 디렉터리는 766이에요.</li>
+</ol>
+</figure>
+<p>umask는 지금 쉘과 거기서 띄우는 프로그램에만 적용돼요. 서브셸 안에서 <code>umask 077</code>을 하고 파일을 만들면 600이 되지만 괄호를 벗어나면 원래 값으로 돌아와요. 이미 있는 파일의 권한은 umask를 바꿔도 안 바뀌어요.</p>
+<h3 id="k5-8">umask 보기와 정하는 곳<span class="sub">-S와 설정 파일</span></h3>
+<p>그냥 <code>umask</code>는 지울 값을 8진수로 보여 줘요. <code>umask -S</code>는 정반대로 <b>남는 권한</b>을 기호로 보여 줘요. 같은 값을 지우는 쪽과 남는 쪽에서 보는 셈이라서 헷갈리기 쉬운 문제예요. 기호로 정할 때도 남기고 싶은 권한을 써요.</p>
+<figure class="ex">
+<figcaption>umask 값과 umask -S가 보여 주는 값</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>umask 022; umask; umask -S</kbd>
+<samp>0022
+u=rwx,g=rx,o=rx</samp>
+user@ubuntu:~$ <kbd>umask 027; umask -S</kbd>
+<samp>u=rwx,g=rx,o=</samp>
+user@ubuntu:~$ <kbd>umask u=rwx,g=rx,o=; umask</kbd>
+<samp>0027</samp></pre>
+<p>umask 027을 <code>-S</code>로 보면 소유자 rwx, 그룹 rx, 나머지 없음이에요. 지워진 비트(그룹 w, 나머지 rwx)의 반대가 남는 권한이에요. 기호로 <code>u=rwx,g=rx,o=</code>를 줬더니 숫자로는 027이 됐어요.</p>
+</figure>
+<p>로그인할 때마다 값이 정해지도록 설정 파일에 umask 줄을 넣어요. 시스템 전체 기본값은 <code>/etc/profile</code>과 <code>/etc/bashrc</code>(Debian 계열은 <code>/etc/bash.bashrc</code>와 <code>/etc/login.defs</code>의 <code>UMASK</code>)에 있어요. Rocky 같은 RHEL 계열은 UID가 199보다 크고 사용자 이름과 로그인 그룹 이름이 같으면 002, 아니면 022로 정해요. 그래서 일반 사용자가 664와 775를 얻고 root는 644와 755를 얻어요. 사용자 한 명만 바꾸려면 홈 디렉터리의 <code>~/.bash_profile</code>이나 <code>~/.bashrc</code> 끝에 <code>umask 077</code>을 적어요.</p>
+<!-- 확인: WSL에 없음, RHEL 9 /etc/bashrc, /etc/profile의 umask 조건문은 RHEL 문서와 shadow-utils login.defs man 페이지 모양 -->
+<p class="tip">umask 문제는 두 가지로 나와요. 값에서 파일과 디렉터리 권한을 구하거나 결과 권한에서 umask를 거꾸로 구해요. 거꾸로 구할 때는 디렉터리 권한을 777에서 빼면 돼요(디렉터리 750이면 umask 027).</p>
+<div class="mix"><h4>umask와 chmod</h4>
+<p>umask는 앞으로 만들 파일의 시작 권한을 정하고 이미 있는 파일에는 닿지 않아요. chmod는 이미 있는 파일 하나하나를 바꿔요. umask 값은 지울 비트이고 chmod 값은 줄 비트라서 같은 숫자의 뜻이 반대예요.</p></div>
+
+<h3 id="k5-9">SetUID<span class="sub">실행하는 동안 파일 주인의 권한으로</span></h3>
+<p>프로그램은 보통 실행한 사람의 권한으로 돌아가요. SetUID(set user ID)가 켜진 실행 파일은 실행한 사람이 누구든 <b>파일 소유자</b>의 유효 UID로 돌아가요. 숫자는 4000이고 <code>ls -l</code>에서는 소유자 칸의 x 자리에 <code>s</code>가 나와요.</p>
+<p>필요한 이유는 passwd 명령에 있어요. 일반 사용자가 자기 암호를 바꾸려면 <code>/etc/shadow</code>를 고쳐 써야 하는데 이 파일은 root만 쓸 수 있어요. passwd 파일에 SetUID를 걸어 두면 일반 사용자가 실행해도 root 권한으로 돌아서 shadow를 고쳐요. 파일을 고치는 일은 passwd 프로그램만 하고 사용자가 shadow를 직접 열 수는 없어요.</p>
+<figure class="ex">
+<figcaption>SetUID가 걸린 passwd와 걸리지 않은 wall</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>ls -l /usr/bin/passwd /usr/bin/su /usr/bin/sudo /usr/bin/mount /usr/bin/wall</kbd>
+<samp>-rwsr-xr-x 1 root root  51584 Aug 20 01:47 /usr/bin/mount
+-rwsr-xr-x 1 root root  64152 May 30  2024 /usr/bin/passwd
+-rwsr-xr-x 1 root root  55680 Aug 20 01:47 /usr/bin/su
+-rwsr-xr-x 1 root root 282032 Oct  6 22:51 /usr/bin/sudo
+-rwxr-xr-x 1 root root  22912 Aug 20 01:47 /usr/bin/wall</samp>
+user@ubuntu:~$ <kbd>ls -l /etc/shadow</kbd>
+<samp>-rw-r----- 1 root shadow 800 Nov  3 09:59 /etc/shadow</samp></pre>
+<p>passwd, su, sudo, mount는 소유자 칸이 <code>rws</code>예요. 소유자 칸의 x가 s로 바뀐 거예요. wall은 같은 root 소유인데 <code>rwx</code>라서 SetUID가 없어요. shadow는 other 칸이 <code>---</code>이니 일반 사용자는 직접 열지 못해요. Rocky에서는 shadow의 권한이 <code>----------</code>(000)이고 root만 접근해요.</p>
+</figure>
+<p>SetUID는 실행 파일에서만 의미가 있어요. 디렉터리에 걸어도 리눅스는 무시해요. 셸 스크립트에도 소용이 없어요. 커널이 스크립트의 SetUID를 무시하기 때문이에요. 그리고 SetUID가 걸린 root 소유 프로그램에 허점이 있으면 곧바로 root 권한 탈취로 이어져서 관리자들은 SetUID 파일 목록을 따로 점검해요. 파일 시스템을 <code>nosuid</code> 옵션으로 마운트하면 그 안에서는 SetUID가 꺼져요.</p>
+<p class="tip">&ldquo;passwd를 일반 사용자가 실행해도 /etc/shadow를 수정할 수 있는 이유&rdquo;를 고르는 꼴이에요. 답은 SetUID이고 숫자는 4000이에요. 합격 후기에서도 SetUID와 SetGID를 섞어 놓은 보기가 어려웠다는 말이 있어요.</p>
+
+<h3 id="k5-10">SetGID<span class="sub">그룹 권한으로 실행하고 디렉터리에서는 그룹을 물려줘요</span></h3>
+<p>SetGID(set group ID)는 2000이고 그룹 칸의 x 자리에 <code>s</code>가 나와요. 실행 파일에 걸면 실행한 사람이 누구든 파일의 <b>소유 그룹</b> 권한으로 돌아가요. 디렉터리에 걸면 뜻이 달라져요. 그 안에 새로 만드는 파일과 디렉터리는 만든 사람의 기본 그룹 대신 <b>디렉터리의 그룹</b>을 물려받아요. 새 하위 디렉터리에는 SetGID 자체도 따라가요.</p>
+<p>팀 공유 폴더를 만들 때 쓰는 기능이에요. 개발팀 구성원마다 기본 그룹이 자기 이름이라 각자 만든 파일의 그룹도 제각각이 되면 서로의 파일을 못 읽어요. 폴더의 그룹을 dev로 두고 SetGID를 걸면 누가 만들든 그룹이 dev가 돼요.</p>
+<figure class="ex">
+<figcaption>SetGID 디렉터리와 보통 디렉터리 비교</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mkdir sg ng; chgrp users sg ng; chmod 2775 sg</kbd>
+user@ubuntu:~$ <kbd>touch sg/n ng/n; mkdir sg/sub</kbd>
+user@ubuntu:~$ <kbd>ls -ld sg ng sg/sub; ls -l sg/n ng/n</kbd>
+<samp>drwxr-xr-x 2 user users 4096 Dec 11 11:45 ng
+drwxrwsr-x 3 user users 4096 Dec 11 11:45 sg
+drwxr-sr-x 2 user users 4096 Dec 11 11:45 sg/sub
+-rw-r--r-- 1 user user  0 Dec 11 11:45 ng/n
+-rw-r--r-- 1 user users 0 Dec 11 11:45 sg/n</samp></pre>
+<p>두 디렉터리의 그룹은 같은 users예요. SetGID가 없는 ng 안의 파일은 내 기본 그룹인 user가 되고 SetGID가 있는 sg 안의 파일은 users가 돼요. sg/sub에는 그룹 칸에 <code>s</code>가 그대로 이어졌어요.</p>
+</figure>
+<p>실행 파일의 SetGID 예는 <code>/usr/bin/crontab</code>(<code>-rwxr-sr-x root crontab</code>)이에요. 그룹 crontab의 권한으로 돌아서 사용자 크론 파일을 보관해요. 한 가지 더 알아 둘 점은 GNU chmod가 디렉터리의 SetGID를 숫자 세 자리 명령으로는 지우지 않는다는 거예요. <code>chmod 755 sg</code>를 해도 <code>s</code>가 남고 지우려면 <code>chmod g-s sg</code>를 써요. 일반 파일에서는 <code>chmod 755</code>가 특수 비트도 함께 지워요.</p>
+<div class="mix"><h4>SetUID와 SetGID</h4>
+<p>둘 다 실행 파일에서는 &ldquo;소유자(그룹)의 권한으로 실행&rdquo;이에요. SetUID는 소유자 칸, SetGID는 그룹 칸에 <code>s</code>가 나와요. 디렉터리에서는 SetUID가 무시되고 SetGID만 그룹 상속으로 쓰여요.</p></div>
+
+<h3 id="k5-11">Sticky bit<span class="sub">공용 폴더에서 남의 파일을 지우지 못하게</span></h3>
+<p>Sticky bit는 1000이고 other 칸의 x 자리에 <code>t</code>가 나와요. 디렉터리에 걸면 그 안의 파일을 <b>파일 소유자, 디렉터리 소유자, root</b>만 지우거나 이름을 바꿀 수 있어요. 디렉터리에 w가 있어도 다른 사람이 지우지 못해요.</p>
+<p>모든 사용자가 쓰는 임시 폴더가 필요한 이유예요. <code>/tmp</code>는 누구나 파일을 만들 수 있어야 해서 777이에요. 그런데 디렉터리 w는 안의 파일을 지울 권한도 포함해서 sticky bit 없이는 남이 만든 임시 파일을 지울 수 있어요. 그래서 <code>/tmp</code>, <code>/var/tmp</code>, <code>/dev/shm</code>은 모두 1777이에요.</p>
+<figure class="ex">
+<figcaption>공용 임시 폴더의 권한</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>ls -ld /tmp /var/tmp /dev/shm</kbd>
+<samp>drwxrwxrwt  2 root root   40 Dec 11 11:44 /dev/shm
+drwxrwxrwt 13 root root 4096 Dec 11 11:45 /tmp
+drwxrwxrwt  6 root root 4096 Dec 11 11:45 /var/tmp</samp>
+user@ubuntu:~$ <kbd>mkdir st; chmod 1777 st; ls -ld st; chmod 770 st; chmod +t st; ls -ld st</kbd>
+<samp>drwxrwxrwt 2 user user 4096 Dec 11 11:45 st
+drwxrwx--T 2 user user 4096 Dec 11 11:45 st</samp></pre>
+<p>other 칸 끝이 <code>t</code>예요. 1777에서 앞자리 1이 sticky이고 나머지 777이 모두 허용이에요. 같은 디렉터리를 770으로 바꾼 뒤 <code>+t</code>를 주면 other 칸에 x가 없어서 <code>T</code>(대문자)가 나와요.</p>
+</figure>
+<p>Sticky bit는 옛 유닉스에서 일반 파일에 걸어 메모리에 남겨 두라는 뜻이었지만 리눅스는 파일의 sticky bit를 무시해요. 지금은 디렉터리 용도만 기억하면 돼요.</p>
+<div class="mix"><h4>SetGID 디렉터리와 Sticky 디렉터리</h4>
+<p>SetGID는 새 파일의 <b>그룹</b>을 정해 줘요. Sticky는 안의 파일을 <b>지우는 사람</b>을 제한해요. 공유 폴더에 둘 다 걸면(<code>chmod 3770</code>) 그룹이 유지되면서 남의 파일도 못 지워요.</p></div>
+<p class="tip">&ldquo;/tmp 디렉터리에 설정된 특수 권한&rdquo;은 Sticky bit이고 &ldquo;디렉터리 안에 만든 파일이 디렉터리의 그룹을 상속&rdquo;은 SetGID예요. 둘을 맞바꾼 보기가 후기에서 틀리기 쉬운 짝으로 꼽혀요.</p>
+
+<h3 id="k5-12">숫자 앞자리와 대문자 S, T<span class="sub">특수 권한을 숫자와 글자로 오가기</span></h3>
+<p>네 자리 숫자에서 맨 앞 자리가 특수 권한이에요. SetUID 4, SetGID 2, Sticky 1을 더해요. 6755는 SetUID와 SetGID를 같이 건 755이고 7777은 셋을 모두 건 777이에요. 앞자리를 쓰지 않으면 0으로 봐요.</p>
+<div class="tbl"><table>
+<thead><tr><th>숫자</th><th>ls -l 글자</th><th>켜진 것</th></tr></thead>
+<tbody>
+<tr><th>4755</th><td><code>-rwsr-xr-x</code></td><td>SetUID</td></tr>
+<tr><th>2755</th><td><code>-rwxr-sr-x</code></td><td>SetGID</td></tr>
+<tr><th>1777</th><td><code>-rwxrwxrwt</code></td><td>Sticky</td></tr>
+<tr><th>6755</th><td><code>-rwsr-sr-x</code></td><td>SetUID, SetGID</td></tr>
+<tr><th>3775</th><td><code>-rwxrwsr-t</code></td><td>SetGID, Sticky</td></tr>
+<tr><th>7777</th><td><code>-rwsrwsrwt</code></td><td>셋 모두</td></tr>
+<tr><th>4644</th><td><code>-rwSr--r--</code></td><td>SetUID, 소유자 x 없음</td></tr>
+<tr><th>2644</th><td><code>-rw-r-Sr--</code></td><td>SetGID, 그룹 x 없음</td></tr>
+<tr><th>1644</th><td><code>-rw-r--r-T</code></td><td>Sticky, other x 없음</td></tr>
+</tbody></table></div>
+<p>대문자 <code>S</code>와 <code>T</code>는 특수 권한은 켜졌는데 같은 자리의 x가 꺼져 있다는 신호예요. 소문자 s와 t는 x도 켜져 있어요. 대문자가 보이면 대개 설정이 잘못됐거나 x를 빼먹은 상태예요. 실행할 수 없는 파일에 SetUID는 아무 일도 안 하기 때문이에요.</p>
+<figure class="ex">
+<figcaption>같은 4자리 값을 소문자와 대문자로 보기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>touch su; for m in 4755 4644 2755 2644 1755 1644 7777 7666; do chmod $m su; ls -l su; done</kbd>
+<samp>-rwsr-xr-x 1 user user 0 Dec 11 11:45 su
+-rwSr--r-- 1 user user 0 Dec 11 11:45 su
+-rwxr-sr-x 1 user user 0 Dec 11 11:45 su
+-rw-r-Sr-- 1 user user 0 Dec 11 11:45 su
+-rwxr-xr-t 1 user user 0 Dec 11 11:45 su
+-rw-r--r-T 1 user user 0 Dec 11 11:45 su
+-rwsrwsrwt 1 user user 0 Dec 11 11:45 su
+-rwSrwSrwT 1 user user 0 Dec 11 11:45 su</samp></pre>
+<p>4755와 4644는 앞자리가 같은 4인데 소유자 칸이 7이면 s, 6이면 S예요. 소유자 칸의 x(1)가 있는지만 달라요. 7666은 세 곳 모두 x가 없어서 S, S, T가 나와요.</p>
+</figure>
+<p>기호로도 켜고 꺼요. <code>chmod u+s f</code>는 SetUID, <code>g+s</code>는 SetGID, <code>o+t</code> 또는 <code>+t</code>는 Sticky를 켜고 빼려면 <code>-</code>를 써요. <code>chmod u+s,g+s,o+t su</code>를 하면 <code>-rwsr-sr-t</code>가 돼요.</p>
+<figure class="ex">
+<figcaption>기호로 특수 권한 켜고 끄기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>chmod 755 su; chmod u+s,g+s,o+t su; ls -l su</kbd>
+<samp>-rwsr-sr-t 1 user user 0 Dec 11 11:45 su</samp>
+user@ubuntu:~$ <kbd>chmod u-s su; ls -l su; stat -c '%a' su</kbd>
+<samp>-rwxr-sr-t 1 user user 0 Dec 11 11:45 su
+3755</samp></pre>
+<p>세 개를 켠 뒤 <code>u-s</code>로 SetUID만 껐더니 SetGID와 Sticky가 남아 <code>3755</code>가 돼요. 3은 SetGID(2)와 Sticky(1)를 더한 값이에요.</p>
+</figure>
+
+<h3 id="k5-13">특수 권한 파일 찾기<span class="sub">find -perm의 세 가지 꼴</span></h3>
+<p>시스템 점검에서는 SetUID와 SetGID 파일 목록을 뽑아 예상 밖의 파일이 없는지 봐요. <code>find</code>의 <code>-perm</code> 조건이 세 가지 꼴이에요. 숫자 앞에 붙는 기호가 뜻을 바꾸므로 이 차이를 알아야 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>꼴</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th><code>-perm 4755</code></th><td>권한이 정확히 4755인 파일</td><td>다른 비트가 하나라도 다르면 제외</td></tr>
+<tr><th><code>-perm -4000</code></th><td>적은 비트가 <b>모두</b> 켜진 파일</td><td>SetUID가 켜진 파일, 다른 비트는 상관없음</td></tr>
+<tr><th><code>-perm /6000</code></th><td>적은 비트 중 <b>하나라도</b> 켜진 파일</td><td>SetUID나 SetGID 중 하나</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>같은 파일들에 세 꼴을 적용해 보기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>touch a b c d e; chmod 4755 a; chmod 2755 b; chmod 6755 c; chmod 1755 d; chmod 755 e</kbd>
+user@ubuntu:~$ <kbd>find . -type f -perm 4755</kbd>
+<samp>./a</samp>
+user@ubuntu:~$ <kbd>find . -type f -perm -4000 | sort</kbd>
+<samp>./a
+./c</samp>
+user@ubuntu:~$ <kbd>find . -type f -perm /6000 | sort</kbd>
+<samp>./a
+./b
+./c</samp>
+user@ubuntu:~$ <kbd>find . -type f -perm -6000</kbd>
+<samp>./c</samp>
+user@ubuntu:~$ <kbd>find . -type f -perm -u=s</kbd>
+<samp>./a
+./c</samp></pre>
+<p>a는 4755, c는 6755예요. 정확히 4755를 찾으면 a뿐이에요. <code>-4000</code>은 SetUID 비트가 있기만 하면 되니 c까지 나와요. <code>/6000</code>은 둘 중 하나만 있어도 되니 b까지 들어와요. <code>-6000</code>은 두 비트가 모두 있어야 해서 c만 남아요. <code>-u=s</code>는 <code>-4000</code>과 같은 조건을 기호로 쓴 거예요.</p>
+</figure>
+<p>시스템 전체를 훑을 때는 <code>find / -perm -4000 -type f 2>/dev/null</code>을 써요. 뒤의 <code>2>/dev/null</code>은 권한이 없는 디렉터리의 오류 메시지를 버려요. 옛 책에는 <code>-perm +4000</code>도 나오는데 이것은 지금의 <code>/4000</code>과 같은 옛 문법이에요. 다른 사용자가 쓸 수 있는 파일을 찾는 <code>-perm -o=w</code>(또는 <code>-002</code>)도 점검에 자주 써요.</p>
+<figure class="ex">
+<figcaption>실제 시스템에서 SetUID 파일 찾기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>find /usr/bin /usr/sbin -xdev -type f -perm -4000 2>/dev/null | sort | head -5</kbd>
+<samp>/usr/bin/chfn
+/usr/bin/chsh
+/usr/bin/fusermount3
+/usr/bin/gpasswd
+/usr/bin/mount</samp></pre>
+<p>chfn, chsh는 사용자가 자기 정보를 바꾸고 gpasswd는 그룹 암호를 다뤄서 모두 <code>/etc</code> 안의 root 소유 파일을 건드리는 명령이에요. mount는 일반 사용자의 마운트를 허용할 때 root 권한이 필요해서 SetUID가 걸려요.</p>
+</figure>
+
+<h3 id="k5-14">ACL<span class="sub">세 칸으로 모자랄 때 사용자별로 권한 주기</span></h3>
+<p>접근 제어 목록(Access Control List, ACL)은 소유자, 그룹, 나머지 세 칸 말고 <b>특정 사용자나 특정 그룹 하나하나</b>에 권한을 따로 주는 방법이에요. 보고서 파일을 소유자 kim만 쓰고 lee에게만 읽기와 쓰기를 주고 싶다고 해 봐요. 기본 권한만으로는 lee를 위해 새 그룹을 만들어야 해요. ACL을 쓰면 파일 하나에 lee 한 줄만 더하면 돼요. ext4와 XFS가 지원하고 RHEL 9에서는 기본으로 켜져 있어요. 명령은 <code>acl</code> 패키지에 들어 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>getfacl 파일</code></th><td>ACL 보기</td></tr>
+<tr><th><code>setfacl -m u:lee:rw 파일</code></th><td>사용자 lee에게 rw를 더하거나 바꿈(modify)</td></tr>
+<tr><th><code>setfacl -m g:dev:rx 파일</code></th><td>그룹 dev에게 rx</td></tr>
+<tr><th><code>setfacl -x u:lee 파일</code></th><td>lee 항목만 지움</td></tr>
+<tr><th><code>setfacl -b 파일</code></th><td>ACL을 모두 지움</td></tr>
+<tr><th><code>setfacl -R -m u:lee:rX 디렉터리</code></th><td>아래 전체에 적용</td></tr>
+<tr><th><code>setfacl -d -m u:lee:rwx 디렉터리</code></th><td>기본 ACL: 앞으로 안에 만들 파일이 물려받음</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>lee에게만 읽기와 쓰기를 주고 getfacl로 확인</figcaption>
+<pre class="run" data-tool="터미널">[kim@rocky ~]$ <kbd>ls -l report.txt</kbd>
+<samp>-rw-r-----. 1 kim kim 120 Dec 11 10:02 report.txt</samp>
+[kim@rocky ~]$ <kbd>setfacl -m u:lee:rw report.txt</kbd>
+[kim@rocky ~]$ <kbd>getfacl report.txt</kbd>
+<samp># file: report.txt
+# owner: kim
+# group: kim
+user::rw-
+user:lee:rw-
+group::r--
+mask::rw-
+other::---</samp>
+[kim@rocky ~]$ <kbd>ls -l report.txt</kbd>
+<samp>-rw-rw----+ 1 kim kim 120 Dec 11 10:02 report.txt</samp></pre>
+<p><code>user::</code>은 소유자, <code>user:lee:</code>는 이름이 붙은 사용자 lee, <code>group::</code>은 소유 그룹, <code>other::</code>는 나머지예요. 이름 없는 세 줄이 기본 권한 세 칸과 같아요. <code>ls -l</code> 끝에 <code>+</code>가 붙어서 ACL이 있다는 걸 알려 주고 그룹 칸이 <code>rw-</code>로 바뀐 이유는 다음에 설명하는 mask 때문이에요.</p>
+</figure>
+<!-- 확인: WSL에 acl 패키지 없음(getfacl, setfacl 미설치), acl(5)와 setfacl(1) man 페이지의 출력 모양 -->
+<p>디렉터리에는 기본 ACL(default ACL)을 걸 수 있어요. <code>setfacl -d -m g:dev:rwx /srv/proj</code>를 하면 앞으로 이 안에 만들어지는 파일과 디렉터리가 dev 그룹 항목을 물려받아요. SetGID가 그룹 하나만 상속시키는 데 비해 기본 ACL은 여러 사용자와 그룹의 항목을 한꺼번에 상속시켜요. 기본 ACL은 <code>getfacl</code>에서 <code>default:group:dev:rwx</code>처럼 앞에 <code>default:</code>가 붙어 보여요. 이미 있는 파일에는 적용되지 않으니 <code>-R</code>로 따로 걸어요.</p>
+<p>mask는 이름이 붙은 사용자, 이름이 붙은 그룹, 소유 그룹이 가질 수 있는 권한의 <b>상한</b>이에요. 항목에 rwx를 주어도 mask가 r--이면 실제로는 r만 쓸 수 있고 getfacl은 <code>user:lee:rwx    #effective:r--</code>로 알려 줘요. mask는 chmod로 그룹 칸을 바꾸면 따라 바뀌어요. ACL이 있는 파일에서 <code>ls -l</code>의 그룹 칸은 소유 그룹의 권한 대신 mask를 보여 줘요.</p>
+<p class="tip">ACL 문제는 명령 짝(보기 getfacl, 바꾸기 setfacl)과 <code>-m</code>(수정), <code>-x</code>(항목 삭제), <code>-b</code>(전체 삭제), <code>-d</code>(기본 ACL)를 구분하는 꼴이에요. ACL이 있으면 <code>ls -l</code> 끝에 <code>+</code>가 붙는다는 점도 물어요.</p>
+
+<h3 id="k5-15">chattr와 lsattr<span class="sub">root도 못 지우게 하는 파일 속성</span></h3>
+<p>chattr(change attribute)는 권한 비트와는 다른 파일 속성을 켜고 끄고 lsattr(list attribute)는 보여 줘요. ext2, ext3, ext4가 지원하고 XFS와 Btrfs도 일부를 지원해요. 권한 비트는 접근할 사람을 정하지만 속성은 파일 자체의 성질을 정해요. 그래서 root라도 속성이 막고 있으면 바꾸지 못해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>속성</th><th>이름</th><th>효과</th></tr></thead>
+<tbody>
+<tr><th><code>i</code></th><td>immutable</td><td>수정, 삭제, 이름 변경, 링크 만들기 모두 금지. root도 속성을 먼저 끄기 전에는 못 함</td></tr>
+<tr><th><code>a</code></th><td>append only</td><td>내용 뒤에 덧붙이기만 가능. 로그 파일에 사용</td></tr>
+<tr><th><code>A</code></th><td>no atime</td><td>마지막 접근 시각을 갱신하지 않음</td></tr>
+<tr><th><code>d</code></th><td>no dump</td><td><code>dump</code> 백업에서 제외</td></tr>
+<tr><th><code>S</code></th><td>sync</td><td>변경을 바로 디스크에 씀</td></tr>
+<tr><th><code>e</code></th><td>extent</td><td>ext4가 extent 방식으로 저장한다는 표시</td></tr>
+</tbody></table></div>
+<p>chattr는 <code>+</code>로 켜고 <code>-</code>로 끄고 <code>=</code>로 나열한 것만 남겨요. <code>-R</code>은 디렉터리 아래까지 적용해요. i와 a는 root만 켜고 끌 수 있어요. 일반 사용자는 자기 파일에 d나 A 같은 속성은 바꿀 수 있어요. lsattr은 속성마다 정해진 자리에 글자가 나오고 없으면 <code>-</code>예요. <code>-a</code>는 숨김 파일까지, <code>-d</code>는 디렉터리 자체를 보여 줘요.</p>
+<figure class="ex">
+<figcaption>일반 사용자가 켤 수 있는 속성과 root만 켜는 속성</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>lsattr f</kbd>
+<samp>--------------e------- f</samp>
+user@ubuntu:~$ <kbd>chattr +d f; lsattr f</kbd>
+<samp>------d-------e------- f</samp>
+user@ubuntu:~$ <kbd>chattr +i f</kbd>
+<samp>chattr: Operation not permitted while setting flags on f</samp></pre>
+<p>글자 자리가 정해져 있어서 <code>d</code>는 일곱 번째 자리에 나타났어요. <code>e</code>는 ext4가 기본으로 붙이는 표시예요. <code>+i</code>는 root가 아니라서 거부됐어요.</p>
+</figure>
+<figure class="ex">
+<figcaption>root가 immutable을 걸면 root도 지우지 못해요</figcaption>
+<pre class="run" data-tool="터미널">root@ubuntu:~# <kbd>chattr +i /etc/resolv.conf; lsattr /etc/resolv.conf</kbd>
+<samp>----i---------e------- /etc/resolv.conf</samp>
+root@ubuntu:~# <kbd>rm -f /etc/resolv.conf</kbd>
+<samp>rm: cannot remove '/etc/resolv.conf': Operation not permitted</samp>
+root@ubuntu:~# <kbd>chattr -i /etc/resolv.conf; lsattr /etc/resolv.conf</kbd>
+<samp>--------------e------- /etc/resolv.conf</samp></pre>
+<p>다섯 번째 자리 <code>i</code>가 immutable이에요. 권한이 777이어도 호출자가 root여도 삭제가 막혀요. 속성을 지우는 <code>chattr -i</code>를 먼저 해야 해요. 로그 파일에 <code>chattr +a</code>를 걸면 <code>echo hi >> log</code>는 되고 <code>echo hi > log</code>는 막혀요.</p>
+</figure>
+<!-- 확인: WSL에서 일반 사용자로 lsattr, chattr +d, +i 거부는 실제 실행. root의 +i와 rm 거부 줄은 chattr(1) man 페이지 설명 모양으로 따짐 -->
+<div class="mix"><h4>chmod와 chattr</h4>
+<p>chmod는 누가 읽고 쓰고 실행할지를 정하고 chattr는 파일 자체를 바꿀 수 있는지를 정해요. chmod 000인 파일은 root가 읽지만 chattr +i가 걸린 파일은 root도 지우지 못해요. 확인은 각각 <code>ls -l</code>과 <code>lsattr</code>이에요.</p></div>
+<p class="tip">&ldquo;root도 파일을 삭제하지 못하게 하는 명령&rdquo;은 <code>chattr +i</code>이고 &ldquo;로그에 덧붙이기만 허용&rdquo;은 <code>chattr +a</code>예요. 속성을 보는 명령은 <code>ls</code>가 아니라 <code>lsattr</code>예요.</p>
+
+<h3 id="k5-16">권한 판정 종합<span class="sub">누가 무엇을 할 수 있는지 세 단계로</span></h3>
+<p>파일 하나를 두고 누가 무엇을 하는지 묻는 문제는 같은 순서로 풀면 틀리지 않아요.</p>
+<ol class="steps">
+<li>사용자가 root인지 봐요. root면 읽기와 쓰기는 가능하고 실행은 x가 어딘가에 있을 때만 가능해요(chattr 속성은 별도).</li>
+<li>사용자가 파일 소유자인지, 소유 그룹에 속하는지, 아닌지를 차례로 판정해서 <b>한 칸만</b> 골라요.</li>
+<li>고른 칸에 필요한 글자가 있는지 봐요. 파일 삭제나 생성은 그 파일이 든 디렉터리의 w와 x를 봐요. Sticky bit가 있으면 파일 소유자나 디렉터리 소유자만 삭제해요.</li>
+</ol>
+<p>이 순서를 연습하는 문제를 아래에 모았어요. 계산은 숫자와 글자를 바꾸는 값이 정확한지 따라가며 풀어 봐요.</p>
+
+<div class="try">
+<p>파일 권한이 <code>-rwxr-x-w-</code>일 때 이 권한을 숫자로 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 752</p>
+<p>풀이 소유자 <code>rwx</code>는 4+2+1=7, 그룹 <code>r-x</code>는 4+1=5, 나머지 <code>-w-</code>는 2예요. 이어 쓰면 752예요.</p>
+</details>
+</div>
+<div class="try">
+<p>파일 권한이 640인 <code>data.txt</code>의 소유자는 kim이고 그룹은 dev예요. 사용자 lee는 dev 그룹에 속해요. lee가 이 파일을 읽을 수 있나요? 쓸 수는 있나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 읽을 수 있어요. 쓸 수는 없어요.</p>
+<p>풀이 lee는 소유자가 아니고 그룹 dev에 속하므로 그룹 칸이 적용돼요. 640에서 그룹 칸은 4라서 <code>r--</code>이에요. 읽기만 돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>umask가 027인 사용자가 새 파일과 새 디렉터리를 만들었어요. 각각의 권한을 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 파일 640, 디렉터리 750</p>
+<ol class="steps">
+<li>파일은 666에서 027의 비트를 지워요. 소유자 6에서 0을 지우면 6이에요.</li>
+<li>그룹은 6에서 2를 지우면 4이고 나머지는 6에서 7을 지우면 0이에요. 그래서 640이에요.</li>
+<li>디렉터리는 777에서 같은 비트를 지워 7, 5, 0이므로 750이에요.</li>
+</ol>
+</details>
+</div>
+<div class="try">
+<p>umask가 035일 때 새 파일의 권한은 몇이에요? 666에서 035를 단순히 빼서 구한 값과 비교하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 642(단순 뺄셈은 631이라 틀려요)</p>
+<ol class="steps">
+<li>그룹 칸 6(rw-)에서 3(-wx)을 지워요. 파일에 x는 원래 없으니 w만 지워져 4(r--)가 돼요.</li>
+<li>나머지 칸 6(rw-)에서 5(r-x)를 지워요. r이 지워지고 w가 남아 2(-w-)예요.</li>
+<li>소유자 칸은 umask가 0이라 6 그대로예요. 그러므로 642예요.</li>
+</ol>
+</details>
+</div>
+<div class="try">
+<p>어떤 디렉터리를 만들었더니 권한이 <code>drwxr-x---</code>였어요. 이때 umask 값은 무엇이에요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 027</p>
+<p>풀이 디렉터리는 777에서 시작해요. 결과가 750이므로 777에서 지워진 비트는 소유자 0, 그룹 2, 나머지 7이에요. 그러니 umask는 027이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>권한이 755인 파일에 <code>chmod u=rw,g=u,o-rx</code>를 실행한 뒤의 권한을 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 660</p>
+<ol class="steps">
+<li><code>u=rw</code>로 소유자 칸을 6으로 정해요. 현재 755는 655가 돼요.</li>
+<li><code>g=u</code>는 소유자 칸 6을 그룹에 복사해서 665가 돼요.</li>
+<li><code>o-rx</code>는 나머지 칸 5에서 r과 x를 빼서 0이 돼요. 결과는 660이에요.</li>
+</ol>
+</details>
+</div>
+<div class="try">
+<p><code>-rwSr--r--</code> 권한이 어떤 특수 권한과 어떤 상태를 나타내는지 말하고 숫자로 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> SetUID가 켜졌지만 소유자 x가 없는 상태이고 숫자는 4644예요.</p>
+<p>풀이 소유자 칸의 x 자리가 대문자 S예요. 특수 권한은 켜졌는데 x가 없다는 뜻이에요. 소유자 rw-는 6, 그룹 r--와 나머지 r--는 4씩이라 644이고 앞자리에 SetUID 4를 붙여요.</p>
+</details>
+</div>
+<div class="try">
+<p>디렉터리 <code>/share</code>에 SetGID와 Sticky bit를 모두 걸고 권한을 770으로 만들려고 해요. 숫자와 ls 표시를 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>chmod 3770 /share</code>, 표시는 <code>drwxrws--T</code></p>
+<p>풀이 SetGID 2와 Sticky 1을 더하면 앞자리가 3이에요. 그룹 칸은 x가 있어서 소문자 s예요. other 칸에는 x가 없어서 대문자 T가 나와요.</p>
+</details>
+</div>
+<div class="try">
+<p>한 디렉터리의 권한이 <code>drwxrwxrwt</code>이고 소유자가 root예요. 일반 사용자 kim이 이 안에 만든 파일을 다른 일반 사용자 lee가 지우려 하면 어떻게 되나요? root는요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> lee는 못 지우고 root는 지워요.</p>
+<p>풀이 other 칸의 t는 Sticky bit예요. 디렉터리에 w가 있어도 안의 파일은 파일 소유자(kim), 디렉터리 소유자(root), root만 지워요. lee는 어느 쪽도 아니라서 거부돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>시스템에서 SetUID가 걸린 일반 파일만 찾는 명령을 쓰고 <code>-perm 4000</code>, <code>-perm -4000</code>, <code>-perm /4000</code>의 차이를 설명하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>find / -type f -perm -4000 2>/dev/null</code></p>
+<p>풀이 <code>-perm 4000</code>은 권한이 정확히 4000(나머지 권한 비트가 하나도 없는)인 파일만 찾아서 거의 아무것도 안 나와요. <code>-perm -4000</code>은 SetUID 비트가 켜져 있으면 다른 비트와 상관없이 찾아요. <code>/4000</code>은 적은 비트 중 하나라도 켜진 파일을 찾는데 비트가 하나라서 <code>-4000</code>과 결과가 같아요.</p>
+</details>
+</div>
+
+<div class="try">
+<p>파일 <code>report.txt</code>의 소유자는 kim이고 권한은 640이에요. kim이 <code>setfacl -m u:lee:rw report.txt</code>를 실행한 뒤 <code>ls -l</code>을 보면 권한 열이 어떻게 달라지나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>-rw-rw----+</code>로 바뀌어요.</p>
+<p>풀이 ACL이 걸리면 권한 열 끝에 <code>+</code>가 붙어요. lee 항목이 생기면서 mask가 rw-로 계산돼 그룹 칸이 r--에서 rw-로 보여요. 실제 소유 그룹 항목은 여전히 r--예요.</p>
+</details>
+</div>
+<div class="try">
+<p>로그 파일 <code>/var/log/audit.log</code>에 덧붙이기만 허용하고 삭제는 root에게도 막고 싶어요. 어떤 명령을 쓰고 설정이 걸렸는지는 어떻게 확인하나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>chattr +a /var/log/audit.log</code> 후 <code>lsattr /var/log/audit.log</code></p>
+<p>풀이 <code>a</code> 속성은 내용을 덧붙이는 것만 허용해요. <code>a</code>가 걸린 파일은 삭제와 이름 변경도 막혀요. <code>i</code>도 삭제를 막지만 덧붙이기까지 막으니 로그에는 <code>a</code>를 써요. 확인은 <code>lsattr</code> 출력의 여섯 번째 자리에 <code>a</code>가 있는지 봐요.</p>
+</details>
+</div>
+
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=ERod52LW8NM">리눅스 운영 및 관리, 파일 시스템 관련 명령어</a><span>이기적 영진닷컴, 한국어 영상 22분. 권한 설정과 파일 시스템 명령을 한 영상에서 다뤄요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man1/chmod.1.html">chmod(1)</a><span>Linux man-pages, 영어 글. 숫자와 기호 모드, setuid, setgid, sticky 비트와 X를 설명해요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man5/acl.5.html">acl(5)</a><span>Linux man-pages, 영어 글. ACL 항목 종류와 mask, 기본 ACL을 설명해요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study4.html"><small>앞 단원</small>4. 사용자와 그룹 관리</a>
+<a class="quiz" href="quiz.html#u5"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study6.html"><small>다음 단원</small>6. 파일 시스템과 디스크 관리</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KAIT 리눅스마스터 2급 시험안내와 출제기준 https://www.ihd.or.kr/introducesubject1.do , 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

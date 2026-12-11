@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리눅스마스터 2급 공부 15. 인터넷 서비스와 네트워크 설정</title>
+<meta name="description" content="리눅스마스터 2급 15단원 인터넷 서비스와 네트워크 설정. 서버 서비스는 프로토콜, 포트, 데몬, 설정 파일 네 칸을 한 줄로 외우면 풀려요. 네트워크 점검은 주소(ip), 이름(dig), 포트(ss), 방화벽 순으로 위">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>리눅스마스터 2급</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 리눅스의 이해</a></li>
+<li><a href="study2.html">2 리눅스 설치와 부팅</a></li>
+<li><a href="study3.html">3 디렉터리와 파일 명령어</a></li>
+<li><a href="study4.html">4 사용자와 그룹 관리</a></li>
+<li><a href="study5.html">5 파일 권한과 소유권</a></li>
+<li><a href="study6.html">6 파일 시스템과 디스크 관리</a></li>
+<li><a href="study7.html">7 셸</a></li>
+<li><a href="study8.html">8 프로세스 관리</a></li>
+<li><a href="study9.html">9 작업 예약과 서비스 관리</a></li>
+<li><a href="study10.html">10 에디터</a></li>
+<li><a href="study11.html">11 소프트웨어 설치와 압축</a></li>
+<li><a href="study12.html">12 장치 설정과 주변장치</a></li>
+<li><a href="study13.html">13 X 윈도</a></li>
+<li><a href="study14.html">14 네트워크의 개념</a></li>
+<li class="here"><a href="study15.html" aria-current="page">15 인터넷 서비스와 네트워크 설정</a>
+<ol>
+<li><a href="#k15-1">서비스와 설정 파일 한눈에</a></li>
+<li><a href="#k15-2">이름과 주소 설정 파일</a></li>
+<li><a href="#k15-3">네트워크 설정</a></li>
+<li><a href="#k15-4">연결을 점검하는 명령</a></li>
+<li><a href="#k15-5">DNS 서버</a></li>
+<li><a href="#k15-6">웹 서버</a></li>
+<li><a href="#k15-7">메일 서버</a></li>
+<li><a href="#k15-8">FTP 서버</a></li>
+<li><a href="#k15-9">원격 접속과 파일 복사</a></li>
+<li><a href="#k15-10">파일 공유</a></li>
+<li><a href="#k15-11">DHCP 서버</a></li>
+<li><a href="#k15-12">시간 동기화</a></li>
+<li><a href="#k15-13">방화벽 firewalld</a></li>
+</ol></li>
+<li><a href="study16.html">16 응용분야와 기술 동향</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u15">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 14">
+<section id="k15">
+<h2>인터넷 서비스와 네트워크 설정</h2>
+<p class="where">리눅스 활용, 인터넷 활용(인터넷 서비스의 종류, 인터넷 서비스 설정)</p>
+<p class="gist">서버 서비스는 <b>프로토콜, 포트, 데몬, 설정 파일</b> 네 칸을 한 줄로 외우면 풀려요. 네트워크 점검은 주소(ip), 이름(dig), 포트(ss), 방화벽 순으로 위에서 아래로 내려가요.</p>
+<p>앞 단원은 네트워크의 구조와 주소 계산을 다뤘어요. 이 단원은 그 위에서 도는 서버 프로그램과 설정을 다뤄요. 먼저 내 컴퓨터의 이름과 주소를 설정하고 점검하는 명령을 익히고 DNS, 웹, 메일, FTP, 원격 접속, 파일 공유, DHCP, 시간 동기화를 서비스별로 차례로 봐요. 마지막은 서비스를 열었는데 접속이 안 될 때 확인하는 방화벽이에요. 예제의 서버 쪽 명령은 Rocky Linux 9 기준이에요.</p>
+
+<h3 id="k15-1">서비스와 설정 파일 한눈에<span class="sub">프로토콜, 포트, 데몬, 설정 파일</span></h3>
+<p>서버 프로그램은 백그라운드에서 계속 도는 데몬(daemon)이에요. 이름 끝에 d가 붙는 것이 관례예요(httpd, named, sshd, dhcpd). 데몬은 정해진 포트에서 요청을 기다리고 설정 파일을 읽어 동작을 정해요. 아래 표가 이 단원 전체의 지도예요. 뒤의 절에서 한 줄씩 풀어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>서비스</th><th>프로토콜(포트)</th><th>데몬과 소프트웨어</th><th>주요 설정 파일</th></tr></thead>
+<tbody>
+<tr><th>웹</th><td>HTTP(80), HTTPS(443)</td><td>httpd(Apache), nginx</td><td>/etc/httpd/conf/httpd.conf, /etc/nginx/nginx.conf</td></tr>
+<tr><th>DNS</th><td>DNS(53, UDP와 TCP)</td><td>named(BIND)</td><td>/etc/named.conf, /var/named/</td></tr>
+<tr><th>메일 전송</th><td>SMTP(25, 587)</td><td>Sendmail, Postfix(MTA)</td><td>/etc/mail/sendmail.cf, /etc/postfix/main.cf</td></tr>
+<tr><th>메일 수신</th><td>POP3(110), IMAP(143)</td><td>Dovecot</td><td>/etc/dovecot/dovecot.conf</td></tr>
+<tr><th>FTP</th><td>FTP(21, 20)</td><td>vsftpd</td><td>/etc/vsftpd/vsftpd.conf</td></tr>
+<tr><th>원격 접속</th><td>SSH(22), Telnet(23)</td><td>sshd</td><td>/etc/ssh/sshd_config</td></tr>
+<tr><th>파일 공유</th><td>NFS(2049), SMB(445)</td><td>nfs-server, smbd와 nmbd(Samba)</td><td>/etc/exports, /etc/samba/smb.conf</td></tr>
+<tr><th>DHCP</th><td>DHCP(67, 68, UDP)</td><td>dhcpd</td><td>/etc/dhcp/dhcpd.conf</td></tr>
+<tr><th>시간 동기화</th><td>NTP(123, UDP)</td><td>chronyd(chrony), ntpd</td><td>/etc/chrony.conf, /etc/ntp.conf</td></tr>
+</tbody></table></div>
+<p class="tip">서비스 이름이나 포트 하나를 주고 나머지를 고르는 짝 맞추기가 기본이에요. 소프트웨어 이름이 소문자 데몬과 대문자 제품으로 갈리니 httpd와 Apache, named와 BIND, vsftpd와 FTP, dhcpd와 DHCP를 서로 이어서 외워요.</p>
+<p>서비스를 켜고 끄는 명령은 서비스마다 똑같아요. 아래 예처럼 서비스 이름만 바꾸면 돼요.</p>
+<figure class="ex">
+<figcaption>서비스 켜기와 상태 확인</figcaption>
+<pre class="run" data-tool="터미널(root)"><kbd>[root@rocky ~]# systemctl enable --now httpd</kbd>
+<kbd>[root@rocky ~]# systemctl status httpd --no-pager | head -3</kbd>
+<samp>● httpd.service - The Apache HTTP Server
+     Loaded: loaded (/usr/lib/systemd/system/httpd.service; enabled; preset: disabled)
+     Active: active (running) since Fri 2026-12-11 10:12:03 KST; 5s ago</samp>
+<kbd>[root@rocky ~]# systemctl restart httpd</kbd>
+<kbd>[root@rocky ~]# systemctl reload httpd</kbd></pre>
+<p><code>enable</code>은 부팅 때 자동으로 켜게 하고 <code>--now</code>는 지금 바로 시작도 해요. 설정 파일을 고친 뒤에는 <code>restart</code>(껐다 켬)나 <code>reload</code>(연결을 끊지 않고 설정만 다시 읽음)로 반영해요.</p>
+<!-- 확인: WSL에 없음, Rocky 9와 RHEL 9 문서의 systemctl 출력 모양으로 적음 -->
+</figure>
+
+<h3 id="k15-2">이름과 주소 설정 파일<span class="sub">hosts, nsswitch.conf, resolv.conf, services, hostname</span></h3>
+<p>리눅스가 www.example.com 같은 이름을 IP로 바꾸는 과정에는 파일 몇 개가 순서대로 끼어요. 어느 파일이 무슨 일을 하는지가 문제로 나와요.</p>
+<div class="tbl"><table>
+<thead><tr><th>파일</th><th>내용</th><th>형식</th></tr></thead>
+<tbody>
+<tr><th>/etc/hosts</th><td>이름과 IP를 직접 적은 목록</td><td><code>IP주소 이름 별칭...</code></td></tr>
+<tr><th>/etc/nsswitch.conf</th><td>이름을 어떤 순서로 찾을지(Name Service Switch)</td><td><code>hosts: files dns</code></td></tr>
+<tr><th>/etc/resolv.conf</th><td>질의할 DNS 서버와 검색 도메인</td><td><code>nameserver IP</code>, <code>search 도메인</code></td></tr>
+<tr><th>/etc/services</th><td>서비스 이름과 포트 번호의 대응</td><td><code>이름 포트/프로토콜 별칭</code></td></tr>
+<tr><th>/etc/hostname</th><td>내 컴퓨터의 이름 한 줄</td><td>이름만</td></tr>
+<tr><th>/etc/protocols</th><td>프로토콜 이름과 번호(tcp 6, udp 17)</td><td><code>이름 번호</code></td></tr>
+</tbody></table></div>
+<p>이름 풀이 순서는 <code>/etc/nsswitch.conf</code>의 <code>hosts:</code> 줄이 정해요. <code>files dns</code>면 먼저 <code>/etc/hosts</code>(files)를 보고 없으면 DNS 서버에 물어요. 그래서 /etc/hosts에 적은 이름은 DNS가 뭐라고 하든 우선해요. DNS 서버의 주소는 <code>/etc/resolv.conf</code>의 <code>nameserver</code> 줄에 있어요. 최대 세 개까지 쓰고 위에서부터 차례로 물어요. <code>search example.com</code>이 있으면 <code>web</code>만 쳐도 <code>web.example.com</code>으로 풀어 봐요. Rocky 9에서는 NetworkManager가 이 파일을 자동으로 만들어서 직접 고쳐도 재부팅이나 연결 재시작 때 덮어써지므로 nmcli의 <code>ipv4.dns</code>로 정해요.</p>
+<figure class="ex">
+<figcaption>이름이 풀리는 길 따라가기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ grep ^hosts /etc/nsswitch.conf</kbd>
+<samp>hosts:          files dns</samp>
+<kbd>$ grep -v '^#' /etc/hosts | head -2</kbd>
+<samp>127.0.0.1	localhost
+127.0.1.1	pc1.localdomain	pc1</samp>
+<kbd>$ getent hosts localhost</kbd>
+<samp>::1             localhost</samp>
+<kbd>$ getent hosts 127.0.0.1</kbd>
+<samp>127.0.0.1       localhost</samp>
+<kbd>$ getent services ssh</kbd>
+<samp>ssh                   22/tcp</samp>
+<kbd>$ grep -v '^#' /etc/resolv.conf</kbd>
+<samp>nameserver 192.168.0.2</samp></pre>
+<p><code>getent</code>는 nsswitch.conf가 정한 순서 그대로 이름을 찾는 명령이라 응용 프로그램이 보는 결과와 같아요. 첫 <code>/etc/hosts</code> 줄의 형식은 IP, 이름, 별칭 순이에요. 이름에서 IP를 찾는 <code>getent hosts localhost</code>는 IPv6 쪽 <code>::1</code>을 먼저 보여 줬어요. <code>getent services ssh</code>는 /etc/services를 읽어서 22번 TCP라고 알려 줘요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 실제로 돌려 맞췄고 호스트 이름과 DNS 주소만 바꿨어요 -->
+</figure>
+<p>내 컴퓨터의 이름은 <code>hostnamectl</code>로 정해요. <code>hostnamectl set-hostname web1.example.com</code>을 치면 <code>/etc/hostname</code>에 저장돼서 재부팅 뒤에도 남아요. <code>hostname</code> 명령으로 지금 값을 볼 수 있고 <code>hostname newname</code>은 재부팅 전까지만 바뀌어요. 옛 RHEL 6 계열은 <code>/etc/sysconfig/network</code>의 <code>HOSTNAME=</code> 줄에 적었고 시험에 옛 문항이 남아 있을 수 있어요.</p>
+<div class="mix"><h4>/etc/hosts와 /etc/resolv.conf</h4>
+<p>hosts는 이름과 주소를 내 컴퓨터에 직접 적은 장부이고 resolv.conf는 모르는 이름을 물어볼 DNS 서버가 누구인지 적은 파일이에요. 앞은 답을 갖고 있고 뒤는 답을 아는 사람의 주소를 갖고 있어요.</p></div>
+<div class="try">
+<p>(1) 이름을 찾을 때 DNS보다 /etc/hosts를 먼저 보게 하는 파일과 줄은?</p>
+<p>(2) 재부팅해도 유지되는 호스트 이름 변경 명령은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) /etc/nsswitch.conf의 <code>hosts: files dns</code> (2) <code>hostnamectl set-hostname 이름</code></p>
+<p>풀이 (1) files가 /etc/hosts이고 dns보다 앞에 있어서 먼저 봐요. (2) 이 명령은 /etc/hostname에 저장하고 <code>hostname 이름</code>은 그때만 바꿔요.</p>
+</details>
+</div>
+
+<h3 id="k15-3">네트워크 설정<span class="sub">NetworkManager, nmcli, nmtui, 옛 설정 파일</span></h3>
+<p>Rocky 9의 네트워크는 NetworkManager가 관리해요. 장치(device, 예를 들면 ens160)와 연결 프로파일(connection)을 나눠서 다뤄요. 장치는 실제 랜카드이고 연결은 "이 카드에 192.168.0.15를 준다" 같은 설정 묶음이에요. 설정은 <code>nmcli</code>(명령줄), <code>nmtui</code>(텍스트 메뉴 화면), GUI 도구로 고쳐요. 연결 프로파일은 RHEL 9부터 <code>/etc/NetworkManager/system-connections/이름.nmconnection</code>에 저장돼요. RHEL 8까지는 <code>/etc/sysconfig/network-scripts/ifcfg-ens160</code> 파일이 설정이었고 RHEL 9에서는 이 방식이 기본에서 빠졌어요. 시험에는 옛 방식이 남아 있어서 둘 다 알아 둬요.</p>
+<div class="tbl"><table>
+<thead><tr><th>할 일</th><th>nmcli 명령</th></tr></thead>
+<tbody>
+<tr><th>장치 상태 보기</th><td><code>nmcli device status</code> (줄여서 <code>nmcli dev</code>)</td></tr>
+<tr><th>연결 목록</th><td><code>nmcli connection show</code> (줄여서 <code>nmcli con show</code>)</td></tr>
+<tr><th>연결 하나의 세부 값</th><td><code>nmcli con show ens160</code></td></tr>
+<tr><th>값 바꾸기</th><td><code>nmcli con mod ens160 ipv4.addresses 192.168.0.15/24</code></td></tr>
+<tr><th>바꾼 값 적용</th><td><code>nmcli con up ens160</code></td></tr>
+<tr><th>연결 끄기</th><td><code>nmcli con down ens160</code></td></tr>
+<tr><th>연결 새로 만들기</th><td><code>nmcli con add type ethernet ifname ens160 con-name office</code></td></tr>
+<tr><th>파일을 읽어 다시 불러오기</th><td><code>nmcli con reload</code></td></tr>
+</tbody></table></div>
+<p>고정 IP를 주는 순서는 정해져 있어요. 주소, 게이트웨이, DNS를 각각 <code>con mod</code>로 넣고 방식(ipv4.method)을 <code>manual</code>로 바꾼 다음 <code>con up</code>으로 적용해요. 방식을 manual로 안 바꾸면 주소를 적어도 DHCP로 받는 값이 남아요. DHCP로 되돌릴 때는 <code>ipv4.method auto</code>이고 주소 값을 지워야 해요.</p>
+<figure class="ex">
+<figcaption>nmcli로 고정 IP 설정</figcaption>
+<pre class="run" data-tool="터미널(root)"><kbd>[root@rocky ~]# nmcli con show</kbd>
+<samp>NAME    UUID                                  TYPE      DEVICE
+ens160  2a8c1f4e-5b3d-4e0a-9c7d-1f6a2b3c4d5e  ethernet  ens160</samp>
+<kbd>[root@rocky ~]# nmcli con mod ens160 ipv4.method manual ipv4.addresses 192.168.0.15/24 ipv4.gateway 192.168.0.1 ipv4.dns 192.168.0.2</kbd>
+<kbd>[root@rocky ~]# nmcli con up ens160</kbd>
+<samp>Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/2)</samp>
+<kbd>[root@rocky ~]# nmcli -g ipv4.addresses,ipv4.gateway con show ens160</kbd>
+<samp>192.168.0.15/24
+192.168.0.1</samp></pre>
+<p><code>con show</code> 첫 칸 NAME은 연결 프로파일 이름이고 마지막 칸 DEVICE가 장치 이름이에요. 둘의 이름이 같을 때가 많아서 헷갈려요. <code>con mod</code>만으로는 파일에만 쓰고 실제 장치에는 적용되지 않아서 <code>con up</code>이 있어야 해요. 여러 속성을 한 줄에 이어서 넣어도 돼요.</p>
+<!-- 확인: WSL에 없음, RHEL 9 문서 Configuring and managing networking의 nmcli 출력 모양으로 적음 -->
+</figure>
+<figure class="ex">
+<figcaption>옛 방식의 설정 파일(RHEL 8까지)</figcaption>
+<pre class="run" data-tool="/etc/sysconfig/network-scripts/ifcfg-ens160">TYPE=Ethernet
+BOOTPROTO=none
+NAME=ens160
+DEVICE=ens160
+ONBOOT=yes
+IPADDR=192.168.0.15
+PREFIX=24
+GATEWAY=192.168.0.1
+DNS1=192.168.0.2</pre>
+<p><code>BOOTPROTO</code>는 주소를 얻는 방식이에요. <code>none</code>이나 <code>static</code>이면 직접 적은 주소를 쓰고 <code>dhcp</code>면 DHCP로 받아요. <code>ONBOOT=yes</code>는 부팅할 때 이 장치를 켠다는 뜻이에요. 파일을 고친 뒤에는 <code>ifdown ens160; ifup ens160</code>이나 <code>systemctl restart network</code>로 적용했어요. 이 방식의 <code>ONBOOT</code>, <code>BOOTPROTO</code>, <code>IPADDR</code>, <code>NETMASK</code>, <code>GATEWAY</code> 이름은 시험에 그대로 나올 수 있어요.</p>
+<!-- 확인: WSL에 없음, RHEL 8 문서의 ifcfg 파일 키 이름으로 적음 -->
+</figure>
+<p>주소와 경로를 지금 당장 바꾸는 명령이 <code>ip</code>예요. net-tools의 <code>ifconfig</code>와 <code>route</code>를 대신해서 iproute2 패키지가 줘요. 이 방법은 재부팅하면 사라져요. 시험은 새 명령과 옛 명령을 짝으로 물어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>하는 일</th><th>새 명령(ip)</th><th>옛 명령</th></tr></thead>
+<tbody>
+<tr><th>주소 보기</th><td><code>ip addr</code>, <code>ip -br addr</code></td><td><code>ifconfig</code></td></tr>
+<tr><th>인터페이스 보기</th><td><code>ip link</code></td><td><code>ifconfig -a</code></td></tr>
+<tr><th>주소 추가</th><td><code>ip addr add 192.168.0.50/24 dev eth0</code></td><td><code>ifconfig eth0 192.168.0.50 netmask 255.255.255.0</code></td></tr>
+<tr><th>장치 켜기, 끄기</th><td><code>ip link set eth0 up</code>, <code>ip link set eth0 down</code></td><td><code>ifconfig eth0 up</code>, <code>ifup eth0</code></td></tr>
+<tr><th>경로표 보기</th><td><code>ip route</code></td><td><code>route -n</code>, <code>netstat -rn</code></td></tr>
+<tr><th>기본 경로 추가</th><td><code>ip route add default via 192.168.0.1</code></td><td><code>route add default gw 192.168.0.1</code></td></tr>
+<tr><th>이웃(ARP) 표</th><td><code>ip neigh</code></td><td><code>arp -a</code></td></tr>
+<tr><th>통계</th><td><code>ip -s link</code></td><td><code>netstat -i</code></td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>주소와 경로표 읽기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ ip -br addr</kbd>
+<samp>lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0             UP             192.168.0.15/24 fe80::ab7:e186:7a20:d1a3/64</samp>
+<kbd>$ ip route</kbd>
+<samp>default via 192.168.0.254 dev eth0 proto kernel metric 45 onlink
+192.168.0.0/24 dev eth0 proto kernel scope link metric 301
+192.168.0.254 dev eth0 proto kernel scope link metric 45</samp>
+<kbd>$ ip route get 1.1.1.1</kbd>
+<samp>1.1.1.1 via 192.168.0.254 dev eth0 src 192.168.0.15 uid 1000</samp></pre>
+<p><code>ip -br addr</code>은 한 줄 요약(brief)이에요. 둘째 칸이 UP이면 켜져 있고 셋째 칸부터 주소예요. 경로표 첫 줄의 <code>default via 192.168.0.254</code>가 기본 게이트웨이이고 목적지를 모르는 패킷은 전부 이 주소로 가요. 둘째 줄 <code>192.168.0.0/24 dev eth0</code>은 이 네트워크는 라우터 없이 직접 간다는 뜻이에요. <code>ip route get</code>은 이 목적지로 갈 때 쓸 경로를 보여 줘서 <code>src</code>는 내가 보낼 때 쓰는 주소예요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 실제로 돌려 맞췄고 주소만 192.168.0.x로 바꿨어요 -->
+</figure>
+<p class="tip">"ip addr add 로 설정한 주소는 재부팅 뒤에도 유지되는가"를 묻는 꼴이 있어요. 유지되지 않아요. 영구 설정은 NetworkManager 연결(nmcli)이나 설정 파일에 적어요. 옛 명령 짝도 같이 묻는 꼴이라 ifconfig는 ip addr, route는 ip route로 이어 외워요.</p>
+<div class="try">
+<p>(1) 연결 ens160에 게이트웨이 192.168.0.1을 지정하는 nmcli 명령을 쓰세요.</p>
+<p>(2) 옛 명령 <code>route -n</code>과 같은 일을 하는 ip 명령은?</p>
+<p>(3) <code>nmcli con mod</code>로 고친 값을 장치에 적용하려면 이어서 무엇을 치나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) <code>nmcli con mod ens160 ipv4.gateway 192.168.0.1</code> (2) <code>ip route</code> (3) <code>nmcli con up ens160</code></p>
+<p>풀이 (1) 속성 이름은 <code>ipv4.gateway</code>예요. 주소 속성은 <code>ipv4.addresses</code>로 복수형이라 s가 붙어요. (3) mod는 저장만 하므로 up으로 다시 올려요.</p>
+</details>
+</div>
+
+<h3 id="k15-4">연결을 점검하는 명령<span class="sub">ping, traceroute, ss, dig, curl, ethtool</span></h3>
+<p>네트워크가 안 될 때는 아래에서 위로 올라가요. 내 주소가 있는지 보고(<code>ip addr</code>), 기본 게이트웨이에 닿는지 보고(<code>ping 게이트웨이</code>), 밖의 IP에 닿는지 보고(<code>ping 8.8.8.8</code>), 이름이 풀리는지 보고(<code>dig</code>), 서비스 포트가 열려 있는지 봐요(<code>ss</code>와 방화벽). 어느 단계에서 막히는지로 원인을 가려요. IP로는 되는데 이름으로 안 되면 DNS 문제예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th><th>주요 옵션</th></tr></thead>
+<tbody>
+<tr><th>ping</th><td>ICMP Echo로 도달 확인</td><td><code>-c 횟수</code>(안 쓰면 계속), <code>-i 초</code>(간격), <code>-s 크기</code>, <code>-t TTL</code></td></tr>
+<tr><th>traceroute</th><td>목적지까지 지나는 라우터를 차례로 표시</td><td><code>-n</code>(이름 풀이 생략), <code>-m 최대홉</code></td></tr>
+<tr><th>tracepath</th><td>경로와 MTU를 확인. root 권한이 필요 없어요</td><td><code>-n</code></td></tr>
+<tr><th>ss</th><td>소켓과 포트 상태(netstat 대체)</td><td><code>-t</code> TCP, <code>-u</code> UDP, <code>-l</code> 기다리는 중만, <code>-n</code> 숫자로, <code>-p</code> 프로세스, <code>-a</code> 전부</td></tr>
+<tr><th>netstat</th><td>옛 명령. 같은 옵션을 써요</td><td><code>-tulnp</code>, <code>-r</code>(경로표), <code>-i</code>(인터페이스)</td></tr>
+<tr><th>dig</th><td>DNS 서버에 직접 질의하고 자세히 보여 줘요</td><td><code>dig 이름 MX</code>, <code>@서버</code>, <code>+short</code>, <code>-x IP</code>(역방향)</td></tr>
+<tr><th>nslookup</th><td>대화형 DNS 질의 도구(옛 방식)</td><td><code>nslookup 이름 서버</code></td></tr>
+<tr><th>host</th><td>간단한 DNS 질의</td><td><code>host 이름</code>, <code>host IP</code></td></tr>
+<tr><th>curl</th><td>URL로 요청을 보내고 응답을 받음</td><td><code>-I</code> 헤더만, <code>-o 파일</code>, <code>-O</code> 원래 이름으로 저장, <code>-L</code> 이동 따라가기, <code>-s</code> 조용히, <code>-v</code> 자세히</td></tr>
+<tr><th>wget</th><td>파일 내려받기</td><td><code>-O 파일</code>, <code>-c</code> 이어받기, <code>-r</code> 재귀, <code>-q</code> 조용히</td></tr>
+<tr><th>ethtool</th><td>랜카드의 속도와 듀플렉스와 링크 상태</td><td><code>ethtool eth0</code>, <code>-s eth0 speed 100 duplex full</code></td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>열려 있는 포트와 프로세스 확인</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ python3 -m http.server 8080 --bind 127.0.0.1 &amp;</kbd>
+<kbd>$ ss -tlnp</kbd>
+<samp>State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess
+LISTEN 0      5           127.0.0.1:8080      0.0.0.0:*    users:(("python3",pid=593,fd=3))</samp>
+<kbd>$ ss -tuln</kbd>
+<samp>Netid State  Recv-Q Send-Q  Local Address:Port Peer Address:PortProcess
+udp   UNCONN 0      0           127.0.0.1:323       0.0.0.0:*
+udp   UNCONN 0      0               [::1]:323          [::]:*
+tcp   LISTEN 0      5           127.0.0.1:8080      0.0.0.0:*</samp></pre>
+<p>옵션 이름 <code>-tulnp</code>는 TCP, UDP, listening, numeric, process의 첫 글자예요. UDP에는 연결이 없어서 State가 LISTEN이 아니라 UNCONN으로 나와요. 323번 UDP는 chrony가 쓰는 포트예요. 마지막 칸의 <code>users:(("python3",pid=593,fd=3))</code>가 그 포트를 연 프로세스예요. 다른 사용자의 프로세스 이름까지 보려면 root로 쳐야 해요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 실제로 돌려 맞췄어요 -->
+</figure>
+<figure class="ex">
+<figcaption>curl로 HTTP 응답 읽기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ curl -sI https://example.com | head -3</kbd>
+<samp>HTTP/2 200
+date: Fri, 11 Dec 2026 02:46:38 GMT
+content-type: text/html; charset=utf-8</samp>
+<kbd>$ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/none.html</kbd>
+<samp>404</samp>
+<kbd>$ curl -sv http://127.0.0.1:8080/a.txt -o /dev/null 2&gt;&amp;1 | grep -E '^[&lt;&gt;]' | head -6</kbd>
+<samp>&gt; GET /a.txt HTTP/1.1
+&gt; Host: 127.0.0.1:8080
+&gt; User-Agent: curl/8.5.0
+&gt; Accept: */*
+&lt; HTTP/1.0 200 OK
+&lt; Server: SimpleHTTP/0.6 Python/3.12.3</samp></pre>
+<p><code>-I</code>는 본문 없이 응답 머리(헤더)만 받아서 상태 줄이 보여요. <code>-w '%{http_code}'</code>는 상태 코드만 뽑아요. <code>-v</code>는 보낸 요청(<code>&gt;</code>)과 받은 응답(<code>&lt;</code>)을 줄마다 보여 줘서 웹 서버가 어떻게 답했는지 확인할 때 써요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 실제로 돌려 맞췄어요 -->
+</figure>
+<figure class="ex">
+<figcaption>ethtool로 링크 확인</figcaption>
+<pre class="run" data-tool="터미널(root)"><kbd>[root@rocky ~]# ethtool ens160 | grep -E 'Speed|Duplex|Auto-negotiation|Link detected'</kbd>
+<samp>	Speed: 1000Mb/s
+	Duplex: Full
+	Auto-negotiation: on
+	Link detected: yes</samp></pre>
+<p><code>Link detected: yes</code>는 선이 꽂혀 신호가 오간다는 뜻이에요. 속도와 듀플렉스가 양쪽에서 다르게 잡히면 충돌과 느려짐이 생겨서 이 값을 확인해요. 후기에서 ethtool이 언급되었어요.</p>
+<!-- 확인: 출력 모양은 WSL Ubuntu 24.04의 ethtool 형식에 맞췄고 값은 1Gbps 랜카드 기준으로 적었어요 -->
+</figure>
+<div class="mix"><h4>nslookup, dig, host</h4>
+<p>셋 모두 DNS 질의 도구예요. dig는 질의와 응답 전체를 항목별로 보여 줘서 서버 관리자가 쓰고 host는 답만 한 줄로 보여 줘요. nslookup은 오래된 도구라 옛 책에 많이 나와요. 시험은 "DNS 서버에 질의하는 명령이 아닌 것"처럼 ping이나 netstat을 섞어서 물어요.</p></div>
+<p class="tip">옵션 풀이 꼴이 기본이에요. ss와 netstat의 <code>-l</code>은 LISTEN, <code>-n</code>은 숫자로, <code>-p</code>는 프로세스예요. ping은 Linux에서 횟수를 정하지 않으면 Ctrl+C까지 계속 보내는 점이 윈도우(4회)와 달라요.</p>
+<div class="try">
+<p>(1) 서버가 80번 포트를 TCP로 기다리는지 숫자로 확인하는 ss 명령은?</p>
+<p>(2) IP 주소로는 ping이 되는데 도메인 이름으로는 안 될 때 가장 먼저 의심할 것은?</p>
+<p>(3) 경로를 TTL을 늘려 가며 추적하는 명령 두 개를 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) <code>ss -tln</code> (출력에서 <code>:80</code> 줄 확인) (2) DNS 설정(/etc/resolv.conf의 nameserver, DNS 서버 상태) (3) traceroute, tracepath</p>
+<p>풀이 (2) IP로 도달한다는 것은 3계층까지는 정상이라는 뜻이라 이름 풀이 단계가 남아요. (3) tracepath는 일반 사용자도 쓸 수 있어요.</p>
+</details>
+</div>
+
+<h3 id="k15-5">DNS 서버<span class="sub">named, named.conf, 레코드, 조회 과정</span></h3>
+<p>도메인 이름 시스템(Domain Name System, DNS)은 www.example.com 같은 이름을 IP 주소로 바꿔 주는 분산 데이터베이스예요. 이름은 점으로 계층을 이뤄요. 맨 오른쪽 점(루트)이 꼭대기이고 그 아래에 최상위 도메인(com, kr, org), 그 아래에 조직(example), 맨 왼쪽에 호스트(www)가 와요. 계층의 한 부분을 맡아 관리하는 서버 단위가 영역(zone)이에요. 리눅스에서는 BIND(Berkeley Internet Name Domain) 프로그램의 데몬 <code>named</code>가 쓰여요.</p>
+<p>서버의 역할은 몇 가지로 갈려요. 주(primary, master) 네임서버는 영역 파일을 직접 갖고 있고 보조(secondary, slave) 네임서버는 주 서버에서 영역을 복사해 와요. 이 복사를 영역 전송(zone transfer)이라 하고 TCP 53번을 써요. 캐싱 네임서버는 질의 결과를 기억해 두고 다음에 바로 답해요. 클라이언트가 이름을 풀어 달라고 하면 리졸버(resolver)가 대신 물어요. 재귀 질의(recursive)는 서버가 최종 답을 찾아 줄 때까지 책임지는 방식이고 반복 질의(iterative)는 서버가 "다음은 이 서버에게 물어보세요"라고 알려 줘서 질의자가 직접 따라가는 방식이에요. 내 컴퓨터는 DNS 서버에 재귀로 묻고 그 서버는 루트, com, example.com 서버에 반복으로 물어요.</p>
+<p>설정은 두 곳에 있어요. 주 설정 파일 <code>/etc/named.conf</code>는 서버 동작(options)과 어떤 영역을 맡는지(zone)를 적고 영역 파일은 <code>/var/named/</code> 디렉터리에 둬요.</p>
+<figure class="ex">
+<figcaption>named.conf의 영역 선언</figcaption>
+<pre class="run" data-tool="/etc/named.conf">options {
+        listen-on port 53 { 127.0.0.1; 192.168.0.2; };
+        directory       "/var/named";
+        allow-query     { localhost; 192.168.0.0/24; };
+        recursion yes;
+};
+
+zone "example.com" IN {
+        type master;
+        file "example.com.zone";
+};
+
+zone "0.168.192.in-addr.arpa" IN {
+        type master;
+        file "192.168.0.zone";
+};</pre>
+<p><code>directory</code>가 영역 파일을 찾는 기준 디렉터리이고 각 <code>zone</code>의 <code>file</code>이 그 안의 파일 이름이에요. <code>type master</code>는 이 서버가 원본을 갖는다는 뜻이고 보조 서버는 <code>type slave</code>와 <code>masters { 주서버IP; };</code>를 써요. 두 번째 영역은 역방향 영역이에요. 192.168.0.10의 이름을 찾으려면 주소를 거꾸로 적은 <code>10.0.168.192.in-addr.arpa</code>를 물어요. 그래서 영역 이름도 앞 세 묶음을 거꾸로 쓴 <code>0.168.192.in-addr.arpa</code>예요.</p>
+<!-- 확인: WSL에 없음, RHEL 9 문서와 BIND 9 관리자 안내서의 설정 모양으로 적음 -->
+</figure>
+<figure class="ex">
+<figcaption>영역 파일의 레코드</figcaption>
+<pre class="run" data-tool="/var/named/example.com.zone">$TTL 86400
+@   IN  SOA  ns1.example.com. admin.example.com. (
+            2026121101 ; serial
+            3600       ; refresh
+            900        ; retry
+            604800     ; expire
+            86400 )    ; negative cache TTL
+    IN  NS   ns1.example.com.
+    IN  MX   10 mail.example.com.
+ns1   IN  A     192.168.0.2
+www   IN  A     192.168.0.10
+mail  IN  A     192.168.0.20
+ftp   IN  CNAME www.example.com.
+www6  IN  AAAA  2001:db8::10</pre>
+<p>첫 레코드 SOA(Start Of Authority)는 영역의 시작이고 주 네임서버 이름, 관리자 메일(<code>admin.example.com.</code>은 admin@example.com이에요), 그리고 숫자 다섯 개를 담아요. serial은 영역을 고칠 때마다 올리는 번호이고 보조 서버가 이 번호가 커졌을 때만 새로 복사해 가요. refresh, retry, expire는 보조 서버가 확인하는 주기와 실패 시 재시도와 포기 시간이에요. 이름 끝의 점(<code>ns1.example.com.</code>)은 완전한 이름이라는 표시이고 점이 없으면 영역 이름이 뒤에 붙어요. <code>@</code>는 영역 이름 자신(example.com.)이에요.</p>
+<!-- 확인: WSL에 없음, BIND 9 영역 파일 형식에 맞춰 적음 -->
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>레코드</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>A</th><td>이름에 IPv4 주소를 연결</td><td>www IN A 192.168.0.10</td></tr>
+<tr><th>AAAA</th><td>이름에 IPv6 주소를 연결</td><td>www6 IN AAAA 2001:db8::10</td></tr>
+<tr><th>CNAME</th><td>이름의 별명(정식 이름을 가리킴)</td><td>ftp IN CNAME www.example.com.</td></tr>
+<tr><th>MX</th><td>이 도메인의 메일을 받을 서버. 숫자가 작을수록 우선</td><td>IN MX 10 mail.example.com.</td></tr>
+<tr><th>NS</th><td>이 영역을 맡은 네임서버</td><td>IN NS ns1.example.com.</td></tr>
+<tr><th>PTR</th><td>IP에서 이름을 찾는 역방향 레코드</td><td>10 IN PTR www.example.com.</td></tr>
+<tr><th>SOA</th><td>영역의 권한 정보와 갱신 주기</td><td>영역 파일 첫 레코드</td></tr>
+<tr><th>TXT</th><td>임의의 글(SPF 같은 메일 인증에 사용)</td><td>IN TXT "v=spf1 mx -all"</td></tr>
+</tbody></table></div>
+<p>MX는 숫자가 있는 점이 특징이에요. 메일 서버를 두 대 두고 10과 20을 주면 10인 서버로 먼저 보내고 안 되면 20으로 보내요. 레코드 파일을 고친 뒤에는 문법을 검사하고 데몬에 반영해요. 서버가 질의에 답하는지는 dig로 확인해요.</p>
+<figure class="ex">
+<figcaption>설정 검사와 dig 질의</figcaption>
+<pre class="run" data-tool="터미널(root)"><kbd>[root@rocky ~]# named-checkconf /etc/named.conf</kbd>
+<kbd>[root@rocky ~]# named-checkzone example.com /var/named/example.com.zone</kbd>
+<samp>zone example.com/IN: loaded serial 2026121101
+OK</samp>
+<kbd>[root@rocky ~]# systemctl restart named</kbd>
+<kbd>[root@rocky ~]# dig @192.168.0.2 www.example.com A +noall +answer</kbd>
+<samp>www.example.com.	86400	IN	A	192.168.0.10</samp>
+<kbd>[root@rocky ~]# dig +short example.com MX @192.168.0.2</kbd>
+<samp>10 mail.example.com.</samp>
+<kbd>[root@rocky ~]# dig -x 192.168.0.10 +short @192.168.0.2</kbd>
+<samp>www.example.com.</samp></pre>
+<p><code>named-checkconf</code>는 문제가 없으면 아무것도 출력하지 않아요. dig 답에서 칸은 이름, TTL, 클래스(IN), 레코드 종류, 값 순이에요. <code>@서버</code>로 질의할 서버를 지정하고 <code>+short</code>는 값만 보여 줘요. <code>-x</code>는 역방향 조회예요. nslookup과 host로도 같은 일을 해요.</p>
+<!-- 확인: WSL에 dig, named가 없음. named-check 출력과 dig 출력은 BIND 9 man 페이지와 RHEL 9 문서의 출력 모양으로 적음 -->
+</figure>
+<p class="tip">레코드 종류와 하는 일을 짝짓는 꼴이 기본이에요. 메일 서버는 MX, 별명은 CNAME, 역방향은 PTR, IPv6 주소는 AAAA, 네임서버는 NS, 영역 정보는 SOA예요. 설정 파일 경로는 /etc/named.conf이고 영역 파일 위치는 /var/named예요.</p>
+<div class="mix"><h4>A 레코드와 CNAME 레코드</h4>
+<p>A는 이름에 숫자 주소를 직접 붙이고 CNAME은 이름에 다른 이름을 붙여요. 서버 IP가 바뀌면 A 하나만 고치면 CNAME으로 이어진 이름들이 따라가요. CNAME은 같은 이름의 MX나 NS와 함께 둘 수 없어요.</p></div>
+<div class="try">
+<p>(1) mail.example.com이 example.com의 메일을 받도록 지정하는 레코드를 쓰세요(우선순위 10).</p>
+<p>(2) 보조 네임서버가 영역 변경 여부를 판단하는 SOA의 값은?</p>
+<p>(3) 192.168.0.10의 이름을 찾는 역방향 질의에서 실제로 묻는 이름은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) <code>IN MX 10 mail.example.com.</code> (2) serial (3) <code>10.0.168.192.in-addr.arpa</code></p>
+<p>풀이 (2) serial이 커졌을 때만 영역 전송이 일어나요. 영역을 고치고 serial을 안 올리면 보조 서버가 모르고 지나가요. (3) 주소 묶음을 거꾸로 쓰고 뒤에 in-addr.arpa를 붙여요.</p>
+</details>
+</div>
+
+<h3 id="k15-6">웹 서버<span class="sub">HTTP, Apache httpd, Nginx</span></h3>
+<p>하이퍼텍스트 전송 프로토콜(HyperText Transfer Protocol, HTTP)은 클라이언트가 요청(request)하면 서버가 응답(response)하는 TCP 위의 프로토콜이에요. 요청에는 방법(GET, POST)과 경로가 있고 응답은 상태 코드로 시작해요. 암호화를 입힌 것이 HTTPS(TLS 위의 HTTP, 443번)예요. HTTP 자체는 연결 상태를 기억하지 않는(stateless) 프로토콜이라 로그인 상태는 쿠키로 이어 가요.</p>
+<div class="tbl"><table>
+<thead><tr><th>상태 코드</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>200</th><td>성공(OK)</td><td>페이지가 정상으로 열림</td></tr>
+<tr><th>301, 302</th><td>이동함(영구, 임시). Location 헤더의 주소로 다시 요청</td><td>http에서 https로 보냄</td></tr>
+<tr><th>403</th><td>접근 금지(Forbidden)</td><td>권한이나 SELinux, 설정 때문에 거절</td></tr>
+<tr><th>404</th><td>없음(Not Found)</td><td>파일이 없음</td></tr>
+<tr><th>500</th><td>서버 내부 오류</td><td>프로그램 오류</td></tr>
+<tr><th>503</th><td>서비스 이용 불가</td><td>서버 과부하나 점검</td></tr>
+</tbody></table></div>
+<p>가장 널리 쓰이는 웹 서버는 Apache HTTP Server와 Nginx예요. RHEL 계열에서 Apache는 <code>httpd</code> 패키지와 데몬 이름이 같고 Debian 계열은 <code>apache2</code>예요. 주 설정 파일은 <code>/etc/httpd/conf/httpd.conf</code>이고 같은 디렉터리 옆 <code>/etc/httpd/conf.d/*.conf</code> 파일도 읽어서 가상 호스트와 모듈 설정을 따로 둬요. 알아 둘 지시어가 몇 개 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>지시어</th><th>뜻</th><th>기본값</th></tr></thead>
+<tbody>
+<tr><th>Listen</th><td>기다릴 포트(와 주소)</td><td>80</td></tr>
+<tr><th>ServerName</th><td>서버가 자신을 부르는 이름</td><td>설정 필요</td></tr>
+<tr><th>ServerRoot</th><td>서버 파일의 기준 디렉터리</td><td>/etc/httpd</td></tr>
+<tr><th>DocumentRoot</th><td>웹 문서가 있는 디렉터리</td><td>/var/www/html</td></tr>
+<tr><th>DirectoryIndex</th><td>디렉터리를 요청했을 때 보여 줄 파일</td><td>index.html</td></tr>
+<tr><th>User, Group</th><td>서버 프로세스가 도는 계정</td><td>apache</td></tr>
+<tr><th>ErrorLog, CustomLog</th><td>오류와 접속 기록 파일</td><td>logs/error_log, logs/access_log(/var/log/httpd/)</td></tr>
+<tr><th>VirtualHost</th><td>한 서버로 여러 도메인을 서비스</td><td>없음</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>httpd.conf 읽기와 점검</figcaption>
+<pre class="run" data-tool="/etc/httpd/conf/httpd.conf">ServerRoot "/etc/httpd"
+Listen 80
+User apache
+Group apache
+ServerName www.example.com:80
+DocumentRoot "/var/www/html"
+DirectoryIndex index.html
+ErrorLog "logs/error_log"
+IncludeOptional conf.d/*.conf</pre>
+<pre class="run" data-tool="터미널(root)"><kbd>[root@rocky ~]# httpd -t</kbd>
+<samp>Syntax OK</samp>
+<kbd>[root@rocky ~]# echo '&lt;h1&gt;welcome&lt;/h1&gt;' &gt; /var/www/html/index.html</kbd>
+<kbd>[root@rocky ~]# systemctl restart httpd</kbd>
+<kbd>[root@rocky ~]# curl -s http://localhost/</kbd>
+<samp>&lt;h1&gt;welcome&lt;/h1&gt;</samp></pre>
+<p><code>httpd -t</code>(또는 <code>apachectl configtest</code>)는 설정 문법만 검사해요. 서버를 켜기 전에 돌리면 오타로 서비스가 안 뜨는 일을 막아요. 문서를 <code>/var/www/html</code>에 두면 http://서버/ 로 열려요. 포트를 8080으로 바꾸려면 <code>Listen 8080</code>으로 고치고 방화벽과 SELinux 포트 설정도 열어야 해요.</p>
+<!-- 확인: WSL에 없음, Rocky 9와 Apache 2.4 문서의 기본 설정 값으로 적음 -->
+</figure>
+<p>Nginx는 요청을 이벤트 방식으로 처리해서 접속이 많을 때 메모리를 적게 쓰고 정적 파일과 리버스 프록시(뒤의 서버로 요청을 넘겨 주는 중계)로 많이 써요. 설정은 <code>/etc/nginx/nginx.conf</code>와 <code>conf.d</code> 아래에 있고 데몬 이름은 <code>nginx</code>예요. 웹 문서 기본 위치는 RHEL 계열에서 <code>/usr/share/nginx/html</code>이에요. 서버 블록(<code>server { listen 80; server_name ...; root ...; }</code>)이 Apache의 VirtualHost에 해당해요.</p>
+<div class="mix"><h4>Apache와 Nginx</h4>
+<p>Apache는 요청마다 프로세스나 스레드를 쓰는 오래된 구조에 모듈이 많고 Nginx는 이벤트 기반이라 동시 접속에 강해요. 설정 파일 이름이 httpd.conf와 nginx.conf로 다른 점을 짝으로 외워요.</p></div>
+<div class="try">
+<p>(1) Rocky Linux에서 Apache의 기본 문서 디렉터리와 접속 기록 파일은?</p>
+<p>(2) 웹 서버에서 파일이 없을 때 응답하는 상태 코드는?</p>
+<p>(3) 설정을 고친 뒤 서비스 재시작 전에 문법을 점검하는 명령은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) /var/www/html, /var/log/httpd/access_log (2) 404 (3) <code>httpd -t</code>나 <code>apachectl configtest</code></p>
+<p>풀이 (1) DocumentRoot의 기본값과 CustomLog의 기본 위치예요. Debian 계열은 /var/www/html과 /var/log/apache2/access.log를 써요. (2) 403은 파일은 있지만 접근 권한이 없을 때예요.</p>
+</details>
+</div>
+
+<h3 id="k15-7">메일 서버<span class="sub">SMTP, POP3, IMAP, MTA, MDA, MUA</span></h3>
+<p>메일은 한 프로그램이 하지 않고 역할을 나눠 맡아요. 사용자가 쓰는 메일 프로그램이 MUA(Mail User Agent)이고 Thunderbird, Outlook, mutt, <code>mail</code> 명령이 해당해요. 메일을 받아서 다른 서버로 나르는 서버가 MTA(Mail Transfer Agent)이고 Sendmail, Postfix, Exim이 해당해요. 서버에 도착한 메일을 받는 사람의 편지함에 넣는 프로그램이 MDA(Mail Delivery Agent)이고 procmail, Dovecot의 배달 기능이 해당해요. 편지함은 보통 <code>/var/spool/mail/사용자</code> 파일이에요.</p>
+<p>프로토콜도 방향으로 갈려요. SMTP(Simple Mail Transfer Protocol)는 메일을 보내는 프로토콜이고 MUA에서 MTA로, MTA에서 MTA로 갈 때 써요. POP3(Post Office Protocol 3)와 IMAP(Internet Message Access Protocol)은 사용자가 서버의 편지함에서 메일을 읽어 올 때 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>프로토콜</th><th>포트</th><th>방향</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>SMTP</th><td>25(서버 간), 587(사용자 제출, 인증과 STARTTLS), 465(SMTPS)</td><td>보내기</td><td>TCP, 텍스트 명령(HELO, MAIL FROM, RCPT TO, DATA)</td></tr>
+<tr><th>POP3</th><td>110, 995(POP3S)</td><td>받기</td><td>서버에서 내려받고 기본으로 서버에서 지워요. 한 기기에서 읽는 용도</td></tr>
+<tr><th>IMAP</th><td>143, 993(IMAPS)</td><td>받기</td><td>메일을 서버에 두고 폴더와 읽음 표시를 서버에서 관리해요. 여러 기기에서 같은 편지함을 봐요</td></tr>
+</tbody></table></div>
+<p>소프트웨어 쪽은 Sendmail이 가장 오래된 MTA이고 설정 파일 <code>/etc/mail/sendmail.cf</code>가 복잡하기로 유명해요(보통 <code>sendmail.mc</code>를 m4로 변환해 만들어요). Postfix는 Sendmail보다 설정이 쉽고 안전하게 설계되어 RHEL의 기본 MTA예요. <code>myhostname</code>, <code>mydomain</code>, <code>inet_interfaces</code> 같은 항목을 <code>/etc/postfix/main.cf</code>에 적어요. POP3와 IMAP 서버로는 Dovecot을 많이 써요. 별칭은 <code>/etc/aliases</code>에 적고 고친 뒤 <code>newaliases</code>를 쳐야 반영돼요. 쌓여 있는 메일은 <code>mailq</code>로 봐요.</p>
+<figure class="ex">
+<figcaption>메일이 지나가는 길</figcaption>
+<ol class="steps">
+<li>kim이 MUA(Thunderbird)로 lee@example.com에게 편지를 쓰고 보내기를 눌러요.</li>
+<li>MUA가 SMTP로 kim의 메일 서버(MTA)에 맡겨요. 보통 587번이에요.</li>
+<li>kim의 MTA가 DNS에서 example.com의 MX 레코드를 찾아 그 서버로 SMTP(25번)로 넘겨요.</li>
+<li>lee 쪽 MTA가 받은 메일을 MDA에게 주고 MDA가 lee의 편지함에 넣어요.</li>
+<li>lee가 MUA로 POP3나 IMAP으로 편지함에서 메일을 읽어요.</li>
+</ol>
+<p>보낼 때는 SMTP만 쓰고 읽을 때는 POP3나 IMAP을 써요. 둘째 단계와 셋째 단계 사이에 DNS의 MX 조회가 끼는 점이 포인트예요.</p>
+</figure>
+<p class="tip">후기에 "메일 프로토콜이 아닌 것"을 고르는 꼴이 있었어요. SMTP, POP3, IMAP 셋이 메일 프로토콜이고 FTP, HTTP, SNMP, Telnet은 아니에요. MTA(Sendmail, Postfix)와 MUA(Thunderbird)와 MDA(procmail)의 짝 맞추기도 나와요.</p>
+<div class="mix"><h4>POP3와 IMAP</h4>
+<p>POP3는 메일을 내 컴퓨터로 가져오는 방식이고 IMAP은 서버의 편지함을 들여다보는 방식이에요. 스마트폰과 PC로 같은 메일을 보면 IMAP이고 보낸 편지함 폴더도 서버에서 같이 보여요.</p></div>
+<div class="try">
+<p>(1) 메일 전송을 담당하는 프로토콜과 기본 포트는?</p>
+<p>(2) 여러 기기에서 같은 편지함 상태를 보게 하는 수신 프로토콜은?</p>
+<p>(3) Sendmail, Postfix는 MUA, MTA, MDA 중 무엇인가요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) SMTP, 25번 (2) IMAP (3) MTA</p>
+<p>풀이 (1) 사용자가 인증하고 제출할 때는 587번도 써요. (2) POP3는 내려받고 지우는 것이 기본이라 한 기기용이에요. (3) 둘 다 메일을 다른 서버로 나르는 서버라 MTA예요.</p>
+</details>
+</div>
+
+<h3 id="k15-8">FTP 서버<span class="sub">vsftpd, 능동 모드와 수동 모드</span></h3>
+<p>파일 전송 프로토콜(File Transfer Protocol, FTP)은 파일을 올리고 내려받는 가장 오래된 프로토콜이에요. 로그인 정보와 데이터가 암호화되지 않고 오가서 보안이 약해요. 암호화가 필요하면 SSH 위에서 도는 SFTP나 TLS를 입힌 FTPS를 써요. 리눅스의 대표 서버는 vsftpd(Very Secure FTP Daemon)이고 설정은 <code>/etc/vsftpd/vsftpd.conf</code>에 있어요.</p>
+<p>FTP는 연결이 두 개예요. 제어 연결은 서버 21번 포트로 맺고 명령과 응답을 주고받아요. 데이터 연결은 파일 목록과 파일 내용이 오갈 때마다 따로 맺고 그 연결을 누가 시작하느냐가 능동 모드와 수동 모드를 가르는 기준이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>모드</th><th>데이터 연결 방식</th><th>방화벽에서</th></tr></thead>
+<tbody>
+<tr><th>능동(Active)</th><td>클라이언트가 PORT 명령으로 자기 포트를 알려 주면 서버가 20번 포트에서 그 포트로 접속해요</td><td>서버가 클라이언트 쪽으로 들어오는 연결이라 클라이언트 방화벽과 NAT에서 막혀요</td></tr>
+<tr><th>수동(Passive)</th><td>클라이언트가 PASV를 보내고 서버가 알려 준 임의의 높은 포트로 클라이언트가 접속해요</td><td>클라이언트가 모두 먼저 연결하니 통과가 쉬워요. 서버는 그 포트 범위를 열어 줘야 해요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>vsftpd.conf의 자주 쓰는 항목</figcaption>
+<pre class="run" data-tool="/etc/vsftpd/vsftpd.conf">anonymous_enable=NO
+local_enable=YES
+write_enable=YES
+local_umask=022
+chroot_local_user=YES
+listen=YES
+pasv_min_port=30000
+pasv_max_port=30100
+userlist_enable=YES</pre>
+<p><code>anonymous_enable</code>은 익명 로그인(사용자 이름 anonymous나 ftp)이에요. 켜면 익명 사용자는 <code>/var/ftp/pub</code>을 볼 수 있어요. <code>local_enable</code>은 시스템 계정으로 로그인, <code>write_enable</code>은 올리기와 삭제 허용이에요. <code>chroot_local_user=YES</code>는 사용자를 자기 홈 디렉터리 밖으로 못 나가게 가둬요. <code>pasv_min_port</code>와 <code>pasv_max_port</code>는 수동 모드가 쓸 포트 범위이고 방화벽에서 이 범위도 열어요. 사용자 차단 목록은 <code>/etc/vsftpd/ftpusers</code>와 <code>user_list</code>예요. root와 시스템 계정이 들어 있어서 FTP로 로그인하지 못해요.</p>
+<!-- 확인: WSL에 없음, vsftpd.conf(5) man 페이지의 옵션 이름과 RHEL 문서의 기본값으로 적음 -->
+</figure>
+<p>클라이언트는 <code>ftp 서버주소</code>로 접속해서 쓰는 명령이 있어요. <code>ls</code>(목록), <code>cd</code>(원격 이동), <code>lcd</code>(내 컴퓨터 이동), <code>get</code>(내려받기), <code>put</code>(올리기), <code>mget</code>과 <code>mput</code>(여러 파일), <code>binary</code>(바이너리 전송 모드), <code>bye</code>(종료)예요. TFTP(Trivial FTP)는 69번 UDP를 쓰는 아주 단순한 전송 프로토콜이고 인증이 없어서 부팅 이미지와 장비 설정 파일을 옮길 때 써요.</p>
+<p class="tip">"FTP의 제어 포트와 데이터 포트"는 21과 20이에요. 능동 모드에서만 20번이 쓰이고 수동 모드에서는 서버가 정한 임의의 포트가 데이터 포트예요.</p>
+<div class="try">
+<p>(1) FTP 클라이언트가 방화벽 안에 있을 때 접속이 쉬운 모드는?</p>
+<p>(2) vsftpd에서 익명 로그인을 막는 설정은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) 수동(Passive) 모드 (2) <code>anonymous_enable=NO</code></p>
+<p>풀이 (1) 수동 모드는 데이터 연결도 클라이언트가 먼저 맺어서 안쪽에서 밖으로 나가는 연결이에요. (2) 이 줄이 NO이면 anonymous와 ftp 계정으로는 로그인이 거절돼요.</p>
+</details>
+</div>
+
+<h3 id="k15-9">원격 접속과 파일 복사<span class="sub">telnet, ssh, sshd_config, 키 인증, scp, sftp, rsync</span></h3>
+<p>멀리 있는 서버의 셸을 내 터미널에서 쓰는 방법이 원격 접속이에요. Telnet(23번)은 이 일을 하는 옛 프로토콜인데 아이디와 비밀번호까지 평문으로 오가서 지금은 쓰지 않아요. SSH(Secure Shell, 22번)가 그 자리를 대신해요. 모든 통신을 암호화하고 서버가 맞는 서버인지 확인해요. 서버 데몬은 <code>sshd</code>이고 설정은 <code>/etc/ssh/sshd_config</code>(서버)와 <code>/etc/ssh/ssh_config</code>(클라이언트)에 있어요. 서버 설정에는 d가 들어간 파일이 sshd_config이고 클라이언트는 ssh_config라는 점을 구분해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>sshd_config 항목</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>Port</th><td>기다릴 포트(기본 22)</td><td>Port 2222</td></tr>
+<tr><th>PermitRootLogin</th><td>root 직접 로그인 허용</td><td>PermitRootLogin no</td></tr>
+<tr><th>PasswordAuthentication</th><td>비밀번호 로그인 허용</td><td>no로 두면 키로만 로그인</td></tr>
+<tr><th>PubkeyAuthentication</th><td>공개키 로그인 허용</td><td>yes</td></tr>
+<tr><th>AllowUsers</th><td>로그인을 허용할 사용자 목록</td><td>AllowUsers kim lee</td></tr>
+<tr><th>X11Forwarding</th><td>원격 X 프로그램 창을 내 화면에</td><td>yes</td></tr>
+</tbody></table></div>
+<p>클라이언트 명령은 <code>ssh 사용자@서버</code>예요. 처음 접속하면 서버의 지문(fingerprint)을 보여 주고 믿을지 묻고 승인하면 <code>~/.ssh/known_hosts</code>에 저장해요. 다음에 지문이 바뀌면 경고가 떠서 가짜 서버를 알아채게 해요. 자주 쓰는 옵션은 <code>-p 포트</code>(서버 포트), <code>-i 키파일</code>, <code>-X</code>(X 프로그램 전달), <code>-L</code>(포트 전달)이에요.</p>
+<figure class="ex">
+<figcaption>ssh 옵션이 접속 정보로 바뀌는 모습</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ ssh -p 2222 -G kim@192.168.0.20 | grep -E '^(user|hostname|port) '</kbd>
+<samp>user kim
+hostname 192.168.0.20
+port 2222</samp>
+<kbd>$ ssh -V</kbd>
+<samp>OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024</samp></pre>
+<p><code>-G</code>는 접속하지 않고 이 명령으로 쓸 설정 값을 보여 줘요. <code>kim@</code>은 user가 되고 <code>-p 2222</code>가 port가 돼요. 서버의 sshd가 2222번에서 기다릴 때는 클라이언트가 소문자 <code>-p</code>로 포트를 알려 줘야 접속돼요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 실제로 돌려 맞췄어요 -->
+</figure>
+<p>비밀번호 대신 키 쌍으로 로그인하는 방법이 공개키 인증이에요. 열쇠 한 쌍을 만드는데 개인키는 내 컴퓨터에만 있고 공개키는 서버에 맡겨요. 서버가 임의의 문제를 내면 개인키로만 풀 수 있어서 비밀번호가 네트워크를 오가지 않아요.</p>
+<ol class="steps">
+<li>클라이언트에서 키 쌍을 만들어요. <code>ssh-keygen -t ed25519</code>. 개인키 <code>~/.ssh/id_ed25519</code>와 공개키 <code>~/.ssh/id_ed25519.pub</code>가 생겨요(옛 기본은 rsa라 <code>id_rsa</code>).</li>
+<li>공개키를 서버로 보내요. <code>ssh-copy-id kim@192.168.0.20</code>. 서버의 <code>~/.ssh/authorized_keys</code>에 한 줄이 더해져요.</li>
+<li>서버의 권한을 확인해요. <code>~/.ssh</code>는 700, <code>authorized_keys</code>는 600이어야 sshd가 받아 줘요.</li>
+<li>다음 접속부터 비밀번호 없이 로그인돼요. 키에 암호(passphrase)를 걸었다면 그 암호를 물어요.</li>
+</ol>
+<figure class="ex">
+<figcaption>키 쌍 만들고 authorized_keys 권한 맞추기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ ssh-keygen -q -t ed25519 -f k -N "" -C kim@pc</kbd>
+<kbd>$ ssh-keygen -lf k.pub</kbd>
+<samp>256 SHA256:GAekjVDzMeBkzEaa1iKUo5wdycQYjQXGaFw3BRiPKng kim@pc (ED25519)</samp>
+<kbd>$ ls -l k k.pub | awk '{print $1,$9}'</kbd>
+<samp>-rw------- k
+-rw-r--r-- k.pub</samp>
+<kbd>$ mkdir -m 700 d; cat k.pub &gt;&gt; d/authorized_keys; chmod 600 d/authorized_keys</kbd>
+<kbd>$ ls -ld d</kbd>
+<samp>drwx------ 2 user user 4096 Dec 11 12:04 d</samp></pre>
+<p>개인키 <code>k</code>는 600이라 나만 읽고 공개키 <code>k.pub</code>은 644라 누가 봐도 돼요. <code>-lf</code>는 지문을 보여 줘요. 끝의 <code>(ED25519)</code>가 키 종류예요. 서버에 들어갈 <code>authorized_keys</code>는 공개키 파일의 한 줄을 이어 붙인 파일이라 여러 사람의 공개키를 한 줄씩 쌓을 수 있어요. 개인키 권한이 넓으면 ssh가 "UNPROTECTED PRIVATE KEY FILE"이라며 쓰기를 거부해요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 실제로 돌려 맞췄고 지문 줄은 그 실행 값이에요 -->
+</figure>
+<p>파일을 옮기는 명령이 셋 있고 모두 SSH 위에서 동작해요. <code>scp</code>(secure copy)는 cp처럼 원본과 대상을 쓰는데 원격은 <code>사용자@서버:경로</code>로 적어요. 포트는 소문자 <code>-p</code>가 아니라 대문자 <code>-P</code>예요. 소문자 <code>-p</code>는 시간과 권한을 보존하는 옵션이라서 ssh와 scp가 달라요. <code>sftp</code>는 ftp처럼 대화형으로 <code>get</code>과 <code>put</code>을 쳐요. <code>rsync</code>는 원본과 대상을 비교해서 바뀐 부분만 전송해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>예</th><th>특징</th></tr></thead>
+<tbody>
+<tr><th>scp</th><td><code>scp -P 2222 file.txt kim@192.168.0.20:/tmp/</code></td><td>전부 복사. 포트는 -P, 디렉터리는 -r</td></tr>
+<tr><th>sftp</th><td><code>sftp kim@192.168.0.20</code></td><td>대화형(ls, get, put, bye). 서버에는 sshd의 sftp 서브시스템만 있으면 돼요</td></tr>
+<tr><th>rsync</th><td><code>rsync -avz -e ssh src/ kim@192.168.0.20:/backup/</code></td><td>달라진 것만 전송. <code>-a</code> 보존, <code>-v</code> 자세히, <code>-z</code> 압축, <code>--delete</code> 대상에서 지움</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>rsync의 동기화 동작</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ rsync -av src/ dst/</kbd>
+<samp>sending incremental file list
+a.txt
+sub/
+sub/b.txt
+
+sent 223 bytes  received 62 bytes  570.00 bytes/sec
+total size is 4  speedup is 0.01</samp>
+<kbd>$ rsync -av src/ dst/</kbd>
+<samp>sending incremental file list
+
+sent 126 bytes  received 13 bytes  278.00 bytes/sec
+total size is 4  speedup is 0.03</samp>
+<kbd>$ rsync -avn --delete src/ dst/</kbd>
+<samp>sending incremental file list
+./
+c.txt
+sub/b.txt
+
+sent 162 bytes  received 33 bytes  390.00 bytes/sec
+total size is 7  speedup is 0.04 (DRY RUN)</samp></pre>
+<p>첫 실행은 파일 전부를 보내요. 두 번째 실행은 바뀐 것이 없어서 파일 목록이 빈 채로 끝나요. 이것이 scp와의 차이예요. 그다음 원본에 <code>c.txt</code>를 더하고 <code>b.txt</code>를 고친 뒤 <code>-n</code>(dry run, 실제로는 안 함)으로 돌리니 바뀐 두 파일만 나와요. 원본 경로 끝의 슬래시도 뜻이 있어요. <code>src/</code>는 안의 내용물을 복사하고 <code>src</code>는 디렉터리 자체를 복사해서 <code>dst/src/</code>가 생겨요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 같은 컴퓨터의 두 폴더로 실제로 돌려 맞췄어요 -->
+</figure>
+<div class="mix"><h4>ssh -p와 scp -P</h4>
+<p>ssh는 소문자 -p가 포트이고 scp는 대문자 -P가 포트예요. scp의 소문자 -p는 파일의 수정 시간과 권한을 보존해요. 같은 원격 접속 도구인데 옵션 글자가 달라서 시험에서 보기에 섞여 나와요.</p></div>
+<p class="tip">후기에서 "ssh -p"와 "authorized_keys"가 나왔다고 해요. 포트 변경은 서버의 <code>Port</code>와 클라이언트의 <code>-p</code>가 짝이고 키 인증은 개인키는 내 쪽, 공개키는 서버의 authorized_keys예요.</p>
+<div class="try">
+<p>(1) 포트가 2200인 서버에 ssh로 접속하는 명령을 쓰세요(사용자 minsu, 주소 192.168.0.30).</p>
+<p>(2) 같은 서버의 /tmp에 report.txt를 scp로 올리는 명령을 쓰세요.</p>
+<p>(3) 키 인증으로 접속하려는데 서버가 키를 무시해요. 점검할 권한 두 가지는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) <code>ssh -p 2200 minsu@192.168.0.30</code> (2) <code>scp -P 2200 report.txt minsu@192.168.0.30:/tmp/</code> (3) <code>~/.ssh</code> 디렉터리 700, <code>authorized_keys</code> 파일 600</p>
+<p>풀이 (2) 포트 글자가 대문자 P예요. (3) 그룹이나 다른 사용자가 쓸 수 있으면 sshd가 보안상 키를 받아들이지 않아요.</p>
+</details>
+</div>
+
+<h3 id="k15-10">파일 공유<span class="sub">NFS, Samba, CIFS, NetBIOS</span></h3>
+<p>서버의 디렉터리를 다른 컴퓨터가 자기 것처럼 쓰게 하는 서비스가 파일 공유예요. 상대가 리눅스와 유닉스인지, 윈도우도 있는지로 도구가 갈려요.</p>
+<p>NFS(Network File System)는 유닉스 계열끼리 쓰는 공유예요. 서버가 <code>/etc/exports</code>에 공유할 디렉터리와 접근을 허용할 대상과 옵션을 적어 두고 클라이언트가 <code>mount</code>로 자기 디렉터리에 붙여요. 붙이고 나면 원격 파일이 로컬 파일처럼 보여요. NFSv4는 TCP 2049번 하나로 동작해요. 옛 버전은 rpcbind(111번)와 mountd가 따로 포트를 썼어요. 서버 서비스는 <code>nfs-server</code>예요.</p>
+<figure class="ex">
+<figcaption>NFS 서버 공유와 클라이언트 마운트</figcaption>
+<pre class="run" data-tool="/etc/exports">/srv/share   192.168.0.0/24(rw,sync,root_squash)
+/srv/public  *(ro)</pre>
+<pre class="run" data-tool="터미널(서버, root)"><kbd>[root@rocky ~]# exportfs -ra</kbd>
+<kbd>[root@rocky ~]# exportfs -v</kbd>
+<samp>/srv/share     	192.168.0.0/24(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,root_squash,no_all_squash)
+/srv/public    	&lt;world&gt;(sync,wdelay,hide,no_subtree_check,sec=sys,ro,secure,root_squash,no_all_squash)</samp></pre>
+<pre class="run" data-tool="터미널(클라이언트, root)"><kbd>[root@client ~]# showmount -e 192.168.0.2</kbd>
+<samp>Export list for 192.168.0.2:
+/srv/share  192.168.0.0/24
+/srv/public *</samp>
+<kbd>[root@client ~]# mount -t nfs 192.168.0.2:/srv/share /mnt</kbd></pre>
+<p>exports 한 줄은 디렉터리, 허용 대상, 괄호 안 옵션이에요. 허용 대상과 괄호 사이에 공백을 넣으면 안 돼요. <code>rw</code>와 <code>ro</code>는 읽고 쓰기와 읽기 전용이고 <code>sync</code>는 디스크에 쓴 뒤 응답해요. <code>root_squash</code>는 클라이언트의 root를 nobody 같은 일반 계정으로 낮추고 <code>no_root_squash</code>는 root 권한 그대로 인정해서 위험해요. 파일을 고친 뒤에는 <code>exportfs -r</code>로 다시 읽어요. <code>-a</code>는 전부, <code>-v</code>는 자세히 보기, <code>-u</code>는 공유 해제예요. 클라이언트의 <code>showmount -e 서버</code>는 서버가 내놓은 목록을 보여 줘요. 부팅 때 자동으로 붙이려면 클라이언트 <code>/etc/fstab</code>에 <code>192.168.0.2:/srv/share  /mnt  nfs  defaults  0 0</code>을 적어요.</p>
+<!-- 확인: WSL에 없음, exports(5)와 exportfs(8) man 페이지, RHEL 9 문서의 출력 모양으로 적음 -->
+</figure>
+<p>삼바(Samba)는 윈도우 파일 공유 프로토콜인 SMB(Server Message Block)를 리눅스에서 쓰게 해 줘요. 윈도우 PC가 리눅스 서버에 있는 폴더를 네트워크 드라이브로 붙일 수 있어요. CIFS(Common Internet File System)는 SMB의 한 방언(Microsoft가 내놓은 판)이라 시험에서는 SMB와 거의 같은 말로 써요. 리눅스 클라이언트는 <code>mount -t cifs</code>로 윈도우 공유를 붙여요. 데몬은 둘이에요. <code>smbd</code>가 파일과 인쇄 공유와 인증을 맡고 <code>nmbd</code>가 NetBIOS 이름 서비스를 맡아요. NetBIOS는 윈도우 네트워크에서 컴퓨터 이름으로 서로를 찾는 체계이고 UDP 137, 138번과 TCP 139번을 써요. 지금은 SMB가 TCP 445번만으로 직접 동작해요.</p>
+<figure class="ex">
+<figcaption>smb.conf의 공유 폴더 설정</figcaption>
+<pre class="run" data-tool="/etc/samba/smb.conf">[global]
+        workgroup = WORKGROUP
+        security = user
+        map to guest = Bad User
+
+[share]
+        path = /srv/samba/share
+        writable = yes
+        valid users = kim
+        browseable = yes</pre>
+<pre class="run" data-tool="터미널(서버, root)"><kbd>[root@rocky ~]# useradd -M -s /sbin/nologin kim</kbd>
+<kbd>[root@rocky ~]# smbpasswd -a kim</kbd>
+<samp>New SMB password:
+Retype new SMB password:
+Added user kim.</samp>
+<kbd>[root@rocky ~]# testparm -s</kbd>
+<kbd>[root@rocky ~]# systemctl enable --now smb nmb</kbd>
+<kbd>[root@rocky ~]# smbclient -L //localhost -U kim</kbd></pre>
+<p><code>[global]</code>은 서버 전체 설정이고 <code>[share]</code>처럼 대괄호로 시작하는 블록이 공유 이름이 돼요. 윈도우에서는 <code>\\서버\share</code>로 열어요. <code>smbpasswd -a</code>는 삼바 전용 비밀번호를 만들어요. 삼바 사용자는 먼저 리눅스 계정으로 있어야 해서 <code>useradd</code>가 먼저예요. 리눅스 비밀번호와 별도로 삼바가 관리해요. <code>testparm</code>은 smb.conf 문법 검사이고 <code>smbclient -L</code>은 서버의 공유 목록을 보여 줘요.</p>
+<!-- 확인: WSL에 없음, smb.conf(5), smbpasswd(8) man 페이지와 RHEL 9 문서의 형식으로 적음 -->
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>항목</th><th>NFS</th><th>Samba</th></tr></thead>
+<tbody>
+<tr><th>주 대상</th><td>리눅스와 유닉스</td><td>윈도우와 리눅스</td></tr>
+<tr><th>프로토콜</th><td>NFS(TCP 2049)</td><td>SMB와 CIFS(TCP 445), NetBIOS(137, 138, 139)</td></tr>
+<tr><th>서버 설정</th><td>/etc/exports</td><td>/etc/samba/smb.conf</td></tr>
+<tr><th>서버 데몬</th><td>nfs-server(nfsd)</td><td>smbd, nmbd</td></tr>
+<tr><th>서버 명령</th><td>exportfs, showmount</td><td>smbpasswd, testparm, smbclient</td></tr>
+<tr><th>클라이언트 마운트</th><td>mount -t nfs</td><td>mount -t cifs</td></tr>
+</tbody></table></div>
+<div class="mix"><h4>NFS와 NetBIOS(Samba)</h4>
+<p>후기에서 NFS와 NetBIOS 관련 프로토콜이 서로 헷갈리는 짝으로 꼽혔어요. NFS는 리눅스끼리의 파일 공유이고 NetBIOS와 SMB와 CIFS는 윈도우 쪽 공유 체계예요. 윈도우와 파일을 주고받으라는 문제는 Samba가 답이에요.</p></div>
+<div class="try">
+<p>(1) /srv/data를 192.168.0.0/24에 읽기 전용으로 NFS 공유하는 exports 한 줄을 쓰세요.</p>
+<p>(2) exports를 고친 뒤 서비스 재시작 없이 반영하는 명령은?</p>
+<p>(3) 윈도우 PC에서 리눅스 폴더를 네트워크 드라이브로 쓰게 하려면 어떤 서비스를 설치하나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) <code>/srv/data 192.168.0.0/24(ro)</code> (2) <code>exportfs -r</code> (3) Samba</p>
+<p>풀이 (1) 대상과 괄호 사이에 공백이 없어야 해요. (2) <code>exportfs -ra</code>로도 해요. (3) smbd가 SMB를 서비스해서 윈도우가 \\서버\공유로 붙어요.</p>
+</details>
+</div>
+
+<h3 id="k15-11">DHCP 서버<span class="sub">동적 주소 할당과 DORA</span></h3>
+<p>동적 호스트 설정 프로토콜(Dynamic Host Configuration Protocol, DHCP)은 컴퓨터가 켜질 때 IP 주소와 서브넷 마스크, 게이트웨이, DNS 서버를 자동으로 내려줘요. 장비마다 손으로 적는 수고와 주소 중복을 없애요. 서버는 UDP 67번, 클라이언트는 UDP 68번을 써요. 주소는 빌려주는 것이라 임대 시간(lease)이 있어요. 임대가 절반(T1)쯤 지나면 클라이언트가 같은 서버에 연장을 요청하고 기간이 더 지나 응답이 없으면 아무 DHCP 서버에게나 다시 요청해요.</p>
+<p>주소를 받는 과정이 네 단계라서 앞 글자를 따 DORA라 불러요. 클라이언트는 아직 IP가 없으니 출발지 0.0.0.0, 도착지 255.255.255.255(브로드캐스트)로 시작해요.</p>
+<ol class="steps">
+<li>Discover. 클라이언트가 "DHCP 서버 있나요"를 브로드캐스트해요.</li>
+<li>Offer. 서버가 "이 주소를 빌려줄게요"라고 제안해요.</li>
+<li>Request. 클라이언트가 제안을 고르고 그 주소를 쓰겠다고 요청해요(여러 서버가 제안하면 하나를 골라요).</li>
+<li>Acknowledge. 서버가 확정해요. 이때부터 임대 시간이 흘러요.</li>
+</ol>
+<p>서버 데몬은 <code>dhcpd</code>이고(패키지는 dhcp-server) 설정은 <code>/etc/dhcp/dhcpd.conf</code>예요. 현재 임대 기록은 <code>/var/lib/dhcpd/dhcpd.leases</code>에 쌓여요. DHCP 서버가 다른 네트워크에 있으면 라우터가 DHCP 릴레이 에이전트로 브로드캐스트를 서버로 대신 전달해요.</p>
+<figure class="ex">
+<figcaption>dhcpd.conf의 서브넷 설정</figcaption>
+<pre class="run" data-tool="/etc/dhcp/dhcpd.conf">default-lease-time 600;
+max-lease-time 7200;
+
+subnet 192.168.0.0 netmask 255.255.255.0 {
+    range 192.168.0.100 192.168.0.200;
+    option routers 192.168.0.1;
+    option domain-name-servers 192.168.0.2;
+    option domain-name "example.com";
+}
+
+host printer1 {
+    hardware ethernet 00:11:22:33:44:55;
+    fixed-address 192.168.0.50;
+}</pre>
+<p><code>range</code>는 자동으로 빌려줄 주소 범위(100번부터 200번까지 101개)이고 <code>option routers</code>는 클라이언트가 받을 기본 게이트웨이예요. 두 값 이름이 헷갈리는데 routers가 게이트웨이를 가리켜요. <code>default-lease-time</code>은 요청이 없을 때의 기본 임대 시간(초)이고 <code>max-lease-time</code>은 최대 시간이에요. <code>host</code> 블록은 MAC 주소로 같은 장비에 늘 같은 주소를 주는 예약(고정 할당)이에요. 예약 주소는 range 밖에 둬서 겹치지 않게 해요.</p>
+<!-- 확인: WSL에 없음, dhcpd.conf(5) man 페이지와 RHEL 문서의 형식으로 적음 -->
+</figure>
+<div class="try">
+<p>(1) DHCP의 네 단계를 순서대로 쓰고 첫 단계가 브로드캐스트인 이유를 설명하세요.</p>
+<p>(2) 192.168.0.100부터 192.168.0.200까지 주소를 내려주는 dhcpd.conf 항목은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) Discover, Offer, Request, Acknowledge (2) <code>range 192.168.0.100 192.168.0.200;</code></p>
+<p>풀이 (1) 클라이언트는 아직 IP도 서버 주소도 몰라서 255.255.255.255로 네트워크 전체에 물어요. 문장 끝의 세미콜론을 빼먹으면 dhcpd가 시작하지 못해요.</p>
+</details>
+</div>
+
+<h3 id="k15-12">시간 동기화<span class="sub">NTP, chrony</span></h3>
+<p>컴퓨터마다 시계가 조금씩 어긋나서 로그 시간이 다르고 인증서와 Kerberos 같은 시간에 민감한 기능이 실패해요. 네트워크 시간 프로토콜(Network Time Protocol, NTP)은 정확한 시계를 가진 서버에 맞춰 내 시간을 조금씩 보정해요. UDP 123번을 써요. 시계의 정확도 등급이 stratum이에요. 원자시계나 GPS에 직접 붙은 서버가 stratum 0이고 그 시계에서 받은 서버가 1, 그 서버에서 받으면 2로 한 단계씩 커져요. 숫자가 작을수록 원본에 가까워요.</p>
+<p>RHEL 8 이후 기본 구현은 chrony예요. 서비스 이름은 <code>chronyd</code>이고 설정은 <code>/etc/chrony.conf</code>, 조회 명령은 <code>chronyc</code>예요. 옛 구현 ntpd는 <code>/etc/ntp.conf</code>와 <code>ntpq -p</code>를 써요. 시간대와 시계 설정은 <code>timedatectl</code>이 해요.</p>
+<figure class="ex">
+<figcaption>chrony 설정과 확인</figcaption>
+<pre class="run" data-tool="/etc/chrony.conf">pool 2.rocky.pool.ntp.org iburst
+driftfile /var/lib/chrony/drift
+makestep 1.0 3</pre>
+<pre class="run" data-tool="터미널(root)"><kbd>[root@rocky ~]# systemctl enable --now chronyd</kbd>
+<kbd>[root@rocky ~]# chronyc sources</kbd>
+<samp>MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^* ntp1.example.com               2   6   377    24   +120us[ +180us] +/-  18ms</samp>
+<kbd>[root@rocky ~]# timedatectl</kbd>
+<samp>               Local time: Fri 2026-12-11 12:20:41 KST
+           Universal time: Fri 2026-12-11 03:20:41 UTC
+                 Time zone: Asia/Seoul (KST, +0900)
+System clock synchronized: yes
+              NTP service: active</samp></pre>
+<p><code>pool</code>은 서버 주소(여러 대로 풀어지는 이름)이고 <code>iburst</code>는 처음에 빠르게 여러 번 물어서 일찍 맞추는 옵션이에요. <code>makestep 1.0 3</code>은 처음 세 번의 갱신에서 차이가 1초보다 크면 한 번에 시계를 바꾸라는 뜻이에요. <code>chronyc sources</code>에서 <code>^*</code>는 지금 동기화에 쓰는 서버이고 Stratum 2이며 오차가 수백 마이크로초 수준이라는 줄이에요. <code>System clock synchronized: yes</code>가 동기화 완료예요.</p>
+<!-- 확인: WSL에 없음, chrony 문서와 RHEL 9 문서의 설정과 출력 모양으로 적음 -->
+</figure>
+<div class="mix"><h4>chrony와 ntpd</h4>
+<p>둘 다 NTP 클라이언트이고 서버도 겸해요. 이름이 다른 설정 파일(chrony.conf와 ntp.conf)과 조회 명령(chronyc와 ntpq)을 짝으로 외워요. RHEL 7까지는 ntpd, 8부터는 chronyd가 기본이에요.</p></div>
+<div class="try">
+<p>(1) NTP가 쓰는 포트와 전송 프로토콜은?</p>
+<p>(2) Rocky 9에서 시간 동기화 서버를 지정하는 설정 파일은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) 123번 UDP (2) /etc/chrony.conf</p>
+<p>풀이 (2) 옛 방식은 /etc/ntp.conf예요. 설정을 고친 뒤 <code>systemctl restart chronyd</code>로 반영해요.</p>
+</details>
+</div>
+
+<h3 id="k15-13">방화벽 firewalld<span class="sub">영역, 서비스, 포트</span></h3>
+<p>서버가 포트를 열고 기다려도 방화벽이 막으면 밖에서 접속할 수 없어요. RHEL 계열의 기본 방화벽 관리 도구는 firewalld이고 명령은 <code>firewall-cmd</code>예요. 실제 패킷 필터는 커널의 nftables(옛 iptables)가 하고 firewalld는 그 설정을 편하게 해 주는 관리자예요. 네트워크 인터페이스를 영역(zone)에 넣고 영역마다 허용할 서비스와 포트를 정해요. 기본 영역은 public이고 ssh와 몇 개 서비스만 허용돼요. Ubuntu는 ufw가 비슷한 일을 해요.</p>
+<p>설정에는 두 겹이 있어요. 런타임 설정은 지금 바로 적용되고 재부팅하면 사라져요. 영구 설정(<code>--permanent</code>)은 파일에 저장되고 <code>--reload</code>를 해야 현재에 반영돼요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>firewall-cmd --state</code></th><td>firewalld가 도는지(running)</td></tr>
+<tr><th><code>firewall-cmd --get-active-zones</code></th><td>지금 쓰는 영역과 인터페이스</td></tr>
+<tr><th><code>firewall-cmd --list-all</code></th><td>영역의 허용 서비스, 포트 전부</td></tr>
+<tr><th><code>firewall-cmd --add-service=http</code></th><td>http 서비스(80/tcp)를 임시로 허용</td></tr>
+<tr><th><code>firewall-cmd --permanent --add-service=http</code></th><td>영구 허용(바로 반영은 안 됨)</td></tr>
+<tr><th><code>firewall-cmd --permanent --add-port=8080/tcp</code></th><td>포트 번호로 허용</td></tr>
+<tr><th><code>firewall-cmd --remove-service=http --permanent</code></th><td>허용 제거</td></tr>
+<tr><th><code>firewall-cmd --reload</code></th><td>영구 설정을 현재에 반영</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>웹 서버를 열었는데 밖에서 접속이 안 될 때</figcaption>
+<pre class="run" data-tool="터미널(root)"><kbd>[root@rocky ~]# ss -tln | grep ':80 '</kbd>
+<samp>LISTEN 0      511          0.0.0.0:80        0.0.0.0:*</samp>
+<kbd>[root@rocky ~]# firewall-cmd --list-all</kbd>
+<samp>public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: ens160
+  sources:
+  services: cockpit dhcpv6-client ssh
+  ports:
+  protocols:
+  forward: yes
+  masquerade: no
+  forward-ports:
+  source-ports:
+  icmp-blocks:
+  rich rules:</samp>
+<kbd>[root@rocky ~]# firewall-cmd --permanent --add-service=http</kbd>
+<samp>success</samp>
+<kbd>[root@rocky ~]# firewall-cmd --reload</kbd>
+<samp>success</samp>
+<kbd>[root@rocky ~]# firewall-cmd --list-services</kbd>
+<samp>cockpit dhcpv6-client http ssh</samp></pre>
+<p>80번 포트는 프로세스가 열고 기다리지만(<code>ss</code>) 영역의 <code>services:</code> 줄에 http가 없어서 막혀 있었어요. 영구로 추가한 다음 <code>--reload</code>를 해야 목록에 나타나요. 이름 대신 포트로도 열 수 있어요. 서비스 이름과 포트의 대응은 <code>/usr/lib/firewalld/services/</code>의 파일에 있어요.</p>
+<!-- 확인: WSL에 없음, RHEL 9 문서 firewalld 장의 출력 모양으로 적음 -->
+</figure>
+<p>옛 iptables는 체인에 규칙을 쌓는 방식이에요. 기본 체인은 INPUT(들어오는 패킷), OUTPUT(나가는 패킷), FORWARD(지나가는 패킷)이고 규칙의 결과는 ACCEPT, DROP, REJECT예요. 예를 들어 <code>iptables -A INPUT -p tcp --dport 80 -j ACCEPT</code>는 80번 TCP 입력을 허용해요. <code>iptables -L</code>로 목록을 봐요. <code>-A</code>는 끝에 추가, <code>-I</code>는 앞에 삽입, <code>-D</code>는 삭제예요. <code>DROP</code>은 말없이 버리고 <code>REJECT</code>는 거절했다고 답해 줘요.</p>
+<p class="tip">서비스를 설치하고 켰는데 접속이 안 되는 상황이 기본 꼴이에요. 프로세스가 열고 있는지는 <code>ss -tln</code>, 방화벽이 허용하는지는 <code>firewall-cmd --list-all</code>로 확인해요. <code>--permanent</code>만 했으면 <code>--reload</code>가 빠진 거예요.</p>
+<div class="try">
+<p>(1) 영구 설정으로 8080/tcp를 연 뒤 바로 적용하려면 두 명령을 어떻게 치나요?</p>
+<p>(2) iptables에서 들어오는 패킷을 처리하는 체인 이름은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) <code>firewall-cmd --permanent --add-port=8080/tcp</code>, <code>firewall-cmd --reload</code> (2) INPUT</p>
+<p>풀이 (1) 영구 설정은 파일에만 쓰므로 reload로 반영해야 해요. 지금 즉시만 필요하면 <code>--permanent</code> 없이 한 줄이면 돼요. (2) 서버로 들어오는 패킷은 INPUT, 이 컴퓨터가 라우터 역할로 통과시키는 패킷은 FORWARD예요.</p>
+</details>
+</div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=h_TN10E53D0">인터넷 활용</a><span>이기적 영진닷컴 리눅스마스터 2급, 한국어 영상 28분. 인터넷 서비스의 종류와 설정을 다뤄요</span></li>
+<li><a href="https://docs.rockylinux.org/">Rocky Linux 문서</a><span>Rocky Linux 공식 문서, 영어 글. 서비스 설치와 설정 안내가 있어요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man5/sshd_config.5.html">sshd_config(5)</a><span>Linux man-pages, 영어 글. 서버 설정 항목을 설명해요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man8/ip.8.html">ip(8)</a><span>Linux man-pages, 영어 글. ip addr, ip route, ip link 쓰는 법을 설명해요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study14.html"><small>앞 단원</small>14. 네트워크의 개념</a>
+<a class="quiz" href="quiz.html#u15"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study16.html"><small>다음 단원</small>16. 응용분야와 기술 동향</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KAIT 리눅스마스터 2급 시험안내와 출제기준 https://www.ihd.or.kr/introducesubject1.do , 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

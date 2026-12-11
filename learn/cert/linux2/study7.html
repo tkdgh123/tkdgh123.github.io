@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리눅스마스터 2급 공부 7. 셸</title>
+<meta name="description" content="리눅스마스터 2급 7단원 셸. 셸은 사용자가 친 줄을 읽어 커널이 알아듣는 일로 바꿔 주는 명령어 해석기예요. 시험은 설정 파일이 읽히는 순서와 리다이렉션과 따옴표가 줄을 바꾸는 방식, 스크립">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>리눅스마스터 2급</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 리눅스의 이해</a></li>
+<li><a href="study2.html">2 리눅스 설치와 부팅</a></li>
+<li><a href="study3.html">3 디렉터리와 파일 명령어</a></li>
+<li><a href="study4.html">4 사용자와 그룹 관리</a></li>
+<li><a href="study5.html">5 파일 권한과 소유권</a></li>
+<li><a href="study6.html">6 파일 시스템과 디스크 관리</a></li>
+<li class="here"><a href="study7.html" aria-current="page">7 셸</a>
+<ol>
+<li><a href="#k7-1">셸은 무슨 일을 하나</a></li>
+<li><a href="#k7-2">셸의 종류와 역사</a></li>
+<li><a href="#k7-3">로그인 셸과 비로그인 셸</a></li>
+<li><a href="#k7-4">셸 설정 파일과 읽는 순서</a></li>
+<li><a href="#k7-5">셸 변수와 환경 변수</a></li>
+<li><a href="#k7-6">주요 환경 변수</a></li>
+<li><a href="#k7-7">프롬프트 PS1과 이스케이프</a></li>
+<li><a href="#k7-8">별칭, 히스토리, 명령 완성</a></li>
+<li><a href="#k7-9">표준 입출력과 리다이렉션</a></li>
+<li><a href="#k7-10">파이프, tee, xargs</a></li>
+<li><a href="#k7-11">따옴표 세 종류와 명령 치환</a></li>
+<li><a href="#k7-12">명령 연결과 메타문자, 이스케이프</a></li>
+<li><a href="#k7-13">셸 스크립트 기초</a></li>
+<li><a href="#k7-14">조건문과 test 연산자</a></li>
+<li><a href="#k7-15">반복문과 read</a></li>
+<li><a href="#k7-16">source와 . 실행</a></li>
+</ol></li>
+<li><a href="study8.html">8 프로세스 관리</a></li>
+<li><a href="study9.html">9 작업 예약과 서비스 관리</a></li>
+<li><a href="study10.html">10 에디터</a></li>
+<li><a href="study11.html">11 소프트웨어 설치와 압축</a></li>
+<li><a href="study12.html">12 장치 설정과 주변장치</a></li>
+<li><a href="study13.html">13 X 윈도</a></li>
+<li><a href="study14.html">14 네트워크의 개념</a></li>
+<li><a href="study15.html">15 인터넷 서비스와 네트워크 설정</a></li>
+<li><a href="study16.html">16 응용분야와 기술 동향</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u7">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 6">
+<section id="k7">
+<h2>셸</h2>
+<p class="where">출제기준 2과목 리눅스 운영 및 관리, Shell(개념 및 종류, 환경 설정)</p>
+<p class="gist">셸은 사용자가 친 줄을 읽어 커널이 알아듣는 일로 바꿔 주는 명령어 해석기예요. 시험은 <b>설정 파일이 읽히는 순서</b>와 리다이렉션과 따옴표가 줄을 바꾸는 방식, 스크립트의 위치 매개변수를 읽어 내는지를 물어요.</p>
+<p>앞 단원까지는 명령 하나하나를 쳤어요. 이 단원은 명령을 받아서 실행하는 쪽을 봐요. 셸의 종류와 설정 파일을 먼저 보고 변수와 프롬프트, 별칭과 히스토리로 내려와요. 그다음 명령의 입출력을 잇는 리다이렉션과 파이프, 따옴표와 메타문자가 줄을 어떻게 바꾸는지 따라가고 마지막에 명령을 파일에 모아 두는 셸 스크립트로 끝내요. 다음 단원 프로세스 관리는 이 단원에서 배운 <code>&amp;</code>, <code>$$</code>, <code>$?</code>를 그대로 이어 써요.</p>
+
+<h3 id="k7-1">셸은 무슨 일을 하나<span class="sub">커널과 사용자 사이의 명령어 해석기</span></h3>
+<p>셸(shell)은 사용자와 운영체제 사이에 앉은 프로그램이에요. 이름은 커널(kernel)을 조개껍데기처럼 둘러싼 겉층이라는 뜻에서 왔어요. 사용자가 <code>ls -l /etc</code>라고 치면 커널은 이 문자열을 이해하지 못해요. 셸이 줄을 단어로 쪼개 첫 단어는 명령, 나머지는 인자로 나누고 그 명령 파일을 찾아 실행해 달라고 커널에 요청해요. 결과는 다시 화면으로 돌아와요. 셸이 없으면 사용자가 시스템 호출을 직접 불러야 해서 터미널에 아무것도 칠 수 없어요.</p>
+<p>셸이 한 줄을 처리하는 순서는 정해져 있어요. 시험은 이 순서 중 "따옴표 처리"와 "변수 치환"이 어디쯤인지를 간접으로 묻는 꼴이 많아서 한 번 읽어 둬요.</p>
+<ol class="steps">
+<li>프롬프트에서 한 줄을 읽어요(<code>PS1</code>이 프롬프트 모양이에요).</li>
+<li>줄을 단어로 나눠요. 공백과 <code>;</code>, <code>|</code>, <code>&amp;</code> 같은 기호가 경계예요.</li>
+<li><code>~</code>, <code>{ }</code>, <code>$변수</code>, <code>$( )</code>, <code>*</code> 같은 것을 풀어서 바꿔요.</li>
+<li><code>&gt;</code>, <code>&lt;</code> 같은 리다이렉션을 연결해요.</li>
+<li>명령을 찾아 실행해요. 별칭, 함수, 내장 명령(<code>cd</code>, <code>echo</code>, <code>alias</code>), <code>PATH</code> 속 외부 프로그램 순서로 찾아요.</li>
+<li>끝나면 종료 상태를 <code>$?</code>에 담고 다시 프롬프트로 돌아가요.</li>
+</ol>
+<p>3번에서 이미 <code>*</code>가 파일 이름으로 바뀐 채 명령에 넘어가요. <code>ls *.txt</code>에서 ls는 별표를 보지 못하고 a1.txt와 b1.txt 같은 이름만 받아요. 파일 이름 확장은 명령이 아닌 셸의 일이에요.</p>
+<p>명령 하나가 셸 안에서 어떤 종류인지는 <code>type</code>으로 봐요. <code>cd</code>는 셸 자신의 상태(현재 폴더)를 바꾸는 일이라 별도 프로그램일 수 없어서 내장 명령(builtin)이고 <code>ls</code>는 디스크에 있는 파일이에요.</p>
+<figure class="ex">
+<figcaption>명령이 내장인지 파일인지 type으로 가르기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>$ type cd echo ls</kbd>
+<samp>cd is a shell builtin
+echo is a shell builtin
+ls is /usr/bin/ls</samp>
+<kbd>$ type -t cd ls</kbd>
+<samp>builtin
+file</samp></pre>
+<p>첫 두 줄은 셸이 직접 처리하는 내장 명령이고 셋째 줄만 <code>/usr/bin/ls</code>라는 실제 파일이에요. <code>echo</code>는 <code>/bin/echo</code> 파일도 따로 있지만 셸은 내장 쪽을 먼저 써요. <code>type -t</code>는 종류만 한 단어로(alias, builtin, file, function) 알려 줘요.</p>
+</figure>
+
+<h3 id="k7-2">셸의 종류와 역사<span class="sub">sh, csh, tcsh, ksh, bash, dash, zsh</span></h3>
+<p>셸은 하나가 아니에요. 같은 일을 하지만 문법과 편의 기능이 달라요. 시험은 "이 셸은 어느 계열이고 누가 만들었나", "C 셸 계열이 아닌 것은?", "리눅스 기본 셸은?"을 물어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>셸</th><th>경로</th><th>뜻과 특징</th></tr></thead>
+<tbody>
+<tr><th>sh</th><td>/bin/sh</td><td>본 셸(Bourne shell). 스티븐 본(Stephen Bourne)이 1970년대 후반 유닉스에 넣은 최초의 표준 셸이에요. 스크립트의 기준 문법이에요</td></tr>
+<tr><th>csh</th><td>/bin/csh</td><td>C 셸. 빌 조이(Bill Joy)가 BSD 유닉스에 만들었어요. 문법이 C 언어를 닮았고 히스토리와 별칭을 처음 넣었어요</td></tr>
+<tr><th>tcsh</th><td>/bin/tcsh</td><td>csh에 명령행 편집과 이름 완성을 더한 확장판이에요</td></tr>
+<tr><th>ksh</th><td>/bin/ksh</td><td>콘 셸(Korn shell). 데이비드 콘(David Korn)이 벨 연구소에서 sh 문법에 csh의 편의 기능을 합쳤어요</td></tr>
+<tr><th>bash</th><td>/bin/bash</td><td>Bourne Again shell. GNU 프로젝트가 sh를 대신하려고 만들었고 ksh와 csh의 기능을 가져왔어요. 리눅스 대부분의 기본 셸이에요</td></tr>
+<tr><th>dash</th><td>/bin/dash</td><td>Debian Almquist shell. 가볍고 빨라서 Debian과 Ubuntu에서 <code>/bin/sh</code>가 가리키는 셸이에요</td></tr>
+<tr><th>zsh</th><td>/bin/zsh</td><td>Z 셸. bash와 문법이 비슷하고 자동 완성과 테마가 풍부해요. macOS가 기본으로 써요</td></tr>
+</tbody></table></div>
+<p>계열은 둘로 나눠요. sh, ksh, bash, dash, zsh는 본 셸 계열이고 csh와 tcsh는 C 셸 계열이에요. C 셸 계열은 변수를 <code>set name = value</code>, 환경 변수를 <code>setenv</code>로 정하고 본 셸 계열은 <code>name=value</code>와 <code>export</code>로 정해요. 문법이 달라서 bash 스크립트를 csh로 돌리면 틀려요.</p>
+<p class="tip">"C 셸 계열은?"은 csh, tcsh, "리눅스의 기본 셸은?"은 bash, "Debian과 Ubuntu에서 /bin/sh가 가리키는 셸은?"은 dash예요. Rocky와 RHEL은 <code>/bin/sh</code>가 bash를 가리켜요.</p>
+<!-- 확인: Ubuntu 24.04에서 ls -l /bin/sh 로 dash 링크 확인. Rocky 9의 /bin/sh -> bash 는 WSL에 없어서 RHEL 문서 기준 -->
+<p>쓸 수 있는 셸 목록은 <code>/etc/shells</code> 파일에 한 줄씩 있어요. 사용자 계정의 로그인 셸을 바꿀 때 이 목록에 있는 경로만 받아 줘요. 지금 쓰는 로그인 셸은 환경 변수 <code>$SHELL</code>과 <code>/etc/passwd</code> 일곱째 칸에 있어요. 로그인 셸을 바꾸는 명령은 <code>chsh -s 셸경로</code>예요. 로그아웃하고 다시 로그인해야 바뀌어요.</p>
+<figure class="ex">
+<figcaption>내 셸이 무엇인지 확인하고 바꾸기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ echo $SHELL</kbd>
+<samp>/bin/bash</samp>
+<kbd>kim@ubuntu:~$ grep '^kim' /etc/passwd | cut -d: -f1,7</kbd>
+<samp>kim:/bin/bash</samp>
+<kbd>kim@ubuntu:~$ cat /etc/shells</kbd>
+<samp># /etc/shells: valid login shells
+/bin/sh
+/bin/bash
+/usr/bin/bash
+/usr/bin/dash</samp>
+<kbd>kim@ubuntu:~$ chsh -s /bin/zsh</kbd>
+<samp>Password:
+chsh: "/bin/zsh" is not listed in /etc/shells.</samp></pre>
+<p>passwd의 일곱째 칸이 로그인 셸이에요. 원하는 셸이 <code>/etc/shells</code>에 없으면 <code>chsh</code>가 거절해요. 이런 사용자의 일곱째 칸에 <code>/sbin/nologin</code>이나 <code>/bin/false</code>가 적혀 있으면 대화형 로그인이 막힌 계정이에요. 서비스 전용 계정(예: apache, nobody)이 이래요.</p>
+<!-- 확인: chsh 거절 메시지 모양은 util-linux chsh(1) man 페이지 기준으로 적음. 관리자 확인과 zsh 미설치는 WSL에서 못 돌림 -->
+</figure>
+<div class="mix"><h4>$SHELL과 $0</h4>
+<p><code>$SHELL</code>은 로그인 셸이 무엇으로 지정돼 있는지의 값이에요. bash 안에서 <code>zsh</code>를 쳐서 zsh로 들어가도 <code>$SHELL</code>은 여전히 <code>/bin/bash</code>예요. 지금 실행 중인 셸 프로그램 자체는 <code>$0</code>이나 <code>echo $0</code>으로 봐요. 로그인 셸일 때 <code>$0</code> 앞에는 하이픈이 붙어서 <code>-bash</code>로 보여요.</p></div>
+
+<h3 id="k7-3">로그인 셸과 비로그인 셸<span class="sub">같은 bash인데 읽는 파일이 달라요</span></h3>
+<p>bash는 어떻게 시작했느냐에 따라 두 가지 모드로 나뉘어요. 이 둘은 서로 다른 설정 파일을 읽어요. 설정 파일을 어디에 적어야 먹히는지의 문제라서 이 구분이 이 단원에서 가장 중요한 개념이에요.</p>
+<ul>
+<li>로그인 셸(login shell)은 사용자가 인증을 받고 세션을 새로 시작하며 뜨는 셸이에요. 콘솔 로그인, <code>ssh</code> 접속, <code>su -</code>, <code>bash -l</code>이 이 경우예요.</li>
+<li>비로그인 셸(non-login shell)은 이미 로그인한 상태에서 추가로 띄운 셸이에요. 그래픽 화면에서 터미널 창을 여는 일, 터미널에서 <code>bash</code>를 한 번 더 치는 일, <code>su</code>(하이픈 없이)가 이 경우예요.</li>
+</ul>
+<p>로그인 셸은 실행될 때 이름 앞에 하이픈이 붙어요(<code>-bash</code>). bash는 이 표시와 <code>-l</code>, <code>--login</code> 옵션을 보고 자신이 로그인 셸인지 판단하고 <code>shopt login_shell</code>이 그 판단을 보여 줘요.</p>
+<figure class="ex">
+<figcaption>로그인 셸 여부를 shopt로 확인하기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ bash -c 'shopt -q login_shell &amp;&amp; echo login || echo nologin'</kbd>
+<samp>nologin</samp>
+<kbd>kim@ubuntu:~$ bash -l -c 'shopt -q login_shell &amp;&amp; echo login || echo nologin'</kbd>
+<samp>login</samp></pre>
+<p><code>shopt -q login_shell</code>은 로그인 셸이면 성공(0)을 돌려줘서 <code>&amp;&amp;</code> 뒤가 실행돼요. 둘째 줄처럼 <code>-l</code>을 주면 이름과 상관없이 로그인 셸이 돼요.</p>
+</figure>
+<div class="mix"><h4>su와 su -</h4>
+<p><code>su 사용자</code>는 비로그인 셸로 사용자만 바꾸고 환경과 현재 폴더를 거의 그대로 가져가요. <code>su - 사용자</code>(또는 <code>su -l</code>)는 로그인 셸을 새로 시작해서 그 사용자의 설정 파일을 읽고 홈 디렉터리로 이동하며 환경 변수를 깨끗이 다시 만들어요. root의 <code>PATH</code>(sbin 포함)를 쓰려면 <code>su -</code>가 맞아요.</p></div>
+
+<h3 id="k7-4">셸 설정 파일과 읽는 순서<span class="sub">/etc/profile에서 ~/.bash_logout까지</span></h3>
+<p>bash는 시작할 때 설정 파일을 읽어서 환경 변수와 별칭과 함수를 만들어요. 파일은 두 곳에 있어요. 모든 사용자에게 적용하는 /etc 아래 파일과 개인마다 홈 디렉터리에 두는 점 파일(.으로 시작하는 숨김 파일)이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>파일</th><th>적용 범위</th><th>언제 읽나</th></tr></thead>
+<tbody>
+<tr><th>/etc/profile</th><td>전체 사용자</td><td>로그인 셸이 맨 먼저 읽어요. Rocky와 RHEL은 여기서 <code>/etc/profile.d/*.sh</code>를 차례로 읽어요</td></tr>
+<tr><th>/etc/profile.d/*.sh</th><td>전체 사용자</td><td>/etc/profile이 불러요. 프로그램마다 환경 설정을 한 파일씩 나눠 놓은 폴더예요</td></tr>
+<tr><th>~/.bash_profile</th><td>개인</td><td>로그인 셸이 읽는 개인 파일, 셋 중 1순위예요</td></tr>
+<tr><th>~/.bash_login</th><td>개인</td><td>~/.bash_profile이 없을 때만 읽어요</td></tr>
+<tr><th>~/.profile</th><td>개인</td><td>앞의 둘이 다 없을 때만 읽어요. sh 계열 공용 이름이에요</td></tr>
+<tr><th>~/.bashrc</th><td>개인</td><td>비로그인 대화형 셸이 읽어요. 별칭과 함수와 프롬프트를 여기에 적어요</td></tr>
+<tr><th>/etc/bashrc</th><td>전체 사용자</td><td>Rocky와 RHEL에서 ~/.bashrc가 불러 쓰는 시스템 공통 파일이에요(Debian과 Ubuntu는 /etc/bash.bashrc)</td></tr>
+<tr><th>~/.bash_logout</th><td>개인</td><td>로그인 셸이 종료될 때 읽어요. 화면 지우기나 임시 파일 정리를 적어요</td></tr>
+</tbody></table></div>
+<p>로그인 셸이 시작해서 끝나기까지의 순서는 이래요.</p>
+<ol class="steps">
+<li><code>/etc/profile</code> 읽기. 안에서 <code>/etc/profile.d/*.sh</code>도 실행해요.</li>
+<li>개인 파일 하나 읽기. <code>~/.bash_profile</code>, <code>~/.bash_login</code>, <code>~/.profile</code> 순서로 찾아서 먼저 발견한 하나만 읽고 나머지는 무시해요.</li>
+<li>쓰다가 로그아웃하면 <code>~/.bash_logout</code>을 읽어요.</li>
+</ol>
+<p>비로그인 대화형 셸은 위 절차 없이 <code>~/.bashrc</code>만 읽어요. 이 때문에 <code>~/.bash_profile</code>에만 별칭을 적으면 터미널 창을 새로 열 때 먹지 않아요. 보통 배포판의 기본 <code>~/.bash_profile</code>은 마지막에 <code>~/.bashrc</code>를 읽는 한 줄(<code>if [ -f ~/.bashrc ]; then . ~/.bashrc; fi</code>)을 넣어서 둘을 이어 놓아요. Rocky의 기본 <code>~/.bashrc</code>는 다시 <code>/etc/bashrc</code>를 읽어요.</p>
+<!-- 확인: 읽는 순서는 bash(1) man 페이지 INVOCATION 절과 같고 fake HOME 폴더에 echo 파일을 놓아 WSL bash로 직접 돌려 맞춤. /etc/profile.d 와 /etc/bashrc 연결은 Rocky 9 기본 파일 내용 기준(WSL에 없음) -->
+<figure class="ex">
+<figcaption>개인 파일을 하나씩 지워 가며 어느 것이 읽히는지 보기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ bash -l</kbd>
+<samp>read .bash_profile</samp>
+<kbd>kim@ubuntu:~$ exit</kbd>
+<samp>logout
+read .bash_logout</samp>
+<kbd>kim@ubuntu:~$ rm .bash_profile</kbd>
+<kbd>kim@ubuntu:~$ bash -l</kbd>
+<samp>read .bash_login</samp>
+<kbd>kim@ubuntu:~$ exit</kbd>
+<samp>logout
+read .bash_logout</samp>
+<kbd>kim@ubuntu:~$ rm .bash_login</kbd>
+<kbd>kim@ubuntu:~$ bash -l</kbd>
+<samp>read .profile</samp>
+<kbd>kim@ubuntu:~$ exit</kbd>
+<samp>logout
+read .bash_logout</samp>
+<kbd>kim@ubuntu:~$ bash</kbd>
+<samp>read .bashrc</samp>
+<kbd>kim@ubuntu:~$ exit</kbd>
+<samp>exit</samp></pre>
+<p>실험용 폴더에서 각 설정 파일에 <code>echo "read 파일이름"</code> 한 줄만 넣어 둔 상태예요. 개인 파일이 셋 다 있을 때는 <code>.bash_profile</code>만 읽고 나머지는 건너뛰어요. 앞 파일을 지울수록 다음 순위가 읽혀요. 마지막의 <code>bash</code>는 <code>-l</code>이 없어서 비로그인이라 <code>.bashrc</code>만 읽고 종료할 때 <code>.bash_logout</code>도 읽지 않아요.</p>
+</figure>
+<p>설정 파일을 고친 뒤에는 다시 로그인하지 않고 <code>source ~/.bashrc</code>(또는 <code>. ~/.bashrc</code>)로 지금 셸에 바로 읽어 와요. 이 명령은 이 단원 마지막 절에서 다시 다뤄요.</p>
+<p class="tip">"로그인할 때 읽는 파일이 아닌 것은?"에서 <code>~/.bashrc</code>가 답인 꼴이에요. 로그인 셸의 개인 파일은 <code>~/.bash_profile</code>, <code>~/.bash_login</code>, <code>~/.profile</code> 순서이고 앞이 있으면 뒤는 읽지 않는다는 점을 같이 묻고 <code>~/.bash_logout</code>은 로그아웃할 때예요.</p>
+<div class="mix"><h4>~/.bashrc와 ~/.bash_profile</h4>
+<p>~/.bash_profile은 로그인 한 번에 한 번 읽어서 세션 전체에 물려줄 환경 변수(<code>export PATH=...</code>)를 적는 자리이고 ~/.bashrc는 셸을 새로 띄울 때마다 읽어서 별칭과 프롬프트처럼 셸마다 새로 만들어야 하는 것을 적는 자리예요. 환경 변수는 자식 프로세스가 물려받으므로 한 번만 정해도 되고 별칭은 물려주지 않으므로 매번 정해야 해요.</p></div>
+<div class="try">
+<p>사용자 lee의 홈에 <code>.bash_profile</code>, <code>.bash_login</code>, <code>.profile</code>, <code>.bashrc</code>가 모두 있다. lee가 ssh로 접속했다가 로그아웃했다. 읽힌 파일을 순서대로 쓰세요(/etc 아래는 제외).</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>~/.bash_profile</code>, <code>~/.bash_logout</code>(있다면)</p>
+<p>풀이 ssh 접속은 로그인 셸이에요. 개인 파일 셋 중 첫째인 <code>.bash_profile</code>만 읽어요. <code>.bashrc</code>는 비로그인 대화형 셸의 파일이라 직접 읽히지 않고 <code>.bash_profile</code> 안에서 불러 줄 때만 읽혀요. 로그아웃 때 <code>~/.bash_logout</code>이 읽혀요.</p>
+</details>
+</div>
+
+<h3 id="k7-5">셸 변수와 환경 변수<span class="sub">set, env, printenv, export, unset</span></h3>
+<p>변수(variable)는 이름에 값을 담아 두는 칸이에요. 셸 변수는 지금 이 셸 안에서만 보이고 환경 변수(environment variable)는 이 셸이 띄우는 자식 프로세스에게도 물려줘요. 대입은 <code>이름=값</code>으로 하고 등호 양옆에 공백을 두지 않아요. 값을 꺼낼 때는 <code>$이름</code>이나 <code>${이름}</code>을 써요. 이름은 영문자나 밑줄로 시작하고 관례로 환경 변수는 대문자를 써요.</p>
+<p>셸 변수를 환경 변수로 올리는 일이 <code>export</code>예요. 자식 프로세스는 부모의 환경을 복사해서 물려받으므로 export하지 않은 변수는 자식에게 가지 않아요. 자식이 값을 바꿔도 부모의 값은 그대로예요.</p>
+<figure class="ex">
+<figcaption>export 유무에 따라 자식 셸에서 값이 보이는지 확인하기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ x=10</kbd>
+<kbd>kim@ubuntu:~$ echo $x</kbd>
+<samp>10</samp>
+<kbd>kim@ubuntu:~$ bash -c 'echo [$x]'</kbd>
+<samp>[]</samp>
+<kbd>kim@ubuntu:~$ export x</kbd>
+<kbd>kim@ubuntu:~$ bash -c 'echo [$x]'</kbd>
+<samp>[10]</samp>
+<kbd>kim@ubuntu:~$ bash -c 'x=99; echo $x'</kbd>
+<samp>99</samp>
+<kbd>kim@ubuntu:~$ echo $x</kbd>
+<samp>10</samp>
+<kbd>kim@ubuntu:~$ unset x; echo "[$x]"</kbd>
+<samp>[]</samp></pre>
+<p><code>bash -c</code>는 자식 셸을 띄워 따옴표 안의 명령을 실행해요. export 전에는 자식이 x를 몰라서 빈 값이 나오고 export 뒤에는 10이 보여요. 자식이 x를 99로 바꿔도 부모의 x는 10 그대로예요. 환경은 부모에서 자식으로만 흐르고 되돌아오지 않아요. <code>unset</code>은 변수를 없애요.</p>
+</figure>
+<p>변수를 확인하는 명령이 셋 있어요. 출력 범위가 달라서 시험이 구분을 물어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>보여 주는 것</th></tr></thead>
+<tbody>
+<tr><th><code>set</code></th><td>셸 변수와 환경 변수와 셸 함수 전부. 인자 없이 치면 길게 나와요</td></tr>
+<tr><th><code>env</code></th><td>환경 변수만. 명령 앞에 변수를 붙여 일시적으로 바꿔 실행하는 데도 써요(<code>env LANG=C ls</code>)</td></tr>
+<tr><th><code>printenv</code></th><td>환경 변수만. 이름을 주면 그 값만 출력하고 없으면 아무것도 내지 않고 실패 상태를 돌려줘요(<code>printenv HOME</code>)</td></tr>
+<tr><th><code>export 이름=값</code></th><td>변수를 만들면서 환경으로 올려요. 인자 없이 <code>export</code>나 <code>export -p</code>를 치면 올라간 변수 목록이 나와요</td></tr>
+<tr><th><code>unset 이름</code></th><td>변수를 지워요</td></tr>
+<tr><th><code>readonly 이름=값</code></th><td>값을 바꾸지도 지우지도 못하게 고정해요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>set에는 보이고 env에는 안 보이는 변수</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ y=abc</kbd>
+<kbd>kim@ubuntu:~$ set | grep '^y='</kbd>
+<samp>y=abc</samp>
+<kbd>kim@ubuntu:~$ env | grep '^y='; echo "rc=$?"</kbd>
+<samp>rc=1</samp>
+<kbd>kim@ubuntu:~$ export y; env | grep '^y='</kbd>
+<samp>y=abc</samp>
+<kbd>kim@ubuntu:~$ printenv HOME; printenv NOSUCH; echo "rc=$?"</kbd>
+<samp>/home/kim
+rc=1</samp>
+<kbd>kim@ubuntu:~$ readonly r=1; r=2</kbd>
+<samp>bash: r: readonly variable</samp></pre>
+<p>export하기 전의 y는 <code>set</code>에는 보이지만 <code>env</code>에는 없어서 grep이 아무것도 못 찾고 종료 상태 1이 돼요. export한 뒤에는 env에도 나와요. <code>printenv NOSUCH</code>는 출력이 없고 상태가 1이에요. <code>readonly</code> 변수에 다시 대입하면 거절해요.</p>
+</figure>
+<p>변수 값을 쓰는 몇 가지 꼴을 알아 두면 스크립트를 읽을 때 걸리지 않아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>꼴</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>${이름}</code></th><td>$이름과 같아요. 뒤에 글자가 붙을 때 경계를 분명히 해요(<code>${n}번</code>)</td></tr>
+<tr><th><code>${이름:-기본값}</code></th><td>이름이 비었거나 없으면 기본값을 쓰고 변수는 그대로 둬요</td></tr>
+<tr><th><code>${이름:=기본값}</code></th><td>비었으면 기본값을 쓰면서 변수에도 담아요</td></tr>
+<tr><th><code>${#이름}</code></th><td>값의 글자 수</td></tr>
+<tr><th><code>$((식))</code></th><td>정수 계산. <code>$((7/2))</code>는 3, <code>$((7%3))</code>은 1, <code>$((2**4))</code>는 16이에요</td></tr>
+</tbody></table></div>
+
+<h3 id="k7-6">주요 환경 변수<span class="sub">PATH, HOME, PS1, LANG, HISTSIZE, TERM</span></h3>
+<p>시험에는 변수 이름과 뜻을 짝짓는 문제가 나와요. 다음 표의 변수는 모두 이름만 보고 뜻과 예를 말할 수 있어야 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>변수</th><th>뜻</th><th>보통의 값</th></tr></thead>
+<tbody>
+<tr><th>PATH</th><td>명령을 찾을 폴더 목록(콜론으로 구분)</td><td>/usr/local/bin:/usr/bin:/usr/sbin</td></tr>
+<tr><th>HOME</th><td>사용자의 홈 디렉터리. <code>cd</code>만 치면 이 폴더로 가요</td><td>/home/kim</td></tr>
+<tr><th>USER, LOGNAME</th><td>현재 사용자 이름</td><td>kim</td></tr>
+<tr><th>UID</th><td>현재 사용자의 UID. bash가 정하는 읽기 전용 값이에요</td><td>1000</td></tr>
+<tr><th>SHELL</th><td>로그인 셸 경로</td><td>/bin/bash</td></tr>
+<tr><th>PWD, OLDPWD</th><td>현재 폴더와 직전 폴더(<code>cd -</code>가 OLDPWD로 가요)</td><td>/home/kim</td></tr>
+<tr><th>PS1</th><td>기본 프롬프트 모양</td><td>\u@\h:\w\$</td></tr>
+<tr><th>PS2</th><td>명령이 한 줄에 끝나지 않을 때 이어지는 줄의 프롬프트</td><td>&gt; </td></tr>
+<tr><th>LANG</th><td>언어와 문자 인코딩 지역 설정</td><td>ko_KR.UTF-8, en_US.UTF-8, C</td></tr>
+<tr><th>TERM</th><td>터미널 종류. 화면 제어 문자를 어떻게 쓸지 정해요</td><td>xterm-256color</td></tr>
+<tr><th>HISTSIZE</th><td>메모리에 들고 있을 히스토리 줄 수</td><td>1000</td></tr>
+<tr><th>HISTFILE</th><td>히스토리를 저장하는 파일</td><td>~/.bash_history</td></tr>
+<tr><th>HISTFILESIZE</th><td>히스토리 파일에 남길 줄 수</td><td>1000 또는 2000</td></tr>
+<tr><th>EDITOR</th><td>기본 편집기(<code>crontab -e</code> 같은 명령이 이 값을 따라요)</td><td>vim</td></tr>
+<tr><th>HOSTNAME</th><td>이 컴퓨터의 이름</td><td>rocky</td></tr>
+<tr><th>MAIL</th><td>사용자의 메일함 파일</td><td>/var/spool/mail/kim</td></tr>
+</tbody></table></div>
+<p>이 중에서 시험이 깊게 묻는 것은 <code>PATH</code>예요. 셸은 명령을 치면 <code>PATH</code>에 적힌 폴더를 왼쪽부터 차례로 뒤져서 먼저 찾은 파일을 실행해요. 같은 이름의 명령이 두 폴더에 있으면 왼쪽 폴더의 것이 이겨요. 경로가 포함된 명령(<code>./a.sh</code>, <code>/usr/bin/ls</code>)은 PATH를 보지 않아요. 보안 때문에 현재 폴더(<code>.</code>)는 PATH에 넣지 않아서 현재 폴더의 스크립트는 <code>./</code>를 붙여서 실행해요. <code>PATH</code>에 폴더를 더하는 방법은 아래와 같고 영구로 쓰려면 <code>~/.bash_profile</code>에 적어요.</p>
+<figure class="ex">
+<figcaption>PATH 읽기와 폴더 더하기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ echo $PATH | tr ':' '\n'</kbd>
+<samp>/usr/local/sbin
+/usr/local/bin
+/usr/sbin
+/usr/bin
+/sbin
+/bin</samp>
+<kbd>kim@ubuntu:~$ export PATH=$PATH:/opt/tools/bin</kbd>
+<kbd>kim@ubuntu:~$ echo $PATH | tr ':' '\n' | tail -2</kbd>
+<samp>/bin
+/opt/tools/bin</samp>
+<kbd>kim@ubuntu:~$ which bash</kbd>
+<samp>/usr/bin/bash</samp>
+<kbd>kim@ubuntu:~$ cd /tmp; ./t.sh</kbd>
+<samp>hi</samp>
+<kbd>kim@ubuntu:/tmp$ t.sh</kbd>
+<samp>bash: t.sh: command not found</samp></pre>
+<p><code>tr ':' '\n'</code>은 콜론을 줄바꿈으로 바꿔서 PATH를 한 줄에 폴더 하나씩 보여 줘요. 뒤에 붙인 폴더는 맨 오른쪽, 즉 가장 마지막 검색 순위예요. 앞쪽에 두려면 <code>PATH=/opt/tools/bin:$PATH</code>로 써요. 마지막 두 줄이 현재 폴더 문제예요. 파일이 있어도 PATH에 현재 폴더가 없으면 이름만으로는 못 찾고 <code>./</code>를 붙여야 해요.</p>
+</figure>
+<p class="tip">"PATH를 확인하는 명령은?"(<code>echo $PATH</code>), "환경 변수를 모두 보는 명령이 아닌 것은?"(<code>set</code>은 셸 변수까지 보이므로 <code>env</code>, <code>printenv</code>와 구분), "변수를 자식 프로세스에 넘기는 명령은?"(<code>export</code>)이 이 절의 질문 꼴이에요.</p>
+<div class="try">
+<p>다음을 차례로 입력했다. 마지막 줄이 출력하는 값을 쓰세요.</p>
+<pre class="run" data-tool="터미널"><kbd>$ a=5</kbd>
+<kbd>$ b=$a</kbd>
+<kbd>$ a=6</kbd>
+<kbd>$ bash -c 'echo $b'</kbd></pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 빈 줄(아무 값도 나오지 않음)</p>
+<p>풀이 <code>b=$a</code>는 그 순간의 a 값 5를 b에 복사해요. 뒤에 a를 6으로 바꿔도 b는 5 그대로예요. 그런데 b는 export하지 않은 셸 변수라서 <code>bash -c</code>로 띄운 자식 셸에서는 보이지 않아 빈 줄이 나와요.</p>
+</details>
+</div>
+
+<h3 id="k7-7">프롬프트 PS1과 이스케이프<span class="sub">\u \h \w \$ 의 뜻</span></h3>
+<p>프롬프트(prompt)는 셸이 "명령을 받을 준비가 됐어요"라고 보여 주는 문자열이에요. 기본 프롬프트가 <code>PS1</code>에 있고 두 번째 이후의 줄에는 <code>PS2</code>가 나와요. Ubuntu의 기본은 <code>user@host:~$</code> 꼴이고 Rocky와 RHEL은 <code>[user@host ~]$</code> 꼴이에요. 이 모양이 <code>PS1</code>에 적힌 이스케이프 문자로 만들어져요. 역슬래시와 한 글자가 하나의 값으로 바뀌어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>이스케이프</th><th>바뀌는 값</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>\u</th><td>사용자 이름</td><td>kim</td></tr>
+<tr><th>\h</th><td>호스트 이름(첫 점 앞까지)</td><td>rocky</td></tr>
+<tr><th>\H</th><td>호스트 이름 전체</td><td>rocky.example.com</td></tr>
+<tr><th>\w</th><td>현재 작업 디렉터리 전체 경로(홈은 ~로 줄임)</td><td>/var/log</td></tr>
+<tr><th>\W</th><td>현재 디렉터리의 마지막 이름만</td><td>log</td></tr>
+<tr><th>\$</th><td>일반 사용자는 $, root는 #</td><td>$</td></tr>
+<tr><th>\d</th><td>날짜(요일 월 일)</td><td>Fri Dec 11</td></tr>
+<tr><th>\t</th><td>24시간제 시각 시:분:초</td><td>11:44:45</td></tr>
+<tr><th>\T</th><td>12시간제 시각 시:분:초</td><td>11:44:45</td></tr>
+<tr><th>\@</th><td>12시간제 시각에 AM/PM</td><td>11:44 AM</td></tr>
+<tr><th>\A</th><td>24시간제 시:분</td><td>11:44</td></tr>
+<tr><th>\n</th><td>줄바꿈</td><td></td></tr>
+<tr><th>\!</th><td>이 명령의 히스토리 번호</td><td>112</td></tr>
+<tr><th>\#</th><td>이 셸에서 실행한 명령 순번</td><td>5</td></tr>
+<tr><th>\s, \v</th><td>셸 이름, 버전</td><td>bash, 5.2</td></tr>
+<tr><th>\j</th><td>지금 셸이 관리하는 작업(job) 수</td><td>0</td></tr>
+<tr><th>\[ \]</th><td>화면에 찍히지 않는 제어 문자(색 지정)를 감싸요</td><td></td></tr>
+</tbody></table></div>
+<p>일반 사용자와 root를 가르는 건 <code>\$</code>예요. 이 글자 하나로 지금 권한을 눈으로 확인해요. 값을 바꿀 때는 따옴표로 감싸서 대입해요. 아래 예제에서 <code>${PS1@P}</code>는 PS1을 실제 프롬프트로 풀어서 보여 줘요. 직접 쳐서 바꾸면 그 터미널에서만 적용되고 로그아웃하면 사라져요. 영구로 바꾸려면 <code>~/.bashrc</code>에 적어요.</p>
+<figure class="ex">
+<figcaption>PS1 바꿔 보기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ PS1='\u@\h:\w\$ '</kbd>
+<kbd>kim@ubuntu:~$ cd /var/log</kbd>
+<kbd>kim@ubuntu:/var/log$ PS1='[\u@\h \W]\$ '</kbd>
+<samp>[kim@ubuntu log]$</samp>
+<kbd>[kim@ubuntu log]$ PS1='\t \W\$ '</kbd>
+<samp>11:44:45 log$</samp>
+<kbd>11:44:45 log$ PS1='\! \$ '</kbd>
+<samp>1043 $</samp></pre>
+<p><code>\w</code>를 쓴 첫 모양은 /var/log 전체를 보이고 <code>\W</code>를 쓴 둘째 모양은 마지막 이름 log만 보여요. 시각을 넣으면 명령을 친 때를 화면에 남길 수 있고 <code>\!</code>를 넣으면 프롬프트에 히스토리 번호가 보여서 <code>!번호</code>로 바로 다시 실행하기 좋아요.</p>
+</figure>
+<p>줄이 끝나지 않으면 <code>PS2</code>가 나와요. 따옴표를 열고 닫지 않았거나 줄 끝에 역슬래시(<code>\</code>)를 쓰면 셸이 다음 줄을 기다리면서 <code>&gt; </code>를 보여 줘요. <code>PS3</code>는 <code>select</code> 메뉴의 프롬프트이고 <code>PS4</code>는 <code>set -x</code>로 실행 흔적을 볼 때 각 줄 앞에 붙는 <code>+ </code>예요.</p>
+<figure class="ex">
+<figcaption>이어지는 줄에서 PS2 보기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ echo "line one \</kbd>
+<kbd>&gt; continued"</kbd>
+<samp>line one continued</samp>
+<kbd>kim@ubuntu:~$ echo 'multi</kbd>
+<kbd>&gt; line'</kbd>
+<samp>multi
+line</samp></pre>
+<p>큰따옴표 안에서 줄 끝의 역슬래시는 줄바꿈을 지우고 잇는 일을 해서 한 줄로 합쳐져 나와요. 작은따옴표는 안의 줄바꿈을 그대로 두어서 두 줄이 나와요.</p>
+</figure>
+<div class="try">
+<p>root가 /etc/httpd 디렉터리에 있을 때 프롬프트가 <code>[root@rocky httpd]#</code>로 보이려면 PS1을 어떻게 적어야 할까요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>PS1='[\u@\h \W]\$ '</code></p>
+<p>풀이 root, rocky, httpd를 차례로 <code>\u</code>, <code>\h</code>, <code>\W</code>로 쓰고 대괄호와 공백은 그대로 둬요. 폴더는 전체 경로(/etc/httpd)가 아니라 마지막 이름 httpd라서 <code>\w</code>가 아니라 <code>\W</code>예요. 끝의 기호는 root라서 #으로 바뀌는 <code>\$</code>예요.</p>
+</details>
+</div>
+
+<h3 id="k7-8">별칭, 히스토리, 명령 완성<span class="sub">alias, history, !!, Tab</span></h3>
+<p>자주 치는 긴 명령은 별칭(alias)으로 줄여요. <code>alias 이름='명령'</code>으로 만들고 인자 없이 <code>alias</code>만 치면 목록이 나오고 <code>unalias 이름</code>으로 지워요. 별칭은 그 셸에서만 살아요. 로그아웃하면 사라지므로 계속 쓰려면 <code>~/.bashrc</code>에 적어요. 대화형 셸에서만 동작해서 스크립트 안에서는 기본으로 풀리지 않아요. Rocky의 기본 <code>~/.bashrc</code>에는 <code>alias rm='rm -i'</code> 같은 줄이 있어서 root가 <code>rm</code>을 치면 지우기 전에 한 번 물어요.</p>
+<figure class="ex">
+<figcaption>alias 만들고 확인하고 지우기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ alias ll='ls -l'</kbd>
+<kbd>kim@ubuntu:~$ alias</kbd>
+<samp>alias ll='ls -l'</samp>
+<kbd>kim@ubuntu:~$ type ll</kbd>
+<samp>ll is aliased to `ls -l'</samp>
+<kbd>kim@ubuntu:~$ unalias ll</kbd>
+<kbd>kim@ubuntu:~$ type ll</kbd>
+<samp>bash: type: ll: not found</samp>
+<kbd>kim@ubuntu:~$ bash -c 'alias zz="echo hi"; zz'</kbd>
+<samp>bash: line 1: zz: command not found</samp></pre>
+<p><code>type</code>이 별칭이라고 알려 줘요. <code>unalias</code> 뒤에는 없는 명령이 돼요. 마지막 줄은 대화형이 아닌 셸(<code>bash -c</code>)이라 같은 줄에서 만든 별칭이 다음 명령에 적용되지 않아요. 스크립트에서 별칭을 쓰려면 <code>shopt -s expand_aliases</code>를 먼저 켜야 해요.</p>
+</figure>
+<p>히스토리(history)는 친 명령을 기억해 두는 기능이에요. 메모리에 <code>HISTSIZE</code>줄을 들고 있다가 셸이 끝날 때 <code>HISTFILE</code>(기본 <code>~/.bash_history</code>)에 덧붙여 써요. <code>history</code> 명령은 번호가 붙은 목록을 보여 주고 그 번호나 글자로 다시 불러요.</p>
+<div class="tbl"><table>
+<thead><tr><th>입력</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>history</code></th><td>전체 히스토리를 번호와 함께 출력</td></tr>
+<tr><th><code>history 5</code></th><td>마지막 5개만 출력</td></tr>
+<tr><th><code>!!</code></th><td>바로 앞 명령을 다시 실행</td></tr>
+<tr><th><code>!번호</code></th><td>그 번호의 명령을 실행(<code>!2</code>)</td></tr>
+<tr><th><code>!-n</code></th><td>n번째 앞 명령을 실행(<code>!-2</code>는 두 개 앞)</td></tr>
+<tr><th><code>!문자열</code></th><td>그 문자열로 시작하는 가장 최근 명령을 실행(<code>!ls</code>)</td></tr>
+<tr><th><code>!$</code></th><td>직전 명령의 마지막 인자</td></tr>
+<tr><th><code>!*</code></th><td>직전 명령의 인자 전부</td></tr>
+<tr><th><code>^a^b</code></th><td>직전 명령에서 a를 b로 바꿔 다시 실행</td></tr>
+<tr><th><code>history -c</code></th><td>메모리의 히스토리를 모두 지움</td></tr>
+<tr><th><code>history -d 번호</code></th><td>그 번호의 한 줄만 지움</td></tr>
+<tr><th><code>history -w</code></th><td>지금 메모리의 히스토리를 파일에 바로 씀</td></tr>
+<tr><th>Ctrl+R</th><td>글자를 치면서 과거 명령을 거꾸로 검색</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>history와 ! 로 명령 다시 불러오기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ echo one</kbd>
+<samp>one</samp>
+<kbd>kim@ubuntu:~$ echo two</kbd>
+<samp>two</samp>
+<kbd>kim@ubuntu:~$ ls /nonexist</kbd>
+<samp>ls: cannot access '/nonexist': No such file or directory</samp>
+<kbd>kim@ubuntu:~$ history 4</kbd>
+<samp>    1  echo one
+    2  echo two
+    3  ls /nonexist
+    4  history 4</samp>
+<kbd>kim@ubuntu:~$ !1</kbd>
+<samp>echo one
+one</samp>
+<kbd>kim@ubuntu:~$ !ls</kbd>
+<samp>ls /nonexist
+ls: cannot access '/nonexist': No such file or directory</samp>
+<kbd>kim@ubuntu:~$ echo apple banana</kbd>
+<samp>apple banana</samp>
+<kbd>kim@ubuntu:~$ echo !$</kbd>
+<samp>echo banana
+banana</samp></pre>
+<p><code>!1</code>은 1번 줄 <code>echo one</code>을 다시 실행하고 셸이 실제로 실행할 줄을 먼저 한 번 보여 줘요. <code>!ls</code>는 ls로 시작하는 가장 최근 명령이에요. <code>!$</code>는 직전 명령 <code>echo apple banana</code>의 마지막 인자 banana를 가져와요. 이 단축은 이전에 입력한 장문 경로를 다시 쓸 때 편해요.</p>
+</figure>
+<p>줄 편집과 명령 완성은 키로 해요. 파일 이름이나 명령 이름의 앞부분만 치고 Tab을 누르면 나머지를 채우고 후보가 여럿이면 Tab을 한 번 더 눌러 목록을 봐요. 이름이 길어도 몇 글자만 치면 되고 오타도 줄어요. bash의 줄 편집은 readline이 맡고 기본은 emacs 키 묶음이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>키</th><th>동작</th></tr></thead>
+<tbody>
+<tr><th>Tab</th><td>명령, 파일, 변수 이름 자동 완성(두 번이면 후보 목록)</td></tr>
+<tr><th>Ctrl+A / Ctrl+E</th><td>줄 맨 앞 / 맨 끝으로 이동</td></tr>
+<tr><th>Ctrl+U / Ctrl+K</th><td>커서 앞쪽 전부 / 뒤쪽 전부 지우기</td></tr>
+<tr><th>Ctrl+W</th><td>커서 앞의 한 단어 지우기</td></tr>
+<tr><th>Ctrl+Y</th><td>마지막에 지운 글을 붙여 넣기</td></tr>
+<tr><th>Ctrl+L</th><td>화면 지우기(<code>clear</code>와 같아요)</td></tr>
+<tr><th>Ctrl+R</th><td>히스토리 거꾸로 검색</td></tr>
+<tr><th>Ctrl+D</th><td>입력의 끝(EOF). 빈 프롬프트에서는 셸을 종료해요</td></tr>
+<tr><th>Ctrl+C</th><td>실행 중인 명령에 인터럽트 신호 보내기</td></tr>
+<tr><th>위, 아래 방향키</th><td>히스토리를 앞뒤로 넘기기</td></tr>
+</tbody></table></div>
+<p class="tip">"바로 앞에 친 명령을 다시 실행하는 것은?"은 <code>!!</code>이고 "마지막 인자를 재사용"은 <code>!$</code>예요. 후기에는 alias를 영구 적용하는 방법으로 <code>~/.bashrc</code>에 적는다는 꼴이 나왔다고 해요.</p>
+<div class="mix"><h4>HISTSIZE와 HISTFILESIZE</h4>
+<p><code>HISTSIZE</code>는 현재 셸이 메모리에 기억하는 줄 수이고 <code>HISTFILESIZE</code>는 히스토리 파일(<code>~/.bash_history</code>)에 남기는 줄 수예요. 셸이 끝날 때 메모리 쪽 내용이 파일에 합쳐지고 파일이 <code>HISTFILESIZE</code>를 넘으면 오래된 줄부터 잘려요.</p></div>
+
+<h3 id="k7-9">표준 입출력과 리다이렉션<span class="sub">&gt; &gt;&gt; &lt; 2&gt; 2&gt;&amp;1 &amp;&gt; /dev/null</span></h3>
+<p>모든 프로세스는 시작할 때 세 개의 통로를 받아요. 표준 입력(stdin, 0번), 표준 출력(stdout, 1번), 표준 오류(stderr, 2번)이고 번호를 파일 기술자(file descriptor)라고 해요. 키보드로 들어온 입력은 0번으로 읽고 결과는 1번으로 써서 화면으로 가고 오류 메시지는 2번으로 써서 역시 화면으로 가요. 화면에서는 1번과 2번이 같은 곳에 섞여 보이지만 둘은 따로 흘러요. 리다이렉션(redirection)은 이 통로가 가는 곳을 파일로 바꿔 끼우는 일이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>기호</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>&gt; 파일</code></th><td>표준 출력을 파일에 덮어써요. 파일이 없으면 만들고 있으면 비우고 써요</td></tr>
+<tr><th><code>&gt;&gt; 파일</code></th><td>표준 출력을 파일 끝에 덧붙여요</td></tr>
+<tr><th><code>&lt; 파일</code></th><td>파일을 표준 입력으로 읽어요</td></tr>
+<tr><th><code>2&gt; 파일</code></th><td>표준 오류를 파일에 덮어써요. <code>2&gt;&gt;</code>는 덧붙여요</td></tr>
+<tr><th><code>2&gt;&amp;1</code></th><td>표준 오류(2)를 지금 표준 출력(1)이 가는 곳으로 보내요</td></tr>
+<tr><th><code>&amp;&gt; 파일</code></th><td>표준 출력과 표준 오류를 한 파일에 담아요(bash 전용, <code>&gt; 파일 2&gt;&amp;1</code>과 같아요)</td></tr>
+<tr><th><code>&gt; /dev/null</code></th><td>출력을 버려요. /dev/null은 쓰는 것을 전부 삼키고 읽으면 빈 파일처럼 나오는 장치예요</td></tr>
+<tr><th><code>&lt;&lt; 낱말</code></th><td>here document. 낱말 줄이 나올 때까지의 글을 입력으로 넘겨요</td></tr>
+<tr><th><code>&lt;&lt;&lt; "글"</code></th><td>here string. 글 한 줄을 입력으로 넘겨요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>덮어쓰기와 덧붙이기, 오류 따로 받기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ echo hi &gt; o.txt; echo more &gt;&gt; o.txt; cat o.txt</kbd>
+<samp>hi
+more</samp>
+<kbd>kim@ubuntu:~$ echo x &gt; o.txt; echo y &gt; o.txt; cat o.txt</kbd>
+<samp>y</samp>
+<kbd>kim@ubuntu:~$ ls nofile 2&gt; err.txt; cat err.txt</kbd>
+<samp>ls: cannot access 'nofile': No such file or directory</samp>
+<kbd>kim@ubuntu:~$ ls nofile o.txt &gt; out.txt 2&gt;&amp;1; cat out.txt</kbd>
+<samp>ls: cannot access 'nofile': No such file or directory
+o.txt</samp>
+<kbd>kim@ubuntu:~$ ls nofile o.txt 2&gt;/dev/null</kbd>
+<samp>o.txt</samp>
+<kbd>kim@ubuntu:~$ wc -l &lt; o.txt</kbd>
+<samp>1</samp></pre>
+<p>첫 줄에서 <code>&gt;</code>가 파일을 새로 쓰고 <code>&gt;&gt;</code>가 끝에 붙여서 두 줄이 남았어요. 둘째 줄은 같은 파일에 <code>&gt;</code>를 두 번 써서 앞 내용 x는 사라지고 y만 남아요. 오류는 번호 2로 나가서 <code>&gt;</code>만으로는 파일에 안 잡혀요. <code>2&gt;&amp;1</code>은 오류를 표준 출력이 가는 곳으로 합쳐서 둘 다 out.txt에 담아요. <code>2&gt;/dev/null</code>은 오류만 버려서 정상 결과만 화면에 남아요. <code>wc -l &lt; o.txt</code>는 파일 이름을 인자로 받지 않고 표준 입력에서 읽어서 줄 수만 출력해요.</p>
+</figure>
+<p>리다이렉션을 여러 개 쓸 때는 왼쪽부터 순서대로 적용돼요. <code>2&gt;&amp;1</code>은 "지금 1번이 가는 곳"을 복사하므로 앞뒤 순서가 결과를 바꿔요.</p>
+<figure class="ex">
+<figcaption>2&gt;&amp;1의 위치에 따라 달라지는 결과</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ ls nofile o.txt &gt; only.txt 2&gt;&amp;1</kbd>
+<kbd>kim@ubuntu:~$ cat only.txt</kbd>
+<samp>ls: cannot access 'nofile': No such file or directory
+o.txt</samp>
+<kbd>kim@ubuntu:~$ ls nofile o.txt 2&gt;&amp;1 &gt; only2.txt</kbd>
+<samp>ls: cannot access 'nofile': No such file or directory</samp>
+<kbd>kim@ubuntu:~$ cat only2.txt</kbd>
+<samp>o.txt</samp></pre>
+<p>첫 명령은 <code>&gt;</code>로 1번을 파일로 돌린 뒤 <code>2&gt;&amp;1</code>로 2번도 파일 쪽에 붙여서 둘 다 파일에 가요. 둘째 명령은 <code>2&gt;&amp;1</code>을 먼저 써서 2번이 아직 화면인 1번을 따라간 뒤에 1번만 파일로 돌려서 오류는 화면에 남고 정상 결과만 파일에 가요.</p>
+</figure>
+<p>실수로 기존 파일을 덮어쓰는 일은 <code>set -C</code>(noclobber)로 막아요. 켜 두면 이미 있는 파일에 <code>&gt;</code>를 쓸 때 거절하고 정말 덮어쓰려면 <code>&gt;|</code>를 써요. 빈 파일을 만들거나 기존 파일을 0바이트로 비울 때는 <code>: &gt; 파일</code>이나 <code>&gt; 파일</code>만 써요.</p>
+<figure class="ex">
+<figcaption>noclobber와 here document</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ set -C</kbd>
+<kbd>kim@ubuntu:~$ echo a &gt; o.txt</kbd>
+<samp>bash: o.txt: cannot overwrite existing file</samp>
+<kbd>kim@ubuntu:~$ echo a &gt;| o.txt; set +C</kbd>
+<kbd>kim@ubuntu:~$ cat &lt;&lt;EOT</kbd>
+<kbd>&gt; home is $HOME</kbd>
+<kbd>&gt; EOT</kbd>
+<samp>home is /home/kim</samp>
+<kbd>kim@ubuntu:~$ cat &lt;&lt;'EOT'</kbd>
+<kbd>&gt; home is $HOME</kbd>
+<kbd>&gt; EOT</kbd>
+<samp>home is $HOME</samp></pre>
+<p><code>set -C</code>를 켜면 있는 파일을 덮는 <code>&gt;</code>가 거절되고 <code>&gt;|</code>는 허용돼요. here document는 끝 낱말(EOT) 줄이 나올 때까지를 명령의 입력으로 넘겨요. 낱말에 따옴표가 없으면 안의 <code>$HOME</code>이 풀리고 따옴표를 붙이면 글자 그대로예요.</p>
+</figure>
+<p class="tip">리다이렉션 문제는 두 가지 꼴이에요. 하나는 기호의 뜻(<code>&gt;</code> 덮어쓰기, <code>&gt;&gt;</code> 추가, <code>2&gt;</code> 오류, <code>2&gt;&amp;1</code> 합치기)을 짝짓는 문제이고 다른 하나는 <code>ls nofile 2&gt;&amp;1 &gt; f</code>처럼 순서가 바뀐 줄에서 파일에 무엇이 남는지 읽는 문제예요. 왼쪽부터 한 칸씩 따라가요.</p>
+<div class="try">
+<p>디렉터리에 a.txt만 있다. <code>ls a.txt b.txt 2&gt;&amp;1 &gt; r.txt</code>를 실행했을 때 화면에 나오는 줄과 r.txt에 담기는 내용을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 화면에 <code>ls: cannot access 'b.txt': No such file or directory</code>, r.txt에는 <code>a.txt</code></p>
+<p>풀이 왼쪽부터 적용해요. 먼저 <code>2&gt;&amp;1</code>로 오류가 지금 표준 출력이 가는 곳(화면)에 붙어요. 그다음 <code>&gt; r.txt</code>가 표준 출력만 파일로 돌려요. 오류는 이미 화면에 붙었으니 화면에 남고 정상 출력 a.txt만 r.txt에 가요.</p>
+</details>
+</div>
+
+<h3 id="k7-10">파이프, tee, xargs<span class="sub">명령의 출력을 다음 명령의 입력으로 잇기</span></h3>
+<p>파이프(pipe, <code>|</code>)는 앞 명령의 표준 출력을 뒤 명령의 표준 입력에 바로 연결해요. 중간 파일 없이 작은 명령을 레고처럼 이어서 큰 일을 해요. <code>ls /etc | head -3</code>은 ls의 긴 결과를 head가 받아서 세 줄만 남겨요. 파이프가 잇는 것은 표준 출력(1번)뿐이라 오류 메시지(2번)는 그대로 화면에 나가요. 오류까지 잇고 싶으면 <code>2&gt;&amp;1 |</code>나 줄여서 <code>|&amp;</code>를 써요.</p>
+<figure class="ex">
+<figcaption>파이프로 정렬하고 세기, 오류는 파이프를 통과하지 못함</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ printf 'b\na\nc\na\n' | sort | uniq -c</kbd>
+<samp>      2 a
+      1 b
+      1 c</samp>
+<kbd>kim@ubuntu:~$ ls nonexist | wc -l</kbd>
+<samp>ls: cannot access 'nonexist': No such file or directory
+0</samp>
+<kbd>kim@ubuntu:~$ ls nonexist 2&gt;&amp;1 | wc -l</kbd>
+<samp>1</samp></pre>
+<p><code>uniq</code>는 이웃한 같은 줄만 합치므로 <code>sort</code>를 먼저 거쳐요. 둘째 줄은 오류가 파이프에 들어가지 못하고 화면에 바로 나와서 wc는 0줄을 세요. 셋째 줄처럼 <code>2&gt;&amp;1</code>을 앞에 붙이면 오류도 파이프로 흘러 1줄이 돼요.</p>
+</figure>
+<p><code>tee</code>는 입력을 받아서 화면(표준 출력)과 파일에 동시에 써요. 파이프 중간에 끼워서 결과를 저장하면서 계속 흘려보낼 때 써요. 파일에 덮어쓰는 것이 기본이고 <code>-a</code>를 주면 덧붙여요. 이름이 영문자 T 모양 배관 이음에서 왔어요.</p>
+<figure class="ex">
+<figcaption>tee로 중간 결과를 파일에 남기기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ ls /etc | head -3 | tee top3.txt | wc -l</kbd>
+<samp>3</samp>
+<kbd>kim@ubuntu:~$ cat top3.txt</kbd>
+<samp>PackageKit
+X11
+adduser.conf</samp>
+<kbd>kim@ubuntu:~$ echo x | tee -a top3.txt &gt; /dev/null; tail -1 top3.txt</kbd>
+<samp>x</samp></pre>
+<p>첫 줄은 세 줄을 top3.txt에 저장하면서 wc에도 넘겨 3이 나와요. <code>tee -a</code>는 파일 끝에 붙이고 <code>&gt; /dev/null</code>로 화면 출력은 버렸어요. 관리자 권한이 필요한 파일에 쓸 때 <code>echo 값 | sudo tee 파일</code>로 쓰는 것도 <code>tee</code>의 쓰임이에요. <code>sudo echo 값 &gt; 파일</code>은 리다이렉션을 일반 사용자 셸이 하기 때문에 권한 오류가 나요.</p>
+</figure>
+<p><code>xargs</code>는 표준 입력으로 들어온 글을 다른 명령의 인자로 바꿔 줘요. <code>rm</code>, <code>ls</code>, <code>echo</code> 같은 명령은 파일 이름을 인자로 받지 입력으로 읽지 않아서 파이프만으로는 이름을 넘길 수 없어요. 그 사이를 <code>xargs</code>가 이어요. 인자 없이 쓰면 <code>echo</code>를 실행해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>-n 숫자</th><td>한 번에 넘기는 인자 수. <code>-n 1</code>이면 인자마다 명령을 한 번씩 실행해요</td></tr>
+<tr><th>-I {}</th><td>입력 한 줄을 {} 자리에 끼워 넣어요. 자동으로 줄 단위로 실행해요</td></tr>
+<tr><th>-0</th><td>입력 구분을 널 문자로 읽어요. <code>find -print0</code>과 짝이고 공백이 든 이름을 안전하게 넘겨요</td></tr>
+<tr><th>-r</th><td>입력이 비었으면 명령을 실행하지 않아요(GNU xargs)</td></tr>
+<tr><th>-p</th><td>실행 전에 매번 물어봐요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>xargs로 인자 만들어 넘기기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ printf 'a\nb\nc\n' | xargs echo</kbd>
+<samp>a b c</samp>
+<kbd>kim@ubuntu:~$ printf 'a\nb\nc\n' | xargs -n 1 echo</kbd>
+<samp>a
+b
+c</samp>
+<kbd>kim@ubuntu:~$ printf 'a\nb\nc\n' | xargs -I{} echo file-{}</kbd>
+<samp>file-a
+file-b
+file-c</samp>
+<kbd>kim@ubuntu:~$ printf 'a\nb\n' | xargs -I{} touch {}.t; ls *.t</kbd>
+<samp>a.t  b.t</samp>
+<kbd>kim@ubuntu:~$ find . -name '*.t' | xargs rm; ls *.t</kbd>
+<samp>ls: cannot access '*.t': No such file or directory</samp></pre>
+<p>첫 줄은 세 줄이 한 줄의 인자 셋으로 합쳐져 <code>echo a b c</code>가 한 번 실행돼요. <code>-n 1</code>은 인자마다 따로 실행하므로 세 줄이 나와요. <code>-I{}</code>는 줄마다 {}를 바꿔서 세 번 실행하고 마지막 줄은 이름을 만들어 파일을 하나씩 생성해요. <code>find</code>가 찾은 파일을 <code>xargs rm</code>으로 지우는 흐름이 가장 흔한 쓰임이에요.</p>
+</figure>
+<div class="mix"><h4>xargs와 $( ) 명령 치환</h4>
+<p><code>rm $(find . -name '*.t')</code>와 <code>find . -name '*.t' | xargs rm</code>은 같은 일을 해요. 앞은 find의 출력 전체를 셸이 한 번에 인자로 펼치므로 파일이 아주 많으면 인자 길이 한도에 걸리고 뒤는 xargs가 나누어서 여러 번 실행해서 안전해요. 둘 다 공백이 든 이름은 쪼개요. 그럴 때는 <code>find ... -print0 | xargs -0</code>이에요.</p></div>
+
+<h3 id="k7-11">따옴표 세 종류와 명령 치환<span class="sub">작은따옴표, 큰따옴표, 역따옴표, $( )</span></h3>
+<p>셸은 줄을 읽으면서 <code>$</code>, <code>*</code>, 공백 같은 글자에 특별한 뜻을 줘요. 따옴표는 그 뜻을 얼마나 꺼 줄지를 정해요. 세 종류가 있고 시험이 가장 자주 비교를 묻는 것이 이 셋이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>따옴표</th><th>이름</th><th>안에서 풀리는 것</th></tr></thead>
+<tbody>
+<tr><th><code>' '</code></th><td>작은따옴표(강한 인용)</td><td>아무것도 풀리지 않아요. 안의 글자가 그대로 나가요</td></tr>
+<tr><th><code>" "</code></th><td>큰따옴표(약한 인용)</td><td><code>$변수</code>, <code>$( )</code>, 역따옴표, <code>\</code> 이스케이프만 풀려요. 별표와 공백의 뜻은 꺼져요</td></tr>
+<tr><th><code>` `</code></th><td>역따옴표(backtick)</td><td>안의 명령을 실행하고 출력으로 바뀌어요. <code>$( )</code>와 같은 일이에요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>같은 글을 세 가지 따옴표로 감싸 보기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ N=3; echo "$N" '$N' \$N</kbd>
+<samp>3 $N $N</samp>
+<kbd>kim@ubuntu:~$ echo "a  b" 'a  b' a  b</kbd>
+<samp>a  b a  b a b</samp>
+<kbd>kim@ubuntu:~$ echo "cost: \$5 and \"q\""</kbd>
+<samp>cost: $5 and "q"</samp>
+<kbd>kim@ubuntu:~$ echo 'it'"'"'s'</kbd>
+<samp>it's</samp>
+<kbd>kim@ubuntu:~$ echo "`echo hi` $(echo hi)"</kbd>
+<samp>hi hi</samp>
+<kbd>kim@ubuntu:~$ echo '`echo hi`'</kbd>
+<samp>`echo hi`</samp></pre>
+<p>첫 줄은 큰따옴표 안의 <code>$N</code>이 3으로 풀리고 작은따옴표와 역슬래시 쪽은 글자 그대로예요. 둘째 줄은 공백이 두 개 든 글이 따옴표 안에서는 그대로 두 칸이고 따옴표가 없으면 셸이 공백으로 단어를 나눠 echo가 한 칸으로 이어 찍어요. 셋째 줄은 큰따옴표 안에서 <code>\$</code>와 <code>\"</code>로 특별한 글자를 글자로 만들었어요. 작은따옴표 안에 작은따옴표를 넣을 방법이 없어서 넷째 줄처럼 따옴표를 닫고 큰따옴표로 하나 끼워요. 마지막 줄은 작은따옴표 안의 역따옴표가 실행되지 않고 글자로 남아요.</p>
+</figure>
+<p>명령 치환(command substitution)은 명령의 출력을 그 자리에 끼워 넣는 기능이에요. 문법이 둘이에요. 옛 꼴은 역따옴표 <code>`명령`</code>이고 새 꼴은 <code>$(명령)</code>이에요. 둘의 결과는 같지만 <code>$( )</code>는 안에 또 <code>$( )</code>를 넣을 수 있고 눈으로 구분하기 쉬워서 권장해요. 역따옴표는 작은따옴표와 모양이 비슷해서 헷갈리고 겹쳐 쓰려면 역슬래시를 덧붙여야 해요.</p>
+<figure class="ex">
+<figcaption>명령 치환과 산술 확장</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ d=$(echo abc | tr a-z A-Z); echo $d</kbd>
+<samp>ABC</samp>
+<kbd>kim@ubuntu:~$ echo "nested $(echo $(echo deep))"</kbd>
+<samp>nested deep</samp>
+<kbd>kim@ubuntu:~$ echo "$((3 + 4 * 2)) ${#d}"</kbd>
+<samp>11 3</samp>
+<kbd>kim@ubuntu:~$ f="a b.txt"; touch "$f"; ls "$f"</kbd>
+<samp>a b.txt</samp>
+<kbd>kim@ubuntu:~$ ls $f</kbd>
+<samp>ls: cannot access 'a': No such file or directory
+ls: cannot access 'b.txt': No such file or directory</samp></pre>
+<p>첫 줄은 <code>tr</code>의 출력 ABC가 변수에 담겨요. 둘째 줄은 <code>$( )</code> 안에 <code>$( )</code>를 한 번 더 넣었어요. 셋째 줄에서 <code>$((3 + 4 * 2))</code>는 곱셈을 먼저 해서 11이고 <code>${#d}</code>는 ABC의 글자 수 3이에요. 마지막 두 줄이 큰따옴표의 실무 가치예요. 변수 값에 공백이 있으면 따옴표 없이는 단어 둘로 쪼개져서 파일 둘을 찾으려 해요. 변수는 습관으로 큰따옴표를 씌워요.</p>
+</figure>
+<p class="tip">"N=3일 때 <code>echo '$N'</code>의 결과는?"처럼 따옴표에 따른 출력을 고르는 꼴이에요. 작은따옴표는 <code>$N</code>, 큰따옴표는 <code>3</code>, 따옴표 없는 <code>$N</code>도 <code>3</code>이에요. 명령 치환에서는 <code>$(date)</code>와 <code>`date`</code>가 같다는 점을 묻고 <code>'date'</code>는 글자 date라는 함정이 같이 나와요.</p>
+<div class="mix"><h4>역따옴표와 작은따옴표</h4>
+<p>키보드에서 역따옴표 <code>`</code>는 보통 숫자 1 왼쪽에 있고 작은따옴표 <code>'</code>는 엔터 왼쪽에 있어요. 모양이 비슷해도 역할이 정반대예요. 작은따옴표는 안을 풀지 않고 역따옴표는 안의 명령을 실행해서 결과로 바꿔요.</p></div>
+<div class="try">
+<p><code>n=5</code>일 때 다음 세 줄의 출력을 각각 쓰세요. (가) <code>echo "n+1=$((n+1))"</code> (나) <code>echo 'n+1=$((n+1))'</code> (다) <code>echo "today is `echo date`"</code></p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (가) <code>n+1=6</code> (나) <code>n+1=$((n+1))</code> (다) <code>today is date</code></p>
+<p>풀이 (가)는 큰따옴표 안에서 산술 확장이 풀려서 6이에요. (나)는 작은따옴표라 글자 그대로예요. (다)는 큰따옴표 안의 역따옴표가 <code>echo date</code>를 실행하고 그 출력인 글자 date로 바뀌어요. 날짜를 출력하려면 <code>`date`</code>여야 해요.</p>
+</details>
+</div>
+
+<h3 id="k7-12">명령 연결과 메타문자, 이스케이프<span class="sub">; &amp;&amp; || &amp; 와 * ? [ ] { } ~ \</span></h3>
+<p>한 줄에 명령 여러 개를 쓰는 방법이 있어요. 연산자마다 다음 명령을 실행하는 조건이 달라요. 조건은 앞 명령의 종료 상태(<code>$?</code>)로 판단하고 0이 성공이고 0이 아니면 실패예요. 다른 언어와 반대여서 시험이 곧잘 이 방향을 속여요.</p>
+<div class="tbl"><table>
+<thead><tr><th>연산자</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>a ; b</code></th><td>a가 끝나면 성공이든 실패든 b를 실행</td></tr>
+<tr><th><code>a &amp;&amp; b</code></th><td>a가 성공했을 때만 b를 실행(AND)</td></tr>
+<tr><th><code>a || b</code></th><td>a가 실패했을 때만 b를 실행(OR)</td></tr>
+<tr><th><code>a &amp;</code></th><td>a를 백그라운드로 보내고 바로 다음 줄로 돌아와요</td></tr>
+<tr><th><code>(a; b)</code></th><td>자식 셸(서브셸)에서 묶어 실행해요. 안에서 <code>cd</code>를 해도 바깥 폴더는 안 바뀌어요</td></tr>
+<tr><th><code>{ a; b; }</code></th><td>현재 셸에서 묶어요. 앞뒤 공백과 끝의 세미콜론이 필요해요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>종료 상태에 따라 갈리는 &amp;&amp;와 ||</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ true; echo $?; false; echo $?</kbd>
+<samp>0
+1</samp>
+<kbd>kim@ubuntu:~$ false &amp;&amp; echo A || echo B</kbd>
+<samp>B</samp>
+<kbd>kim@ubuntu:~$ true &amp;&amp; echo A || echo B</kbd>
+<samp>A</samp>
+<kbd>kim@ubuntu:~$ true || echo A &amp;&amp; echo B</kbd>
+<samp>B</samp>
+<kbd>kim@ubuntu:~$ mkdir d1 &amp;&amp; cd d1 &amp;&amp; pwd</kbd>
+<samp>/home/kim/d1</samp>
+<kbd>kim@ubuntu:~$ (cd /tmp &amp;&amp; pwd); pwd</kbd>
+<samp>/tmp
+/home/kim/d1</samp></pre>
+<p>둘째 줄에서 <code>false</code>가 실패라 <code>&amp;&amp;</code> 뒤의 A를 건너뛰고 결과는 여전히 실패 상태라서 <code>||</code> 뒤의 B가 실행돼요. 셋째 줄은 true라서 A가 나오고 이어서 성공 상태이므로 <code>||</code> 뒤는 건너뛰어요. 넷째 줄이 함정이에요. <code>&amp;&amp;</code>와 <code>||</code>는 우선순위가 같고 왼쪽부터 묶여요. <code>true || echo A</code>는 A를 건너뛰고 성공 상태를 그대로 두어서 <code>&amp;&amp; echo B</code>가 실행돼요. <code>mkdir d1 &amp;&amp; cd d1 &amp;&amp; pwd</code>는 앞이 성공할 때만 이어 가는 가장 흔한 꼴이에요. 괄호로 묶은 <code>cd</code>는 자식 셸에서 일어나서 바깥은 그대로예요.</p>
+</figure>
+<p>메타문자(metacharacter)는 셸이 글자 그대로 받지 않고 특별한 뜻으로 해석하는 글자예요. 파일 이름 패턴을 만드는 글자를 와일드카드(glob 패턴)라고 하고 셸이 명령을 실행하기 전에 일치하는 이름으로 펼쳐요.</p>
+<div class="tbl"><table>
+<thead><tr><th>글자</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th><code>*</code></th><td>0개 이상의 아무 글자</td><td><code>*.txt</code>는 a1.txt, b1.txt</td></tr>
+<tr><th><code>?</code></th><td>아무 글자 정확히 하나</td><td><code>?1.txt</code>는 a1.txt, b1.txt(ab1.txt는 아님)</td></tr>
+<tr><th><code>[abc]</code></th><td>괄호 안 글자 중 하나</td><td><code>[ab]1.txt</code></td></tr>
+<tr><th><code>[a-c]</code></th><td>범위 중 하나</td><td><code>[a-b]*.txt</code></td></tr>
+<tr><th><code>[!a]</code>, <code>[^a]</code></th><td>괄호 안 글자가 아닌 하나</td><td><code>[!a]*</code></td></tr>
+<tr><th><code>{x,y}</code></th><td>쉼표로 나열한 낱말을 차례로 펼침(파일 이름과 무관)</td><td><code>file{1..3}.c</code>는 file1.c file2.c file3.c</td></tr>
+<tr><th><code>~</code></th><td>홈 디렉터리 경로</td><td><code>~/doc</code>, <code>~lee</code>는 lee의 홈</td></tr>
+<tr><th><code>\</code></th><td>바로 뒤 한 글자의 특별한 뜻을 끔(이스케이프)</td><td><code>echo \*</code>은 * 글자</td></tr>
+<tr><th><code>$</code></th><td>변수, 명령 치환, 산술을 시작</td><td><code>$HOME</code>, <code>$(date)</code></td></tr>
+<tr><th><code>#</code></th><td>단어 앞에 쓰면 그 뒤는 주석</td><td><code>ls # 목록</code></td></tr>
+<tr><th><code>! </code></th><td>히스토리 확장, 또는 종료 상태 뒤집기</td><td><code>!!</code>, <code>! false</code></td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>와일드카드가 파일 이름으로 펼쳐지는 모양</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ touch a1.txt a2.txt b1.txt c.log .hid</kbd>
+<kbd>kim@ubuntu:~$ echo *.txt</kbd>
+<samp>a1.txt a2.txt b1.txt</samp>
+<kbd>kim@ubuntu:~$ echo ?1.txt; echo [ab]1.txt; echo [!a]*</kbd>
+<samp>a1.txt b1.txt
+a1.txt b1.txt
+b1.txt c.log</samp>
+<kbd>kim@ubuntu:~$ echo {x,y,z}; echo file{1..3}.c; echo a{b,c}d</kbd>
+<samp>x y z
+file1.c file2.c file3.c
+abd acd</samp>
+<kbd>kim@ubuntu:~$ echo "*" '*' \* ; echo *.nomatch</kbd>
+<samp>* * *
+*.nomatch</samp>
+<kbd>kim@ubuntu:~$ echo ~; echo "~"</kbd>
+<samp>/home/kim
+~</samp></pre>
+<p>점으로 시작하는 숨김 파일 .hid는 <code>*</code>에 잡히지 않아요. 이름이 일치하는 파일이 없으면 패턴이 글자 그대로 남아서 마지막 줄 근처처럼 <code>*.nomatch</code>가 그대로 출력돼요. 중괄호 펼침은 파일을 검사하지 않고 글자만 만들어요. 틸데는 따옴표 안에서는 풀리지 않아요.</p>
+</figure>
+<p>역슬래시는 한 글자만 이스케이프해요. 줄 끝에 쓰면 줄바꿈의 뜻을 꺼서 다음 줄과 한 줄로 이어요. 긴 명령을 나눠 적을 때 쓰고 그때 <code>PS2</code>(<code>&gt; </code>)가 나와요. 공백이 든 이름은 <code>a\ b</code>처럼 역슬래시를 앞에 붙이거나 따옴표로 감싸요.</p>
+<div class="mix"><h4>와일드카드와 정규 표현식</h4>
+<p>셸의 <code>*</code>는 "아무 글자 여러 개"이고 정규 표현식(grep의 패턴)의 <code>*</code>는 "앞 글자를 0번 이상 반복"이에요. 같은 글자인데 뜻이 달라요. 셸 패턴은 파일 이름 전체를 맞추고 정규 표현식은 줄 안에서 일부를 찾아요. <code>ls *.txt</code>는 셸이, <code>grep 'a*' file</code>은 grep이 해석해요.</p></div>
+<div class="try">
+<p>디렉터리에 a1, a2, a10, b1, ab 다섯 파일이 있다. <code>echo a?</code>와 <code>echo a*</code>와 <code>echo [ab]1</code>의 출력을 각각 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>a1 a2 ab</code>, <code>a1 a10 a2 ab</code>, <code>a1 b1</code></p>
+<p>풀이 <code>a?</code>는 a 뒤에 글자 정확히 하나라서 a1, a2, ab예요(a10은 두 글자 뒤라 제외). <code>a*</code>는 a로 시작하는 전부라 네 개이고 사전 순서에서 a1, a10, a2, ab 순이에요. <code>[ab]1</code>은 첫 글자가 a나 b이고 끝이 1인 두 글자라 a1, b1이에요.</p>
+</details>
+</div>
+
+<h3 id="k7-13">셸 스크립트 기초<span class="sub">#!, 실행 권한, 위치 매개변수</span></h3>
+<p>셸 스크립트(shell script)는 셸 명령을 줄마다 적은 텍스트 파일이에요. 사람이 매번 치던 일을 파일에 모아서 반복 실행해요. 첫 줄의 <code>#!</code>(shebang)은 이 파일을 어느 프로그램으로 해석할지 알려요. <code>#!/bin/bash</code>면 bash가 읽고 <code>#!/bin/sh</code>면 sh가 읽어요. 이 줄을 빼면 지금 셸이 읽어요. 첫 글자가 #이므로 나머지 줄에서는 주석으로 보여요.</p>
+<p>실행하는 방법은 세 가지예요. 결과가 같아 보여도 새 셸을 띄우는지, 실행 권한이 필요한지가 달라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>방법</th><th>실행 권한(x)</th><th>어떻게 도나</th></tr></thead>
+<tbody>
+<tr><th><code>./a.sh</code></th><td>필요</td><td>#! 줄에 적힌 셸을 자식으로 띄워 실행해요. 경로를 붙이지 않으면 PATH에서 찾아요</td></tr>
+<tr><th><code>bash a.sh</code></th><td>필요 없음(읽기만 가능하면 돼요)</td><td>bash를 직접 띄워 파일을 읽혀요. #! 줄은 주석 취급이에요</td></tr>
+<tr><th><code>source a.sh</code>, <code>. a.sh</code></th><td>필요 없음</td><td>새 셸 없이 현재 셸에서 실행해요. 변수와 cd가 그대로 남아요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>실행 권한이 없을 때와 있을 때</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ cat t.sh</kbd>
+<samp>#!/bin/bash
+echo hi</samp>
+<kbd>kim@ubuntu:~$ ./t.sh</kbd>
+<samp>bash: ./t.sh: Permission denied</samp>
+<kbd>kim@ubuntu:~$ echo $?</kbd>
+<samp>126</samp>
+<kbd>kim@ubuntu:~$ bash t.sh</kbd>
+<samp>hi</samp>
+<kbd>kim@ubuntu:~$ chmod +x t.sh; ./t.sh</kbd>
+<samp>hi</samp>
+<kbd>kim@ubuntu:~$ t.sh</kbd>
+<samp>bash: t.sh: command not found</samp>
+<kbd>kim@ubuntu:~$ echo $?</kbd>
+<samp>127</samp></pre>
+<p>새 파일은 실행 권한이 없어서 <code>./t.sh</code>가 거절돼요. 이때 종료 상태는 126(실행할 수 없음)이에요. <code>bash t.sh</code>는 권한과 상관없이 돌아요. <code>chmod +x</code>를 한 뒤에는 <code>./t.sh</code>가 돌지만 이름만 치면 PATH에서 찾아서 127(명령을 찾을 수 없음)이에요.</p>
+</figure>
+<p>스크립트가 받는 인자와 상태는 이름이 정해진 특수 변수로 읽어요. 이 변수를 위치 매개변수(positional parameter)라고 하고 시험이 값을 직접 읽어 보게 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>변수</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>$0</code></th><td>실행한 스크립트 이름(친 그대로의 경로)</td></tr>
+<tr><th><code>$1</code>, <code>$2</code>, ... <code>${10}</code></th><td>첫째, 둘째 인자. 열 번째부터는 중괄호가 필요해요</td></tr>
+<tr><th><code>$#</code></th><td>인자의 개수</td></tr>
+<tr><th><code>$@</code></th><td>모든 인자. 큰따옴표로 감싸면 인자 하나하나가 따로 보존돼요</td></tr>
+<tr><th><code>$*</code></th><td>모든 인자. 큰따옴표로 감싸면 한 덩어리 문자열이 돼요</td></tr>
+<tr><th><code>$?</code></th><td>직전 명령의 종료 상태</td></tr>
+<tr><th><code>$$</code></th><td>현재 셸의 PID</td></tr>
+<tr><th><code>$!</code></th><td>마지막으로 백그라운드로 보낸 프로세스의 PID</td></tr>
+<tr><th><code>shift</code></th><td>인자를 한 칸씩 앞으로 당겨요($2가 $1이 되고 $#가 하나 줄어요)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>인자를 받아 읽는 스크립트</figcaption>
+<pre class="run" data-tool="args.sh">#!/bin/bash
+echo "name=$0 count=$# first=$1 second=$2"
+for a in "$@"; do echo "[$a]"; done
+false
+echo "last=$?"
+shift
+echo "after shift: $1 count=$#"</pre>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ bash args.sh one "two words" three</kbd>
+<samp>name=args.sh count=3 first=one second=two words
+[one]
+[two words]
+[three]
+last=1
+after shift: two words count=2</samp></pre>
+<p>따옴표로 묶은 "two words"가 인자 하나라서 count가 4가 아니라 3이에요. 따옴표로 감싼 <code>"$@"</code>는 인자 경계를 지켜서 반복문이 세 번 돌아요. <code>$?</code>는 바로 앞 명령 <code>false</code>의 상태 1이에요. <code>shift</code> 뒤에는 첫 인자 one이 사라지고 two words가 $1이 돼요.</p>
+</figure>
+<div class="mix"><h4>"$@"와 "$*"</h4>
+<p>인자가 "a b"와 c 두 개일 때 <code>for v in "$@"</code>는 두 번 돌고(a b, c) <code>for v in "$*"</code>는 한 번만 돌아요(a b c 한 덩어리). 따옴표 없이 쓰면 둘 다 공백으로 쪼개져 세 번 돌아요. 인자를 그대로 다른 명령에 넘길 때는 <code>"$@"</code>가 맞아요.</p></div>
+<p>종료 상태는 <code>exit 숫자</code>로 정해요. 0은 성공이고 1부터 255는 실패의 종류를 나타내요. 관례상 126은 권한이 없어 실행 못 함, 127은 명령을 못 찾음, 시그널로 죽으면 128에 시그널 번호를 더한 값이에요(Ctrl+C로 끝나면 130, SIGTERM이면 143). 디버깅은 <code>bash -x 스크립트</code>가 실행하는 줄을 앞에 <code>+</code>를 붙여 보여 주고 <code>bash -n 스크립트</code>는 실행 없이 문법만 검사해요.</p>
+<figure class="ex">
+<figcaption>bash -x와 bash -n</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ bash -x -c 'a=1; echo $a'</kbd>
+<samp>+ a=1
++ echo 1
+1</samp>
+<kbd>kim@ubuntu:~$ bash -n -c 'if then'</kbd>
+<samp>bash: -c: line 1: syntax error near unexpected token `then'
+bash: -c: line 1: `if then'</samp>
+<kbd>kim@ubuntu:~$ bash -c 'exit 7'; echo $?</kbd>
+<samp>7</samp></pre>
+<p><code>+</code> 줄이 셸이 실제로 실행한 명령이에요. 이 접두사는 <code>PS4</code> 값이에요. 마지막 줄은 <code>exit 7</code>의 7이 부모의 <code>$?</code>로 전달돼요.</p>
+</figure>
+<div class="try">
+<p><code>bash run.sh x "y z" w</code>로 실행한 스크립트 안에서 <code>echo $# $2 ${3}</code>의 출력을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>3 y z w</code></p>
+<p>풀이 인자는 x, "y z", w 셋이라 <code>$#</code>가 3이에요. <code>$2</code>는 따옴표로 묶은 y z 한 덩어리이고 <code>${3}</code>은 w예요. echo 출력에서는 y z 사이 공백이 그대로 이어져요.</p>
+</details>
+</div>
+
+<h3 id="k7-14">조건문과 test 연산자<span class="sub">if, case, [ ], [[ ]]</span></h3>
+<p>스크립트의 조건은 명령의 종료 상태로 정해요. <code>if 명령; then ... fi</code>는 그 명령이 성공(0)이면 then 쪽을 실행해요. 값을 비교하려면 <code>test</code> 명령을 쓰고 같은 일을 하는 모양이 대괄호 <code>[ 조건 ]</code>이에요. 대괄호는 <code>test</code>의 다른 이름인 명령이라 <code>[</code> 뒤와 <code>]</code> 앞에 공백이 꼭 있어야 하고 조건 안에서 변수는 큰따옴표로 감싸야 비었을 때 오류가 안 나요.</p>
+<div class="tbl"><table>
+<thead><tr><th>분류</th><th>연산자</th><th>참이 되는 때</th></tr></thead>
+<tbody>
+<tr><th rowspan="10">파일</th><td><code>-e 파일</code></td><td>존재해요</td></tr>
+<tr><td><code>-f 파일</code></td><td>일반 파일이에요</td></tr>
+<tr><td><code>-d 파일</code></td><td>디렉터리예요</td></tr>
+<tr><td><code>-L 파일</code></td><td>심볼릭 링크예요</td></tr>
+<tr><td><code>-r, -w, -x 파일</code></td><td>읽기, 쓰기, 실행 권한이 있어요</td></tr>
+<tr><td><code>-s 파일</code></td><td>크기가 0보다 커요</td></tr>
+<tr><td><code>파일1 -nt 파일2</code></td><td>파일1이 더 새로워요</td></tr>
+<tr><td><code>파일1 -ot 파일2</code></td><td>파일1이 더 오래됐어요</td></tr>
+<tr><td><code>-b, -c 파일</code></td><td>블록 장치, 문자 장치예요</td></tr>
+<tr><td><code>-p 파일</code></td><td>이름 있는 파이프(FIFO)예요</td></tr>
+<tr><th rowspan="4">문자열</th><td><code>문자열1 = 문자열2</code></td><td>같아요(<code>==</code>도 bash에서 가능)</td></tr>
+<tr><td><code>문자열1 != 문자열2</code></td><td>달라요</td></tr>
+<tr><td><code>-z 문자열</code></td><td>길이가 0이에요(비었어요)</td></tr>
+<tr><td><code>-n 문자열</code></td><td>길이가 0이 아니에요</td></tr>
+<tr><th rowspan="4">정수</th><td><code>a -eq b</code></td><td>같아요(equal)</td></tr>
+<tr><td><code>a -ne b</code></td><td>달라요(not equal)</td></tr>
+<tr><td><code>a -gt b</code>, <code>-ge</code></td><td>크다(greater than), 크거나 같다</td></tr>
+<tr><td><code>a -lt b</code>, <code>-le</code></td><td>작다(less than), 작거나 같다</td></tr>
+<tr><th rowspan="3">논리</th><td><code>! 조건</code></td><td>조건이 거짓일 때(NOT)</td></tr>
+<tr><td><code>조건 -a 조건</code></td><td>둘 다 참(AND)</td></tr>
+<tr><td><code>조건 -o 조건</code></td><td>하나라도 참(OR)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>test 연산자로 파일과 숫자와 문자열 비교하기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ [ -f args.sh ] &amp;&amp; echo file; [ -d . ] &amp;&amp; echo dir; [ -e nope ] || echo noexist</kbd>
+<samp>file
+dir
+noexist</samp>
+<kbd>kim@ubuntu:~$ a=5; b=7; [ $a -lt $b ] &amp;&amp; echo lt; [ "$a" = "5" ] &amp;&amp; echo streq</kbd>
+<samp>lt
+streq</samp>
+<kbd>kim@ubuntu:~$ [ 10 -gt 9 ] &amp;&amp; echo "num"; [ "10" \&lt; "9" ] &amp;&amp; echo "string"</kbd>
+<samp>num
+string</samp>
+<kbd>kim@ubuntu:~$ [ $a -gt 1 -a $b -gt 1 ] &amp;&amp; echo and; [ $a -gt 9 -o $b -gt 1 ] &amp;&amp; echo or</kbd>
+<samp>and
+or</samp>
+<kbd>kim@ubuntu:~$ [ $undefined = 1 ]; echo $?</kbd>
+<samp>bash: [: =: unary operator expected
+2</samp></pre>
+<p>셋째 줄이 숫자 비교와 문자열 비교의 차이를 보여 줘요. 정수로 10은 9보다 크지만 문자열로는 첫 글자 1이 9보다 앞이라 "10"이 "9"보다 작아요. 마지막 줄은 변수를 따옴표 없이 쓴 실수예요. 값이 비면 <code>[ = 1 ]</code>이 되어 문법 오류(상태 2)가 나요. <code>[ "$undefined" = 1 ]</code>로 쓰면 거짓(1)으로 끝나요.</p>
+</figure>
+<p>정수 비교는 영문 두 글자 연산자를 쓰고 <code>=</code>, <code>&lt;</code>는 문자열 비교예요. 여러 갈래를 나누는 조건은 <code>if ... elif ... else ... fi</code>와 <code>case 값 in 패턴) ... ;; esac</code>으로 써요. <code>case</code>는 패턴을 위에서부터 맞추고 <code>|</code>로 여러 패턴을 묶으며 <code>*)</code>가 나머지를 받아요. 각 갈래의 끝은 <code>;;</code>예요.</p>
+<figure class="ex">
+<figcaption>if와 case 한 스크립트에서 쓰기</figcaption>
+<pre class="run" data-tool="g.sh">#!/bin/bash
+read -p "score: " s
+if [ "$s" -ge 90 ]; then echo A
+elif [ "$s" -ge 80 ]; then echo B
+else echo C
+fi
+case "$1" in
+  start) echo starting ;;
+  stop|halt) echo stopping ;;
+  *) echo "usage: $0 start|stop" ;;
+esac</pre>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ bash g.sh start</kbd>
+<samp>score: <kbd>85</kbd>
+B
+starting</samp>
+<kbd>kim@ubuntu:~$ bash g.sh halt</kbd>
+<samp>score: <kbd>95</kbd>
+A
+stopping</samp>
+<kbd>kim@ubuntu:~$ bash g.sh</kbd>
+<samp>score: <kbd>10</kbd>
+C
+usage: g.sh start|stop</samp></pre>
+<p>85점은 첫 조건 <code>-ge 90</code>이 거짓이라 elif에서 B예요. 인자 start는 case의 첫 패턴, halt는 <code>stop|halt</code> 패턴에 맞아요. 인자가 없으면 <code>*)</code>가 받아서 사용법을 보여 줘요. <code>$0</code>은 g.sh예요. <code>read -p</code>는 프롬프트를 출력하고 한 줄을 읽어요.</p>
+</figure>
+<div class="mix"><h4>[ ]와 [[ ]]</h4>
+<p><code>[ ]</code>는 어느 셸에서나 쓰는 test 명령이고 <code>[[ ]]</code>는 bash, ksh, zsh의 키워드예요. <code>[[ ]]</code> 안에서는 변수에 따옴표가 없어도 단어가 쪼개지지 않고 <code>&amp;&amp;</code>, <code>||</code>, 패턴 비교(<code>[[ abc == a* ]]</code>)가 돼요. 다른 셸로 옮길 스크립트는 <code>[ ]</code>가 안전해요.</p></div>
+<p class="tip">"파일이 존재하고 일반 파일이면 참인 연산자는?"(<code>-f</code>), "숫자 비교 <code>-gt</code>는 영어로 무엇의 약자?"(greater than), "<code>$?</code>에 담기는 성공 값은?"(0)이 이 절의 질문 꼴이에요. <code>=</code>와 <code>-eq</code>를 섞은 보기에서 문자열과 정수를 구분해요.</p>
+<div class="try">
+<p><code>f=/etc/passwd</code>일 때 파일이 있고 읽을 수 있으면 "ok"를 출력하고 아니면 "no"를 출력하는 한 줄을 if 없이 &amp;&amp;와 ||로 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>[ -f "$f" -a -r "$f" ] &amp;&amp; echo ok || echo no</code></p>
+<p>풀이 <code>-f</code>(일반 파일)와 <code>-r</code>(읽기 권한)을 <code>-a</code>(AND)로 묶어요. 참이면 <code>&amp;&amp;</code> 뒤의 ok이고 거짓이면 <code>||</code> 뒤의 no가 나와요. <code>-e</code>는 존재만 보므로 읽기 권한까지 확인하지 못해요.</p>
+</details>
+</div>
+
+<h3 id="k7-15">반복문과 read<span class="sub">for, while, until, break, continue</span></h3>
+<p>같은 일을 되풀이하는 구문이 셋이에요. <code>for</code>는 목록의 값을 하나씩 변수에 넣어 돌고 <code>while</code>은 조건이 참인 동안 돌고 <code>until</code>은 조건이 거짓인 동안 돌아요. 반복 몸통은 <code>do</code>와 <code>done</code>으로 감싸요. <code>break</code>는 반복을 끝내고 <code>continue</code>는 이번 차례를 건너뛰고 다음으로 가요.</p>
+<figure class="ex">
+<figcaption>for, while, until, break와 continue</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ for i in 1 2 3; do echo -n "$i "; done; echo</kbd>
+<samp>1 2 3 </samp>
+<kbd>kim@ubuntu:~$ for ((i=0; i&lt;3; i++)); do echo -n "$i;"; done; echo</kbd>
+<samp>0;1;2;</samp>
+<kbd>kim@ubuntu:~$ n=1; while [ $n -le 3 ]; do echo "n=$n"; n=$((n+1)); done</kbd>
+<samp>n=1
+n=2
+n=3</samp>
+<kbd>kim@ubuntu:~$ n=3; until [ $n -eq 0 ]; do echo -n "$n "; n=$((n-1)); done; echo</kbd>
+<samp>3 2 1 </samp>
+<kbd>kim@ubuntu:~$ for i in 1 2 3 4; do [ $i -eq 2 ] &amp;&amp; continue; [ $i -eq 4 ] &amp;&amp; break; echo "i=$i"; done</kbd>
+<samp>i=1
+i=3</samp></pre>
+<p><code>for</code>의 목록은 단어를 나열하거나 <code>*.sh</code> 같은 와일드카드나 <code>$(seq 1 3)</code> 같은 명령 치환으로 만들어요. <code>until</code>은 <code>while</code>의 반대라 n이 0이 될 때까지 돌아요. 마지막 줄은 i가 2일 때 건너뛰고 4일 때 끝내서 1과 3만 출력해요.</p>
+</figure>
+<p><code>read</code>는 한 줄을 입력받아 변수에 담아요. 변수를 여러 개 적으면 공백(<code>IFS</code>)으로 쪼개서 차례로 넣고 마지막 변수가 나머지를 모두 받아요. <code>-p 문구</code>는 입력을 요청하는 문구를 보여 주고 <code>-s</code>는 입력을 화면에 안 보이게(암호) 하고 <code>-r</code>은 역슬래시를 글자로 읽어요. 파이프로 줄을 넘기고 <code>while read</code>로 한 줄씩 읽는 꼴은 로그 처리 스크립트에서 흔해요.</p>
+<figure class="ex">
+<figcaption>read로 입력받고 줄 단위로 읽기</figcaption>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~$ read -p "name: " nm</kbd>
+<samp>name: <kbd>kim</kbd></samp>
+<kbd>kim@ubuntu:~$ echo "hi $nm"</kbd>
+<samp>hi kim</samp>
+<kbd>kim@ubuntu:~$ echo "a:b:c" | { IFS=: read x y z; echo "$z$y$x"; }</kbd>
+<samp>cba</samp>
+<kbd>kim@ubuntu:~$ printf 'l1\nl2\n' | while read line; do echo "got $line"; done</kbd>
+<samp>got l1
+got l2</samp></pre>
+<p><code>IFS=:</code>는 콜론을 구분자로 써서 a, b, c를 x, y, z에 나눠 담아요. 그래서 역순으로 이은 cba가 나와요. 파이프 오른쪽은 자식 셸이어서 변수는 중괄호 안에서만 살고 밖으로 나오지 않아요.</p>
+</figure>
+<div class="try">
+<p>다음 스크립트의 출력을 쓰세요.</p>
+<pre class="run" data-tool="터미널">s=0
+for i in 1 2 3 4 5; do
+  [ $((i % 2)) -eq 0 ] &amp;&amp; continue
+  s=$((s + i))
+done
+echo $s</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>9</code></p>
+<p>풀이 i % 2가 0인 짝수 2와 4는 건너뛰고 홀수 1, 3, 5만 더해요. 1 더하기 3 더하기 5는 9예요.</p>
+</details>
+</div>
+
+<h3 id="k7-16">source와 . 실행<span class="sub">새 셸을 띄우지 않고 현재 셸에서 읽기</span></h3>
+<p><code>bash 스크립트</code>와 <code>./스크립트</code>는 자식 셸을 띄워서 파일을 실행해요. 그래서 스크립트 안에서 바꾼 변수와 <code>cd</code>는 자식이 끝나면 사라져요. <code>source 파일</code>과 <code>. 파일</code>(점과 공백)은 같은 명령이고 자식 셸 없이 현재 셸이 파일의 줄을 직접 실행해요. 파일 안에서 만든 변수와 별칭과 함수, 바꾼 폴더가 그대로 남아요. 설정 파일을 고친 뒤 다시 로그인하지 않고 반영하는 데 써요.</p>
+<figure class="ex">
+<figcaption>bash로 실행할 때와 source로 실행할 때의 차이</figcaption>
+<pre class="run" data-tool="setv.sh">MYVAR=fromscript
+cd /tmp</pre>
+<pre class="run" data-tool="터미널"><kbd>kim@ubuntu:~/s$ bash setv.sh; echo "[$MYVAR]"; pwd</kbd>
+<samp>[]
+/home/kim/s</samp>
+<kbd>kim@ubuntu:~/s$ . ./setv.sh; echo "[$MYVAR]"; pwd</kbd>
+<samp>[fromscript]
+/tmp</samp>
+<kbd>kim@ubuntu:/tmp$ source ~/.bashrc</kbd></pre>
+<p><code>bash setv.sh</code>는 자식이 변수를 만들고 폴더를 바꾼 뒤 끝나서 부모의 MYVAR는 비고 폴더도 그대로예요. <code>. ./setv.sh</code>는 현재 셸이 직접 실행해서 변수가 남고 폴더가 /tmp로 바뀌었어요. 마지막 줄처럼 <code>source ~/.bashrc</code>는 고친 설정을 지금 셸에 바로 적용하는 가장 흔한 쓰임이에요. 점 뒤의 공백을 빼면 안 돼요. <code>.</code>와 파일 이름 사이에 공백이 있어야 명령이에요.</p>
+</figure>
+<div class="mix"><h4>source와 export</h4>
+<p><code>export</code>는 변수를 자식에게 물려주는 일이고 <code>source</code>는 파일의 내용을 지금 셸에서 실행하는 일이에요. 방향이 달라요. 자식에서 만든 변수를 부모가 쓰고 싶으면 export로는 안 되고 <code>source</code>(또는 명령 치환으로 값을 받아 오기)가 필요해요.</p></div>
+<p class="tip">"스크립트에서 설정한 변수를 현재 셸에서 유지하려면?"에서 <code>source</code>나 <code>.</code>가 답이에요. <code>sh 파일</code>, <code>bash 파일</code>, <code>./파일</code>은 모두 자식 셸이라 답이 아니에요.</p>
+<div class="try">
+<p><code>~/.bashrc</code>에 <code>alias gs='git status'</code>를 추가했다. 터미널을 닫지 않고 이 별칭을 바로 쓰는 명령 두 가지를 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>source ~/.bashrc</code>, <code>. ~/.bashrc</code></p>
+<p>풀이 파일의 줄을 현재 셸이 직접 실행해야 별칭이 지금 셸에 생겨요. <code>bash ~/.bashrc</code>는 자식 셸에서만 만들고 끝나서 아무 효과가 없어요.</p>
+</details>
+</div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=Cxo1OjvpQ10">셸(Shell)</a><span>이기적 영진닷컴 리눅스마스터 2급, 한국어 영상 15분 35초. 셸 개념과 종류, 환경 설정을 다뤄요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man1/bash.1.html">bash(1)</a><span>Linux man-pages, 영어 글. INVOCATION 절에 로그인 셸과 비로그인 셸이 읽는 파일의 순서가 정리돼 있어요</span></li>
+<li><a href="https://wiki.kldp.org/HOWTO/html/Adv-Bash-Scr-HOWTO/io-redirection.html">I/O 재지향</a><span>고급 Bash 스크립팅 가이드 KLDP 번역, 한국어 글. 리다이렉션이 무엇을 어디로 보내는지 예제마다 주석으로 풀어요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study6.html"><small>앞 단원</small>6. 파일 시스템과 디스크 관리</a>
+<a class="quiz" href="quiz.html#u7"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study8.html"><small>다음 단원</small>8. 프로세스 관리</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KAIT 리눅스마스터 2급 시험안내와 출제기준 https://www.ihd.or.kr/introducesubject1.do , 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

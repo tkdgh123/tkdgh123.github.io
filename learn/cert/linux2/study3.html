@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리눅스마스터 2급 공부 3. 디렉터리와 파일 명령어</title>
+<meta name="description" content="리눅스마스터 2급 3단원 디렉터리와 파일 명령어. 리눅스는 모든 것을 / 아래 하나의 나무에 놓고 파일 이름 하나하나를 명령으로 다뤄요. 옵션 글자 하나가 결과를 바꾸는 명령이 많아서 옵션과 출력 칸을 정확히 읽">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>리눅스마스터 2급</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 리눅스의 이해</a></li>
+<li><a href="study2.html">2 리눅스 설치와 부팅</a></li>
+<li class="here"><a href="study3.html" aria-current="page">3 디렉터리와 파일 명령어</a>
+<ol>
+<li><a href="#k3-1">리눅스 디렉터리 구조</a></li>
+<li><a href="#k3-2">절대 경로와 상대 경로</a></li>
+<li><a href="#k3-3">ls와 출력 칸 읽기</a></li>
+<li><a href="#k3-4">디렉터리 만들기와 빈 파일 만들기</a></li>
+<li><a href="#k3-5">cp, mv, rm</a></li>
+<li><a href="#k3-6">파일 내용 보기</a></li>
+<li><a href="#k3-7">inode와 링크</a></li>
+<li><a href="#k3-8">find로 파일 찾기</a></li>
+<li><a href="#k3-9">locate, which, whereis, type</a></li>
+<li><a href="#k3-10">와일드카드</a></li>
+<li><a href="#k3-11">grep과 정규표현식</a></li>
+<li><a href="#k3-12">sort, uniq, cut, wc, tr, paste</a></li>
+<li><a href="#k3-13">diff, cmp, split</a></li>
+<li><a href="#k3-14">man, info, --help</a></li>
+<li><a href="#k3-15">date, cal, echo, clear, history</a></li>
+<li><a href="#k3-16">풀어 보기</a></li>
+</ol></li>
+<li><a href="study4.html">4 사용자와 그룹 관리</a></li>
+<li><a href="study5.html">5 파일 권한과 소유권</a></li>
+<li><a href="study6.html">6 파일 시스템과 디스크 관리</a></li>
+<li><a href="study7.html">7 셸</a></li>
+<li><a href="study8.html">8 프로세스 관리</a></li>
+<li><a href="study9.html">9 작업 예약과 서비스 관리</a></li>
+<li><a href="study10.html">10 에디터</a></li>
+<li><a href="study11.html">11 소프트웨어 설치와 압축</a></li>
+<li><a href="study12.html">12 장치 설정과 주변장치</a></li>
+<li><a href="study13.html">13 X 윈도</a></li>
+<li><a href="study14.html">14 네트워크의 개념</a></li>
+<li><a href="study15.html">15 인터넷 서비스와 네트워크 설정</a></li>
+<li><a href="study16.html">16 응용분야와 기술 동향</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u3">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 2">
+<section id="k3">
+<h2>디렉터리와 파일 명령어</h2>
+<p class="where">리눅스 일반, 기본 명령어(디렉터리와 파일, 기타 명령어)</p>
+<p class="gist">리눅스는 모든 것을 <b>/ 아래 하나의 나무</b>에 놓고 파일 이름 하나하나를 명령으로 다뤄요. 옵션 글자 하나가 결과를 바꾸는 명령이 많아서 옵션과 출력 칸을 정확히 읽는 연습이 이 단원의 전부예요.</p>
+<p>앞 단원에서 리눅스를 설치하고 부팅하는 순서를 봤어요. 이제 로그인한 뒤 가장 먼저 하는 일인 디렉터리를 돌아다니고 파일을 만들고 지우고 찾는 명령을 배워요. 디렉터리 구조와 경로를 먼저 익히고 ls, cp, mv, rm 같은 기본 명령을 지나 링크와 find, grep, sort 같은 검색과 가공 명령까지 이어져요. 다음 단원의 사용자와 권한도 여기서 배우는 ls -l 출력 읽기 위에 올라가요.</p>
+
+<h3 id="k3-1">리눅스 디렉터리 구조<span class="sub">파일 시스템 계층 표준 FHS</span></h3>
+<p>윈도에서는 C:, D: 처럼 드라이브마다 나무가 따로 있어요. 리눅스는 나무가 하나뿐이고 그 뿌리가 루트 디렉터리 <code>/</code>예요. 두 번째 디스크나 USB는 이 나무의 어느 가지(마운트 지점)에 붙여서 써요. 어느 디렉터리에 무엇을 두는지는 배포판이 마음대로 정하지 않고 파일 시스템 계층 표준(Filesystem Hierarchy Standard, FHS)이 정해 놓았어요. 리눅스 재단이 관리하고 현재 판은 3.0이에요. 이 표준이 있어서 Rocky에서 익힌 위치를 Ubuntu에서도 그대로 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>디렉터리</th><th>들어 있는 것</th><th>덧붙임</th></tr></thead>
+<tbody>
+<tr><th><code>/</code></th><td>루트 디렉터리. 모든 경로의 시작</td><td>관리자의 홈 <code>/root</code>와 다름</td></tr>
+<tr><th><code>/bin</code></th><td>모든 사용자가 쓰는 기본 명령(ls, cp, cat)</td><td>Rocky 9에서는 <code>/usr/bin</code>의 심볼릭 링크</td></tr>
+<tr><th><code>/sbin</code></th><td>시스템 관리용 명령(fdisk, reboot, ip)</td><td>Rocky 9에서는 <code>/usr/sbin</code>의 심볼릭 링크</td></tr>
+<tr><th><code>/boot</code></th><td>커널 이미지(vmlinuz), initramfs, GRUB 파일</td><td>부팅에 필요한 것만</td></tr>
+<tr><th><code>/dev</code></th><td>장치 파일(sda, tty, null)</td><td>장치도 파일로 접근</td></tr>
+<tr><th><code>/etc</code></th><td>시스템과 서비스의 설정 파일(passwd, fstab, hosts)</td><td>이름은 etcetera지만 지금은 설정 전용</td></tr>
+<tr><th><code>/home</code></th><td>일반 사용자의 홈 디렉터리(/home/kim)</td><td>사용자마다 하나씩</td></tr>
+<tr><th><code>/root</code></th><td>관리자 root의 홈 디렉터리</td><td>/home 밖에 있어요</td></tr>
+<tr><th><code>/lib</code>, <code>/lib64</code></th><td>공유 라이브러리와 커널 모듈(/lib/modules)</td><td>Rocky 9에서는 <code>/usr/lib</code> 쪽 링크</td></tr>
+<tr><th><code>/media</code></th><td>CD, USB 같은 이동식 장치의 자동 마운트 지점</td><td>데스크톱이 알아서 붙여요</td></tr>
+<tr><th><code>/mnt</code></th><td>관리자가 임시로 손수 마운트하는 지점</td><td>mount 명령 연습 자리</td></tr>
+<tr><th><code>/opt</code></th><td>배포판 밖에서 따로 설치하는 큰 응용 프로그램</td><td>한 프로그램이 폴더 하나를 통째로 써요</td></tr>
+<tr><th><code>/proc</code></th><td>커널과 프로세스 정보를 보여 주는 가상 파일 시스템</td><td>/proc/cpuinfo, /proc/meminfo, /proc/PID</td></tr>
+<tr><th><code>/sys</code></th><td>장치와 드라이버 정보를 보여 주는 가상 파일 시스템(sysfs)</td><td>/proc과 달리 장치 중심</td></tr>
+<tr><th><code>/run</code></th><td>부팅 뒤에 만들어지는 실행 중 데이터(PID 파일, 소켓)</td><td>메모리 위에 있어서 재부팅하면 사라져요</td></tr>
+<tr><th><code>/srv</code></th><td>서버가 내보내는 데이터(웹 문서, FTP 파일)</td><td>사이트마다 쓰는 정도가 달라요</td></tr>
+<tr><th><code>/tmp</code></th><td>누구나 쓰는 임시 파일</td><td>Sticky bit가 걸려 있어요</td></tr>
+<tr><th><code>/usr</code></th><td>사용자 프로그램, 라이브러리, 문서, 헤더 파일</td><td>읽기 전용으로 공유해도 되는 부분</td></tr>
+<tr><th><code>/var</code></th><td>자꾸 늘고 줄어드는 데이터(로그, 메일, 스풀, 캐시)</td><td>/var/log, /var/spool, /var/tmp</td></tr>
+<tr><th><code>/lost+found</code></th><td>파일 시스템 검사(fsck)가 찾아낸 조각 파일</td><td>ext 계열 파티션마다 있고 XFS에는 없어요</td></tr>
+</tbody></table></div>
+<p>/usr 안쪽도 같은 모양으로 나뉘어요. <code>/usr/bin</code>과 <code>/usr/sbin</code>은 명령, <code>/usr/lib</code>은 라이브러리, <code>/usr/share</code>는 아키텍처와 무관한 자료(man 페이지, 문서), <code>/usr/include</code>는 C 헤더 파일, <code>/usr/src</code>는 소스 코드, <code>/usr/local</code>은 관리자가 직접 컴파일해 설치한 프로그램이 들어가는 자리예요. 소스를 받아 <code>./configure</code>로 설치하면 기본값이 <code>/usr/local</code>인 것도 이 때문이에요.</p>
+<p>/var 안에서 시험에 오르내리는 곳은 <code>/var/log</code>(로그), <code>/var/spool</code>(인쇄, 메일, cron의 대기열), <code>/var/tmp</code>(재부팅해도 남는 임시 파일), <code>/var/lib</code>(프로그램이 쓰는 상태 파일), <code>/var/cache</code>(다시 만들 수 있는 캐시)예요. 로그 파일 이름은 배포판마다 달라요. Rocky에서 일반 시스템 메시지는 <code>/var/log/messages</code>, 로그인 인증 기록은 <code>/var/log/secure</code>, 부팅 메시지는 <code>/var/log/dmesg</code>예요. Ubuntu는 각각 <code>/var/log/syslog</code>와 <code>/var/log/auth.log</code>예요.</p>
+<p class="tip">디렉터리 이름만 보고 역할을 고르거나 역할을 읽고 이름을 고르는 두 꼴이 있어요. 설정은 /etc, 가변 데이터는 /var, 장치는 /dev, 커널 정보는 /proc, 관리자 홈은 /root예요. 보기에 /root와 /(루트)를 바꿔 넣는 함정이 합격 후기에 나왔다고 해요.</p>
+<p>Rocky 9의 <code>/bin</code>, <code>/sbin</code>, <code>/lib</code>이 링크라는 점은 직접 볼 수 있어요. 이 구조를 usr 합치기(usr-merge)라고 불러요. 예전에는 부팅 직후 /usr이 아직 마운트되지 않아도 쓸 명령을 /bin에 따로 두었는데 지금은 initramfs가 그 일을 맡아서 둘을 합쳤어요.</p>
+<figure class="ex">
+<figcaption>/bin이 링크로 바뀐 모양과 /tmp, 장치 파일</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>ls -ld /bin /sbin /lib /lib64</kbd>
+<samp>lrwxrwxrwx 1 root root 7 Apr 22  2024 /bin -&gt; usr/bin
+lrwxrwxrwx 1 root root 7 Apr 22  2024 /lib -&gt; usr/lib
+lrwxrwxrwx 1 root root 9 Apr 22  2024 /lib64 -&gt; usr/lib64
+lrwxrwxrwx 1 root root 8 Apr 22  2024 /sbin -&gt; usr/sbin</samp>
+$ <kbd>ls -ld /dev/null /tmp</kbd>
+<samp>crw-rw-rw-  1 root root 1, 3 Dec 11 14:20 /dev/null
+drwxrwxrwt 11 root root 4096 Dec 11 14:20 /tmp</samp></pre>
+<p>첫 글자 <code>l</code>이 링크이고 화살표 뒤가 실제 위치예요. /dev/null은 첫 글자가 <code>c</code>라서 문자 장치이고 크기 칸에 <code>1, 3</code>처럼 장치 번호가 나와요. /tmp는 맨 끝이 <code>t</code>라서 누구나 쓰되 남의 파일은 지울 수 없는 Sticky bit가 걸려 있어요(다음 단원에서 자세히 봐요).</p>
+</figure>
+<div class="mix"><h4>/tmp와 /var/tmp, /media와 /mnt, /proc와 /sys</h4>
+<p>/tmp는 재부팅하면 지워도 되는 임시 파일이고 /var/tmp는 재부팅 뒤에도 남겨야 하는 임시 파일이에요. /media는 CD나 USB를 꽂으면 자동으로 붙는 자리이고 /mnt는 관리자가 손으로 mount할 때 쓰는 자리예요. /proc은 프로세스와 커널 설정을 보여 주고 /sys는 장치와 드라이버의 연결 구조를 보여 줘요. /usr/local은 직접 컴파일한 프로그램이고 /opt는 따로 내려받아 설치한 통짜 패키지예요.</p></div>
+
+<h3 id="k3-2">절대 경로와 상대 경로<span class="sub">위치를 적는 두 방법과 현재 디렉터리</span></h3>
+<p>경로(path)는 파일 위치를 적은 글이에요. 절대 경로는 <code>/</code>로 시작하고 어디서 입력해도 같은 파일을 가리켜요. 상대 경로는 <code>/</code>로 시작하지 않고 지금 있는 디렉터리(현재 작업 디렉터리)를 기준으로 읽어요. 지금 위치는 <code>pwd</code>(print working directory)로 확인해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>기호</th><th>뜻</th><th>쓰는 법</th></tr></thead>
+<tbody>
+<tr><th><code>.</code></th><td>현재 디렉터리</td><td><code>./run.sh</code>로 현재 디렉터리의 스크립트 실행</td></tr>
+<tr><th><code>..</code></th><td>부모 디렉터리</td><td><code>cd ..</code>으로 한 단계 위로</td></tr>
+<tr><th><code>~</code></th><td>내 홈 디렉터리(셸이 바꿔 줌)</td><td><code>~kim</code>은 kim의 홈</td></tr>
+<tr><th><code>-</code></th><td>바로 앞에 있던 디렉터리</td><td><code>cd -</code>, 값은 변수 $OLDPWD</td></tr>
+<tr><th>인자 없는 <code>cd</code></th><td>홈 디렉터리로 이동</td><td><code>cd ~</code>와 같아요</td></tr>
+</tbody></table></div>
+<p>root 디렉터리에는 부모가 없어서 <code>/..</code>도 <code>/</code>예요. 파일 이름은 대소문자를 구분하고(<code>Report</code>와 <code>report</code>는 다른 파일) <code>/</code>와 널 문자를 뺀 아무 글자나 쓸 수 있으며 한 이름은 255바이트까지예요. 이름이 점으로 시작하면 숨김 파일이에요. 확장자는 사람의 관습이라서 <code>photo.txt</code>가 사실 그림 파일이어도 리눅스는 신경 쓰지 않아요.</p>
+<p>현재 디렉터리가 <code>PATH</code>에 없으면 그 안의 프로그램을 이름만 쳐서는 실행할 수 없어요. <code>./run.sh</code>처럼 경로를 붙여야 해요. 보안상 일부러 그렇게 해 둔 거예요.</p>
+<figure class="ex">
+<figcaption>cd로 돌아다니며 pwd로 확인하기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>pwd</kbd>
+<samp>/home/kim/proj</samp>
+$ <kbd>cd src</kbd>
+$ <kbd>pwd</kbd>
+<samp>/home/kim/proj/src</samp>
+$ <kbd>cd ../doc</kbd>
+$ <kbd>pwd</kbd>
+<samp>/home/kim/proj/doc</samp>
+$ <kbd>cd -</kbd>
+<samp>/home/kim/proj/src</samp>
+$ <kbd>cd</kbd>
+$ <kbd>pwd</kbd>
+<samp>/home/kim</samp>
+$ <kbd>cd ~/proj/src</kbd>
+$ <kbd>cd ..</kbd>
+$ <kbd>pwd</kbd>
+<samp>/home/kim/proj</samp>
+$ <kbd>ls ./src ../proj/src</kbd>
+<samp>../proj/src:
+main.c
+util.c
+
+./src:
+main.c
+util.c</samp></pre>
+<p><code>cd -</code>는 이동한 뒤 새 위치를 출력해서 <code>/home/kim/proj/src</code>가 나왔어요. 인자 없는 <code>cd</code>가 홈으로 보냈고 <code>~/proj/src</code>는 홈을 풀어 쓴 절대 경로예요. 마지막 줄에서 <code>.</code>와 <code>..</code>가 같은 위치를 두 가지 상대 경로로 가리켜요.</p>
+</figure>
+<p class="tip">"현재 디렉터리가 /home/kim/proj/src일 때 /home/kim/doc/a.txt의 상대 경로는?" 같은 문제가 나와요. 현재 위치에서 공통 부모까지 .. 로 올라간 뒤 내려가면 돼요. src에서 proj로, proj에서 kim으로 두 번 올라가니 <code>../../doc/a.txt</code>예요.</p>
+
+<h3 id="k3-3">ls와 출력 칸 읽기<span class="sub">가장 많이 치는 명령의 옵션</span></h3>
+<p><code>ls</code>(list)는 디렉터리 안의 이름을 보여 줘요. 인자 없이 치면 현재 디렉터리를 이름순으로 나열하고 점으로 시작하는 숨김 파일은 빼요. 옵션은 한 글자씩 붙여서 <code>ls -alh</code>처럼 합쳐 쓸 수 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th><th>기억할 점</th></tr></thead>
+<tbody>
+<tr><th><code>-a</code></th><td>숨김 파일 포함(all)</td><td><code>.</code>과 <code>..</code>도 나와요</td></tr>
+<tr><th><code>-A</code></th><td>숨김 파일 포함, <code>.</code>과 <code>..</code> 제외</td><td>-a에서 두 항목만 뺀 것</td></tr>
+<tr><th><code>-l</code></th><td>자세히(long). 권한, 링크 수, 소유자, 크기, 시각</td><td>권한과 소유자를 읽을 때 쓰는 형태</td></tr>
+<tr><th><code>-d</code></th><td>디렉터리 자신의 줄만 표시</td><td><code>ls -ld /etc</code></td></tr>
+<tr><th><code>-h</code></th><td>크기를 K, M, G로(human readable)</td><td>-l과 같이 써야 뜻이 있어요</td></tr>
+<tr><th><code>-R</code></th><td>하위 디렉터리까지 재귀로</td><td>대문자 R</td></tr>
+<tr><th><code>-i</code></th><td>inode 번호를 맨 앞에</td><td>링크 구분에 써요</td></tr>
+<tr><th><code>-t</code></th><td>수정 시각이 최근인 것부터</td><td>이름순이 시각순으로 바뀌어요</td></tr>
+<tr><th><code>-S</code></th><td>큰 파일부터(size), 대문자 S</td><td>소문자 -s는 블록 수 표시</td></tr>
+<tr><th><code>-r</code></th><td>정렬 순서를 거꾸로(reverse)</td><td><code>-tr</code>은 오래된 것이 위로</td></tr>
+<tr><th><code>-F</code></th><td>이름 끝에 종류 기호</td><td><code>/</code> 디렉터리, <code>*</code> 실행 파일, <code>@</code> 링크</td></tr>
+<tr><th><code>-1</code></th><td>한 줄에 하나씩</td><td>숫자 일</td></tr>
+<tr><th><code>-u</code>, <code>-c</code></th><td>-t, -l과 같이 쓰면 접근 시각, 변경 시각 기준</td><td>기본은 수정 시각(mtime)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>ls의 기본 모양과 숨김 파일</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>ls</kbd>
+<samp>doc
+src</samp>
+$ <kbd>ls -a</kbd>
+<samp>.
+..
+.env
+doc
+src</samp>
+$ <kbd>ls -l</kbd>
+<samp>total 8
+drwxr-xr-x 2 kim kim 4096 Nov  2 12:00 doc
+drwxr-xr-x 2 kim kim 4096 Nov  2 12:00 src</samp>
+$ <kbd>ls -la</kbd>
+<samp>total 20
+drwxr-xr-x 4 kim kim 4096 Nov  2 12:00 .
+drwxr-xr-x 7 kim kim 4096 Dec 11 14:20 ..
+-rw-r--r-- 1 kim kim    6 Feb 20  2026 .env
+drwxr-xr-x 2 kim kim 4096 Nov  2 12:00 doc
+drwxr-xr-x 2 kim kim 4096 Nov  2 12:00 src</samp></pre>
+<p>-a를 주니 <code>.env</code>와 함께 <code>.</code>(현재), <code>..</code>(부모)가 나와요. <code>-l</code>의 첫 줄 <code>total 8</code>은 나열된 항목이 차지한 디스크 공간을 1KiB 블록 수로 더한 값이에요. 디렉터리 둘이 4096바이트씩이라 8이에요. 맨 아래 <code>.env</code>는 반년이 넘은 파일이라 시각 칸에 시와 분 대신 연도가 나와요.</p>
+</figure>
+<p>-l 한 줄은 8칸으로 읽어요. 첫 칸 열 글자는 맨 앞 한 글자가 파일 종류, 나머지 아홉 글자가 소유자, 그룹, 기타 사용자의 권한이에요. 종류 문자는 <code>-</code> 일반 파일, <code>d</code> 디렉터리, <code>l</code> 심볼릭 링크, <code>b</code> 블록 장치, <code>c</code> 문자 장치, <code>p</code> 파이프, <code>s</code> 소켓이에요. 둘째 칸은 링크 수, 셋째와 넷째 칸은 소유자와 그룹, 다섯째 칸은 바이트 크기, 여섯째 칸은 마지막 수정 시각, 마지막이 이름이에요. Rocky처럼 SELinux가 켜진 시스템은 권한 글자 바로 뒤에 점(<code>.</code>)이 하나 더 붙어서 <code>-rw-r--r--.</code>로 보여요.</p>
+<figure class="ex">
+<figcaption>크기, 시각, 디렉터리 자체 보기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>ls -lh doc</kbd>
+<samp>total 8.0K
+-rw-r--r-- 1 kim kim 2.0K Nov  1 08:00 big.txt
+-rw-r--r-- 1 kim kim   12 Nov  3 10:12 readme.txt</samp>
+$ <kbd>ls -ld src</kbd>
+<samp>drwxr-xr-x 2 kim kim 4096 Nov  2 12:00 src</samp>
+$ <kbd>ls -lt src</kbd>
+<samp>total 8
+-rw-r--r-- 1 kim kim 16 Nov  5 09:00 util.c
+-rw-r--r-- 1 kim kim 33 Nov  3 10:12 main.c</samp>
+$ <kbd>ls -lr src</kbd>
+<samp>total 8
+-rw-r--r-- 1 kim kim 16 Nov  5 09:00 util.c
+-rw-r--r-- 1 kim kim 33 Nov  3 10:12 main.c</samp>
+$ <kbd>ls -lS doc</kbd>
+<samp>total 8
+-rw-r--r-- 1 kim kim 2048 Nov  1 08:00 big.txt
+-rw-r--r-- 1 kim kim   12 Nov  3 10:12 readme.txt</samp></pre>
+<p><code>ls -lh</code>는 2048바이트를 <code>2.0K</code>로 바꿔 보여요. <code>ls -ld src</code>는 src 자신의 줄 하나만 보여요. <code>-lt</code>는 11월 5일의 util.c가 11월 3일의 main.c보다 위에 오고 <code>-lr</code>은 이름순을 거꾸로 해서 같은 결과가 나왔지만 이유가 달라요. <code>-lS</code>는 크기가 큰 big.txt가 위예요.</p>
+</figure>
+<figure class="ex">
+<figcaption>inode 번호, 종류 기호, 하위 디렉터리</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>ls -i src</kbd>
+<samp>65490 main.c
+65491 util.c</samp>
+$ <kbd>ls -F</kbd>
+<samp>doc/
+src/</samp>
+$ <kbd>ls -R</kbd>
+<samp>.:
+doc
+src
+
+./doc:
+big.txt
+readme.txt
+
+./src:
+main.c
+util.c</samp>
+$ <kbd>ls -d */</kbd>
+<samp>doc/
+src/</samp>
+$ <kbd>ls -l --time-style=long-iso doc</kbd>
+<samp>total 8
+-rw-r--r-- 1 kim kim 2048 2026-11-01 08:00 big.txt
+-rw-r--r-- 1 kim kim   12 2026-11-03 10:12 readme.txt</samp></pre>
+<p>-i는 이름 앞에 inode 번호를 붙여요. <code>-F</code>는 디렉터리 이름 끝에 <code>/</code>를 붙였어요. <code>-R</code>은 <code>.:</code>, <code>./doc:</code>처럼 디렉터리마다 제목을 달고 안을 나열해요. <code>-d */</code>는 하위 디렉터리 이름만 보고 싶을 때 쓰는 습관이에요. <code>--time-style=long-iso</code>는 시각을 연월일로 풀어 줘요.</p>
+</figure>
+<p class="tip">ls 옵션 문제는 "수정 시각이 최근인 순서", "크기가 큰 순서", "숨김 포함", "디렉터리 자체"처럼 뜻을 말하고 옵션을 고르게 해요. -t는 시각, -S는 크기, -r은 거꾸로, -a는 숨김, -d는 디렉터리 자체예요. <code>ls -l</code> 한 줄을 주고 소유자나 링크 수나 파일 종류를 묻는 꼴도 있어요.</p>
+<div class="mix"><h4>ls -a와 ls -A, ls -l 디렉터리와 ls -ld 디렉터리</h4>
+<p><code>ls -a</code>는 점 두 개짜리 <code>.</code>, <code>..</code>까지 보여 주고 <code>ls -A</code>는 둘을 뺀 숨김 파일만 더해 줘요. <code>ls -l /etc</code>는 /etc 안의 파일 목록이고 <code>ls -ld /etc</code>는 /etc 디렉터리 하나의 줄이에요. 디렉터리에 걸린 권한을 확인할 때는 후자를 써요.</p></div>
+
+<h3 id="k3-4">디렉터리 만들기와 빈 파일 만들기<span class="sub">mkdir, rmdir, touch</span></h3>
+<p><code>mkdir</code>(make directory)은 디렉터리를 만들어요. 부모가 없는 깊은 경로를 한 번에 만들려면 <code>-p</code>(parents)를 줘요. <code>-m 750</code>은 만들면서 권한을 정하고 <code>-v</code>는 만든 것을 알려 줘요. <code>rmdir</code>은 <b>빈</b> 디렉터리만 지워요. 안에 파일이 있으면 실패하고 <code>-p</code>를 주면 빈 부모까지 거슬러 올라가며 지워요. 비어 있지 않은 디렉터리를 지우려면 <code>rm -r</code>을 써요.</p>
+<figure class="ex">
+<figcaption>mkdir -p, rmdir, mkdir -m</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>mkdir build/obj</kbd>
+<samp>mkdir: cannot create directory 'build/obj': No such file or directory</samp>
+$ <kbd>mkdir -p build/obj</kbd>
+$ <kbd>ls -R build</kbd>
+<samp>build:
+obj
+
+build/obj:</samp>
+$ <kbd>rmdir build</kbd>
+<samp>rmdir: failed to remove 'build': Directory not empty</samp>
+$ <kbd>rmdir -p build/obj</kbd>
+$ <kbd>ls</kbd>
+<samp>doc
+src</samp>
+$ <kbd>mkdir -m 750 private</kbd>
+$ <kbd>ls -ld private</kbd>
+<samp>drwxr-x--- 2 kim kim 4096 Dec 11 14:20 private</samp></pre>
+<p>부모 <code>build</code>가 없을 때 <code>mkdir build/obj</code>는 실패하고 <code>-p</code>가 둘 다 만들어요. <code>rmdir build</code>는 안에 obj가 있어서 거부하고 <code>rmdir -p build/obj</code>는 obj와 build를 차례로 지워요. <code>-m 750</code>은 소유자 rwx, 그룹 r-x, 기타 권한 없음이라서 <code>drwxr-x---</code>가 돼요.</p>
+</figure>
+<p><code>touch</code>는 이름이 가리키는 파일이 없으면 크기 0인 빈 파일을 만들고 있으면 시각만 지금으로 고쳐요. 원래 목적은 시각 바꾸기이고 빈 파일 생성은 부수 효과예요. <code>-a</code>는 접근 시각만, <code>-m</code>은 수정 시각만, <code>-c</code>는 파일이 없어도 만들지 않기, <code>-d '문자열'</code>은 날짜 문자열로 시각 지정, <code>-t [[CC]YY]MMDDhhmm[.ss]</code>는 숫자로 시각 지정, <code>-r 기준파일</code>은 다른 파일의 시각 복사예요.</p>
+<figure class="ex">
+<figcaption>touch로 파일 만들고 시각 바꾸기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>touch notes.txt</kbd>
+$ <kbd>ls -l notes.txt</kbd>
+<samp>-rw-r--r-- 1 kim kim 0 Dec 11 14:20 notes.txt</samp>
+$ <kbd>touch -d '2026-11-15 14:30' notes.txt</kbd>
+$ <kbd>ls -l notes.txt</kbd>
+<samp>-rw-r--r-- 1 kim kim 0 Nov 15 14:30 notes.txt</samp>
+$ <kbd>touch -t 202611200900 notes.txt</kbd>
+$ <kbd>ls -l notes.txt</kbd>
+<samp>-rw-r--r-- 1 kim kim 0 Nov 20 09:00 notes.txt</samp>
+$ <kbd>ls -l src/main.c</kbd>
+<samp>-rw-r--r-- 1 kim kim 33 Nov  3 10:12 src/main.c</samp>
+$ <kbd>touch src/main.c</kbd>
+$ <kbd>ls -l src/main.c</kbd>
+<samp>-rw-r--r-- 1 kim kim 33 Dec 11 14:20 src/main.c</samp></pre>
+<p><code>-t 202611200900</code>은 2026년 11월 20일 09시 00분이에요. 숫자 열두 자리는 연월일시분 순서예요. 마지막 세 줄은 이미 있는 main.c에 touch를 했을 때 내용은 그대로이고 시각만 현재로 바뀐다는 걸 보여 줘요.</p>
+</figure>
+
+<h3 id="k3-5">cp, mv, rm<span class="sub">복사와 이동과 삭제</span></h3>
+<p><code>cp 원본 대상</code>은 복사해요. 원본은 그대로 남고 대상이 새 파일이 돼요. 대상이 이미 있는 디렉터리면 그 안에 같은 이름으로 들어가요. 디렉터리를 복사하려면 <code>-r</code>이 있어야 해요. 없으면 <code>omitting directory</code> 메시지만 내고 건너뛰어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>-r</code>, <code>-R</code></th><td>디렉터리를 안까지 재귀로 복사</td></tr>
+<tr><th><code>-p</code></th><td>소유자, 그룹, 권한, 수정 시각을 원본과 같게 보존(preserve)</td></tr>
+<tr><th><code>-a</code></th><td>archive. <code>-dR --preserve=all</code>과 같아서 링크는 링크로 두고 재귀하며 모든 속성을 보존. 백업용</td></tr>
+<tr><th><code>-i</code></th><td>덮어쓰기 전에 물어봐요(interactive)</td></tr>
+<tr><th><code>-f</code></th><td>덮어쓸 수 없으면 지우고 다시 시도(force)</td></tr>
+<tr><th><code>-u</code></th><td>원본이 더 새것이거나 대상이 없을 때만 복사(update)</td></tr>
+<tr><th><code>-v</code></th><td>복사하는 내용을 출력(verbose)</td></tr>
+<tr><th><code>-l</code>, <code>-s</code></th><td>복사 대신 하드 링크, 심볼릭 링크를 만들기</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>cp의 시각 보존과 -r</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>cp src/main.c backup.c</kbd>
+$ <kbd>ls -l src/main.c backup.c</kbd>
+<samp>-rw-r--r-- 1 kim kim 33 Dec 11 14:20 backup.c
+-rw-r--r-- 1 kim kim 33 Nov  3 10:12 src/main.c</samp>
+$ <kbd>cp -p src/main.c backup2.c</kbd>
+$ <kbd>ls -l backup2.c</kbd>
+<samp>-rw-r--r-- 1 kim kim 33 Nov  3 10:12 backup2.c</samp>
+$ <kbd>cp src backup_dir</kbd>
+<samp>cp: -r not specified; omitting directory 'src'</samp>
+$ <kbd>cp -a .env env_copy</kbd>
+$ <kbd>ls -l .env env_copy</kbd>
+<samp>-rw-r--r-- 1 kim kim 6 Feb 20  2026 .env
+-rw-r--r-- 1 kim kim 6 Feb 20  2026 env_copy</samp>
+$ <kbd>cp -v src/util.c doc/</kbd>
+<samp>'src/util.c' -&gt; 'doc/util.c'</samp></pre>
+<p>그냥 <code>cp</code>로 만든 backup.c는 시각이 복사한 순간으로 바뀌었고 <code>cp -p</code>로 만든 backup2.c는 원본의 11월 3일을 유지해요. <code>-a</code>는 -p의 보존 범위를 포함하므로 복사한 .env가 Feb 20 2026을 그대로 가져왔어요. <code>cp -v</code>는 한 줄로 어디서 어디로 복사했는지 알려 줘요.</p>
+</figure>
+<figure class="ex">
+<figcaption>대상 디렉터리가 이미 있을 때 cp -r의 함정</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>cp -r src backup_dir</kbd>
+$ <kbd>ls backup_dir</kbd>
+<samp>main.c
+util.c</samp>
+$ <kbd>cp -r src backup_dir</kbd>
+$ <kbd>ls backup_dir</kbd>
+<samp>main.c
+src
+util.c</samp></pre>
+<p>backup_dir이 없을 때 <code>cp -r src backup_dir</code>은 src를 backup_dir라는 이름으로 복사해요. backup_dir이 이미 있으면 같은 명령이 backup_dir <b>안에</b> src를 만들어서 <code>backup_dir/src</code>가 돼요. 같은 명령이 상황에 따라 다른 모양을 만들어요.</p>
+</figure>
+<p><code>mv 원본 대상</code>은 이동과 이름 바꾸기를 한 명령으로 해요. 같은 파일 시스템 안에서는 데이터를 옮기지 않고 디렉터리 항목만 고쳐서 아주 빨라요. 다른 파일 시스템으로 옮길 때는 복사한 뒤 원본을 지워요. 디렉터리도 <code>-r</code> 없이 옮겨요. 옵션은 <code>-i</code> 덮어쓰기 전에 묻기, <code>-f</code> 묻지 않고 덮어쓰기, <code>-n</code> 덮어쓰지 않기, <code>-u</code> 새것만, <code>-v</code> 출력이에요.</p>
+<figure class="ex">
+<figcaption>mv로 이름 바꾸기와 옮기기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>mv src/util.c src/helper.c</kbd>
+$ <kbd>ls src</kbd>
+<samp>helper.c
+main.c</samp>
+$ <kbd>mv src/helper.c doc/</kbd>
+$ <kbd>ls src doc</kbd>
+<samp>doc:
+big.txt
+helper.c
+readme.txt
+
+src:
+main.c</samp>
+$ <kbd>mv doc src_doc</kbd>
+$ <kbd>ls</kbd>
+<samp>src
+src_doc</samp></pre>
+<p>같은 디렉터리 안에서 <code>mv util.c helper.c</code>는 이름 바꾸기이고 다른 디렉터리를 대상으로 주면 이동이에요. 디렉터리 doc을 src_doc로 옮길 때도 -r이 필요 없어요.</p>
+</figure>
+<p><code>rm</code>(remove)은 파일을 지워요. 휴지통이 없어서 지우면 되돌릴 수 없어요. 디렉터리는 <code>-r</code>이 있어야 지워요. 옵션은 <code>-r</code> 디렉터리와 그 안을 모두, <code>-f</code> 묻지 않고 없는 파일도 오류 없이 넘김, <code>-i</code> 하나씩 확인, <code>-v</code> 출력, <code>-d</code> 빈 디렉터리 지우기예요. 이름이 <code>-</code>로 시작하는 파일은 <code>rm -- -file</code>이나 <code>rm ./-file</code>로 지워요. 옵션으로 읽히지 않게 하는 거예요.</p>
+<figure class="ex">
+<figcaption>rm, rmdir, rm -r의 차이와 종료 코드</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>rm doc/readme.txt</kbd>
+$ <kbd>ls doc</kbd>
+<samp>big.txt</samp>
+$ <kbd>rm doc</kbd>
+<samp>rm: cannot remove 'doc': Is a directory</samp>
+$ <kbd>rmdir doc</kbd>
+<samp>rmdir: failed to remove 'doc': Directory not empty</samp>
+$ <kbd>rm -r doc</kbd>
+$ <kbd>ls</kbd>
+<samp>src</samp>
+$ <kbd>rm -f nothing.txt; echo $?</kbd>
+<samp>0</samp>
+$ <kbd>rm nothing.txt; echo $?</kbd>
+<samp>rm: cannot remove 'nothing.txt': No such file or directory
+1</samp>
+$ <kbd>rm -i src/main.c</kbd>
+<samp>rm: remove regular file 'src/main.c'? y</samp>
+$ <kbd>cp -i backup.c src/util.c</kbd>
+<samp>cp: overwrite 'src/util.c'? n</samp></pre>
+<p><code>rm doc</code>는 디렉터리라서 <code>Is a directory</code>로 거부하고 <code>rmdir doc</code>은 안이 비지 않아서 거부해요. 그래서 파일이 든 디렉터리는 <code>rm -r</code>만 지워요. <code>rm -f</code>는 없는 파일도 오류를 내지 않아 종료 코드가 0이고 <code>-f</code> 없는 rm은 1을 돌려줘요. 마지막 두 명령은 <code>-i</code>가 붙어서 y를 입력해야 실행되는 모양이에요. Rocky에서 root로 로그인하면 <code>~/.bashrc</code>에 <code>alias rm='rm -i'</code>, <code>cp -i</code>, <code>mv -i</code>가 걸려 있어서 이 질문이 기본으로 나와요.</p>
+</figure>
+<p class="tip">"디렉터리를 복사하는 옵션", "디렉터리째 지우는 옵션", "묻지 않고 강제로"는 각각 <code>cp -r</code>, <code>rm -r</code>, <code>-f</code>예요. cp와 rm의 -r이 소문자 r이고 ls의 재귀가 대문자 -R인 점이 보기에서 갈려요. cp는 둘 다 받아요.</p>
+<div class="mix"><h4>cp와 mv, rm과 rmdir</h4>
+<p>cp는 원본을 남기고 mv는 원본이 사라져요. 같은 파일 시스템의 mv는 inode가 그대로라서 소유자와 시각이 유지되고 cp는 새 inode의 새 파일을 만들어요. rmdir은 빈 디렉터리 전용이고 rm -r은 내용물이 있어도 지워요.</p></div>
+
+<h3 id="k3-6">파일 내용 보기<span class="sub">cat, more, less, head, tail, file, stat</span></h3>
+<p><code>cat</code>(concatenate)은 파일을 이어서 표준 출력으로 내보내요. 파일을 하나만 주면 그 내용을 보여 주고 여럿을 주면 이어 붙여서 보여 줘요. <code>-n</code>은 모든 줄에 번호, <code>-b</code>는 빈 줄을 뺀 번호, <code>-s</code>는 연속된 빈 줄 하나로, <code>-A</code>는 줄 끝(<code>$</code>)과 탭(<code>^I</code>) 같은 숨은 문자까지 보여 줘요. 윈도에서 온 파일은 줄 끝에 <code>^M$</code>(CR)이 붙어서 <code>cat -A</code>로 알아봐요. <code>tac</code>은 줄 순서를 거꾸로 출력해요.</p>
+<figure class="ex">
+<figcaption>cat, cat -n, cat -A, tac</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>cat -n src/main.c</kbd>
+<samp>     1	int main(void)
+     2	{
+     3	    return 0;
+     4	}</samp>
+$ <kbd>cat -A doc/readme.txt</kbd>
+<samp>hello$
+world$</samp>
+$ <kbd>tac doc/readme.txt</kbd>
+<samp>world
+hello</samp>
+$ <kbd>head -3 ../num.txt</kbd>
+<samp>1
+2
+3</samp>
+$ <kbd>tail -3 ../num.txt</kbd>
+<samp>23
+24
+25</samp>
+$ <kbd>head -n -22 ../num.txt</kbd>
+<samp>1
+2
+3</samp>
+$ <kbd>tail -n +23 ../num.txt</kbd>
+<samp>23
+24
+25</samp></pre>
+<p><code>cat -A</code>의 <code>$</code>는 줄바꿈 문자가 있다는 표시예요. 줄 끝에 글자가 더 붙어 있다면 그게 보여요. tac은 world, hello 순서로 뒤집어요. head와 tail은 1부터 25까지 숫자가 든 파일에서 앞뒤를 잘라 냈어요. <code>head -n -22</code>는 마지막 22줄만 빼고 앞을 모두 보여 줘서 1~3이에요. <code>tail -n +23</code>은 23번째 줄부터 끝까지 보여 줘요.</p>
+</figure>
+<p><code>more</code>와 <code>less</code>는 긴 파일을 한 쪽씩 보는 페이저예요. more는 아래로만 가고 끝에 닿으면 종료해요. less는 위아래로 자유롭게 움직이고 파일을 통째로 읽지 않아서 큰 파일에도 빨라요. less가 "more보다 더 낫다"는 말장난으로 지은 이름이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>동작</th><th>more</th><th>less</th></tr></thead>
+<tbody>
+<tr><th>다음 쪽</th><td>Space</td><td>Space 또는 f</td></tr>
+<tr><th>다음 한 줄</th><td>Enter</td><td>Enter 또는 j, 아래 화살표</td></tr>
+<tr><th>이전 쪽</th><td>b</td><td>b</td></tr>
+<tr><th>위로 한 줄</th><td>없음</td><td>k, 위 화살표</td></tr>
+<tr><th>검색</th><td><code>/단어</code>, 다음은 n</td><td><code>/단어</code> 아래로, <code>?단어</code> 위로, 다음 n, 반대 N</td></tr>
+<tr><th>처음과 끝</th><td>없음</td><td>g, G</td></tr>
+<tr><th>종료</th><td>q</td><td>q</td></tr>
+</tbody></table></div>
+<p><code>head</code>는 처음 10줄, <code>tail</code>은 마지막 10줄이 기본이에요. <code>-n 숫자</code>로 줄 수를 바꾸고(<code>-3</code>처럼 숫자만 써도 돼요) <code>-c 숫자</code>는 바이트 수로 잘라요. <code>tail -f 파일</code>은 파일 끝에 줄이 추가되는 대로 계속 출력해서 로그를 실시간으로 볼 때 쓰고 Ctrl+C로 멈춰요. <code>tail -F</code>는 로그가 로테이션되어 파일이 바뀌어도 이름을 따라가요.</p>
+<p><code>file</code>은 파일 앞부분의 내용을 읽고 종류를 알려 줘요. 확장자는 보지 않아요. <code>stat</code>은 inode에 든 정보를 풀어서 보여 줘요.</p>
+<figure class="ex">
+<figcaption>file과 stat 읽기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>file src/main.c doc/readme.txt .</kbd>
+<samp>src/main.c:     C source, ASCII text
+doc/readme.txt: ASCII text
+.:              directory</samp>
+$ <kbd>file /dev/null /bin</kbd>
+<samp>/dev/null: character special (1/3)
+/bin:      symbolic link to usr/bin</samp>
+$ <kbd>file -b doc/readme.txt</kbd>
+<samp>ASCII text</samp></pre>
+<pre class="run" data-tool="터미널">$ <kbd>stat src/main.c</kbd>
+<samp>  File: src/main.c
+  Size: 33        	Blocks: 8          IO Block: 4096   regular file
+Device: 8,48	Inode: 65490       Links: 1
+Access: (0644/-rw-r--r--)  Uid: ( 1000/     kim)   Gid: ( 1000/     kim)
+Access: 2026-11-03 10:12:00.000000000 +0900
+Modify: 2026-11-03 10:12:00.000000000 +0900
+Change: 2026-12-11 14:20:31.482915806 +0900
+ Birth: 2026-12-11 14:20:31.482915806 +0900</samp>
+$ <kbd>stat -c '%n %s %a' src/main.c doc/big.txt</kbd>
+<samp>src/main.c 33 644
+doc/big.txt 2048 644</samp></pre>
+<p>stat의 <code>Access: (0644/-rw-r--r--)</code>는 8진수와 문자 권한이에요. 시각은 셋이에요. Access는 마지막으로 읽은 시각(atime), Modify는 내용을 마지막으로 고친 시각(mtime), Change는 inode 정보(권한, 소유자, 링크 수, 이름)가 바뀐 시각(ctime)이에요. ctime은 만든 시각이 아니에요. Birth가 생성 시각이고 파일 시스템에 따라 비어 있을 수 있어요. <code>stat -c</code>는 출력 모양을 정하는 서식이고 <code>%s</code> 크기, <code>%a</code> 8진수 권한, <code>%n</code> 이름이에요.</p>
+</figure>
+<p class="tip">"파일 내용을 쪽 단위로 위아래 이동하며 보는 명령은?"은 less, "파일 끝에 추가되는 로그를 실시간으로"는 tail -f, "파일의 종류를 확인"은 file, "처음 N줄"은 head -n이에요. mtime, ctime, atime의 차이를 묻는 보기도 있어요. 권한을 바꾸면 mtime은 그대로이고 ctime이 바뀌어요.</p>
+
+<h3 id="k3-7">inode와 링크<span class="sub">하드 링크와 심볼릭 링크</span></h3>
+<p>리눅스 파일 시스템에서 파일 하나는 두 부분이에요. 소유자, 권한, 크기, 시각, 데이터가 있는 디스크 위치를 적어 둔 구조 inode가 있고 디렉터리에는 <b>이름과 inode 번호의 짝</b>이 들어 있어요. 이름은 inode를 가리키는 표지일 뿐 파일 자체가 아니에요. 한 inode에 이름을 둘 붙이면 같은 파일이 이름 둘로 보이는 거예요. inode 번호는 <code>ls -i</code>나 <code>stat</code>으로 봐요. inode는 파일 시스템 하나 안에서만 번호가 유일해요.</p>
+<p>하드 링크(hard link)는 같은 inode에 이름을 하나 더 붙이는 거예요. <code>ln 원본 새이름</code>으로 만들고 inode의 링크 수가 1 늘어요. 원본과 하드 링크는 구분이 없고 둘이 대등해요. 한 이름을 지우면 링크 수가 줄고 0이 될 때 비로소 데이터가 지워져요. 심볼릭 링크(symbolic link, 소프트 링크)는 대상의 경로 문자열을 담은 작은 파일이에요. <code>ln -s 대상 새이름</code>으로 만들고 inode가 따로 있어요. 크기는 경로의 글자 수예요(orig.txt는 8글자라서 8). 대상이 지워지면 링크는 남지만 가리킬 곳이 없는 끊긴 링크(dangling link)가 돼요.</p>
+<div class="tbl"><table>
+<thead><tr><th>비교</th><th>하드 링크</th><th>심볼릭 링크</th></tr></thead>
+<tbody>
+<tr><th>만드는 명령</th><td><code>ln 원본 이름</code></td><td><code>ln -s 대상 이름</code></td></tr>
+<tr><th>inode</th><td>원본과 같음</td><td>자기만의 새 inode</td></tr>
+<tr><th>ls -l 첫 글자</th><td><code>-</code>(원본과 구분 안 됨)</td><td><code>l</code>, 뒤에 <code>-&gt; 대상</code></td></tr>
+<tr><th>링크 수 칸</th><td>원본과 함께 늘어요</td><td>원본의 링크 수는 그대로</td></tr>
+<tr><th>원본을 지우면</th><td>데이터가 남아 계속 읽혀요</td><td>끊어져서 읽을 수 없어요</td></tr>
+<tr><th>디렉터리</th><td>만들 수 없음</td><td>만들 수 있음</td></tr>
+<tr><th>다른 파일 시스템</th><td>불가(<code>Invalid cross-device link</code>)</td><td>가능</td></tr>
+<tr><th>대상이 없어도</th><td>불가</td><td>만들어지고 나중에 대상이 생기면 이어져요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>같은 inode, 다른 inode</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>echo "one" &gt; orig.txt</kbd>
+$ <kbd>ln orig.txt hard.txt</kbd>
+$ <kbd>ln -s orig.txt soft.txt</kbd>
+$ <kbd>ls -li orig.txt hard.txt soft.txt</kbd>
+<samp>65533 -rw-r--r-- 2 kim kim 4 Dec 11 14:20 hard.txt
+65533 -rw-r--r-- 2 kim kim 4 Dec 11 14:20 orig.txt
+65534 lrwxrwxrwx 1 kim kim 8 Dec 11 14:20 soft.txt -&gt; orig.txt</samp>
+$ <kbd>echo "two" &gt;&gt; hard.txt</kbd>
+$ <kbd>cat orig.txt</kbd>
+<samp>one
+two</samp></pre>
+<p>첫 칸 번호가 <code>orig.txt</code>와 <code>hard.txt</code>는 같고 <code>soft.txt</code>만 달라요. 링크 수 칸(권한 바로 뒤)은 하드 링크 둘이 2이고 soft.txt는 1이에요. hard.txt에 한 줄을 덧붙이자 orig.txt에서도 보여요. 이름만 둘이고 파일은 하나이기 때문이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>원본을 지우면 어떻게 될까</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>rm orig.txt</kbd>
+$ <kbd>cat hard.txt</kbd>
+<samp>one</samp>
+$ <kbd>cat soft.txt</kbd>
+<samp>cat: soft.txt: No such file or directory</samp>
+$ <kbd>ls -l soft.txt</kbd>
+<samp>lrwxrwxrwx 1 kim kim 8 Dec 11 14:20 soft.txt -&gt; orig.txt</samp>
+$ <kbd>echo new &gt; orig.txt</kbd>
+$ <kbd>cat soft.txt</kbd>
+<samp>new</samp></pre>
+<p>orig.txt를 지워도 hard.txt는 데이터를 그대로 가지고 있어요. soft.txt는 <code>orig.txt</code>라는 이름을 따라가려다 실패해서 <code>No such file or directory</code>가 나와요. ls -l로 보면 링크 자체는 남아 있고 같은 이름의 파일을 다시 만들자 링크가 다시 이어졌어요.</p>
+</figure>
+<figure class="ex">
+<figcaption>디렉터리 링크와 파일 시스템 경계</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>ln src hard_dir</kbd>
+<samp>ln: src: hard link not allowed for directory</samp>
+$ <kbd>ln -s src soft_dir</kbd>
+$ <kbd>ln src/main.c /dev/shm/main_link</kbd>
+<samp>ln: failed to create hard link '/dev/shm/main_link' =&gt; 'src/main.c': Invalid cross-device link</samp>
+$ <kbd>ls -ld src</kbd>
+<samp>drwxr-xr-x 2 kim kim 4096 Nov  2 12:00 src</samp>
+$ <kbd>mkdir src/inc</kbd>
+$ <kbd>ls -ld src</kbd>
+<samp>drwxr-xr-x 3 kim kim 4096 Dec 11 14:20 src</samp></pre>
+<p>디렉터리에는 하드 링크를 만들 수 없어요. 순환 구조가 생길 수 있어서 막아 놓았거든요. 다른 파일 시스템(여기서는 /dev/shm)으로 건너가는 하드 링크도 거부당해요. 디렉터리의 링크 수 칸에는 규칙이 있고 빈 디렉터리는 2예요(이름 한 개와 자기 안의 <code>.</code>). 하위 디렉터리가 하나 생기면 그 안의 <code>..</code>이 부모를 가리키므로 부모의 링크 수가 1 늘어요. 그래서 src 아래에 inc를 만들자 2가 3이 됐어요. 파일이 아무리 많아도 하위 디렉터리가 없으면 2예요.</p>
+</figure>
+<p class="tip">하드 링크와 심볼릭 링크를 비교하는 문제가 많아요. 원본을 지우고 나서도 읽을 수 있는 쪽은 하드 링크, 다른 파티션으로 만들 수 있는 쪽은 심볼릭 링크, 디렉터리에 만들 수 있는 쪽도 심볼릭 링크예요. 링크 수 칸을 읽고 하드 링크가 몇 개 있는지 묻는 꼴도 있어요.</p>
+<div class="mix"><h4>하드 링크와 복사(cp)</h4>
+<p>하드 링크는 같은 데이터에 이름이 둘이라서 한쪽을 고치면 다른 쪽도 바뀌어요. cp는 데이터를 새로 만들어서 한쪽을 고쳐도 다른 쪽은 그대로예요. 둘 다 원본을 지워도 사본은 남는다는 점만 같아요.</p></div>
+
+<h3 id="k3-8">find로 파일 찾기<span class="sub">조건을 붙이고 동작을 이어 붙이는 명령</span></h3>
+<p><code>find 시작경로 조건 동작</code> 꼴이에요. 시작 경로 아래를 실제로 훑으면서 조건에 맞는 항목에 동작을 해요. 조건을 여럿 나열하면 모두 만족해야 하는 AND이고 <code>-o</code>를 쓰면 OR이에요. 동작을 안 쓰면 이름을 출력하는 <code>-print</code>가 기본이에요. 찾는 순서는 디렉터리에 저장된 순서라서 실행할 때마다 같다고 보장하지 않아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>조건</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th><code>-name 패턴</code></th><td>이름이 패턴과 같은 것. 대소문자 구분, 와일드카드는 따옴표로 감싸요</td><td><code>-name "*.log"</code></td></tr>
+<tr><th><code>-iname 패턴</code></th><td>대소문자 무시</td><td><code>-iname "*.TXT"</code></td></tr>
+<tr><th><code>-type 종류</code></th><td>f 일반, d 디렉터리, l 심볼릭 링크, b, c, p, s</td><td><code>-type d</code></td></tr>
+<tr><th><code>-size 크기</code></th><td>크기. 앞에 <code>+</code>는 초과, <code>-</code>는 미만. 단위 c 바이트, k KiB, M MiB, G GiB, 단위 없으면 512바이트 블록</td><td><code>-size +10M</code></td></tr>
+<tr><th><code>-mtime n</code></th><td>수정한 지 n일(24시간 단위). <code>+n</code> n일보다 더 오래, <code>-n</code> n일 이내</td><td><code>-mtime +30</code></td></tr>
+<tr><th><code>-atime</code>, <code>-ctime</code></th><td>접근, 변경 시각 기준(일 단위)</td><td></td></tr>
+<tr><th><code>-mmin n</code></th><td>분 단위 수정 시각</td><td><code>-mmin -10</code></td></tr>
+<tr><th><code>-newer 파일</code></th><td>그 파일보다 나중에 수정된 것</td><td><code>-newer a.txt</code></td></tr>
+<tr><th><code>-user 이름</code>, <code>-group 이름</code></th><td>소유자, 소유 그룹. 숫자는 <code>-uid</code>, <code>-gid</code></td><td><code>-user kim</code></td></tr>
+<tr><th><code>-perm 모드</code></th><td>권한이 같은 것. <code>-모드</code>는 모든 비트를 포함, <code>/모드</code>는 하나라도 포함</td><td><code>-perm -4000</code></td></tr>
+<tr><th><code>-empty</code></th><td>빈 파일이나 빈 디렉터리</td><td></td></tr>
+<tr><th><code>-maxdepth n</code>, <code>-mindepth n</code></th><td>내려가는 깊이의 위아래 한계. 다른 조건보다 앞에 쓰는 게 좋아요</td><td><code>-maxdepth 1</code></td></tr>
+<tr><th><code>!</code>, <code>-not</code></th><td>조건의 부정</td><td><code>! -name "*.c"</code></td></tr>
+<tr><th><code>-o</code>, <code>-a</code>, <code>( )</code></th><td>OR, AND(생략하면 AND), 묶기. 괄호는 <code>\( \)</code>로 이스케이프</td><td></td></tr>
+</tbody></table></div>
+<div class="tbl"><table>
+<thead><tr><th>동작</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>-print</code></th><td>이름 출력(기본). <code>-print0</code>은 널 문자로 구분해서 공백 든 이름을 안전하게 다뤄요</td></tr>
+<tr><th><code>-ls</code></th><td><code>ls -dils</code> 형식으로 출력</td></tr>
+<tr><th><code>-delete</code></th><td>찾은 것을 삭제</td></tr>
+<tr><th><code>-exec 명령 {} \;</code></th><td>찾은 파일마다 명령을 한 번씩 실행. <code>{}</code>가 찾은 이름으로 바뀌고 <code>\;</code>는 명령의 끝</td></tr>
+<tr><th><code>-exec 명령 {} +</code></th><td>이름을 모아서 명령을 한 번에 실행(xargs와 비슷)</td></tr>
+<tr><th><code>-ok 명령 {} \;</code></th><td>-exec와 같지만 실행 전에 하나씩 물어봐요</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>이름, 종류, 대소문자</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>find . -name "*.c"</kbd>
+<samp>./src/util.c
+./src/main.c</samp>
+$ <kbd>find . -type d</kbd>
+<samp>.
+./doc
+./src</samp>
+$ <kbd>find . -name "*.TXT"</kbd>
+$ <kbd>find . -iname "*.TXT"</kbd>
+<samp>./doc/readme.txt
+./doc/big.txt</samp>
+$ <kbd>find / -maxdepth 1 -name "e*"</kbd>
+<samp>/etc</samp></pre>
+<p><code>-name "*.TXT"</code>는 대문자만 찾아서 결과가 없고 <code>-iname</code>은 소문자 txt도 찾아요. <code>*.c</code>에 따옴표를 쓴 이유는 셸이 먼저 풀어서 현재 디렉터리의 파일 이름으로 바꿔 버리지 않게 하려는 거예요. 시작 경로가 <code>/</code>이면 시스템 전체를 훑어서 오래 걸리고 권한이 없는 디렉터리마다 오류가 나와서 보통 <code>2&gt;/dev/null</code>을 뒤에 붙여요.</p>
+</figure>
+<figure class="ex">
+<figcaption>크기와 시각, 깊이 조건</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>find . -type f -size +1k</kbd>
+<samp>./doc/big.txt</samp>
+$ <kbd>find . -type f -size 2k</kbd>
+<samp>./doc/big.txt</samp>
+$ <kbd>find . -type f -size -1k</kbd>
+$ <kbd>find . -newer src/main.c</kbd>
+<samp>./src/util.c</samp>
+$ <kbd>find . -maxdepth 1</kbd>
+<samp>.
+./doc
+./.env
+./src</samp>
+$ <kbd>find . -mindepth 2 -maxdepth 2</kbd>
+<samp>./doc/readme.txt
+./doc/big.txt
+./src/util.c
+./src/main.c</samp></pre>
+<p><code>-size</code>의 단위는 올림해서 비교해요. <code>-size 2k</code>는 1025에서 2048바이트 사이를 뜻해서 big.txt(2048바이트)가 걸리고 <code>-size +1k</code>도 big.txt만 나와요. 16바이트 util.c는 1k 단위로 올림하면 1이라서 +1k에 안 걸려요. 단위 없이 <code>-size 2</code>라고 쓰면 512바이트 블록 2개를 뜻하니 조심해요. <code>-size -1k</code>는 0단위이므로 빈 파일만 맞아서 결과가 없어요. <code>-maxdepth 1</code>은 시작 디렉터리와 바로 아래까지만 보고 <code>-mindepth 2 -maxdepth 2</code>는 정확히 두 단계 아래만 봐요.</p>
+</figure>
+<figure class="ex">
+<figcaption>-mtime의 +, -, 숫자 그대로</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>find . -name "*.log" -mtime +30</kbd>
+<samp>./old.log</samp>
+$ <kbd>find . -name "*.log" -mtime -7</kbd>
+<samp>./new.log</samp>
+$ <kbd>find . -name "*.log" -mtime 10</kbd>
+<samp>./mid.log</samp>
+$ <kbd>find . -name "*.log" -mtime +5 | sort</kbd>
+<samp>./mid.log
+./old.log</samp></pre>
+<p>세 파일은 각각 40일 전, 10일 전, 2일 전에 수정했어요. <code>-mtime +30</code>은 30일보다 오래된 old.log만, <code>-mtime -7</code>은 7일 이내에 수정한 new.log만 찾아요. <code>-mtime 10</code>처럼 부호가 없으면 정확히 10일 전(10일 이상 11일 미만)이라서 mid.log가 걸려요. 24시간 단위의 정수로 내림해서 비교하므로 <code>+1</code>은 2일 이상 지난 것, 즉 만 48시간을 넘긴 것을 뜻해요. 오늘 만든 파일은 <code>-mtime 0</code>이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>-perm의 세 가지 꼴</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>find . -type f -perm 644</kbd>
+<samp>./a</samp>
+$ <kbd>find . -type f -perm -644 | sort</kbd>
+<samp>./a
+./b
+./d</samp>
+$ <kbd>find . -type f -perm /111</kbd>
+<samp>./b</samp>
+$ <kbd>find . -type f -perm -022</kbd>
+<samp>./d</samp></pre>
+<p>파일 a는 644, b는 755, c는 600, d는 666이에요. 모드를 그냥 쓰면 정확히 그 권한인 a만 나와요. <code>-perm -644</code>는 644가 가진 모든 비트(rw-r--r--)를 포함하는 파일이라서 a, b, d예요. <code>-perm /111</code>은 소유자, 그룹, 기타 중 하나라도 x가 있는 파일이라서 b만 나와요. <code>-perm -022</code>는 그룹과 기타 모두에게 쓰기 권한이 있는 파일이고 d예요. SetUID 파일을 찾는 <code>find / -perm -4000</code>도 같은 규칙이에요.</p>
+</figure>
+<figure class="ex">
+<figcaption>-exec와 조건 묶기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>find . -type f -name "*.c" -exec ls -l {} \;</kbd>
+<samp>-rw-r--r-- 1 kim kim 16 Nov  5 09:00 ./src/util.c
+-rw-r--r-- 1 kim kim 33 Nov  3 10:12 ./src/main.c</samp>
+$ <kbd>find . -type f -name "*.c" -exec wc -l {} +</kbd>
+<samp> 1 ./src/util.c
+ 4 ./src/main.c
+ 5 total</samp>
+$ <kbd>find . -type f ! -name "*.c"</kbd>
+<samp>./doc/readme.txt
+./doc/big.txt
+./.env</samp>
+$ <kbd>find . \( -name "*.c" -o -name "*.txt" \) -type f</kbd>
+<samp>./doc/readme.txt
+./doc/big.txt
+./src/util.c
+./src/main.c</samp></pre>
+<p><code>-exec ls -l {} \;</code>는 찾은 파일마다 ls를 한 번씩 돌려요. <code>{} +</code>는 이름을 모아서 wc를 한 번만 불러서 합계 줄(total)이 나왔어요. <code>! -name "*.c"</code>는 c 파일이 아닌 것만 골라요. <code>-o</code>를 쓸 때는 괄호로 묶고 앞에 역슬래시를 붙여야 셸이 괄호를 먼저 가져가지 않아요. 괄호 없이 쓰면 AND가 OR보다 먼저 묶여서 뜻이 달라져요.</p>
+</figure>
+<p class="tip">find 문제는 한 줄을 만들어 보라는 꼴이에요. "/home에서 30일 넘게 수정되지 않은 .tmp 파일을 지운다"는 <code>find /home -name "*.tmp" -mtime +30 -exec rm {} \;</code>예요. <code>-size +10M</code>, <code>-user</code>, <code>-perm -4000</code>도 그대로 보기에 나와요. <code>-exec</code> 뒤의 <code>{}</code>와 <code>\;</code> 중 하나가 빠진 보기를 가려내야 해요.</p>
+<div class="mix"><h4>find와 locate</h4>
+<p>find는 지금 디스크를 직접 훑어서 최신이고 조건(크기, 시각, 권한)이 풍부하며 동작까지 붙여요. locate는 미리 만든 데이터베이스에서 이름만 찾아서 아주 빨라요. 방금 만든 파일은 locate에 없을 수 있어요.</p></div>
+
+<h3 id="k3-9">locate, which, whereis, type<span class="sub">이름이나 명령이 어디 있는지 찾기</span></h3>
+<p><code>locate 패턴</code>은 파일 이름 데이터베이스에서 패턴이 들어간 경로를 모두 보여 줘요. 데이터베이스는 <code>updatedb</code>(관리자 권한)가 만들고 보통 cron이 하루에 한 번 갱신해요. Rocky 8과 9의 패키지는 mlocate이고 데이터베이스는 <code>/var/lib/mlocate/mlocate.db</code>예요. Ubuntu는 plocate를 쓰고 파일이 <code>/var/lib/plocate/plocate.db</code>예요. 그래서 오늘 만든 파일을 locate로 찾으면 <code>updatedb</code>를 돌리기 전까지 안 나와요. 지운 파일이 DB에 남아 있으면 이름이 나오기도 해요.</p>
+<!-- 확인: WSL에 locate 없음, man 페이지(locate, updatedb)와 RHEL 9 문서 출력 모양 -->
+<!-- 확인: RHEL 9 BaseOS 패키지는 mlocate, DB는 /var/lib/mlocate/mlocate.db (코디네이터 확인) -->
+<pre class="run" data-tool="터미널(root)">[root@rocky ~]# <kbd>touch /root/today.txt</kbd>
+[root@rocky ~]# <kbd>locate today.txt</kbd>
+[root@rocky ~]# <kbd>updatedb</kbd>
+[root@rocky ~]# <kbd>locate today.txt</kbd>
+<samp>/root/today.txt</samp>
+[root@rocky ~]# <kbd>locate /etc/fstab</kbd>
+<samp>/etc/fstab</samp></pre>
+<p>첫 locate는 데이터베이스가 아직 today.txt를 모르므로 아무것도 안 나오고 updatedb 뒤에야 나와요. 옵션은 <code>-i</code> 대소문자 무시, <code>-c</code> 개수만 출력, <code>-n 숫자</code> 그 개수까지만 출력, <code>-r</code> 정규표현식 패턴이에요.</p>
+<p>명령 이름으로 실행 파일을 찾는 도구는 셋이고 서로 찾는 범위가 달라요. <code>which 명령</code>은 <code>PATH</code> 환경 변수에 적힌 디렉터리를 차례로 살펴서 입력하면 실행될 파일 하나를 알려 줘요. <code>-a</code>를 주면 같은 이름이 여러 곳에 있을 때 모두 보여 줘요. <code>whereis 명령</code>은 실행 파일, man 페이지, 소스 파일의 위치를 한꺼번에 알려 줘요. <code>-b</code>는 실행 파일, <code>-m</code>은 man 페이지, <code>-s</code>는 소스 파일만 찾게 해요. <code>type 명령</code>은 셸 내장 명령인지 별칭(alias)인지 함수인지 외부 파일인지를 구분해서 알려 줘요. type은 셸 내장 명령이라서 명령 파일이 따로 없어요.</p>
+<figure class="ex">
+<figcaption>which, type, whereis 결과 비교</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>which ls</kbd>
+<samp>/usr/bin/ls</samp>
+$ <kbd>which -a echo</kbd>
+<samp>/usr/bin/echo
+/bin/echo</samp>
+$ <kbd>type ls</kbd>
+<samp>ls is /usr/bin/ls</samp>
+$ <kbd>type cd</kbd>
+<samp>cd is a shell builtin</samp>
+$ <kbd>type -a echo</kbd>
+<samp>echo is a shell builtin
+echo is /usr/bin/echo
+echo is /bin/echo</samp>
+$ <kbd>whereis ls</kbd>
+<samp>ls: /usr/bin/ls /usr/share/man/man1/ls.1.gz</samp></pre>
+<!-- 확인: WSL에 없음, Rocky 9의 colorls.sh 별칭(alias ll) -->
+<pre class="run" data-tool="터미널(Rocky)">$ <kbd>type ll</kbd>
+<samp>ll is aliased to `ls -l --color=auto'</samp>
+$ <kbd>type -t ls cd if</kbd>
+<samp>alias
+builtin
+keyword</samp></pre>
+<p><code>cd</code>는 셸 안에 들어 있는 내장 명령이라 파일이 따로 없어서 which로는 못 찾고 type이 알려 줘요. <code>echo</code>는 내장이면서 <code>/usr/bin/echo</code> 파일도 따로 있어서 <code>type -a</code>가 둘 다 보여요. whereis는 실행 파일 <code>/usr/bin/ls</code>와 man 페이지 <code>ls.1.gz</code>를 한 줄에 같이 알려 줘요. Rocky에서 <code>ll</code>은 파일 없이 <code>ls -l --color=auto</code>의 별칭으로 정의돼 있고 <code>type -t</code>는 종류를 alias, builtin, keyword, function, file 중 한 낱말로 줘요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>무엇을 보나</th><th>결과</th></tr></thead>
+<tbody>
+<tr><th><code>find</code></th><td>디스크를 직접 탐색</td><td>조건에 맞는 모든 파일</td></tr>
+<tr><th><code>locate</code></th><td>미리 만든 이름 데이터베이스</td><td>패턴이 든 모든 경로</td></tr>
+<tr><th><code>which</code></th><td>PATH의 디렉터리</td><td>실행될 파일 하나(-a는 모두)</td></tr>
+<tr><th><code>whereis</code></th><td>정해진 표준 위치</td><td>실행 파일, man, 소스</td></tr>
+<tr><th><code>type</code></th><td>셸의 이름 해석</td><td>내장, 별칭, 함수, 파일 중 무엇인지</td></tr>
+</tbody></table></div>
+<p class="tip">"명령의 실행 파일과 man 페이지 위치를 모두 알려 주는 명령"은 whereis예요. "PATH에서 실행 파일을 찾는다"는 which, "DB에서 빠르게 찾는다"는 locate, "셸 내장 명령인지 알려 준다"는 type이에요. locate가 최신 상태를 반영하려면 updatedb를 돌려야 해요.</p>
+
+<h3 id="k3-10">와일드카드<span class="sub">셸이 풀어 주는 이름 패턴</span></h3>
+<p>와일드카드(wildcard, 글로빙)는 파일 이름을 한꺼번에 가리키는 패턴이에요. 명령이 실행되기 전에 <b>셸이</b> 패턴을 맞는 파일 이름 목록으로 바꿔서 명령에 넘겨요. 그래서 ls는 <code>*.c</code>를 모르고 셸이 <code>main.c util.c</code>로 바꿔서 ls에 줘요. 이 점이 뒤에서 배우는 정규표현식과 가장 다른 곳이에요. 정규표현식은 grep 같은 프로그램이 직접 해석해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>패턴</th><th>뜻</th><th>예</th></tr></thead>
+<tbody>
+<tr><th><code>*</code></th><td>0개 이상의 아무 글자</td><td><code>a*.txt</code>는 a.txt, a1.txt, abc.txt</td></tr>
+<tr><th><code>?</code></th><td>정확히 아무 글자 하나</td><td><code>a?.txt</code>는 a1.txt, 단 a.txt와 a10.txt는 아님</td></tr>
+<tr><th><code>[abc]</code></th><td>괄호 안 글자 중 하나</td><td><code>[ab]1.txt</code></td></tr>
+<tr><th><code>[a-z]</code></th><td>범위 중 하나</td><td><code>[0-9]</code></td></tr>
+<tr><th><code>[!abc]</code>, <code>[^abc]</code></th><td>괄호 안 글자를 뺀 하나</td><td><code>[!a]*</code></td></tr>
+<tr><th><code>{a,b}</code></th><td>중괄호 확장. 쉼표로 나눈 낱말을 차례로 펼침. 파일이 있든 없든 펼쳐요</td><td><code>{a,b}1.txt</code></td></tr>
+<tr><th><code>[[:digit:]]</code>, <code>[[:alpha:]]</code>, <code>[[:upper:]]</code></th><td>POSIX 글자 종류</td><td><code>[[:digit:]]*</code></td></tr>
+<tr><th><code>~</code></th><td>홈 디렉터리로 바뀜</td><td><code>~/proj</code></td></tr>
+</tbody></table></div>
+<!-- 확인: echo .* 줄은 WSL의 bash 5.2가 점 항목을 빼서 Rocky 9 bash 5.1 동작대로 손으로 적음 -->
+<figure class="ex">
+<figcaption>와일드카드가 풀리는 모양</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>ls</kbd>
+<samp>a1.txt
+a10.txt
+a2.txt
+b1.txt
+b2.log
+data.txt</samp>
+$ <kbd>ls a?.txt</kbd>
+<samp>a1.txt
+a2.txt</samp>
+$ <kbd>ls a*.txt</kbd>
+<samp>a1.txt
+a10.txt
+a2.txt</samp>
+$ <kbd>ls [ab]1.txt</kbd>
+<samp>a1.txt
+b1.txt</samp>
+$ <kbd>ls [!a]*</kbd>
+<samp>b1.txt
+b2.log
+data.txt</samp>
+$ <kbd>ls *.{txt,log}</kbd>
+<samp>a1.txt
+a10.txt
+a2.txt
+b1.txt
+b2.log
+data.txt</samp>
+$ <kbd>echo *.log</kbd>
+<samp>b2.log</samp>
+$ <kbd>echo "*.log"</kbd>
+<samp>*.log</samp>
+$ <kbd>echo .*</kbd>
+<samp>. .. .hid</samp></pre>
+<p><code>a?.txt</code>는 a와 .txt 사이에 정확히 한 글자라서 a1.txt와 a2.txt만 잡고 a10.txt는 두 글자라 빠져요. <code>[!a]*</code>는 첫 글자가 a가 아닌 모든 파일이에요. 중괄호 <code>*.{txt,log}</code>는 <code>*.txt *.log</code>로 펼쳐져요. 따옴표로 감싼 <code>"*.log"</code>는 셸이 풀지 않고 글자 그대로 echo에 넘어가요.</p>
+<p>맨 아래 둘이 숨김 파일 함정이에요. <code>*</code>는 점으로 시작하는 이름과 맞지 않아서 <code>.hid</code>는 <code>ls</code>에도 <code>*</code>에도 안 보여요. 반대로 <code>.*</code>는 숨김 파일 말고 <code>.</code>과 <code>..</code>까지 맞아요. 그래서 <code>rm -r .*</code>를 치면 부모 디렉터리까지 지우려 들어요. 마지막 줄 결과는 Rocky 9의 bash 5.1 기준이고 bash 5.2 이상은 <code>.</code>과 <code>..</code>을 빼 줘요(rm도 두 이름은 거부해요).</p>
+</figure>
+<p class="tip">"a로 시작하고 숫자 한 자리가 오고 .txt로 끝나는 파일을 모두 고르는 패턴"처럼 패턴과 파일 목록을 놓고 맞는 이름을 세는 꼴이에요. <code>*</code>는 길이 0도 포함하고 <code>?</code>는 정확히 한 글자예요. <code>[]</code> 안의 <code>!</code>나 <code>^</code>는 부정이에요.</p>
+
+<h3 id="k3-11">grep과 정규표현식<span class="sub">줄 단위로 패턴 찾기</span></h3>
+<p><code>grep 패턴 파일...</code>은 패턴이 들어 있는 <b>줄</b>을 출력해요. 이름은 편집기 ed의 명령 <code>g/re/p</code>(global regular expression print)에서 왔어요. 파일을 안 주면 표준 입력을 읽어서 파이프 뒤에 흔히 와요(<code>ps aux | grep sshd</code>). 종료 코드는 찾으면 0, 못 찾으면 1, 오류면 2예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>-i</code></th><td>대소문자 무시</td></tr>
+<tr><th><code>-v</code></th><td>패턴이 없는 줄만(invert)</td></tr>
+<tr><th><code>-n</code></th><td>줄 번호를 앞에 붙임</td></tr>
+<tr><th><code>-c</code></th><td>맞는 줄의 개수만(count)</td></tr>
+<tr><th><code>-l</code>, <code>-L</code></th><td>맞는 파일 이름만, 맞는 줄이 없는 파일 이름만</td></tr>
+<tr><th><code>-r</code>, <code>-R</code></th><td>하위 디렉터리까지 재귀 검색. 결과 앞에 파일 이름이 붙어요</td></tr>
+<tr><th><code>-w</code></th><td>패턴이 한 낱말로 완전히 일치하는 줄</td></tr>
+<tr><th><code>-x</code></th><td>줄 전체가 패턴과 일치하는 줄</td></tr>
+<tr><th><code>-E</code></th><td>확장 정규표현식(ERE). <code>egrep</code>과 같음</td></tr>
+<tr><th><code>-F</code></th><td>패턴을 글자 그대로. 정규식 해석 안 함. <code>fgrep</code>과 같음</td></tr>
+<tr><th><code>-o</code></th><td>맞는 부분만 출력</td></tr>
+<tr><th><code>-A n</code>, <code>-B n</code>, <code>-C n</code></th><td>맞는 줄의 뒤(After), 앞(Before), 앞뒤(Context) n줄을 같이 출력</td></tr>
+<tr><th><code>-e 패턴</code></th><td>패턴을 여럿 줄 때 하나씩 지정</td></tr>
+<tr><th><code>-q</code>, <code>-s</code></th><td>출력 없이 종료 코드만, 파일 오류 메시지 숨김</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>grep의 기본 옵션을 인증 로그에 써 보기</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>grep Failed auth.log</kbd>
+<samp>Nov  3 10:15:44 web1 sshd[815]: Failed password for root from 203.0.113.7 port 40110 ssh2
+Nov  3 10:15:47 web1 sshd[815]: Failed password for root from 203.0.113.7 port 40110 ssh2
+Nov  3 10:31:30 web1 sshd[930]: Failed password for lee from 10.0.0.5 port 22 ssh2</samp>
+$ <kbd>grep -c Failed auth.log</kbd>
+<samp>3</samp>
+$ <kbd>grep -n Failed auth.log</kbd>
+<samp>2:Nov  3 10:15:44 web1 sshd[815]: Failed password for root from 203.0.113.7 port 40110 ssh2
+3:Nov  3 10:15:47 web1 sshd[815]: Failed password for root from 203.0.113.7 port 40110 ssh2
+5:Nov  3 10:31:30 web1 sshd[930]: Failed password for lee from 10.0.0.5 port 22 ssh2</samp>
+$ <kbd>grep -v Failed auth.log</kbd>
+<samp>Nov  3 10:12:01 web1 sshd[812]: Accepted password for kim from 192.168.0.12 port 51022 ssh2
+Nov  3 10:20:09 web1 CRON[901]: session opened for user root</samp>
+$ <kbd>grep -i hello hello.txt</kbd>
+<samp>Hello World
+hello linux
+HELLO</samp>
+$ <kbd>grep -w hello hello.txt</kbd>
+<samp>hello linux</samp>
+$ <kbd>grep -x HELLO hello.txt</kbd>
+<samp>HELLO</samp>
+$ <kbd>grep -r lee ../text</kbd>
+<samp>../text/passwd.txt:lee:x:1002:1002:Lee Seoyeon:/home/lee:/bin/bash
+../text/scores.txt:lee 92
+../text/auth.log:Nov  3 10:31:30 web1 sshd[930]: Failed password for lee from 10.0.0.5 port 22 ssh2
+../text/staff.csv:2,lee,ops</samp>
+$ <kbd>grep -A1 'session' auth.log</kbd>
+<samp>Nov  3 10:20:09 web1 CRON[901]: session opened for user root
+Nov  3 10:31:30 web1 sshd[930]: Failed password for lee from 10.0.0.5 port 22 ssh2</samp>
+$ <kbd>grep -B1 'session' auth.log</kbd>
+<samp>Nov  3 10:15:47 web1 sshd[815]: Failed password for root from 203.0.113.7 port 40110 ssh2
+Nov  3 10:20:09 web1 CRON[901]: session opened for user root</samp>
+$ <kbd>grep xyz hello.txt; echo $?</kbd>
+<samp>1</samp>
+$ <kbd>grep -q hello hello.txt; echo $?</kbd>
+<samp>0</samp>
+$ <kbd>grep hello nofile; echo $?</kbd>
+<samp>grep: nofile: No such file or directory
+2</samp></pre>
+<p><code>-c</code>는 Failed가 든 줄이 3개라고 알려 주고 <code>-n</code>은 줄 번호 2, 3, 5를 붙여요. <code>-v</code>는 Failed가 <b>없는</b> 2줄을 보여 줘요. <code>-i hello</code>는 Hello, hello, HELLO를 모두 잡고 <code>-w hello</code>는 한 낱말인 hello만, <code>-x HELLO</code>는 그 줄 전체가 HELLO인 줄만 잡아요. <code>-r</code>은 디렉터리를 파일 이름 접두어와 함께 훑어요(lee가 든 줄이 두 파일에서 나와요). <code>-A1</code>, <code>-B1</code>은 맞는 줄 뒤나 앞 한 줄을 곁들여요. 종료 코드를 맨 아래가 보여 줘요. 찾으면 0, 못 찾으면 1, 없는 파일을 열면 2예요.</p>
+</figure>
+<p>패턴에 쓰는 정규표현식(regular expression)은 글자의 규칙을 적는 언어예요. 기본 grep은 기본 정규표현식(BRE)을 쓰고 <code>-E</code>를 주면 확장 정규표현식(ERE)을 써요. 둘은 <code>+ ? | ( ) { }</code>를 쓰는 방식이 달라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>기호</th><th>뜻</th><th>BRE와 ERE</th></tr></thead>
+<tbody>
+<tr><th><code>.</code></th><td>아무 글자 한 개</td><td>같음</td></tr>
+<tr><th><code>*</code></th><td>바로 앞 글자가 0번 이상</td><td>같음</td></tr>
+<tr><th><code>^</code></th><td>줄의 시작</td><td>같음</td></tr>
+<tr><th><code>$</code></th><td>줄의 끝</td><td>같음</td></tr>
+<tr><th><code>[abc]</code>, <code>[a-z]</code>, <code>[^abc]</code></th><td>글자 집합, 범위, 집합 밖</td><td>같음. 안의 <code>^</code>는 부정</td></tr>
+<tr><th><code>\</code></th><td>다음 기호를 글자 그대로</td><td>같음</td></tr>
+<tr><th><code>\{n,m\}</code> / <code>{n,m}</code></th><td>바로 앞 글자를 n번에서 m번</td><td>BRE는 역슬래시를 붙이고 ERE는 안 붙여요</td></tr>
+<tr><th><code>+</code>, <code>?</code></th><td>1번 이상, 0번이나 1번</td><td>ERE 기호. BRE에서는 <code>\+</code>, <code>\?</code>(GNU)</td></tr>
+<tr><th><code>a|b</code></th><td>a 또는 b</td><td>ERE 기호. BRE는 <code>a\|b</code>(GNU)</td></tr>
+<tr><th><code>( )</code></th><td>묶기</td><td>ERE 기호. BRE는 <code>\( \)</code></td></tr>
+<tr><th><code>\&lt;</code>, <code>\&gt;</code></th><td>낱말의 시작, 끝</td><td>GNU 확장</td></tr>
+<tr><th><code>[[:digit:]]</code></th><td>POSIX 글자 종류(digit, alpha, upper, lower, space, alnum, punct)</td><td>같음</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>줄 처음과 끝, 점, 별표</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>grep '^hello' hello.txt</kbd>
+<samp>hello linux</samp>
+$ <kbd>grep 'x$' hello.txt</kbd>
+<samp>hello linux</samp>
+$ <kbd>grep -n '^$' hello.txt</kbd>
+<samp>5:</samp>
+$ <kbd>grep 'h.llo' hello.txt</kbd>
+<samp>hello linux</samp>
+$ <kbd>grep 'l*o' hello.txt</kbd>
+<samp>Hello World
+hello linux
+world wide</samp>
+$ <kbd>grep '^[Hh]' hello.txt</kbd>
+<samp>Hello World
+hello linux
+HELLO</samp>
+$ <kbd>grep '[^a-z]' hello.txt</kbd>
+<samp>Hello World
+hello linux
+HELLO
+world wide
+linux master</samp></pre>
+<p><code>^hello</code>는 줄이 hello로 시작해야 해서 대문자 H로 시작하는 줄을 빼요. <code>x$</code>는 x로 끝나는 줄이에요. <code>^$</code>는 처음과 끝이 붙었으니 빈 줄이고 <code>-n</code>을 같이 쓰면 몇째 줄인지 알아요. <code>l*o</code>가 함정이에요. <code>l*</code>는 l이 0개여도 맞으니 o만 있어도 걸려서 o가 든 모든 줄이 나와요. <code>^[Hh]</code>는 대문자나 소문자 h로 시작하는 줄이에요. <code>[^a-z]</code>는 소문자가 아닌 글자가 하나라도 있는 줄이라서 공백이 든 줄도 걸려요.</p>
+</figure>
+<figure class="ex">
+<figcaption>-E와 BRE의 문법 차이</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>grep -E 'hello|HELLO' hello.txt</kbd>
+<samp>hello linux
+HELLO</samp>
+$ <kbd>grep 'hello\|HELLO' hello.txt</kbd>
+<samp>hello linux
+HELLO</samp>
+$ <kbd>grep 'l\{2\}' hello.txt</kbd>
+<samp>Hello World
+hello linux</samp>
+$ <kbd>grep -E 'l{2}' hello.txt</kbd>
+<samp>Hello World
+hello linux</samp>
+$ <kbd>grep -E '[0-9]{1,3}(\.[0-9]{1,3}){3}' auth.log</kbd>
+<samp>Nov  3 10:12:01 web1 sshd[812]: Accepted password for kim from 192.168.0.12 port 51022 ssh2
+Nov  3 10:15:44 web1 sshd[815]: Failed password for root from 203.0.113.7 port 40110 ssh2
+Nov  3 10:15:47 web1 sshd[815]: Failed password for root from 203.0.113.7 port 40110 ssh2
+Nov  3 10:31:30 web1 sshd[930]: Failed password for lee from 10.0.0.5 port 22 ssh2</samp>
+$ <kbd>grep -c '' hello.txt</kbd>
+<samp>6</samp>
+$ <kbd>grep -F 'a.c' hello.txt; echo $?</kbd>
+<samp>1</samp></pre>
+<p><code>-E 'hello|HELLO'</code>의 <code>|</code>는 ERE 기호예요. BRE에서 같은 효과를 내려면 <code>'hello\|HELLO'</code>처럼 역슬래시를 붙여요. 같은 규칙으로 l이 두 번 이어지는 줄을 찾을 때 BRE는 <code>l\{2\}</code>, ERE는 <code>l{2}</code>예요. IP 주소 꼴 <code>[0-9]{1,3}(\.[0-9]{1,3}){3}</code>은 숫자 1~3개 뒤에 점과 숫자 1~3개가 세 번 이어지는 꼴이에요. <code>-c ''</code>는 빈 패턴이라 모든 줄과 맞아서 줄 수를 세고 <code>-F</code>는 점을 글자 그대로 찾아요.</p>
+</figure>
+<p class="tip">"a가 하나 이상" 같은 문제에서 <code>+</code>는 ERE 전용이고 BRE의 grep에서는 쓸 수 없다는 점이 갈림길이에요. "줄이 비어 있는 곳"은 <code>^$</code>, "4글자짜리 줄"은 <code>^....$</code>, "x로 끝나는 줄"은 <code>x$</code>예요. 정규표현식의 <code>*</code>는 와일드카드의 <code>*</code>와 뜻이 달라요. 와일드카드 <code>a*</code>는 a로 시작하는 이름이고 정규표현식 <code>a*</code>는 a가 0번 이상 반복이에요.</p>
+<div class="mix"><h4>와일드카드와 정규표현식</h4>
+<p>와일드카드는 셸이 파일 이름에 쓰는 패턴이고 정규표현식은 grep, sed, awk가 글 속을 뒤질 때 써요. 같은 <code>*</code>라도 <code>ls a*</code>는 a로 시작하는 이름이고 <code>grep 'a*'</code>는 a가 0번 이상 반복이에요. <code>?</code>도 와일드카드에서는 한 글자이고 ERE에서는 앞 글자가 0번이나 1번이에요.</p></div>
+
+<h3 id="k3-12">sort, uniq, cut, wc, tr, paste<span class="sub">텍스트를 줄과 칸으로 가공하는 명령</span></h3>
+<p>리눅스의 텍스트 명령은 한 가지 일만 하도록 작게 만들어져서 파이프(<code>|</code>)로 이어 쓰는 방식을 기본으로 해요. 앞 명령의 출력이 뒤 명령의 입력이 돼요. 이 절의 명령은 모두 파일 이름을 주면 파일을 읽고 안 주면 표준 입력을 읽어요(tr은 예외로 파일 이름을 못 받고 표준 입력만 읽어요).</p>
+<p><code>sort</code>는 줄을 정렬해요. 기본은 글자 순서(사전순)라서 숫자도 문자열로 비교해요. <code>-n</code>은 숫자로, <code>-r</code>은 거꾸로, <code>-u</code>는 정렬하면서 중복 제거, <code>-f</code>는 대소문자 무시, <code>-h</code>는 1K, 2M처럼 사람 읽는 단위, <code>-t 구분자</code>는 칸 구분 글자, <code>-k 칸번호</code>는 몇 번째 칸으로 정렬할지 정해요. <code>-k2n</code>처럼 칸 뒤에 옵션 글자를 붙여 칸마다 다른 방식을 줄 수 있고 <code>-k2n -k1</code>은 둘째 칸 숫자순이 같으면 첫째 칸으로 가려요.</p>
+<figure class="ex">
+<figcaption>sort의 글자순과 숫자순, 칸 지정</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>sort nums.txt</kbd>
+<samp>10
+100
+9</samp>
+$ <kbd>sort -n nums.txt</kbd>
+<samp>9
+10
+100</samp>
+$ <kbd>sort -k2 -n scores.txt</kbd>
+<samp>park 78
+kim 85
+lee 92
+minsu 92</samp>
+$ <kbd>sort -k2nr scores.txt</kbd>
+<samp>lee 92
+minsu 92
+kim 85
+park 78</samp>
+$ <kbd>sort -t, -k3 staff.csv</kbd>
+<samp>id,name,dept
+1,kim,dev
+3,park,dev
+2,lee,ops</samp></pre>
+<p>10, 9, 100을 글자순으로 비교하면 첫 글자 1이 9보다 앞이라서 10, 100, 9가 돼요. <code>-n</code>이 있어야 9, 10, 100이에요. 점수 파일은 둘째 칸 숫자 기준으로 낮은 쪽부터(<code>-k2 -n</code>), 높은 쪽부터(<code>-k2nr</code>) 정렬했고 쉼표로 나뉜 CSV는 <code>-t,</code>로 구분자를 알려 줘야 셋째 칸(dept)으로 정렬돼요. 헤더 줄 id는 숫자로 읽히지 않아서 맨 앞에 와요.</p>
+</figure>
+<p><code>uniq</code>는 <b>바로 이웃한</b> 중복 줄만 합쳐요. 그래서 정렬한 뒤에 쓰는 게 보통이에요. <code>-c</code>는 앞에 반복 횟수를 붙이고 <code>-d</code>는 중복된 줄만, <code>-u</code>는 한 번만 나온 줄만, <code>-i</code>는 대소문자를 무시해요.</p>
+<figure class="ex">
+<figcaption>uniq는 정렬 뒤에 써요</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>uniq fruits.txt</kbd>
+<samp>apple
+banana
+cherry
+banana
+apple
+banana</samp>
+$ <kbd>sort fruits.txt | uniq -c</kbd>
+<samp>      2 apple
+      3 banana
+      1 cherry</samp>
+$ <kbd>sort fruits.txt | uniq -d</kbd>
+<samp>apple
+banana</samp>
+$ <kbd>sort fruits.txt | uniq -u</kbd>
+<samp>cherry</samp>
+$ <kbd>sort fruits.txt | uniq -c | sort -rn</kbd>
+<samp>      3 banana
+      2 apple
+      1 cherry</samp></pre>
+<p>정렬 없이 쓴 <code>uniq</code>는 이웃한 중복이 없어서 여섯 줄이 그대로 나와요. <code>sort | uniq -c</code>는 apple 2, banana 3, cherry 1로 세어 줘요. 마지막 줄 <code>sort | uniq -c | sort -rn</code>은 가장 많이 나온 것부터 순위를 매기는 관용구예요. 로그에서 자주 나온 IP를 셀 때 이 꼴을 써요.</p>
+</figure>
+<p><code>cut</code>은 줄에서 일부를 잘라요. <code>-d 구분자 -f 칸</code>은 구분자로 나눈 칸을, <code>-c 범위</code>는 글자 위치를, <code>-b</code>는 바이트 위치를 골라요. 범위는 <code>1,3</code>, <code>1-3</code>, <code>2-</code>(둘째부터 끝까지)로 적어요. 구분자는 한 글자만 쓸 수 있고 칸을 나열한 순서를 바꿔도 원래 순서대로 나와요(<code>-f3,1</code>도 1, 3 순서). 공백이 여러 개 이어진 줄은 cut보다 awk가 맞아요. <code>wc</code>는 줄, 낱말, 바이트를 세요. 옵션 없이 쓰면 줄, 낱말, 바이트 순서로 셋을 다 보여 주고 <code>-l</code> 줄, <code>-w</code> 낱말, <code>-c</code> 바이트, <code>-m</code> 글자 수예요. 파일 이름을 주면 이름이 같이 출력되고 <code>wc -l &lt; 파일</code>이나 파이프로 주면 이름 없이 숫자만 나와요.</p>
+<p><code>tr</code>(translate)은 글자 단위로 바꾸거나 지워요. <code>tr 'a-z' 'A-Z'</code>는 소문자를 대문자로 바꾸고 <code>-d</code>는 지정한 글자를 지우고 <code>-s</code>는 같은 글자가 이어지면 하나로 줄여요. 윈도 파일의 줄 끝 CR은 <code>tr -d '\r'</code>로 지워요. <code>paste</code>는 파일을 줄 번호끼리 가로로 붙여요. 기본 구분자는 탭이고 <code>-d</code>로 바꾸고 <code>-s</code>는 한 파일의 모든 줄을 한 줄로 이어요.</p>
+<figure class="ex">
+<figcaption>cut, wc, tr, paste</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>cut -d, -f1,3 staff.csv</kbd>
+<samp>id,dept
+1,dev
+2,ops
+3,dev</samp>
+$ <kbd>cut -d, -f3,1 staff.csv | head -2</kbd>
+<samp>id,dept
+1,dev</samp>
+$ <kbd>cut -d: -f1,7 passwd.txt</kbd>
+<samp>root:/bin/bash
+daemon:/usr/sbin/nologin
+kim:/bin/bash
+lee:/bin/bash
+park:/sbin/nologin</samp>
+$ <kbd>cut -c2- fruits.txt | head -2</kbd>
+<samp>pple
+anana</samp>
+$ <kbd>wc fruits.txt</kbd>
+<samp> 6  6 40 fruits.txt</samp>
+$ <kbd>wc -l &lt; fruits.txt</kbd>
+<samp>6</samp>
+$ <kbd>echo "hello" | tr 'a-z' 'A-Z'</kbd>
+<samp>HELLO</samp>
+$ <kbd>echo "hello world" | tr -d 'l'</kbd>
+<samp>heo word</samp>
+$ <kbd>echo "aabbcc" | tr -s 'a-c'</kbd>
+<samp>abc</samp>
+$ <kbd>paste a.txt b.txt</kbd>
+<samp>apple	apple
+banana	blueberry
+cherry	cherry
+	date</samp></pre>
+<p><code>cut -d, -f1,3</code>은 쉼표 구분 파일에서 첫째와 셋째 칸이고 <code>cut -d: -f1,7</code>은 passwd에서 이름과 셸이에요. <code>cut -c2-</code>는 둘째 글자부터 끝까지라서 첫 글자가 빠져요. <code>wc</code>는 6줄 6낱말 40바이트를 한꺼번에 보여 줘요. 마지막 세 줄에서 <code>tr</code>이 대소문자를 바꾸고 l을 지우고 반복된 글자를 줄이는 걸 볼 수 있어요. paste는 두 파일의 같은 줄 번호끼리 탭으로 붙이고 한쪽이 짧으면 빈칸이 생겨요.</p>
+</figure>
+<p class="tip">"파일에서 중복 줄을 제거"는 <code>sort -u</code>나 <code>sort | uniq</code>예요. <code>uniq</code>만 쓰면 이웃한 중복만 사라져요. "콜론으로 나뉜 파일의 첫 칸"은 <code>cut -d: -f1</code>이에요. "줄 수만 출력"은 <code>wc -l</code>이에요. 숫자 정렬에서 <code>-n</code>이 빠진 보기를 가려내는 꼴이 있어요.</p>
+<div class="mix"><h4>sort -u와 uniq</h4>
+<p>sort -u는 정렬하면서 중복을 제거하므로 한 명령으로 끝나고 uniq는 정렬하지 않으므로 이웃한 줄만 합쳐요. uniq에는 횟수를 세는 -c가 있어서 sort와 uniq를 이어 쓰는 거예요. sort -u는 횟수를 못 세요.</p></div>
+
+<h3 id="k3-13">diff, cmp, split<span class="sub">파일 비교와 나누기</span></h3>
+<p><code>diff 파일1 파일2</code>는 줄 단위로 두 파일의 차이를 알려 줘요. 첫 파일을 둘째 파일로 만들려면 어떻게 고쳐야 하는지가 출력이에요. 같으면 아무것도 출력하지 않아요. 출력의 제목 줄 <code>2c2</code>는 첫 파일의 2행이 둘째 파일의 2행으로 바뀌었다(change)는 뜻이고 <code>3a4</code>는 첫 파일의 3행 뒤에 둘째 파일의 4행이 추가되었다(add)는 뜻이에요. 삭제는 <code>d</code>예요. <code>&lt;</code> 줄은 첫 파일의 내용, <code>&gt;</code> 줄은 둘째 파일의 내용이에요.</p>
+<figure class="ex">
+<figcaption>diff의 기본 출력과 -u</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>diff a.txt b.txt</kbd>
+<samp>2c2
+&lt; banana
+---
+&gt; blueberry
+3a4
+&gt; date</samp>
+$ <kbd>diff -u a.txt b.txt</kbd>
+<samp>--- a.txt	2026-11-03 10:12:00.000000000 +0900
++++ b.txt	2026-11-03 10:12:00.000000000 +0900
+@@ -1,3 +1,4 @@
+ apple
+-banana
++blueberry
+ cherry
++date</samp>
+$ <kbd>diff -q a.txt b.txt</kbd>
+<samp>Files a.txt and b.txt differ</samp>
+$ <kbd>diff a.txt a.txt; echo $?</kbd>
+<samp>0</samp></pre>
+<p><code>2c2</code> 아래 <code>&lt; banana</code>와 <code>&gt; blueberry</code>는 banana를 blueberry로 바꾸라는 뜻이고 <code>3a4</code>의 <code>&gt; date</code>는 3행 뒤에 date를 덧붙이라는 뜻이에요. <code>-u</code>는 통합(unified) 형식이라 지울 줄 앞에 <code>-</code>, 더할 줄 앞에 <code>+</code>를 붙이고 <code>@@ -1,3 +1,4 @@</code>로 범위를 알려 줘요. 패치와 Git이 쓰는 모양이에요. <code>-q</code>는 같은지 다른지만 알려 주고 <code>-r</code>은 디렉터리를 재귀로 비교해요. diff의 종료 코드는 같으면 0, 다르면 1, 오류면 2예요.</p>
+</figure>
+<p><code>cmp 파일1 파일2</code>는 바이트 단위로 비교해요. 같으면 아무 말이 없고 다르면 처음 다른 위치를 <code>char 4, line 1</code>처럼 알려 주고 끝나요. <code>-l</code>은 다른 바이트를 모두 8진수로 보여 주고 <code>-s</code>는 출력 없이 종료 코드만 줘요. 바이너리 파일이나 이미지는 diff 대신 cmp를 써요.</p>
+<p><code>split</code>은 큰 파일을 조각으로 나눠요. <code>-l 줄수</code>는 줄 수 기준, <code>-b 크기</code>는 바이트 기준이에요. 출력 파일 이름은 접두어에 aa, ab, ac 순서로 붙고 접두어를 안 주면 <code>x</code>가 접두어라서 xaa, xab...가 돼요. <code>-d</code>는 숫자 꼬리(00, 01)를 써요. 합칠 때는 <code>cat part_* &gt; 원본</code>처럼 cat으로 이어요.</p>
+<figure class="ex">
+<figcaption>cmp와 split</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>cmp c1.bin c2.bin</kbd>
+<samp>c1.bin c2.bin differ: char 4, line 1</samp>
+$ <kbd>cmp -l c1.bin c2.bin</kbd>
+<samp>4 144 170</samp>
+$ <kbd>split -l 4 ../ten.txt part_</kbd>
+$ <kbd>ls part_*</kbd>
+<samp>part_aa
+part_ab
+part_ac</samp>
+$ <kbd>wc -l part_*</kbd>
+<samp> 4 part_aa
+ 4 part_ab
+ 2 part_ac
+10 total</samp></pre>
+<p>c1.bin의 abcdef와 c2.bin의 abcxef는 네 번째 글자만 달라서 cmp가 <code>char 4</code>를 알려 줘요. <code>-l</code>의 144와 170은 d와 x의 8진수 코드예요. 열 줄짜리 파일을 4줄씩 나누니 part_aa, ab, ac 세 조각이 되고 마지막 조각은 2줄이에요.</p>
+</figure>
+<div class="mix"><h4>diff와 cmp</h4>
+<p>diff는 텍스트 파일을 줄 단위로 비교해서 어디를 어떻게 고칠지 알려 주고 cmp는 어떤 파일이든 바이트 단위로 처음 다른 곳만 알려 줘요. 같은지만 알면 되면 <code>diff -q</code>나 <code>cmp -s</code>를 쓰고 종료 코드로 판단해요.</p></div>
+
+<h3 id="k3-14">man, info, --help<span class="sub">모르는 명령을 스스로 찾아보기</span></h3>
+<p>명령 사용법은 세 곳에서 찾아요. <code>man 명령</code>은 매뉴얼 페이지(manual page)를 보여 주고 가장 자세해요. 내용은 이름, 개요, 설명, 옵션, 예제, 관련 항목 순서의 정해진 틀이에요. <code>명령 --help</code>는 옵션 요약을 짧게 출력하고 <code>info 명령</code>은 GNU 프로젝트가 만든 하이퍼텍스트 문서예요. <code>help 명령</code>은 cd, echo 같은 셸 내장 명령의 설명을 보여 주는 bash 명령이에요.</p>
+<p>man 페이지는 번호가 붙은 절(section)로 나뉘고 같은 이름이 여러 절에 있을 수 있어요. <code>man passwd</code>는 첫 절의 명령 passwd를 보여 주고 <code>man 5 passwd</code>는 파일 /etc/passwd의 형식을 보여 줘요.</p>
+<div class="tbl"><table>
+<thead><tr><th>절</th><th>내용</th><th>예</th></tr></thead>
+<tbody>
+<tr><th>1</th><td>사용자 명령</td><td>ls(1), passwd(1)</td></tr>
+<tr><th>2</th><td>시스템 호출(커널 함수)</td><td>open(2), fork(2)</td></tr>
+<tr><th>3</th><td>C 라이브러리 함수</td><td>printf(3)</td></tr>
+<tr><th>4</th><td>장치 파일과 특수 파일</td><td>null(4)</td></tr>
+<tr><th>5</th><td>파일 형식과 설정 파일</td><td>passwd(5), fstab(5)</td></tr>
+<tr><th>6</th><td>게임</td><td></td></tr>
+<tr><th>7</th><td>기타, 관례, 프로토콜</td><td>hier(7), regex(7)</td></tr>
+<tr><th>8</th><td>시스템 관리 명령</td><td>useradd(8), mount(8)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>whatis와 --help</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>whatis passwd</kbd>
+<samp>passwd (1)           - change user password
+passwd (1ssl)        - OpenSSL application commands
+passwd (5)           - the password file</samp>
+$ <kbd>man -f ls</kbd>
+<samp>ls (1)               - list directory contents</samp>
+$ <kbd>ls --help | head -3</kbd>
+<samp>Usage: ls [OPTION]... [FILE]...
+List information about the FILEs (the current directory by default).
+Sort entries alphabetically if none of -cftuvSUX nor --sort is specified.</samp></pre>
+<p><code>whatis 이름</code>과 <code>man -f 이름</code>은 같은 일을 해요. 이름이 든 매뉴얼 페이지를 한 줄 설명과 함께 나열하고 괄호 안 숫자가 절이에요. passwd가 (1)과 (5)에 모두 있다는 것을 볼 수 있어요. 키워드로 찾는 <code>man -k 낱말</code>(<code>apropos</code>)은 한 줄 설명에서 낱말을 찾아서 명령 이름을 모를 때 써요. man 안에서는 Space로 다음 쪽, b로 이전 쪽, <code>/낱말</code>로 검색하고 n이 다음 결과, q가 종료예요(less와 같은 키).</p>
+</figure>
+<p class="tip">"/etc/passwd 파일의 형식을 알려 주는 man 페이지는?"은 <code>man 5 passwd</code>이고 "키워드로 관련 명령을 찾는다"는 <code>man -k</code>예요. 절 번호 5는 설정 파일, 8은 관리 명령이에요.</p>
+
+<h3 id="k3-15">date, cal, echo, clear, history<span class="sub">작지만 시험에 오르는 명령</span></h3>
+<p><code>date</code>는 현재 날짜와 시각을 보여 줘요. <code>+서식</code>을 주면 원하는 모양으로 출력해요. 서식 글자는 대소문자를 구분해요. <code>-d '문자열'</code>은 지정한 시각을 보여 줘서 서식 연습에 좋아요. 시각을 바꾸는 <code>date -s</code>와 <code>date MMDDhhmm[[CC]YY][.ss]</code>는 관리자만 쓸 수 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>서식</th><th>뜻</th><th>서식</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>%Y</code></th><td>연도 네 자리(2026)</td><td><code>%y</code></td><td>연도 두 자리(26)</td></tr>
+<tr><th><code>%m</code></th><td>월 두 자리(11)</td><td><code>%d</code></td><td>일 두 자리(15)</td></tr>
+<tr><th><code>%H</code></th><td>시 24시간제</td><td><code>%I</code></td><td>시 12시간제</td></tr>
+<tr><th><code>%M</code></th><td>분(대문자)</td><td><code>%S</code></td><td>초</td></tr>
+<tr><th><code>%A</code>, <code>%a</code></th><td>요일 이름 전체, 줄임</td><td><code>%B</code>, <code>%b</code></td><td>월 이름 전체, 줄임</td></tr>
+<tr><th><code>%j</code></th><td>한 해의 몇 번째 날</td><td><code>%u</code></td><td>요일 번호(월요일 1, 일요일 7)</td></tr>
+<tr><th><code>%F</code></th><td>%Y-%m-%d</td><td><code>%T</code></td><td>%H:%M:%S</td></tr>
+<tr><th><code>%s</code></th><td>1970년 1월 1일 이후 초(유닉스 시각)</td><td><code>%Z</code></td><td>시간대 이름</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>date 서식과 날짜 계산</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>date -d '2026-11-15 14:30:05' '+%Y-%m-%d %H:%M:%S'</kbd>
+<samp>2026-11-15 14:30:05</samp>
+$ <kbd>date -d '2026-11-15 14:30:05' '+%y%m%d'</kbd>
+<samp>261115</samp>
+$ <kbd>date -d '2026-11-15 14:30:05' '+%A %B %d'</kbd>
+<samp>Sunday November 15</samp>
+$ <kbd>date -d '2026-11-15 14:30:05' '+%j %u'</kbd>
+<samp>319 7</samp>
+$ <kbd>date -d '2026-11-15 +3 days' +%F</kbd>
+<samp>2026-11-18</samp></pre>
+<p>소문자 <code>%m</code>은 월이고 대문자 <code>%M</code>은 분이에요. 2026년 11월 15일은 한 해의 319번째 날이고 일요일이라 <code>%u</code>가 7이에요. <code>'+3 days'</code>처럼 날짜 계산도 해서 11월 18일이 나와요.</p>
+</figure>
+<p><code>cal</code>은 달력을 출력해요. 인자 없이 쓰면 이번 달이고 <code>cal 11 2026</code>은 월과 연도 순서로 주고 <code>cal 2026</code>은 한 해 전체, <code>-3</code>은 앞뒤 달까지 세 달이에요. 한 주는 일요일부터 시작해요. cal은 <code>util-linux</code> 패키지에 들어 있어요.<!-- 확인: RHEL 9에서 cal은 util-linux 패키지(코디네이터 확인), WSL에 cal 없음 --></p>
+<!-- 확인: WSL에 cal 없음, Python calendar로 모양 맞춤 -->
+<pre class="run" data-tool="터미널">$ <kbd>cal 11 2026</kbd>
+<samp>   November 2026
+Su Mo Tu We Th Fr Sa
+ 1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+15 16 17 18 19 20 21
+22 23 24 25 26 27 28
+29 30</samp></pre>
+<p><code>echo</code>는 인자를 출력하고 줄바꿈을 붙여요. <code>-n</code>은 줄바꿈을 붙이지 않고 <code>-e</code>는 <code>\n</code>(줄바꿈), <code>\t</code>(탭) 같은 이스케이프를 해석해요. 변수는 <code>$</code>를 붙여서 풀어요(<code>echo $HOME</code>). <code>clear</code>는 화면을 지우고 Ctrl+L도 같아요. 명령 입력 중에 Ctrl+C는 실행 중인 명령을 중단하고 Ctrl+D는 입력 끝(셸에서는 로그아웃)이에요.</p>
+<figure class="ex">
+<figcaption>echo의 옵션과 계산</figcaption>
+<pre class="run" data-tool="터미널">$ <kbd>echo hello world</kbd>
+<samp>hello world</samp>
+$ <kbd>echo -n hello; echo</kbd>
+<samp>hello</samp>
+$ <kbd>echo -e 'a\tb\nc'</kbd>
+<samp>a	b
+c</samp>
+$ <kbd>echo $((3+4))</kbd>
+<samp>7</samp></pre>
+<p><code>echo -n</code>은 줄바꿈을 안 붙여서 다음 명령의 출력이 같은 줄에서 이어져요. <code>-e</code>를 줘야 <code>\t</code>와 <code>\n</code>이 탭과 줄바꿈으로 바뀌어요. <code>$((3+4))</code>는 셸이 정수 계산을 해서 7이 돼요.</p>
+</figure>
+<p><code>history</code>는 입력한 명령의 기록을 번호와 함께 보여 줘요. bash는 메모리에 기록을 두었다가 셸이 종료될 때 <code>~/.bash_history</code>에 저장해요. 메모리에 둘 개수는 변수 <code>HISTSIZE</code>, 파일에 둘 개수는 <code>HISTFILESIZE</code>이고 보통 1000이에요. <code>history -c</code>는 메모리의 기록을 지우고 <code>history -d 번호</code>는 한 줄을 지우고 <code>history -w</code>는 지금 기록을 파일에 바로 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>입력</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>!번호</code></th><td>그 번호의 명령을 다시 실행</td></tr>
+<tr><th><code>!!</code></th><td>바로 앞 명령을 다시 실행</td></tr>
+<tr><th><code>!문자열</code></th><td>그 문자열로 시작하는 가장 최근 명령을 실행</td></tr>
+<tr><th><code>!$</code></th><td>바로 앞 명령의 마지막 인자</td></tr>
+<tr><th>Ctrl+R</th><td>기록을 거꾸로 검색(reverse search)</td></tr>
+<tr><th>위, 아래 화살표</th><td>앞뒤 명령을 불러오기</td></tr>
+</tbody></table></div>
+<!-- 확인: history는 대화형 셸에서만 목록이 나와서 Rocky 9 bash 모양대로 적음 -->
+<pre class="run" data-tool="터미널(Rocky)">$ <kbd>history | tail -4</kbd>
+<samp>  198  cd /etc
+  199  ls -l passwd
+  200  grep kim passwd
+  201  history | tail -4</samp>
+$ <kbd>!199</kbd>
+<samp>ls -l passwd
+-rw-r--r--. 1 root root 1532 Nov  3 10:12 passwd</samp>
+$ <kbd>!!</kbd>
+<samp>ls -l passwd
+-rw-r--r--. 1 root root 1532 Nov  3 10:12 passwd</samp>
+$ <kbd>ls -l !$</kbd>
+<samp>ls -l passwd
+-rw-r--r--. 1 root root 1532 Nov  3 10:12 passwd</samp></pre>
+<p>199번을 다시 실행하자 셸이 실행할 명령을 한 줄 먼저 보여 줘요. <code>!!</code>는 바로 앞 명령이고 <code>ls -l !$</code>는 앞 명령의 마지막 인자 passwd로 풀려요. 이 기록 파일에는 비밀번호를 인자로 친 명령이 남을 수 있어서 보안상 조심해요.</p>
+<p class="tip">"history에서 번호 20번 명령을 다시 실행"은 <code>!20</code>, "방금 명령 그대로"는 <code>!!</code>이에요. 기록 파일은 <code>~/.bash_history</code>이고 크기를 정하는 변수가 HISTSIZE라는 것도 같이 외워요. date는 서식의 대소문자(<code>%m</code> 월, <code>%M</code> 분, <code>%y</code>와 <code>%Y</code>)가 보기에서 갈려요.</p>
+
+<h3 id="k3-16">풀어 보기<span class="sub">이 단원의 계산과 읽기 문제</span></h3>
+<div class="try">
+<p>1. 현재 디렉터리가 <code>/var/log/httpd</code>일 때 <code>/etc/httpd/conf/httpd.conf</code>를 상대 경로로 적으세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>../../../etc/httpd/conf/httpd.conf</code></p>
+<p>풀이 <code>/var/log/httpd</code>에서 <code>..</code> 한 번은 <code>/var/log</code>, 두 번은 <code>/var</code>, 세 번은 <code>/</code>예요. 거기서 etc, httpd, conf 순서로 내려가요.</p>
+</details>
+</div>
+<div class="try">
+<p>2. <code>-rw-r-----. 3 kim dev 8192 Nov  3 10:12 report.txt</code>에서 파일 종류, 하드 링크 수, 소유 그룹, 소유자 권한을 말하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 일반 파일, 3, dev, 읽기와 쓰기(rw-)</p>
+<p>풀이 첫 글자 <code>-</code>는 일반 파일이에요. 권한 글자 뒤의 점은 SELinux 표시라서 세지 않아요. 둘째 칸 3이 링크 수이고 kim이 소유자, dev가 그룹이에요. 소유자 칸은 <code>rw-</code>예요.</p>
+</details>
+</div>
+<div class="try">
+<p>3. /var/log 아래에서 이름이 .log로 끝나고 10MiB보다 크며 30일 넘게 수정되지 않은 파일을 찾아 지우는 명령을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>find /var/log -name "*.log" -size +10M -mtime +30 -exec rm {} \;</code></p>
+<p>풀이 조건 셋은 나열하면 AND로 묶여요. <code>*.log</code>는 따옴표로 감싸서 셸이 먼저 풀지 못하게 해요. <code>-size +10M</code>은 10MiB 초과이고 <code>-mtime +30</code>은 30일보다 오래된 파일이에요. 지우는 동작은 <code>-exec rm {} \;</code>이고 <code>-delete</code>로 대신해도 돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>4. 링크 수가 1인 a.txt가 있어요. <code>ln a.txt b.txt</code>, <code>ln -s a.txt c.txt</code>, <code>rm a.txt</code>를 차례로 실행했어요. b.txt의 링크 수와 <code>cat b.txt</code>, <code>cat c.txt</code>의 결과는?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 링크 수 1, b.txt는 읽혀요, c.txt는 오류예요.</p>
+<p>풀이 하드 링크 b.txt를 만들자 inode의 링크 수가 2가 됐고 심볼릭 링크 c.txt는 링크 수에 영향이 없어요. a.txt를 지우면 링크 수가 1로 줄고 데이터는 b.txt라는 이름으로 남아요. c.txt는 지워진 이름 a.txt를 가리키는 끊긴 링크라서 <code>No such file or directory</code>가 나와요.</p>
+</details>
+</div>
+<div class="try">
+<p>5. 파일 a1.txt, a2.txt, ab.txt, a10.txt, b1.txt, A1.txt, data1.txt가 있어요. <code>a?.txt</code>와 <code>*[0-9].txt</code>에 맞는 파일은 각각?</p>
+<details><summary>답과 풀이</summary>
+<pre class="run" data-tool="터미널">$ <kbd>ls a?.txt</kbd>
+<samp>a1.txt
+a2.txt
+ab.txt</samp>
+$ <kbd>ls *[0-9].txt</kbd>
+<samp>A1.txt
+a1.txt
+a10.txt
+a2.txt
+b1.txt
+data1.txt</samp></pre>
+<p><b>답</b> <code>a?.txt</code>는 a1.txt, a2.txt, ab.txt. <code>*[0-9].txt</code>는 a1.txt, a2.txt, a10.txt, b1.txt, A1.txt, data1.txt</p>
+<p>풀이 <code>?</code>는 정확히 한 글자라서 a와 .txt 사이가 한 글자인 세 파일이에요. 두 글자인 a10은 빠져요. <code>*[0-9].txt</code>는 .txt 바로 앞이 숫자인 이름이에요. a10은 끝 글자 0이 숫자라서 걸리고 ab는 끝 글자 b가 숫자가 아니므로 빠져요. 대소문자를 구분하므로 A1.txt도 앞 글자와 무관하게 걸려요.</p>
+</details>
+</div>
+<div class="try">
+<p>6. 줄마다 apple, banana, cherry, banana, apple, banana가 든 fruits.txt에서 <code>sort fruits.txt | uniq -c | sort -rn | head -1</code>의 출력은?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>      3 banana</code></p>
+<p>풀이 sort가 같은 낱말을 붙이면 apple 2, banana 3, cherry 1로 세요. 개수 숫자 기준 내림차순으로 다시 정렬해서 첫 줄 하나만 남겨요. 숫자 앞의 공백은 uniq -c가 맞춰 넣은 거예요.</p>
+</details>
+</div>
+<div class="try">
+<p>7. a.txt가 apple, banana, cherry이고 b.txt가 apple, blueberry, cherry, date일 때 <code>diff a.txt b.txt</code>의 첫 줄 두 개(<code>2c2</code>와 <code>3a4</code>)를 말로 풀어 보세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> a.txt의 2행을 b.txt의 2행으로 바꾸고 a.txt의 3행 뒤에 b.txt의 4행을 더한다는 뜻이에요.</p>
+<p>풀이 숫자 사이 글자가 c이면 change, a이면 add, d이면 delete예요. 왼쪽 숫자는 첫 파일의 행 번호, 오른쪽 숫자는 둘째 파일의 행 번호예요. 아래 <code>&lt;</code>는 첫 파일 내용, <code>&gt;</code>는 둘째 파일 내용이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>8. <code>seq 1 10 | tail -n +4 | head -n 3</code>과 <code>seq 1 10 | head -n 6 | tail -n 2</code>의 출력은?</p>
+<details><summary>답과 풀이</summary>
+<pre class="run" data-tool="터미널">$ <kbd>seq 1 10 | tail -n +4 | head -n 3</kbd>
+<samp>4
+5
+6</samp>
+$ <kbd>seq 1 10 | head -n 6 | tail -n 2</kbd>
+<samp>5
+6</samp></pre>
+<p><b>답</b> 앞 명령은 4, 5, 6 그리고 뒤 명령은 5, 6</p>
+<p>풀이 <code>tail -n +4</code>는 4번째 줄부터 끝까지라서 4에서 10이 나오고 그중 앞 세 줄이 4, 5, 6이에요. 뒤 명령은 앞 여섯 줄 1~6에서 마지막 두 줄이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>9. 아래 passwd.txt에서 <code>grep -v nologin passwd.txt | cut -d: -f1 | sort -r | head -2</code>의 출력은?</p>
+<pre class="run" data-tool="passwd.txt">root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+kim:x:1001:1001:Kim Minsu:/home/kim:/bin/bash
+lee:x:1002:1002:Lee Seoyeon:/home/lee:/bin/bash
+park:x:1003:1003:Park Jihun:/home/park:/sbin/nologin</pre>
+<details><summary>답과 풀이</summary>
+<pre class="run" data-tool="터미널">$ <kbd>grep -v nologin passwd.txt | cut -d: -f1 | sort -r | head -2</kbd>
+<samp>root
+lee</samp></pre>
+<p><b>답</b> root와 lee</p>
+<p>풀이 grep -v가 nologin이 든 daemon과 park을 빼서 root, kim, lee가 남아요. cut이 첫 칸 이름만 남기고 sort -r이 거꾸로 정렬해서 root, lee, kim이 되고 head -2가 앞 둘을 줘요.</p>
+</details>
+</div>
+
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=xAWsrvEji_Q">리눅스의 기본 명령어</a><span>이기적 영진닷컴 리눅스마스터 2급, 한국어 영상 32분. 디렉터리와 파일 명령, 계정 관리를 한 번에 훑어요</span></li>
+<li><a href="https://www.youtube.com/watch?v=ERod52LW8NM">파일 시스템 관련 명령어</a><span>이기적 영진닷컴 리눅스마스터 2급, 한국어 영상 23분. find와 링크, 권한을 이어서 다뤄요</span></li>
+<li><a href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html">Filesystem Hierarchy Standard 3.0</a><span>리눅스 재단, 영어 문서. 디렉터리마다 무엇을 두는지 원문이에요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man1/find.1.html">find(1)</a><span>Linux man-pages, 영어 문서. -size, -mtime, -perm의 정확한 규칙이 적혀 있어요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man7/glob.7.html">glob(7)</a><span>Linux man-pages, 영어 문서. 와일드카드 패턴 문법이에요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study2.html"><small>앞 단원</small>2. 리눅스 설치와 부팅</a>
+<a class="quiz" href="quiz.html#u3"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study4.html"><small>다음 단원</small>4. 사용자와 그룹 관리</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KAIT 리눅스마스터 2급 시험안내와 출제기준 https://www.ihd.or.kr/introducesubject1.do , 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

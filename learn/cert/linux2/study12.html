@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리눅스마스터 2급 공부 12. 장치 설정과 주변장치</title>
+<meta name="description" content="리눅스마스터 2급 12단원 장치 설정과 주변장치. 리눅스에서는 장치도 파일로 다뤄요. 시험은 장치 파일의 종류와 이름, 커널 모듈 명령, 하드웨어 정보를 보는 명령, 그리고 BSD와 System V 계열 인쇄 명">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>리눅스마스터 2급</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 리눅스의 이해</a></li>
+<li><a href="study2.html">2 리눅스 설치와 부팅</a></li>
+<li><a href="study3.html">3 디렉터리와 파일 명령어</a></li>
+<li><a href="study4.html">4 사용자와 그룹 관리</a></li>
+<li><a href="study5.html">5 파일 권한과 소유권</a></li>
+<li><a href="study6.html">6 파일 시스템과 디스크 관리</a></li>
+<li><a href="study7.html">7 셸</a></li>
+<li><a href="study8.html">8 프로세스 관리</a></li>
+<li><a href="study9.html">9 작업 예약과 서비스 관리</a></li>
+<li><a href="study10.html">10 에디터</a></li>
+<li><a href="study11.html">11 소프트웨어 설치와 압축</a></li>
+<li class="here"><a href="study12.html" aria-current="page">12 장치 설정과 주변장치</a>
+<ol>
+<li><a href="#k12-1">장치 파일</a></li>
+<li><a href="#k12-2">장치 이름 규칙</a></li>
+<li><a href="#k12-3">udev와 /sys, /proc</a></li>
+<li><a href="#k12-4">커널 모듈</a></li>
+<li><a href="#k12-5">하드웨어 정보 확인</a></li>
+<li><a href="#k12-6">CUPS와 프린터 큐</a></li>
+<li><a href="#k12-7">BSD 계열과 System V 계열 인쇄 명령</a></li>
+<li><a href="#k12-8">스캐너와 SANE</a></li>
+<li><a href="#k12-9">사운드 장치</a></li>
+<li><a href="#k12-10">USB와 핫플러그</a></li>
+<li><a href="#k12-11">디스플레이와 그래픽 카드</a></li>
+<li><a href="#k12-12">네트워크 카드 확인</a></li>
+<li><a href="#k12-13">새 하드웨어를 붙이는 순서</a></li>
+</ol></li>
+<li><a href="study13.html">13 X 윈도</a></li>
+<li><a href="study14.html">14 네트워크의 개념</a></li>
+<li><a href="study15.html">15 인터넷 서비스와 네트워크 설정</a></li>
+<li><a href="study16.html">16 응용분야와 기술 동향</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u12">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 11">
+<section id="k12">
+<h2>장치 설정과 주변장치</h2>
+<p class="where">리눅스 운영 및 관리, 장치 설정(주변장치 연결과 설정, 주변장치 활용)</p>
+<p class="gist">리눅스에서는 장치도 <b>파일</b>로 다뤄요. 시험은 장치 파일의 종류와 이름, 커널 모듈 명령, 하드웨어 정보를 보는 명령, 그리고 BSD와 System V 계열 인쇄 명령의 짝을 구분하는 문제로 나와요.</p>
+<p>앞 단원은 소프트웨어를 컴퓨터에 들이는 방법을 다뤘어요. 이 단원은 키보드와 디스크 같은 하드웨어가 리눅스 안에서 어떤 모습인지 보는 이야기예요. 장치 파일과 이름 규칙, 장치를 자동으로 만들어 주는 udev, 드라이버 역할을 하는 커널 모듈을 먼저 보고 하드웨어를 알아보는 명령으로 넘어가요. 이어서 프린터(CUPS), 스캐너, 사운드, USB, 디스플레이, 네트워크 카드를 하나씩 보고 새 장치를 붙일 때의 순서로 마무리해요.</p>
+
+<h3 id="k12-1">장치 파일<span class="sub">/dev 아래의 블록 장치와 문자 장치</span></h3>
+<p>리눅스는 하드웨어를 /dev 디렉터리 아래의 특수한 파일로 보여 줘요. 프로그램은 파일을 열고 읽고 쓰는 방식 그대로 장치에 접근하고 커널 안의 장치 드라이버(device driver)가 그 요청을 실제 하드웨어 동작으로 바꿔요. 장치마다 별도의 프로그래밍 방법을 배울 필요가 없는 이 구조는 "모든 것은 파일이다"라는 유닉스 철학에서 나왔어요.</p>
+<p>장치 파일은 데이터를 다루는 방식으로 두 가지로 나뉘어요. 블록 장치(block device)는 디스크처럼 정해진 크기의 덩어리(블록) 단위로 읽고 쓰며 임의의 위치로 건너뛸 수 있고 커널이 버퍼 캐시를 거쳐요. 문자 장치(character device)는 키보드, 터미널, 시리얼 포트처럼 바이트를 순서대로 흘려보내고 보통 캐시를 거치지 않아요. <code>ls -l</code>로 보면 줄 맨 앞 글자가 <b>b</b>이면 블록 장치, <b>c</b>이면 문자 장치예요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자, ls -l과 stat -->
+<figure class="ex">
+<figcaption>ls -l로 장치 파일의 종류와 번호 읽기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>ls -l /dev/null /dev/zero /dev/random /dev/tty</kbd>
+<samp>crw-rw-rw- 1 root root 1, 3 Dec 11 11:44 /dev/null
+crw-rw-rw- 1 root tty  5, 0 Dec 11 11:44 /dev/tty
+crw-rw-rw- 1 root root 1, 8 Dec 11 11:44 /dev/random
+crw-rw-rw- 1 root root 1, 5 Dec 11 11:44 /dev/zero</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>ls -l /dev/sda /dev/sdb /dev/ttyS0</kbd>
+<samp>brw-rw---- 1 root disk    8,  0 Dec 11 11:44 /dev/sda
+brw-rw---- 1 root disk    8, 16 Dec 11 11:44 /dev/sdb
+crw-rw---- 1 root dialout 4, 64 Dec 11 11:44 /dev/ttyS0</samp></pre>
+<p>첫 글자가 c인 null, zero, random, tty, ttyS0는 문자 장치이고 b인 sda와 sdb는 블록 장치예요. 평소 파일 크기가 있던 자리에 <code>1, 3</code>처럼 쉼표로 나뉜 두 수가 있어요. 앞 수가 주 번호(major number)이고 뒤 수가 부 번호(minor number)예요. 주 번호는 어떤 드라이버가 맡는지를 가리켜요. null(1, 3), zero(1, 5), random(1, 8)이 모두 주 번호 1인 것은 같은 메모리 장치 드라이버가 맡기 때문이에요. 부 번호는 그 드라이버 안에서 몇 번째 장치인지를 가리켜요. sda는 8, 0이고 두 번째 디스크 sdb는 8, 16이에요. 디스크 하나가 부 번호 16개를 차지해서 sda1부터 sda15까지 쓰고 다음 디스크가 16으로 시작해요.</p>
+</figure>
+<p>주 번호가 어느 드라이버인지는 <code>/proc/devices</code>가 알려 줘요. 문자 장치와 블록 장치가 따로 나열돼요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자 -->
+<figure class="ex">
+<figcaption>/proc/devices와 stat으로 번호 확인하기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>sed -n '/Block devices/,$p' /proc/devices | head -5</kbd>
+<samp>Block devices:
+  1 ramdisk
+  7 loop
+  8 sd
+ 11 sr</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>stat -c '%n %F major=%t minor=%T' /dev/null /dev/zero</kbd>
+<samp>/dev/null character special file major=1 minor=3
+/dev/zero character special file major=1 minor=5</samp></pre>
+<p>블록 장치 쪽에서 주 번호 8이 <code>sd</code>(SCSI와 SATA, USB 디스크)예요. 그래서 sda의 8, 0이 앞의 ls 결과와 맞아요. 11은 sr, 곧 CD와 DVD 장치예요. stat의 <code>%t</code>와 <code>%T</code>는 주 번호와 부 번호를 16진수로 찍어 주는데 값이 작아서 ls와 같아 보여요.</p>
+</figure>
+<p>새 장치 파일은 보통 커널과 udev가 자동으로 만들지만 직접 만들 때는 <code>mknod</code>를 써요. <code>mknod 이름 c 주번호 부번호</code>가 문자 장치, <code>mknod 이름 b 주번호 부번호</code>가 블록 장치이고 관리자 권한이 필요해요. 특수 장치 중 시험에서 구별을 묻는 것은 다음과 같아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>장치 파일</th><th>종류</th><th>읽으면</th><th>쓰면</th></tr></thead>
+<tbody>
+<tr><th>/dev/null</th><td>문자</td><td>바로 EOF(내용 없음)</td><td>버려져요. 출력을 없앨 때 <code>&gt; /dev/null</code></td></tr>
+<tr><th>/dev/zero</th><td>문자</td><td>0x00 바이트가 끝없이 나와요</td><td>버려져요</td></tr>
+<tr><th>/dev/random</th><td>문자</td><td>커널이 모은 난수</td><td>난수 풀에 섞여요</td></tr>
+<tr><th>/dev/urandom</th><td>문자</td><td>막히지 않는 난수</td><td>난수 풀에 섞여요</td></tr>
+<tr><th>/dev/full</th><td>문자</td><td>0x00이 나와요</td><td>디스크 가득 참(ENOSPC) 오류</td></tr>
+<tr><th>/dev/tty</th><td>문자</td><td>지금 프로세스가 붙은 제어 터미널</td><td>그 터미널 화면으로 출력</td></tr>
+<tr><th>/dev/sr0</th><td>블록</td><td>첫 번째 CD/DVD 드라이브(/dev/cdrom이 가리키는 곳)</td><td>광학 드라이브라 보통 안 써요</td></tr>
+<tr><th>/dev/sda</th><td>블록</td><td>첫 번째 SCSI, SATA, USB 디스크 통째로</td><td>디스크 쓰기(위험)</td></tr>
+</tbody></table></div>
+<p>/dev/random은 옛 커널에서 난수가 모자라면 읽기가 멈췄어요(블록). 커널 5.6부터는 초기화가 끝난 뒤에는 /dev/urandom처럼 멈추지 않아요. 시험은 "random은 난수 풀이 부족하면 대기하고 urandom은 대기하지 않는다"라는 옛 구분을 기준으로 물을 수 있어요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자, dd로 /dev/zero 읽기와 od -->
+<figure class="ex">
+<figcaption>/dev/zero와 /dev/null 써 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>head -c 8 /dev/zero | od -An -tx1</kbd>
+<samp> 00 00 00 00 00 00 00 00</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>dd if=/dev/zero of=/dev/null bs=1M count=3</kbd>
+<samp>3+0 records in
+3+0 records out
+3145728 bytes (3.1 MB, 3.0 MiB) copied, 0.000687232 s, 4.6 GB/s</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>cat /dev/null | wc -c</kbd>
+<samp>0</samp></pre>
+<p>/dev/zero에서 8바이트를 읽으니 모두 00이에요. dd는 /dev/zero에서 1MB 덩어리 세 개를 읽어 /dev/null로 보냈고 3145728바이트(3 x 1048576)가 오갔어요. /dev/null에서 읽으면 아무것도 없어서 글자 수가 0이에요. 만들어 둘 파일 크기를 정해 빈 파일을 만들 때는 <code>dd if=/dev/zero of=파일 bs=1M count=100</code>처럼 써요.</p>
+</figure>
+<p class="tip">"읽으면 0이 끝없이 나오는 장치는?"은 /dev/zero, "쓴 내용이 사라지는 장치는?"은 /dev/null이에요. 두 장치가 짝으로 나와요. ls -l 첫 글자가 b인지 c인지로 블록 장치와 문자 장치를 가르는 문제도 이어져요.</p>
+<div class="mix"><h4>/dev/null과 /dev/zero</h4>
+<p>null은 쓰기를 받아 삼키고 읽으면 바로 끝이에요. zero는 쓰기를 삼키는 것은 같지만 읽으면 0이 계속 나와요. 명령의 출력을 버릴 때는 /dev/null이고 0으로 채운 파일이 필요하면 /dev/zero를 읽어요.</p></div>
+<div class="mix"><h4>블록 장치와 문자 장치</h4>
+<p>블록 장치는 덩어리 단위로 읽고 쓰고 위치를 옮길 수 있어요(디스크, USB 메모리). 문자 장치는 바이트 흐름이고 위치를 옮길 수 없는 경우가 많아요(키보드, 터미널, 시리얼 포트, 프린터 포트). ls -l 첫 글자는 블록이 b, 문자가 c예요.</p></div>
+
+<h3 id="k12-2">장치 이름 규칙<span class="sub">sda, sda1, nvme0n1, sr0, ttyS0</span></h3>
+<p>장치 이름은 종류마다 앞 글자가 정해져 있어요. 디스크 이름은 드라이브 문자가 a, b, c로 이어지고 그 뒤 숫자가 파티션 번호예요. 시험은 이름을 보고 무슨 장치인지, 몇 번째인지 읽는 문제가 나와요.</p>
+<div class="tbl"><table>
+<thead><tr><th>이름</th><th>장치</th></tr></thead>
+<tbody>
+<tr><th>/dev/sda, /dev/sdb</th><td>SCSI, SATA, USB 디스크. 알파벳이 연결된 순서예요</td></tr>
+<tr><th>/dev/sda1, /dev/sda2</th><td>첫 디스크의 첫째, 둘째 파티션. 확장 파티션 안의 논리 파티션은 5번부터예요</td></tr>
+<tr><th>/dev/hda, /dev/hdb</th><td>옛 IDE 디스크(옛 커널과 옛 문제에 나와요)</td></tr>
+<tr><th>/dev/nvme0n1, /dev/nvme0n1p1</th><td>첫 NVMe 컨트롤러의 첫 네임스페이스, 그 첫 파티션. 파티션 앞에 p가 붙어요</td></tr>
+<tr><th>/dev/vda, /dev/xvda</th><td>가상 머신(virtio, Xen)의 가상 디스크</td></tr>
+<tr><th>/dev/sr0, /dev/cdrom</th><td>CD와 DVD. cdrom은 sr0로 이어진 심볼릭 링크일 수 있어요</td></tr>
+<tr><th>/dev/fd0</th><td>플로피 디스크</td></tr>
+<tr><th>/dev/loop0</th><td>파일을 디스크처럼 마운트할 때 쓰는 루프 장치</td></tr>
+<tr><th>/dev/tty1, /dev/tty2</th><td>가상 콘솔(Ctrl+Alt+F1, F2)</td></tr>
+<tr><th>/dev/ttyS0, /dev/ttyS1</th><td>시리얼 포트(COM1, COM2)</td></tr>
+<tr><th>/dev/pts/0</th><td>터미널 창이나 SSH 접속이 쓰는 가상 터미널</td></tr>
+<tr><th>/dev/lp0</th><td>패러렐 포트 프린터(옛 방식)</td></tr>
+<tr><th>/dev/dsp, /dev/mixer</th><td>OSS 사운드 장치(옛 방식)</td></tr>
+</tbody></table></div>
+<p class="tip">/dev/sdb3이면 "두 번째 디스크의 세 번째 파티션", /dev/sda5이면 "첫 디스크의 첫 번째 논리 파티션"이에요. 번호 5가 논리 파티션의 시작이라서 기본 파티션 네 개 한도와 맞물려 자주 묻는 꼴이에요.</p>
+<div class="try">
+<p>문제 1. 시스템에 디스크가 둘 있고 첫 디스크에 기본 파티션 두 개와 확장 파티션이 있어요. 확장 파티션 안에 논리 파티션을 둘 만들었다면 그 이름은 무엇인가요? 첫 디스크는 sda예요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> /dev/sda5, /dev/sda6</p>
+<p>풀이 기본 파티션과 확장 파티션은 1번에서 4번까지를 차지해요. 기본 둘이 1, 2번이고 확장 파티션이 3번이 돼요. 논리 파티션은 번호가 항상 5번부터 시작하므로 5, 6번이에요.</p>
+</details>
+</div>
+
+<h3 id="k12-3">udev와 /sys, /proc<span class="sub">장치 파일을 자동으로 만드는 방식</span></h3>
+<p>옛날에는 /dev 아래에 가능한 모든 장치 파일을 미리 만들어 두었어요. 지금은 udev가 장치가 붙는 순간 필요한 파일만 만들어요. udev는 장치 관리 데몬(systemd-udevd)이고 커널이 장치 연결이나 제거를 알리는 이벤트를 받아 규칙 파일에 따라 /dev 아래에 파일을 만들거나 지우고 이름을 정하고 권한과 소유자를 바꿔요. USB 메모리를 꽂았을 때 /dev/sdb가 저절로 나타나는 것이 udev의 일이에요.</p>
+<p>udev 규칙은 확장자가 .rules인 파일에 적고 배포판이 주는 기본 규칙은 /usr/lib/udev/rules.d/에, 관리자가 만든 규칙은 /etc/udev/rules.d/에 둬요. 같은 이름의 파일이 양쪽에 있으면 /etc 쪽이 이겨요. 숫자로 시작하는 파일 이름은 규칙을 읽는 순서를 정해요. 규칙을 쓰면 장치마다 같은 이름을 고정할 수도 있어요. USB 디스크가 어느 날은 sdb, 어느 날은 sdc로 잡히는 문제가 있어서 디스크 일련번호나 UUID를 기준으로 이름을 정해요. /dev/disk/by-uuid, /dev/disk/by-id가 그런 고정 이름이 모인 곳이에요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자, udevadm info -->
+<figure class="ex">
+<figcaption>udevadm info로 장치의 정보 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>udevadm info /dev/null</kbd>
+<samp>P: /devices/virtual/mem/null
+M: null
+U: mem
+D: c 1:3
+N: null
+L: 0
+E: DEVPATH=/devices/virtual/mem/null
+E: DEVNAME=/dev/null</samp></pre>
+<p>P 줄은 /sys 아래의 장치 경로, N은 장치 파일 이름, D의 <code>c 1:3</code>은 문자 장치 주 번호 1, 부 번호 3이에요. E 줄은 규칙에서 조건으로 쓰는 속성 값이에요. udev 규칙은 이런 속성을 조건으로 보고 이름과 권한을 정해요.</p>
+</figure>
+<p>커널이 만든 장치 정보를 파일로 보여 주는 가상 파일 시스템이 두 가지 있어요. <code>/proc</code>은 프로세스와 커널 상태(cpuinfo, meminfo, interrupts, devices, modules)를, <code>/sys</code>(sysfs)는 장치와 드라이버의 계층 구조를 보여 줘요. 둘 다 읽을 때 커널이 그때그때 만들어 내는 가상 파일이라서 디스크 공간을 쓰지 않아요. <code>ls /sys/class/net</code>으로 네트워크 카드 이름을 볼 수 있어요.</p>
+<p class="tip">udev의 설명을 고르는 문제에서 정답 후보는 "장치가 연결될 때 /dev에 장치 파일을 동적으로 만들고 규칙에 따라 이름과 권한을 정한다"예요. 규칙 파일 위치 /etc/udev/rules.d와 /usr/lib/udev/rules.d가 같이 나와요.</p>
+
+<h3 id="k12-4">커널 모듈<span class="sub">lsmod, modinfo, modprobe, insmod, rmmod, depmod</span></h3>
+<p>드라이버는 커널 안에 처음부터 넣어 두기도 하지만 필요할 때만 올리는 조각으로 만들어요. 이 조각이 커널 모듈(kernel module)이에요. 모듈이 있으면 커널을 다시 만들거나 재부팅하지 않고 드라이버를 올리고 내릴 수 있어요. 모듈 파일은 /lib/modules/커널버전/ 아래에 .ko(Kernel Object) 확장자로, RHEL 9는 압축해서 .ko.xz로 있어요. 지금 돌고 있는 커널 버전은 <code>uname -r</code>이 알려 줘요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th>lsmod</th><td>올라와 있는 모듈 목록. /proc/modules의 보기 쉬운 형태예요</td></tr>
+<tr><th>modinfo 모듈</th><td>모듈의 파일 위치, 설명, 의존 모듈, 매개변수</td></tr>
+<tr><th>modprobe 모듈</th><td>모듈을 올려요. <b>의존하는 모듈도 같이</b> 올려요. <code>-r</code>을 주면 내려요</td></tr>
+<tr><th>insmod 경로.ko</th><td>모듈 파일 <b>하나만</b> 올려요. 의존성을 풀어 주지 않아서 경로를 다 적어요</td></tr>
+<tr><th>rmmod 모듈</th><td>모듈을 내려요. 쓰는 곳이 있으면 거부해요</td></tr>
+<tr><th>depmod</th><td>모듈끼리의 의존 관계를 계산해 modules.dep를 만들어요</td></tr>
+</tbody></table></div>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자. lsmod, modinfo는 일반 사용자로도 읽힘 -->
+<figure class="ex">
+<figcaption>lsmod와 modinfo 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>lsmod | head -4</kbd>
+<samp>Module                  Size  Used by
+kvm_intel             368640  0
+kvm                  1007616  1 kvm_intel
+irqbypass              16384  1 kvm</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>modinfo ext4 | head -4</kbd>
+<samp>name:           ext4
+filename:       (builtin)
+license:        GPL
+file:           fs/ext4/ext4</samp></pre>
+<p>lsmod의 세 칸은 모듈 이름, 메모리 크기(바이트), Used by예요. Used by의 숫자는 이 모듈을 쓰는 곳의 수이고 이름은 이 모듈에 의존하는 다른 모듈이에요. kvm 줄의 <code>1 kvm_intel</code>은 kvm이 kvm_intel에게 쓰이고 있어서 kvm을 먼저 내릴 수 없다는 뜻이에요. modinfo ext4의 filename이 (builtin)이면 모듈 파일이 따로 없고 커널 안에 처음부터 들어 있다는 뜻이에요.</p>
+</figure>
+<!-- 확인: WSL에 없음, RHEL 9 모듈 경로 모양 -->
+<figure class="ex">
+<figcaption>modprobe로 모듈 올리고 내리기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>modinfo -F filename e1000e</kbd>
+<samp>/lib/modules/5.14.0-362.8.1.el9_3.x86_64/kernel/drivers/net/ethernet/intel/e1000e/e1000e.ko.xz</samp>
+<samp>[root@rocky ~]# </samp><kbd>modprobe e1000e</kbd>
+<samp>[root@rocky ~]# </samp><kbd>lsmod | grep e1000e</kbd>
+<samp>e1000e               299008  0</samp>
+<samp>[root@rocky ~]# </samp><kbd>modprobe -r e1000e</kbd>
+<samp>[root@rocky ~]# </samp><kbd>insmod e1000e</kbd>
+<samp>insmod: ERROR: could not load module e1000e: No such file or directory</samp></pre>
+<p>modprobe는 모듈 이름만 주면 /lib/modules 아래 modules.dep를 보고 의존 모듈까지 찾아 올려요. 성공하면 아무 메시지도 내지 않아요. insmod는 이름이 아닌 파일 경로를 줘야 해서 이름만 쓰면 파일을 못 찾아요. <code>insmod /lib/modules/.../e1000e.ko.xz</code>처럼 전체 경로를 줘야 하고 의존 모듈이 먼저 올라와 있지 않으면 실패해요.</p>
+</figure>
+<p>부팅할 때 자동으로 모듈을 올리려면 <code>/etc/modules-load.d/*.conf</code>에 모듈 이름을 한 줄씩 적어요. 모듈 매개변수나 올리지 않을 모듈(blacklist)은 <code>/etc/modprobe.d/*.conf</code>에 적어요. 블랙리스트는 <code>blacklist 모듈이름</code> 한 줄이에요. 모듈 파일을 새로 설치했으면 depmod로 의존 관계 파일을 다시 만들어요.</p>
+<div class="mix"><h4>modprobe와 insmod</h4>
+<p>modprobe는 모듈 이름으로 의존 모듈까지 해결해서 올리고 -r로 같이 내려요. insmod는 .ko 파일 경로 하나만 올려서 의존 모듈이 먼저 올라와 있어야 하고 내릴 때는 rmmod를 써요. 평소에는 modprobe를 쓰고 insmod는 방금 빌드한 모듈을 시험할 때처럼 파일 하나를 직접 올릴 때만 써요.</p></div>
+<div class="try">
+<p>문제 2. lsmod 결과에 <code>usbcore 303104 2 usb_storage,ehci_hcd</code>가 있어요. usbcore를 쓰고 있는 모듈은 무엇이고 이때 <code>rmmod usbcore</code>를 치면 어떻게 되나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> usb_storage와 ehci_hcd. rmmod는 사용 중이라는 이유로 거부해요.</p>
+<p>풀이 세 번째 칸 2가 사용 횟수이고 네 번째 칸이 사용하는 모듈 이름이에요. 사용 횟수가 0이 아니면 rmmod가 내리지 못해요. 먼저 usb_storage와 ehci_hcd를 내린 뒤에 usbcore를 내려야 해요.</p>
+</details>
+</div>
+
+<h3 id="k12-5">하드웨어 정보 확인<span class="sub">lspci, lsusb, lscpu, lshw, dmidecode, /proc, dmesg</span></h3>
+<p>장치를 설정하려면 먼저 무엇이 붙어 있는지 알아야 해요. 리눅스는 하드웨어 종류마다 확인 명령이 따로 있고 /proc 아래 파일과 커널 메시지로도 알 수 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령 또는 파일</th><th>보여 주는 것</th></tr></thead>
+<tbody>
+<tr><th>lspci</th><td>PCI 버스에 붙은 장치(그래픽 카드, 네트워크 카드, 사운드 카드, 컨트롤러). <code>-v</code>는 자세히, <code>-k</code>는 쓰는 드라이버까지</td></tr>
+<tr><th>lsusb</th><td>USB 장치 목록. <code>-t</code>는 연결 구조를 나무 모양으로</td></tr>
+<tr><th>lscpu</th><td>CPU 구조(코어 수, 스레드, 캐시, 동작 속도)를 읽기 쉽게</td></tr>
+<tr><th>lshw</th><td>하드웨어 전체 정보. <code>-short</code>는 요약. 자세한 값은 관리자 권한</td></tr>
+<tr><th>dmidecode</th><td>BIOS가 가진 시스템 정보(제조사, 모델, 메모리 슬롯, 일련번호). 관리자 권한</td></tr>
+<tr><th>/proc/cpuinfo</th><td>CPU 정보. 논리 CPU마다 한 묶음</td></tr>
+<tr><th>/proc/meminfo</th><td>메모리 사용 정보. free 명령이 읽는 원본이에요</td></tr>
+<tr><th>/proc/interrupts</th><td>장치별 인터럽트(IRQ) 번호와 CPU별 발생 횟수</td></tr>
+<tr><th>/proc/devices</th><td>주 번호와 드라이버 이름</td></tr>
+<tr><th>/proc/modules</th><td>올라온 모듈. lsmod와 같은 내용</td></tr>
+<tr><th>dmesg</th><td>커널 메시지. 부팅할 때와 장치를 연결할 때 인식 결과가 남아요</td></tr>
+</tbody></table></div>
+<!-- 확인: WSL에 lspci, lsusb 없음. Rocky 9 실제 장비 출력 모양의 예시, 장치 이름은 예시 -->
+<figure class="ex">
+<figcaption>lspci와 lsusb로 장치 찾기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>lspci</kbd>
+<samp>00:02.0 VGA compatible controller: Intel Corporation HD Graphics 630 (rev 04)
+00:1f.3 Audio device: Intel Corporation 200 Series PCH HD Audio
+02:00.0 Ethernet controller: Realtek Semiconductor Co., Ltd. RTL8111/8168/8411 PCI Express Gigabit Ethernet Controller (rev 15)</samp>
+<samp>[root@rocky ~]# </samp><kbd>lsusb</kbd>
+<samp>Bus 001 Device 002: ID 046d:c077 Logitech, Inc. M105 Optical Mouse
+Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub</samp></pre>
+<p>lspci의 줄 맨 앞 <code>00:02.0</code>은 버스 번호, 장치 번호, 기능 번호예요. 그 뒤가 장치 종류(VGA compatible controller, Audio device, Ethernet controller)와 제조사와 모델이에요. lsusb의 <code>Bus 001 Device 002</code>는 연결 위치이고 <code>046d:c077</code>은 제조사 번호:제품 번호예요. 이 번호로 어느 장치인지 정확히 알 수 있고 udev 규칙에서도 이 값을 조건으로 써요. 맨 아래 root hub는 USB 컨트롤러 자체예요.</p>
+</figure>
+<p>CPU와 메모리는 파일로도 읽어요. 아래는 일반 사용자 권한으로 돌린 결과이고 값은 컴퓨터마다 달라요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자. lscpu 일부 줄만, 값은 이 PC -->
+<figure class="ex">
+<figcaption>lscpu와 /proc 파일 읽기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>lscpu | grep -E 'Arch|Byte|^CPU\(s\)|Thread|Core'</kbd>
+<samp>Architecture:                            x86_64
+Byte Order:                              Little Endian
+CPU(s):                                  18
+Thread(s) per core:                      2
+Core(s) per socket:                      9</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>grep -c '^processor' /proc/cpuinfo</kbd>
+<samp>18</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>head -2 /proc/meminfo</kbd>
+<samp>MemTotal:        7883060 kB
+MemFree:         6112556 kB</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>free -k | head -2</kbd>
+<samp>               total        used        free      shared  buff/cache   available
+Mem:         7883060      720652     6112580        4260     1206496     7162408</samp></pre>
+<p>CPU(s) 18은 운영체제가 보는 논리 CPU 수이고 코어 9개에 코어당 스레드 2개를 곱한 값이에요(9 x 2). /proc/cpuinfo에서 processor로 시작하는 줄을 세어도 18이 나와요. /proc/meminfo의 MemTotal과 free 명령의 total 칸이 같은 값 7883060이에요. 두 값은 읽는 시각이 달라서 MemFree 같은 칸은 조금씩 달라요.</p>
+</figure>
+<p>/proc/interrupts는 장치가 CPU에 보낸 인터럽트 횟수를 CPU별로 보여 줘요. 장치가 데이터를 받았거나 키가 눌렸을 때 인터럽트 신호가 가고 줄 앞의 번호가 IRQ 번호예요.</p>
+<!-- 확인: /proc/interrupts 열 구성 설명 모양의 예시. 숫자는 예시 -->
+<figure class="ex">
+<figcaption>/proc/interrupts 읽기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>head -4 /proc/interrupts</kbd>
+<samp>           CPU0       CPU1
+  0:         12          0   IO-APIC   2-edge      timer
+  1:        345          0   IO-APIC   1-edge      i8042
+  8:          0          0   IO-APIC   8-edge      rtc0</samp></pre>
+<p>맨 윗줄은 CPU 열 이름이고 아래 줄마다 IRQ 번호(0, 1, 8), CPU별 횟수, 인터럽트 컨트롤러 종류, 장치 이름이에요. 1번 IRQ의 i8042는 키보드 컨트롤러라서 키를 누르면 이 숫자가 늘어요.</p>
+</figure>
+<p>dmesg는 커널이 남긴 메시지를 시간 순서로 보여 줘요. 새 장치를 꽂고 바로 dmesg를 보면 어떤 장치로 인식했는지 알 수 있어서 인식 문제를 찾는 첫 번째 방법이에요. 마지막 몇 줄만 보려면 <code>dmesg | tail</code>이고 Rocky에서는 일반 사용자가 읽지 못하게 막은 설정이면 관리자 권한이 필요해요.</p>
+<!-- 확인: WSL에 USB 메모리 없음. Rocky 9 dmesg의 USB 저장장치 인식 메시지 모양, 장치 이름과 시각은 예시 -->
+<figure class="ex">
+<figcaption>USB 메모리를 꽂았을 때의 dmesg</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>dmesg | tail -8</kbd>
+<samp>[ 5234.101523] usb 1-2: new high-speed USB device number 5 using xhci_hcd
+[ 5234.250712] usb 1-2: New USB device found, idVendor=0781, idProduct=5567, bcdDevice= 1.00
+[ 5234.250725] usb 1-2: Product: Cruzer Blade
+[ 5234.250731] usb 1-2: Manufacturer: SanDisk
+[ 5234.252441] usb-storage 1-2:1.0: USB Mass Storage device detected
+[ 5234.253112] scsi host6: usb-storage 1-2:1.0
+[ 5235.270331] sd 6:0:0:0: [sdb] 15240192 512-byte logical blocks: (7.80 GB/7.27 GiB)
+[ 5235.271200]  sdb: sdb1</samp></pre>
+<p>대괄호 속 숫자는 부팅 뒤 지난 초예요. 새 USB 장치가 5번으로 연결되고 제조사와 제품 번호가 읽혔으며 usb-storage 드라이버가 맡아 디스크 sdb와 파티션 sdb1로 인식했어요. 이제 <code>mount /dev/sdb1 /mnt</code>로 쓸 수 있어요.</p>
+</figure>
+<div class="mix"><h4>lspci와 lsusb</h4>
+<p>lspci는 PCI 버스에 붙은 장치(메인보드에 꽂힌 카드와 칩셋)를 보여 줘요. lsusb는 USB 포트에 연결된 장치를 보여 줘요. 마우스와 USB 메모리는 lsusb에, 그래픽 카드와 유선 랜카드는 보통 lspci에 나와요.</p></div>
+<div class="mix"><h4>dmidecode와 lshw</h4>
+<p>dmidecode는 BIOS(SMBIOS)가 적어 둔 표를 그대로 해석하고 lshw는 커널과 여러 소스를 모아 장치 트리를 만들어요. 제조사, 시리얼 번호, 메모리 슬롯 같은 정보가 필요하면 dmidecode, 장치 전체 목록이 필요하면 lshw예요.</p></div>
+<p class="tip">"설치된 PCI 장치를 보는 명령은?", "USB 장치 목록은?", "장치 인식 기록은?"을 묻는 꼴이에요. 답은 lspci, lsusb, dmesg예요. CPU 정보는 /proc/cpuinfo나 lscpu, 메모리는 /proc/meminfo, 인터럽트 번호는 /proc/interrupts가 짝이에요.</p>
+<div class="try">
+<p>문제 3. /proc/cpuinfo에서 processor 줄이 8개 나오고 lscpu가 <code>Thread(s) per core: 2</code>, <code>Socket(s): 1</code>이라면 코어는 몇 개인가요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 4개</p>
+<ol class="steps">
+<li>processor 줄 수가 논리 CPU 수라서 8이에요.</li>
+<li>논리 CPU = 소켓 수 x 소켓당 코어 수 x 코어당 스레드 수예요.</li>
+<li>8 = 1 x 코어 x 2이므로 코어는 4예요.</li>
+</ol>
+</details>
+</div>
+
+<h3 id="k12-6">CUPS와 프린터 큐<span class="sub">cupsd, 631번 포트, cupsd.conf</span></h3>
+<p>리눅스의 인쇄는 CUPS(Common UNIX Printing System)가 맡아요. cupsd 데몬이 프린터를 등록하고 인쇄 요청(작업)을 줄 세워 하나씩 프린터에 보내요. 이 줄을 프린터 큐(print queue)라고 해요. 여러 사람이 동시에 인쇄를 눌러도 큐에서 차례대로 처리되고 프린터가 바쁘거나 꺼져 있어도 작업이 큐에 남아 있다가 나중에 인쇄돼요. 임시로 쌓인 작업 파일은 <code>/var/spool/cups</code>에 있어요.</p>
+<p>CUPS는 IPP(Internet Printing Protocol)로 통신하고 <b>TCP 631번 포트</b>를 써요. 같은 포트에서 웹 관리 화면(<code>http://localhost:631</code>)도 열려요. 설정 파일은 <code>/etc/cups/cupsd.conf</code>이고 프린터 목록은 <code>/etc/cups/printers.conf</code>, 프린터 드라이버 설명서인 PPD 파일은 <code>/etc/cups/ppd/</code>에 있어요. 로그는 <code>/var/log/cups/</code>의 access_log, error_log, page_log예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>이름</th><th>역할</th></tr></thead>
+<tbody>
+<tr><th>cupsd</th><td>CUPS 데몬. 큐를 관리하고 631번 포트로 요청을 받아요</td></tr>
+<tr><th>/etc/cups/cupsd.conf</th><td>CUPS 서버 설정(접속 허용 범위, 포트, 웹 관리 화면)</td></tr>
+<tr><th>/etc/cups/printers.conf</th><td>등록된 프린터 목록</td></tr>
+<tr><th>PPD</th><td>프린터 기능(용지 크기, 해상도, 양면)을 적은 파일</td></tr>
+<tr><th>/var/spool/cups</th><td>인쇄 대기 중인 작업 파일</td></tr>
+<tr><th>IPP 631/TCP</th><td>CUPS가 쓰는 인쇄 프로토콜과 포트</td></tr>
+<tr><th>lpadmin</th><td>프린터 추가, 삭제, 기본 프린터 지정(관리자)</td></tr>
+<tr><th>cupsenable, cupsdisable</th><td>프린터가 인쇄하도록 켜고 끔</td></tr>
+<tr><th>cupsaccept, cupsreject</th><td>큐가 새 작업을 받게 하거나 거부함</td></tr>
+</tbody></table></div>
+<!-- 확인: WSL에 cups 없음, CUPS 문서의 cupsd.conf 기본 모양 -->
+<figure class="ex">
+<figcaption>cupsd.conf의 접속 허용 부분</figcaption>
+<pre class="run" data-tool="/etc/cups/cupsd.conf"># Only listen for connections from the local machine.
+Listen localhost:631
+Listen /run/cups/cups.sock
+
+# Restrict access to the server...
+&lt;Location /&gt;
+  Order allow,deny
+&lt;/Location&gt;</pre>
+<p><code>Listen localhost:631</code>은 이 컴퓨터 안에서만 631번 포트로 요청을 받겠다는 뜻이에요. 다른 컴퓨터에서 이 프린터에 인쇄하게 하려면 <code>Port 631</code>이나 <code>Listen 0.0.0.0:631</code>로 바꾸고 Location 블록에 <code>Allow @LOCAL</code>처럼 허용 범위를 적어요. 바꾼 뒤에는 <code>systemctl restart cups</code>로 데몬을 다시 시작해요.</p>
+</figure>
+<p>프린터 추가는 웹 화면이나 <code>lpadmin</code>으로 해요. 프린터의 주소(device URI)는 방식마다 모양이 달라요. 네트워크 프린터는 <code>ipp://192.168.0.50/ipp/print</code>나 <code>socket://192.168.0.50:9100</code>이고 USB 프린터는 <code>usb://</code>로 시작해요.</p>
+<!-- 확인: WSL에 cups 없음, lpadmin 문서 옵션 모양. 프린터 이름과 주소는 예시 -->
+<figure class="ex">
+<figcaption>lpadmin으로 프린터 추가하고 기본으로 지정하기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>systemctl enable --now cups</kbd>
+<samp>[root@rocky ~]# </samp><kbd>systemctl is-active cups</kbd>
+<samp>active</samp>
+<samp>[root@rocky ~]# </samp><kbd>lpadmin -p laser -E -v ipp://192.168.0.50/ipp/print -m everywhere</kbd>
+<samp>[root@rocky ~]# </samp><kbd>lpadmin -d laser</kbd>
+<samp>[root@rocky ~]# </samp><kbd>lpstat -d</kbd>
+<samp>system default destination: laser</samp></pre>
+<p><code>-p laser</code>는 프린터 이름, <code>-E</code>는 프린터를 켜고 작업을 받게 하는 옵션, <code>-v</code>는 장치 주소, <code>-m everywhere</code>는 드라이버 없이 IPP Everywhere 방식으로 기능을 읽어 오라는 뜻이에요. <code>-d laser</code>로 기본 프린터를 정했고 lpstat -d가 그것을 확인해 줘요.</p>
+</figure>
+
+<h3 id="k12-7">BSD 계열과 System V 계열 인쇄 명령<span class="sub">lpr 계열과 lp 계열의 대응</span></h3>
+<p>유닉스의 인쇄 명령은 계통이 둘이에요. BSD 계열은 <code>lpr, lpq, lprm, lpc</code>이고 System V 계열은 <code>lp, lpstat, cancel</code>이에요. CUPS는 두 계열의 명령을 모두 제공해서 같은 큐에 어느 쪽 명령으로도 일을 시킬 수 있어요. 시험은 "이 일을 하는 BSD 명령은?", "System V 계열 명령은 어느 것?"으로 두 계열을 구분해서 물어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>하는 일</th><th>BSD 계열</th><th>System V 계열</th></tr></thead>
+<tbody>
+<tr><th>파일 인쇄</th><td>lpr 파일</td><td>lp 파일</td></tr>
+<tr><th>프린터 지정</th><td>lpr <b>-P</b> 프린터 파일</td><td>lp <b>-d</b> 프린터 파일</td></tr>
+<tr><th>인쇄 부수 지정</th><td>lpr -# 3 파일</td><td>lp -n 3 파일</td></tr>
+<tr><th>대기 중인 작업 보기</th><td>lpq</td><td>lpstat -o</td></tr>
+<tr><th>작업 취소</th><td>lprm 작업번호</td><td>cancel 작업ID</td></tr>
+<tr><th>프린터 상태 보기와 제어</th><td>lpc status</td><td>lpstat -p, 제어는 cupsenable, cupsdisable</td></tr>
+<tr><th>기본 프린터 보기</th><td>(lpq가 기본 프린터를 대상으로 해요)</td><td>lpstat -d</td></tr>
+<tr><th>모든 정보 보기</th><td>없음</td><td>lpstat -t</td></tr>
+</tbody></table></div>
+<p>BSD 쪽 네 명령은 모두 lp로 시작하고 뒤에 r(lpr), q(lpq), rm(lprm), c(lpc)가 붙어요. 인쇄 요청, 큐(queue), 삭제(remove), 제어(control)의 첫 글자로 외우면 쉬워요. System V 쪽은 lp(출력), lpstat(상태, status), cancel(취소)처럼 이름이 하는 일을 직접 드러내요.</p>
+<!-- 확인: WSL에 cups 없음, CUPS lp와 lpstat와 lpq의 출력 모양. 프린터 이름, 작업 번호, 시각은 예시 -->
+<figure class="ex">
+<figcaption>같은 일을 두 계열 명령으로 하기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@rocky:~$ </samp><kbd>lp -d laser report.txt</kbd>
+<samp>request id is laser-12 (1 file(s))</samp>
+<samp>kim@rocky:~$ </samp><kbd>lpr -P laser memo.txt</kbd>
+<samp>kim@rocky:~$ </samp><kbd>lpq -P laser</kbd>
+<samp>laser is ready and printing
+Rank    Owner   Job     File(s)                         Total Size
+active  kim     12      report.txt                      1024 bytes
+1st     kim     13      memo.txt                        512 bytes</samp>
+<samp>kim@rocky:~$ </samp><kbd>lpstat -o</kbd>
+<samp>laser-12            kim           1024   Fri 11 Dec 2026 10:30:05 AM KST
+laser-13            kim            512   Fri 11 Dec 2026 10:30:20 AM KST</samp>
+<samp>kim@rocky:~$ </samp><kbd>cancel laser-13</kbd>
+<samp>kim@rocky:~$ </samp><kbd>lprm 12</kbd></pre>
+<p>lp는 인쇄 요청이 접수되면 <code>request id is laser-12</code>처럼 <b>프린터이름-번호</b>로 작업 ID를 알려 줘요. lpr는 성공하면 아무 말이 없어요. 두 명령이 같은 큐에 일을 넣어서 lpq와 lpstat -o 모두 두 작업을 보여 주는데 lpq는 Rank, Owner, Job, File(s) 칸이 있는 표 모양이고 lpstat -o는 작업 ID, 사용자, 크기, 시각이에요. System V의 cancel은 laser-13처럼 <b>작업 ID 전체</b>를, BSD의 lprm은 번호 12만 받는다는 점도 달라요.</p>
+</figure>
+<p>프린터 자체의 상태는 <code>lpstat -p</code>(프린터 목록과 상태)와 <code>lpstat -t</code>(프린터, 큐, 기본 프린터까지 전부)로 봐요. 프린터가 멈춘 것처럼 보이면 큐가 막혔는지(cupsreject로 작업 거부 중인지)와 프린터가 꺼졌는지(cupsdisable)를 나눠서 점검해요.</p>
+<p class="tip">같은 일을 두 계열 명령으로 짝지어 묻는 문제가 되풀이돼요. 합격 후기에 lpr, lpq, lprm, lpc와 lp, lpstat, cancel을 구분하는 문제가 나왔다고 해요. 계열을 먼저 정한 뒤 일을 맞추세요. "-P로 프린터를 지정"하면 BSD, "-d로 지정"하면 System V예요.</p>
+<div class="mix"><h4>lpr와 lp</h4>
+<p>둘 다 파일을 인쇄해요. lpr는 BSD 계열이라 프린터를 <code>-P</code>(대문자)로, 부수를 <code>-#</code>로 줘요. lp는 System V 계열이라 프린터를 <code>-d</code>(destination)로, 부수를 <code>-n</code>으로 줘요. lp는 요청 ID를 알려 주고 lpr는 말없이 큐에 넣어요.</p></div>
+<div class="mix"><h4>lprm과 cancel</h4>
+<p>둘 다 큐의 작업을 지워요. lprm은 BSD 계열이고 작업 번호를 줘요. cancel은 System V 계열이고 작업 ID(laser-13)를 주고 <code>cancel -a</code>로 모든 작업을 취소해요. 이름이 다를 뿐 결과는 같아요.</p></div>
+<div class="try">
+<p>문제 4. System V 계열 명령으로 프린터 <code>office</code>에 <code>a.pdf</code>를 세 부 인쇄하는 명령과, 같은 일을 BSD 계열 명령으로 하는 명령을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>lp -d office -n 3 a.pdf</code>, <code>lpr -P office -# 3 a.pdf</code></p>
+<p>풀이 System V는 프린터 -d, 부수 -n이고 BSD는 프린터 -P, 부수 -#이에요. BSD의 부수 옵션 -#은 글자 그대로 하이픈과 샵이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 5. 큐에 작업 <code>laser-20</code>이 있어요. BSD 계열과 System V 계열 명령으로 각각 취소하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>lprm 20</code>, <code>cancel laser-20</code></p>
+<p>풀이 lprm은 번호만, cancel은 프린터 이름이 붙은 작업 ID를 받아요. 작업 목록은 lpq 또는 lpstat -o로 확인해요.</p>
+</details>
+</div>
+
+<h3 id="k12-8">스캐너와 SANE<span class="sub">sane-find-scanner, scanimage, xsane</span></h3>
+<p>리눅스에서 스캐너는 SANE(Scanner Access Now Easy)로 다뤄요. SANE은 스캐너마다 다른 제어 방식을 백엔드(backend)라는 드라이버 계층이 맡아 하나의 공통 인터페이스로 보여 주는 규격이에요. 스캐너를 쓰는 프로그램은 백엔드만 알면 어느 모델이든 같은 방식으로 불러요. 설정은 /etc/sane.d/ 아래에 있고 네트워크로 스캐너를 공유하려면 saned 데몬을 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th>sane-find-scanner</th><td>USB나 SCSI로 연결된 스캐너 하드웨어를 찾아요. 백엔드가 없어도 보여요</td></tr>
+<tr><th>scanimage -L</th><td>SANE 백엔드가 인식한 스캐너 목록</td></tr>
+<tr><th>scanimage</th><td>실제로 스캔해서 이미지를 표준 출력으로 내보내요. 보통 리디렉션으로 파일에 저장</td></tr>
+<tr><th>xsane, xscanimage</th><td>그래픽 화면의 스캔 프로그램</td></tr>
+</tbody></table></div>
+<!-- 확인 필요: WSL에 sane 없음. 출력은 SANE 문서의 모양. 장치 설명은 예시 -->
+<figure class="ex">
+<figcaption>스캐너 찾고 스캔하기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@rocky:~$ </samp><kbd>sane-find-scanner</kbd>
+<samp>found USB scanner (vendor=0x04b8 [EPSON], product=0x0142 [EPSON Perfection V19]) at libusb:001:004</samp>
+<samp>kim@rocky:~$ </samp><kbd>scanimage -L</kbd>
+<samp>device 'epson2:libusb:001:004' is a Epson PERFECTION V19 flatbed scanner</samp>
+<samp>kim@rocky:~$ </samp><kbd>scanimage --format=png &gt; page.png</kbd></pre>
+<p>sane-find-scanner는 USB에서 제조사 번호와 제품 번호로 스캐너를 찾았어요. scanimage -L은 백엔드(epson2)가 그 스캐너를 다룰 수 있다는 것을 확인해요. 하드웨어는 찾아지는데 scanimage -L에 안 나오면 백엔드나 권한 문제이고 sane-find-scanner에도 안 나오면 연결이나 전원 문제예요. 마지막 줄은 스캔한 이미지를 page.png로 저장해요.</p>
+</figure>
+<div class="mix"><h4>sane-find-scanner와 scanimage -L</h4>
+<p>sane-find-scanner는 USB 같은 버스에 스캐너가 있는지를 하드웨어 수준에서 찾아요. scanimage -L은 SANE 백엔드가 쓸 수 있다고 인식한 스캐너를 보여 줘요. 앞이 되고 뒤가 안 되면 드라이버 쪽을, 앞에서도 안 되면 연결을 의심해요.</p></div>
+
+<h3 id="k12-9">사운드 장치<span class="sub">OSS, ALSA, PulseAudio, PipeWire</span></h3>
+<p>리눅스 사운드는 층이 있어요. 맨 아래 커널의 사운드 드라이버 계층이 있고 그 위에 여러 프로그램의 소리를 섞어 주는 사운드 서버가 올라가요. 옛 방식은 OSS(Open Sound System)로 /dev/dsp, /dev/mixer 같은 장치 파일을 써요. 지금은 ALSA(Advanced Linux Sound Architecture)가 커널의 기본 사운드 계층이에요. ALSA 장치는 /dev/snd/ 아래에 있고 상태는 /proc/asound/에서 볼 수 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>이름</th><th>설명</th></tr></thead>
+<tbody>
+<tr><th>OSS</th><td>옛 유닉스 사운드 계층. /dev/dsp(재생과 녹음), /dev/mixer(음량)</td></tr>
+<tr><th>ALSA</th><td>리눅스 커널 2.6 이후의 기본 사운드 계층. 장치는 /dev/snd/*</td></tr>
+<tr><th>alsamixer</th><td>터미널 화면에서 음량과 음소거를 조절하는 ALSA 믹서</td></tr>
+<tr><th>amixer</th><td>명령줄에서 음량을 정하는 ALSA 도구</td></tr>
+<tr><th>aplay, arecord</th><td>ALSA로 소리 파일을 재생하고 녹음하는 명령. <code>aplay -l</code>은 재생 장치 목록</td></tr>
+<tr><th>PulseAudio</th><td>ALSA 위에서 프로그램별 음량, 여러 출력 장치 전환을 맡는 사운드 서버</td></tr>
+<tr><th>PipeWire</th><td>PulseAudio와 JACK의 역할을 합치려고 만든 최근 오디오와 영상 서버</td></tr>
+</tbody></table></div>
+<!-- 확인 필요: WSL에 alsa 없음. aplay -l 출력 모양은 alsa-utils 문서, 장치 이름은 예시 -->
+<figure class="ex">
+<figcaption>aplay -l로 재생 장치 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@rocky:~$ </samp><kbd>aplay -l</kbd>
+<samp>**** List of PLAYBACK Hardware Devices ****
+card 0: PCH [HDA Intel PCH], device 0: ALC892 Analog [ALC892 Analog]
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0</samp>
+<samp>kim@rocky:~$ </samp><kbd>aplay test.wav</kbd>
+<samp>Playing WAVE 'test.wav' : Signed 16 bit Little Endian, Rate 44100 Hz, Stereo</samp></pre>
+<p>card 0은 첫 번째 사운드 카드, device 0은 그 카드의 첫 번째 출력이에요. 장치를 가리킬 때 ALSA는 <code>hw:0,0</code>(카드 0, 장치 0)처럼 써요. 소리가 안 날 때는 aplay -l에 카드가 보이는지, alsamixer에서 음소거(MM 표시)가 되어 있지 않은지, 음량이 0이 아닌지를 차례로 봐요.</p>
+</figure>
+<div class="mix"><h4>ALSA와 PulseAudio</h4>
+<p>ALSA는 커널의 사운드 드라이버 계층이고 장치를 직접 다뤄요. PulseAudio는 그 위에서 도는 사용자 공간의 사운드 서버라서 프로그램마다 따로 음량을 주고 블루투스나 HDMI 같은 출력으로 소리를 옮겨 줘요. 서버 없이도 ALSA만으로 소리는 나지만 한 번에 한 프로그램만 장치를 쓰는 경우가 많아요.</p></div>
+
+<h3 id="k12-10">USB와 핫플러그<span class="sub">연결하자마자 쓰이는 이유</span></h3>
+<p>핫플러그(hotplug)는 컴퓨터가 켜진 채로 장치를 연결하고 빼는 일이에요. USB가 대표적이에요. 장치를 꽂으면 커널의 USB 드라이버가 장치를 알아보고 udev가 장치 파일을 만들어요. 저장장치는 /dev/sdb 같은 이름이 생기고 데스크톱 환경이 자동 마운트도 해 줘요. 서버에서는 <code>mount /dev/sdb1 /mnt</code>로 직접 마운트하고 뽑기 전에 <code>umount</code>로 먼저 정리해야 데이터가 온전해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>규격</th><th>최대 전송 속도(이론값)</th></tr></thead>
+<tbody>
+<tr><th>USB 1.1</th><td>12 Mbps</td></tr>
+<tr><th>USB 2.0</th><td>480 Mbps</td></tr>
+<tr><th>USB 3.0(3.2 Gen 1)</th><td>5 Gbps</td></tr>
+</tbody></table></div>
+<p>USB 연결 구조는 <code>lsusb -t</code>로, 연결 순간의 메시지는 dmesg로 확인해요. 장치가 보이지 않으면 케이블, 포트, 전원(허브가 전력을 못 대는 경우)을 먼저 보고 그다음 dmesg에서 오류 메시지를 찾아요. USB 저장장치의 드라이버는 usb_storage 모듈이고 모듈이 없으면 <code>modprobe usb_storage</code>로 올려요.</p>
+
+<h3 id="k12-11">디스플레이와 그래픽 카드<span class="sub">X 서버, Wayland, 드라이버</span></h3>
+<p>화면 출력은 그래픽 카드(GPU)와 그 드라이버, 그리고 그림을 그리는 디스플레이 서버가 맡아요. 전통적인 디스플레이 서버는 X Window System의 X.Org 서버(Xorg)이고 새 방식인 Wayland는 RHEL 9의 GNOME 기본 세션에서 쓰여요. 설정 파일은 옛날에 /etc/X11/xorg.conf 하나였는데 지금은 대부분 자동으로 감지하고 필요한 부분만 /etc/X11/xorg.conf.d/*.conf에 적어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>이름</th><th>설명</th></tr></thead>
+<tbody>
+<tr><th>lspci | grep -i vga</th><td>그래픽 카드가 인식됐는지 확인</td></tr>
+<tr><th>i915, amdgpu, nouveau, nvidia</th><td>Intel, AMD, NVIDIA(오픈소스 nouveau, 제조사 nvidia) 커널 드라이버</td></tr>
+<tr><th>/dev/dri/card0</th><td>그래픽 장치 파일(DRM, Direct Rendering Manager)</td></tr>
+<tr><th>xrandr</th><td>X 환경에서 해상도, 모니터 배치를 보고 바꿈</td></tr>
+<tr><th>DISPLAY 환경 변수</th><td>X 프로그램이 그릴 화면 주소(<code>:0</code>은 이 컴퓨터의 첫 화면)</td></tr>
+</tbody></table></div>
+<p>그래픽 드라이버를 바꾸거나 새 카드를 달 때는 그 드라이버 모듈이 올라와 있는지(<code>lsmod | grep 이름</code>)와 화면 해상도가 맞는지를 확인해요. 앞의 WSL에서는 /dev/dri 아래에 card0과 renderD128이 있어요. card0은 화면 출력용, renderD128은 화면 없이 그리는 계산용이에요.</p>
+
+<h3 id="k12-12">네트워크 카드 확인<span class="sub">ip link, ethtool</span></h3>
+<p>네트워크 카드(NIC)는 장치 파일이 아닌 <b>인터페이스 이름</b>으로 다뤄요. /dev 아래에는 나타나지 않고 <code>ip link</code>나 /sys/class/net에서 이름을 봐요. 이름은 예전에는 eth0, eth1이었지만 지금은 위치를 반영한 규칙(예측 가능한 이름)을 써요. 메인보드에 붙은 것은 eno1, PCI 슬롯 위치를 반영한 것은 enp2s0(PCI 버스 2, 슬롯 0), 핫플러그 슬롯은 ens3 같은 식이에요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자, ip link -->
+<figure class="ex">
+<figcaption>ip link로 네트워크 카드 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>ip link</kbd>
+<samp>1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc mq state UP mode DEFAULT group default qlen 1000
+    link/ether c8:15:4e:7a:ea:4f brd ff:ff:ff:ff:ff:ff</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>ls /sys/class/net</kbd>
+<samp>eth0  lo  loopback0</samp></pre>
+<p>1번 lo는 자기 자신으로 돌아오는 루프백(loopback) 인터페이스이고 2번 eth0이 실제 카드예요. 꺾쇠 안 <code>UP</code>은 관리자가 켠 상태, <code>LOWER_UP</code>은 케이블이 연결되어 물리 신호가 있다는 뜻이에요. <code>state UP</code>은 지금 쓸 수 있다는 뜻이고 <code>mtu 1500</code>은 한 번에 보낼 수 있는 최대 크기(바이트)예요. 링크 줄 <code>link/ether</code> 뒤가 MAC 주소예요.</p>
+</figure>
+<p>ethtool은 카드 자체의 속도, 이중 모드(duplex), 자동 협상, 드라이버를 보여 줘요. 케이블이 연결되어 있는지는 <code>Link detected</code>로 알아요. 속도 같은 값을 바꾸려면 관리자 권한이 필요해요.</p>
+<!-- 확인: WSL에서는 eth0이 가상 NIC이라 속도 칸이 달라 쓰지 않음. Rocky 9 ethtool 출력 모양, 장치 이름은 예시 -->
+<figure class="ex">
+<figcaption>ethtool로 속도와 드라이버 확인</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>ethtool enp2s0</kbd>
+<samp>Settings for enp2s0:
+	Supported ports: [ TP MII ]
+	Speed: 1000Mb/s
+	Duplex: Full
+	Port: Twisted Pair
+	Auto-negotiation: on
+	Link detected: yes</samp>
+<samp>[root@rocky ~]# </samp><kbd>ethtool -i enp2s0</kbd>
+<samp>driver: r8169
+version: 5.14.0-362.8.1.el9_3.x86_64
+firmware-version: rtl8168h-2_0.0.2 02/26/15
+bus-info: 0000:02:00.0</samp></pre>
+<p>Speed 1000Mb/s와 Duplex Full은 기가비트 전이중으로 연결되었다는 뜻이고 Link detected가 yes이면 케이블이 연결된 상태예요. <code>ethtool -i</code>는 드라이버 이름(r8169)과 PCI 위치(bus-info)를 보여 줘서 lspci의 <code>02:00.0</code>과 짝지어 볼 수 있어요.</p>
+</figure>
+<div class="mix"><h4>ifconfig, ip link, ethtool</h4>
+<p>ifconfig는 옛 도구이고 인터페이스 상태와 주소를 보여 줘요. ip link는 그것을 대신하는 새 명령으로 인터페이스의 링크 계층 상태(MAC 주소, 켜짐)를 보여 줘요. ethtool은 카드의 물리 속성(속도, 이중 모드, 드라이버)을 봐요. 속도와 이중 모드 확인은 ethtool만 할 수 있어요.</p></div>
+
+<h3 id="k12-13">새 하드웨어를 붙이는 순서<span class="sub">연결에서 시험까지</span></h3>
+<p>새 장치를 붙일 때 순서를 정해 두면 어디서 막혔는지 바로 알아요. 장치가 인식되었는지부터 확인하고 그다음에 드라이버, 장치 파일, 설정 순으로 올라가요.</p>
+<ol class="steps">
+<li>장치를 연결하고 필요하면 전원을 켜요. PCI 카드는 전원을 끄고 꽂아요.</li>
+<li>커널이 인식했는지 <code>dmesg | tail</code>, <code>lsusb</code>, <code>lspci</code>로 확인해요.</li>
+<li>드라이버 모듈이 올라왔는지 <code>lsmod</code>로 보고 없으면 <code>modinfo</code>로 모듈이 있는지 확인한 뒤 <code>modprobe</code>로 올려요.</li>
+<li>장치 파일이 만들어졌는지 /dev 아래를 확인해요(<code>ls -l /dev/sdb</code>). 안 생겼으면 udev 규칙을 살펴요.</li>
+<li>용도에 맞게 설정해요. 디스크면 파티션과 파일 시스템 만들기와 mount, 프린터면 CUPS 등록, 스캐너면 SANE 확인, 네트워크 카드면 IP 설정이에요.</li>
+<li>인쇄 한 장, 파일 한 개 복사, ping 한 번처럼 작은 작업으로 시험하면 충분해요.</li>
+<li>재부팅 뒤에도 유지되도록 모듈은 /etc/modules-load.d에, 마운트는 /etc/fstab에, 서비스는 <code>systemctl enable</code>로 등록해요.</li>
+</ol>
+<p>모듈이 자동으로 안 올라와서 장치가 인식되지 않는 경우에는 모듈이 블랙리스트에 올라 있는지(/etc/modprobe.d/*.conf)도 점검해요. 커널과 드라이버의 버전이 어긋나도 인식이 실패해서 dmesg에 firmware를 찾지 못했다는 메시지가 남아요.</p>
+<div class="try">
+<p>문제 6. USB 프린터를 새로 연결했어요. 장치가 인식되었는지 확인하는 명령, 프린터를 CUPS에 등록하는 명령, 등록한 프린터의 상태를 보는 명령을 차례로 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>lsusb</code>(또는 <code>dmesg | tail</code>), <code>lpadmin -p 이름 -E -v usb://... -m everywhere</code>, <code>lpstat -p</code></p>
+<p>풀이 인식 확인, 등록, 상태 확인 순서예요. lpadmin의 -E는 프린터를 켜고 작업을 받게 하는 옵션이에요. 웹 화면(http://localhost:631)에서 추가해도 같은 결과예요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 7. 네트워크 카드를 새로 달았는데 <code>ip link</code>에 새 인터페이스가 안 보여요. 어디서부터 점검하나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>lspci</code>로 카드가 보이는지, <code>dmesg</code>로 인식 메시지를 확인하고 <code>lsmod</code>로 드라이버 모듈이 올라왔는지 봐요. 없으면 <code>modprobe 모듈</code>로 올려요.</p>
+<p>풀이 인터페이스는 드라이버가 올라와야 생겨요. 하드웨어 인식(lspci, dmesg), 드라이버 적재(lsmod, modprobe), 인터페이스 확인(ip link) 순서를 지켜요.</p>
+</details>
+</div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/playlist?list=PL6i7rGeEmTvouV81BQIs1FAa9pYKky5nY">이기적 영진닷컴 2급 재생목록</a><span>한국어 영상 13편 중 장치 설정 13분 23초. 장치 파일, 프린터, 스캐너를 짚어요</span></li>
+<li><a href="https://openprinting.github.io/cups/doc/man-cupsd.conf.html">CUPS cupsd.conf 설명서</a><span>cupsd.conf 칸의 원문 설명</span></li>
+<li><a href="https://man7.org/linux/man-pages/man7/udev.7.html">man 7 udev</a><span>udev 규칙의 원문 설명</span></li>
+<li><a href="https://man7.org/linux/man-pages/man8/modprobe.8.html">man 8 modprobe</a><span>modprobe 옵션과 설정 파일</span></li>
+<li><a href="https://sane-project.gitlab.io/website/">SANE 프로젝트</a><span>스캐너 백엔드와 도구 설명</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study11.html"><small>앞 단원</small>11. 소프트웨어 설치와 압축</a>
+<a class="quiz" href="quiz.html#u12"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study13.html"><small>다음 단원</small>13. X 윈도</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KAIT 리눅스마스터 2급 시험안내와 출제기준 https://www.ihd.or.kr/introducesubject1.do , 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

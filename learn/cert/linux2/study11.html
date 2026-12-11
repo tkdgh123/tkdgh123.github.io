@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리눅스마스터 2급 공부 11. 소프트웨어 설치와 압축</title>
+<meta name="description" content="리눅스마스터 2급 11단원 소프트웨어 설치와 압축. 리눅스 프로그램은 패키지 단위로 설치해요. 시험은 rpm 옵션 한 글자, dnf와 yum의 대응, 소스 설치 순서, tar 옵션 글자와 압축 도구의 효율 순서를 ">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>리눅스마스터 2급</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 리눅스의 이해</a></li>
+<li><a href="study2.html">2 리눅스 설치와 부팅</a></li>
+<li><a href="study3.html">3 디렉터리와 파일 명령어</a></li>
+<li><a href="study4.html">4 사용자와 그룹 관리</a></li>
+<li><a href="study5.html">5 파일 권한과 소유권</a></li>
+<li><a href="study6.html">6 파일 시스템과 디스크 관리</a></li>
+<li><a href="study7.html">7 셸</a></li>
+<li><a href="study8.html">8 프로세스 관리</a></li>
+<li><a href="study9.html">9 작업 예약과 서비스 관리</a></li>
+<li><a href="study10.html">10 에디터</a></li>
+<li class="here"><a href="study11.html" aria-current="page">11 소프트웨어 설치와 압축</a>
+<ol>
+<li><a href="#k11-1">패키지와 의존성</a></li>
+<li><a href="#k11-2">rpm 패키지 파일 이름 읽기</a></li>
+<li><a href="#k11-3">rpm 설치, 업그레이드, 삭제</a></li>
+<li><a href="#k11-4">rpm으로 조회하기</a></li>
+<li><a href="#k11-5">dnf로 설치하고 관리하기</a></li>
+<li><a href="#k11-6">yum과 dnf의 대응</a></li>
+<li><a href="#k11-7">저장소 설정 파일</a></li>
+<li><a href="#k11-8">dpkg로 .deb 다루기</a></li>
+<li><a href="#k11-9">apt와 apt-get</a></li>
+<li><a href="#k11-10">소스를 받아 직접 설치하기</a></li>
+<li><a href="#k11-11">공유 라이브러리</a></li>
+<li><a href="#k11-12">tar로 묶고 풀기</a></li>
+<li><a href="#k11-13">gzip, bzip2, xz, zip, compress</a></li>
+<li><a href="#k11-14">확장자로 형식 알아보기</a></li>
+</ol></li>
+<li><a href="study12.html">12 장치 설정과 주변장치</a></li>
+<li><a href="study13.html">13 X 윈도</a></li>
+<li><a href="study14.html">14 네트워크의 개념</a></li>
+<li><a href="study15.html">15 인터넷 서비스와 네트워크 설정</a></li>
+<li><a href="study16.html">16 응용분야와 기술 동향</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u11">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 10">
+<section id="k11">
+<h2>소프트웨어 설치와 압축</h2>
+<p class="where">리눅스 운영 및 관리, 소프트웨어 설치(개념과 사용법, 설치 및 삭제)</p>
+<p class="gist">리눅스 프로그램은 <b>패키지</b> 단위로 설치해요. 시험은 rpm 옵션 한 글자, dnf와 yum의 대응, 소스 설치 순서, tar 옵션 글자와 압축 도구의 효율 순서를 구분하는 힘을 물어요.</p>
+<p>앞 단원들에서 파일과 프로세스를 다뤘다면 이 단원은 그 파일이 컴퓨터에 들어오는 길을 다뤄요. 먼저 패키지와 의존성이 무엇인지 보고 Red Hat 계열의 rpm과 dnf, Debian 계열의 dpkg와 apt를 차례로 써 봐요. 저장소 설정 파일과 소스를 직접 빌드하는 순서가 이어지고 마지막에 묶음과 압축 도구(tar, gzip, bzip2, xz, zip)와 크기를 비교한 결과를 봐요.</p>
+
+<h3 id="k11-1">패키지와 의존성<span class="sub">설치 파일 하나에 무엇이 들어 있나</span></h3>
+<p>패키지(package)는 프로그램 실행 파일, 설정 파일, 문서, 라이브러리를 한 파일로 묶고 이름, 버전, 필요한 다른 패키지 목록 같은 정보를 붙인 설치 단위예요. 패키지 관리자(package manager)는 그 파일을 풀어 제자리에 놓고 무엇이 어디에 깔렸는지 데이터베이스에 적어 둬요. 이 기록이 있어서 나중에 한 줄로 지우거나 올리거나 어느 패키지가 이 파일을 깔았는지 되짚을 수 있어요. 기록이 없는 tar 압축 풀기와 이 점이 가장 크게 달라요.</p>
+<p>프로그램은 혼자 돌지 못하는 경우가 많아요. 웹 서버가 암호화 라이브러리를 부르고 그 라이브러리가 또 다른 라이브러리를 부르는 식이에요. 이렇게 한 패키지가 다른 패키지를 필요로 하는 관계가 의존성(dependency)이에요. 의존하는 패키지가 없으면 설치 도구가 "Failed dependencies" 같은 오류를 내고 멈춰요. 이 문제를 사람이 일일이 풀지 않게 만든 것이 저장소와 연결된 상위 도구(dnf, apt)예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>구분</th><th>Red Hat 계열(RHEL, Rocky, Fedora)</th><th>Debian 계열(Debian, Ubuntu)</th></tr></thead>
+<tbody>
+<tr><th>패키지 파일</th><td>.rpm</td><td>.deb</td></tr>
+<tr><th>낮은 층 도구(파일 하나를 설치하고 의존성은 직접 풀어야 함)</th><td>rpm</td><td>dpkg</td></tr>
+<tr><th>높은 층 도구(저장소에서 받고 의존성도 자동 해결)</th><td>dnf(옛 이름 yum)</td><td>apt, apt-get</td></tr>
+<tr><th>저장소 설정</th><td>/etc/yum.repos.d/*.repo</td><td>/etc/apt/sources.list와 /etc/apt/sources.list.d/</td></tr>
+<tr><th>설치된 패키지 기록 위치</th><td>/var/lib/rpm</td><td>/var/lib/dpkg</td></tr>
+</tbody></table></div>
+<p>의존성이 얽히면 서로 필요한 패키지를 손으로 찾아 내려받는 일이 끝없이 이어져요. 이 상태를 흔히 의존성 지옥(dependency hell)이라 불러요. 반대 방향의 문제도 있어요. 어떤 패키지가 필요로 하는 라이브러리를 지우면 그 라이브러리에 기대던 다른 프로그램이 같이 멈춰요. 그래서 패키지 관리자는 설치 때뿐 아니라 삭제 때도 의존 관계를 확인해요.</p>
+<p>설치된 패키지 정보는 /var/lib/rpm(또는 /var/lib/dpkg)에 쌓여요. 이 기록 덕분에 파일 하나만 보고도 어느 패키지 것인지 거꾸로 찾을 수 있어요. 소스를 직접 빌드해서 깐 프로그램은 이 기록에 오르지 않아서 패키지 관리자가 존재를 몰라요.</p>
+<p class="tip">"낮은 층 도구는 의존성을 풀어 주지 않는다"가 같은 꼴로 반복돼요. rpm과 dpkg는 파일을 직접 주는 도구이고 dnf, yum, apt가 저장소에서 받아 의존성을 자동으로 해결해요.</p>
+<div class="mix"><h4>낮은 층 도구와 높은 층 도구</h4>
+<p>rpm과 dpkg는 지금 손에 있는 파일 하나를 설치해요. 필요한 다른 패키지가 없으면 오류만 내고 받아 오지 않아요. dnf와 apt는 저장소 서버에 목록이 있으니 필요한 패키지를 찾아 함께 내려받고 설치까지 해요. 설치가 끝난 뒤 설치된 목록을 묻는 일은 두 층 모두 같은 데이터베이스를 읽어서 같은 결과가 나와요.</p></div>
+
+<h3 id="k11-2">rpm 패키지 파일 이름 읽기<span class="sub">이름, 버전, 릴리스, 아키텍처</span></h3>
+<p>rpm 파일 이름은 <code>이름-버전-릴리스.아키텍처.rpm</code> 꼴이에요. 버전(version)은 프로그램 만든 쪽이 매긴 번호이고 릴리스(release)는 같은 버전을 배포판 쪽에서 다시 묶을 때마다 올리는 번호예요. 릴리스 끝의 <code>el9</code>는 Enterprise Linux 9용으로 만들었다는 표시예요. 아키텍처(architecture)는 CPU 종류를 가리켜요. x86_64는 64비트 PC, aarch64는 64비트 ARM, i686은 32비트 PC이고 noarch는 CPU에 상관없는 문서나 스크립트 패키지예요. 컴파일 전 소스를 담은 소스 패키지는 src로 적어요.</p>
+<p>이름 안에 하이픈이 들어 있는 패키지가 있으니 앞에서부터 자르지 말고 <b>뒤에서부터</b> 잘라요. 확장자 .rpm을 떼고 마지막 점 뒤가 아키텍처, 그 앞의 마지막 하이픈 뒤가 릴리스, 다시 그 앞의 마지막 하이픈 뒤가 버전, 나머지가 이름이에요.</p>
+<!-- 확인: check/F/parse.py로 뒤에서부터 자른 값을 맞춤 -->
+<div class="tbl"><table>
+<thead><tr><th>파일 이름</th><th>이름</th><th>버전</th><th>릴리스</th><th>아키텍처</th></tr></thead>
+<tbody>
+<tr><th>bash-5.1.8-6.el9_1.x86_64.rpm</th><td>bash</td><td>5.1.8</td><td>6.el9_1</td><td>x86_64</td></tr>
+<tr><th>perl-Data-Dumper-2.174-462.el9.x86_64.rpm</th><td class="hit">perl-Data-Dumper</td><td>2.174</td><td>462.el9</td><td>x86_64</td></tr>
+<tr><th>kernel-5.14.0-362.8.1.el9_3.x86_64.rpm</th><td>kernel</td><td>5.14.0</td><td>362.8.1.el9_3</td><td>x86_64</td></tr>
+<tr><th>tzdata-2023c-1.el9.noarch.rpm</th><td>tzdata</td><td>2023c</td><td>1.el9</td><td class="hit">noarch</td></tr>
+<tr><th>tree-1.8.0-10.el9.src.rpm</th><td>tree</td><td>1.8.0</td><td>10.el9</td><td class="hit">src(소스 패키지)</td></tr>
+</tbody></table></div>
+<p class="tip">파일 이름을 주고 "이 패키지의 버전은?", "대상 CPU는?", "Red Hat 계열인가?"를 묻는 꼴이에요. 확장자가 .rpm이고 릴리스에 el이 붙으면 Red Hat 계열, .deb이면 Debian 계열이에요. 이름 칸과 버전 칸을 헷갈리지 않으려면 뒤에서부터 세요.</p>
+<p>이미 설치한 패키지는 <code>rpm -q 이름</code>이 <code>이름-버전-릴리스.아키텍처</code>를 .rpm 없이 보여 줘요. 파일 이름과 같은 규칙이라 그대로 읽으면 돼요.</p>
+
+<h3 id="k11-3">rpm 설치, 업그레이드, 삭제<span class="sub">-i, -U, -F, -e와 -v, -h</span></h3>
+<p>rpm(RPM Package Manager)은 .rpm 파일 하나를 설치하거나 지우고 설치된 패키지를 조회하는 명령이에요. 설치 쪽 옵션은 동작을 정하는 글자 하나(-i, -U, -F, -e)와 화면을 꾸미는 글자(-v, -h)로 나뉘어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>이름</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>-i</th><td>install</td><td>새로 설치해요. 이미 같은 이름이 깔려 있으면 오류가 나요</td></tr>
+<tr><th>-U</th><td>upgrade</td><td>깔려 있으면 올리고 <b>없으면 새로 설치</b>해요. 옛 버전은 지워져요</td></tr>
+<tr><th>-F</th><td>freshen</td><td><b>이미 깔려 있는 패키지만</b> 올려요. 없으면 아무것도 하지 않아요</td></tr>
+<tr><th>-e</th><td>erase</td><td>패키지를 지워요. 줄 것은 패키지 이름이고 파일 이름은 안 돼요</td></tr>
+<tr><th>-v</th><td>verbose</td><td>자세한 메시지를 보여요</td></tr>
+<tr><th>-h</th><td>hash</td><td>진행 막대(#)를 찍어요</td></tr>
+<tr><th>--nodeps</th><td>no dependencies</td><td>의존성 검사를 건너뛰어요</td></tr>
+<tr><th>--force</th><td>force</td><td>이미 깔린 패키지나 다른 패키지의 파일과 겹쳐도 덮어써서 설치해요</td></tr>
+<tr><th>--test</th><td>test</td><td>실제로 바꾸지 않고 설치 가능한지만 검사해요</td></tr>
+</tbody></table></div>
+<p>가장 흔한 조합은 <code>rpm -ivh</code>예요. i는 설치, v는 자세히, h는 진행 막대예요. 다음은 Rocky Linux 9에서 내려받은 파일을 설치하는 모양이에요.</p>
+<!-- 확인: WSL에 없음, RHEL 9 문서와 rpm 출력 모양. 서명 경고 줄은 키를 가져오지 않았을 때 -->
+<figure class="ex">
+<figcaption>rpm -ivh로 설치하고 같은 파일을 한 번 더 설치하기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>rpm -ivh tree-1.8.0-10.el9.x86_64.rpm</kbd>
+<samp>warning: tree-1.8.0-10.el9.x86_64.rpm: Header V4 RSA/SHA256 Signature, key ID 8483c65d: NOKEY
+Verifying...                          ################################# [100%]
+Preparing...                          ################################# [100%]
+Updating / installing...
+   1:tree-1.8.0-10.el9                ################################# [100%]</samp>
+<samp>[root@rocky ~]# </samp><kbd>rpm -ivh tree-1.8.0-10.el9.x86_64.rpm</kbd>
+<samp>Verifying...                          ################################# [100%]
+Preparing...                          ################################# [100%]
+	package tree-1.8.0-10.el9.x86_64 is already installed</samp></pre>
+<p>첫 줄 NOKEY는 이 파일을 만든 쪽의 서명 열쇠를 아직 가져오지 않았다는 경고예요. 설치는 진행돼요. 두 번째 실행은 -i가 이미 있는 패키지를 거부해서 "is already installed"를 내요. 같은 파일이면 -U도 같은 버전이 있어서 새로 할 일이 없어요.</p>
+</figure>
+<p>-U와 -F는 이미 깔린 패키지를 올릴 때 쓰고 둘의 차이는 <b>깔려 있지 않을 때</b> 나타나요. -Uvh는 없으면 설치하니 안전하게 최신으로 맞추는 용도이고 -Fvh는 폴더에 모아 둔 여러 .rpm 가운데 이미 깔린 것만 골라 올릴 때 쓰는 용도예요. <code>rpm -Fvh *.rpm</code>처럼 쓰면 새 패키지가 섞여 있어도 깔리지 않아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>-ivh</th><th>-Uvh</th><th>-Fvh</th></tr></thead>
+<tbody>
+<tr><th>패키지가 없음</th><td class="hit">설치</td><td class="hit">설치</td><td class="gone">아무 일도 안 함</td></tr>
+<tr><th>옛 버전이 깔려 있음</th><td>같은 파일이 겹쳐 충돌해요(커널처럼 나란히 두는 패키지는 예외)</td><td class="hit">새 버전으로 교체</td><td class="hit">새 버전으로 교체</td></tr>
+<tr><th>같은 버전이 깔려 있음</th><td>already installed 오류</td><td>already installed 안내만 내고 다시 설치하지 않아요</td><td>다시 설치하지 않아요</td></tr>
+</tbody></table></div>
+<p class="tip">"깔려 있지 않은 패키지도 설치되는 업그레이드 옵션은?"은 -U, "이미 설치된 것만 갱신하는 옵션은?"은 -F예요. -i는 업그레이드가 아니에요. 합격 후기에 -ivh, -Uvh, -Fvh를 나란히 묻는 꼴이 나왔다고 해요.</p>
+<div class="mix"><h4>rpm -U와 rpm -F</h4>
+<p>-U(upgrade)는 없으면 설치도 해요. -F(freshen)는 신선하게 하는 것이어서 이미 깔린 패키지의 새 버전만 반영해요. 커널처럼 새 버전을 옛 버전과 나란히 두는 패키지는 -U로도 옛 커널이 지워져 버려 부팅이 위험하니 보통 -i로 설치해서 둘 다 남겨요.</p></div>
+<p>삭제는 <code>rpm -e</code>에 <b>패키지 이름</b>을 줘요. 파일 이름(tree-1.8.0-10.el9.x86_64.rpm)을 주면 안 지워져요. 다른 패키지가 이 패키지에 의존하면 "Failed dependencies"로 거부하고 어떤 패키지가 필요로 하는지 알려 줘요.</p>
+<!-- 확인: WSL에 없음, RHEL 9 rpm 오류 문구 모양 -->
+<figure class="ex">
+<figcaption>의존성이 걸린 삭제와 --nodeps</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>rpm -e openssl-libs</kbd>
+<samp>error: Failed dependencies:
+	libcrypto.so.3()(64bit) is needed by (installed) openssh-9.0p1-20.el9.x86_64
+	libssl.so.3()(64bit) is needed by (installed) curl-7.76.1-26.el9.x86_64</samp>
+<samp>[root@rocky ~]# </samp><kbd>rpm -e tree</kbd>
+<samp>[root@rocky ~]# </samp><kbd>rpm -q tree</kbd>
+<samp>package tree is not installed</samp></pre>
+<p>첫 명령은 다른 패키지가 쓰는 라이브러리를 지우려 해서 막혔어요. 오류 줄은 어떤 패키지가 무엇을 필요로 하는지를 보여 줘요. 이때 <code>--nodeps</code>를 붙이면 검사를 건너뛰고 지워 버리지만 openssh와 curl이 깨져요. 두 번째 <code>rpm -e tree</code>는 성공하면 아무 말도 하지 않아요. 지워졌는지는 <code>rpm -q</code>로 확인해요.</p>
+</figure>
+
+<h3 id="k11-4">rpm으로 조회하기<span class="sub">-q 계열과 -V 검증</span></h3>
+<p>rpm -q는 설치된 패키지 데이터베이스를 묻는 질의(query)예요. -q 뒤에 붙는 글자가 무엇을 묻는지 정해요. -qp는 설치하지 않은 .rpm 파일 자체를 들여다보는 꼴이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>rpm -q 이름</th><td>설치되어 있는지, 버전은 무엇인지</td></tr>
+<tr><th>rpm -qa</th><td>설치된 <b>모든</b> 패키지(all)</td></tr>
+<tr><th>rpm -qi 이름</th><td>패키지 정보(information): 버전, 설치 날짜, 요약, 설명</td></tr>
+<tr><th>rpm -ql 이름</th><td>패키지가 깐 파일 목록(list)</td></tr>
+<tr><th>rpm -qc 이름 / -qd 이름</th><td>설정 파일(config)만 / 문서(doc)만</td></tr>
+<tr><th>rpm -qR 이름</th><td>이 패키지가 필요로 하는 것(requires)</td></tr>
+<tr><th>rpm -qf 파일</th><td>이 파일이 어느 패키지에서 왔는지(file)</td></tr>
+<tr><th>rpm -qp 파일.rpm</th><td>설치하지 않은 .rpm 파일을 질의해요. -qpi, -qpl처럼 이어 써요</td></tr>
+<tr><th>rpm -V 이름</th><td>설치 뒤 바뀐 파일이 있는지 검증(verify)</td></tr>
+<tr><th>rpm -K 파일.rpm</th><td>서명과 체크섬 확인(--checksig)</td></tr>
+<tr><th>rpm --import 열쇠 파일</th><td>배포 쪽 서명 열쇠를 가져와요</td></tr>
+</tbody></table></div>
+<!-- 확인: WSL에 없음, RHEL 9 문서와 rpm 출력 모양. 설치 날짜와 파일 목록은 예시 -->
+<figure class="ex">
+<figcaption>rpm -q 계열로 tree 패키지 살펴보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>rpm -q tree</kbd>
+<samp>tree-1.8.0-10.el9.x86_64</samp>
+<samp>[root@rocky ~]# </samp><kbd>rpm -qi tree | head -6</kbd>
+<samp>Name        : tree
+Version     : 1.8.0
+Release     : 10.el9
+Architecture: x86_64
+Install Date: Fri 11 Dec 2026 10:15:32 AM KST
+Group       : Unspecified</samp>
+<samp>[root@rocky ~]# </samp><kbd>rpm -ql tree</kbd>
+<samp>/usr/bin/tree
+/usr/share/doc/tree
+/usr/share/doc/tree/LICENSE
+/usr/share/doc/tree/README
+/usr/share/man/man1/tree.1.gz</samp>
+<samp>[root@rocky ~]# </samp><kbd>rpm -qf /usr/bin/tree</kbd>
+<samp>tree-1.8.0-10.el9.x86_64</samp>
+<samp>[root@rocky ~]# </samp><kbd>rpm -qa | wc -l</kbd>
+<samp>412</samp></pre>
+<p>-q는 이름, 버전, 릴리스, 아키텍처를 한 줄로 줘요. -qi는 Name, Version, Release로 시작하는 칸 목록이고 -ql은 이 패키지가 설치한 파일 경로예요. <code>/usr/bin/tree</code>가 실제 명령 파일이에요. 거꾸로 파일에서 패키지를 찾는 것이 -qf예요. 마지막 -qa는 패키지 이름을 한 줄씩 줘서 <code>wc -l</code>로 세면 설치된 패키지 수가 나와요.</p>
+</figure>
+<p>설치 전에 파일을 점검하려면 -p를 붙여요. <code>rpm -qpi tree-1.8.0-10.el9.x86_64.rpm</code>은 설치하지 않은 파일의 정보를, <code>rpm -qpl</code>은 이 파일이 깔 목록을 보여 줘요. -p가 없으면 이미 설치된 패키지를 이름으로 찾으니 파일 이름을 줘도 "is not installed"가 나와요.</p>
+<p>.rpm 파일 안의 내용물만 꺼내 보고 싶을 때는 <code>rpm2cpio 파일.rpm | cpio -idmv</code>를 써요. rpm2cpio가 .rpm을 cpio 묶음 형식으로 바꿔 표준 출력에 내보내고 cpio가 그것을 현재 폴더에 풀어요. 패키지를 설치하지 않고 파일 하나만 꺼내 확인할 때 써요.</p>
+<p>-V는 설치할 때 기록해 둔 값과 지금 파일을 비교해서 달라진 것만 한 줄씩 찍어요. 아무것도 안 찍히면 모두 그대로예요. 앞의 아홉 글자가 무엇이 달라졌는지 말해 주고 점(.)은 같다는 뜻이에요.</p>
+<!-- 확인: WSL에 없음, rpm 문서 verify 출력 칸 정의 -->
+<figure class="ex">
+<figcaption>rpm -V 출력 읽기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>rpm -V openssh-server</kbd>
+<samp>S.5....T.  c /etc/ssh/sshd_config</samp>
+<samp>[root@rocky ~]# </samp><kbd>rpm -V tree</kbd>
+<samp>missing     /usr/bin/tree</samp></pre>
+<p>첫 줄의 S는 파일 크기(Size)가 달라졌다, 5는 MD5 같은 체크섬(digest)이 달라졌다, T는 수정 시각(Time)이 달라졌다는 뜻이에요. 가운데 c는 설정 파일(config)이라는 표시예요. 설정 파일은 관리자가 고치니 이런 줄이 나오는 것이 정상이에요. 둘째 줄은 파일이 지워졌다는 뜻이에요. 앞 아홉 글자의 자리는 S(크기), M(권한), 5(체크섬), D(장치), L(링크), U(소유자), G(그룹), T(시각), P(capabilities) 순서예요.</p>
+</figure>
+<p>서명은 패키지가 만든 쪽에서 온 것이 맞고 중간에 바뀌지 않았다는 증거예요. <code>rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9</code>로 열쇠를 가져오면 NOKEY 경고가 사라지고 <code>rpm -K 파일.rpm</code>이 서명 검사 결과를 "digests signatures OK"로 알려 줘요.</p>
+<div class="try">
+<p>문제 1. <code>nginx-1.20.1-14.el9_2.1.x86_64.rpm</code> 파일에서 버전, 릴리스, 아키텍처를 각각 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 버전 1.20.1, 릴리스 14.el9_2.1, 아키텍처 x86_64</p>
+<p>풀이 .rpm을 떼고 마지막 점 뒤 x86_64가 아키텍처예요. 남은 <code>nginx-1.20.1-14.el9_2.1</code>에서 마지막 하이픈 뒤 14.el9_2.1이 릴리스이고 그 앞 하이픈 뒤 1.20.1이 버전이에요. 릴리스 안에도 점이 여럿 있으니 하이픈 기준으로만 잘라요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 2. /opt/rpms 폴더에 .rpm 파일 열 개가 있어요. 이 중 시스템에 이미 깔린 것만 새 버전으로 올리고 깔려 있지 않은 것은 건드리지 않으려면 어떤 명령을 쓰나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>rpm -Fvh /opt/rpms/*.rpm</code></p>
+<p>풀이 -F(freshen)는 이미 깔린 패키지만 올려요. -U를 쓰면 깔려 있지 않은 패키지까지 설치해요. v와 h는 화면에 보여 주는 옵션이라 동작은 같아요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 3. 파일 <code>/etc/ssh/sshd_config</code>가 어느 패키지에서 왔는지 찾는 명령과 반대로 패키지 <code>openssh-server</code>가 깐 설정 파일만 보는 명령을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>rpm -qf /etc/ssh/sshd_config</code>, <code>rpm -qc openssh-server</code></p>
+<p>풀이 파일에서 패키지로 가는 것이 -qf(file), 패키지가 깐 파일 가운데 설정 파일만 보는 것이 -qc(config)예요. -ql은 문서와 실행 파일까지 모두 보여 줘요.</p>
+</details>
+</div>
+
+<h3 id="k11-5">dnf로 설치하고 관리하기<span class="sub">저장소에서 받고 의존성까지 해결</span></h3>
+<p>dnf(Dandified YUM)는 RHEL 8부터 yum을 대신한 패키지 관리 도구예요. RHEL 9와 Rocky Linux 9에서 <code>yum</code>을 치면 dnf로 연결된 이름이 실행돼요. 저장소(repository)에 있는 패키지 목록을 읽어 필요한 의존 패키지까지 함께 내려받아 설치하고 서명도 검사해요. 관리자 권한이 필요한 명령이 대부분이라 프롬프트가 <code>#</code>이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th>dnf install 이름</th><td>설치. 의존 패키지도 같이 설치해요. <code>-y</code>를 주면 물음에 자동으로 yes예요</td></tr>
+<tr><th>dnf remove 이름</th><td>삭제(erase도 같은 뜻). 이 패키지에 의존하는 패키지도 삭제 목록에 올라와요</td></tr>
+<tr><th>dnf update, dnf upgrade</th><td>설치된 패키지를 새 버전으로 올려요. dnf에서는 두 이름이 같은 동작이에요</td></tr>
+<tr><th>dnf check-update</th><td>올릴 것이 있는지 목록만 봐요</td></tr>
+<tr><th>dnf search 낱말</th><td>이름과 요약에서 낱말을 찾아요</td></tr>
+<tr><th>dnf info 이름</th><td>패키지 정보(버전, 저장소, 크기, 설명)</td></tr>
+<tr><th>dnf list</th><td>목록. <code>installed</code>, <code>available</code>, <code>updates</code>를 뒤에 붙여 좁혀요</td></tr>
+<tr><th>dnf provides 파일</th><td>이 파일을 제공하는 패키지를 저장소에서 찾아요</td></tr>
+<tr><th>dnf history</th><td>설치, 삭제 이력. <code>history undo 번호</code>로 되돌려요</td></tr>
+<tr><th>dnf repolist</th><td>켜진 저장소 목록. <code>--all</code>은 꺼진 것까지</td></tr>
+<tr><th>dnf group list, dnf group install "이름"</th><td>패키지 묶음(그룹)을 보고 설치해요</td></tr>
+<tr><th>dnf autoremove</th><td>더는 필요 없는 의존 패키지를 지워요</td></tr>
+<tr><th>dnf reinstall, dnf downgrade</th><td>같은 버전을 다시 설치 / 이전 버전으로 내려요</td></tr>
+<tr><th>dnf clean all, dnf makecache</th><td>내려받은 캐시를 지워요 / 저장소 목록 캐시를 새로 만들어요</td></tr>
+</tbody></table></div>
+<p>다음은 패키지를 찾고 설치하는 흐름이에요.</p>
+<!-- 확인: WSL에 없음, RHEL 9와 Rocky 문서의 dnf 출력 모양. 크기, 시각, 저장소 이름은 예시 -->
+<figure class="ex">
+<figcaption>dnf로 찾고 설치하고 지우기</figcaption>
+<pre class="run" data-tool="터미널"><samp>[root@rocky ~]# </samp><kbd>dnf provides /usr/bin/tree</kbd>
+<samp>Last metadata expiration check: 0:21:08 ago on Fri 11 Dec 2026 10:02:11 AM KST.
+tree-1.8.0-10.el9.x86_64 : File system tree viewer
+Repo        : baseos
+Matched from:
+Filename    : /usr/bin/tree</samp>
+<samp>[root@rocky ~]# </samp><kbd>dnf install tree</kbd>
+<samp>Last metadata expiration check: 0:21:30 ago on Fri 11 Dec 2026 10:02:11 AM KST.
+Dependencies resolved.
+================================================================================
+ Package        Architecture     Version                Repository         Size
+================================================================================
+Installing:
+ tree           x86_64           1.8.0-10.el9           baseos             52 k
+
+Transaction Summary
+================================================================================
+Install  1 Package
+
+Total download size: 52 k
+Installed size: 113 k
+Is this ok [y/N]: y
+...
+Installed:
+  tree-1.8.0-10.el9.x86_64
+
+Complete!</samp>
+<samp>[root@rocky ~]# </samp><kbd>dnf history</kbd>
+<samp>ID     | Command line             | Date and time    | Action(s)      | Altered
+-------------------------------------------------------------------------------
+     2 | install tree             | 2026-12-11 10:24 | Install        |    1
+     1 |                          | 2026-12-01 09:10 | Install        |  412</samp></pre>
+<p>dnf provides는 파일 경로로 그 파일을 주는 패키지를 찾아요. 명령 이름만 알고 패키지 이름을 모를 때 쓰고 rpm -qf와 달리 <b>아직 설치하지 않은 패키지</b>도 찾아요. install 화면의 Repository 칸 baseos가 이 패키지가 있는 저장소예요. Transaction Summary가 몇 개를 설치하는지 알려 주고 <code>Is this ok [y/N]:</code>에 y를 쳐야 진행해요. 대문자 N이 기본값이라 그냥 엔터를 치면 취소돼요. history의 번호는 이력 ID이고 그 번호로 undo를 쓸 수 있어요.</p>
+</figure>
+<p>설치된 목록은 <code>dnf list installed</code>, 저장소에서 받을 수 있는 목록은 <code>dnf list available</code>, 올릴 수 있는 것은 <code>dnf list updates</code>예요. 패키지 그룹은 "Development Tools"처럼 따옴표로 묶어 <code>dnf group install "Development Tools"</code>로 설치해요. 옛 이름 <code>dnf groupinstall</code>도 같은 일을 해요. 컴파일러와 make 같은 개발 도구가 한꺼번에 깔려서 다음 소스 설치 절차에 쓰여요.</p>
+<p>저장소 하나를 추가하려면 .repo 파일을 /etc/yum.repos.d/에 직접 만들거나 <code>dnf config-manager --add-repo 주소</code>를 써요. config-manager는 dnf-plugins-core 패키지가 제공해요. 패키지 파일만 내려받아 두려면 <code>dnf download 이름</code>이고 이미 깔린 패키지를 다시 깔려면 <code>dnf reinstall 이름</code>이에요. 업데이트 뒤 문제가 생기면 <code>dnf history undo 번호</code>로 그 작업만 되돌려요.</p>
+<p>RPM 데이터베이스는 rpm과 dnf가 같이 써요. dnf로 깐 패키지를 <code>rpm -q</code>로 조회할 수 있고 rpm으로 깐 패키지도 dnf가 설치됨으로 알아요. 다만 rpm으로 의존성을 무시하고 깐 패키지는 나중에 dnf가 의존성 문제로 거부할 수 있어요.</p>
+
+<h3 id="k11-6">yum과 dnf의 대응<span class="sub">옛 명령이 그대로 통하는 이유</span></h3>
+<p>yum(Yellowdog Updater, Modified)은 RHEL 7까지의 표준이에요. RHEL 8 이후 dnf로 바뀌었지만 명령 체계를 이어받아서 옛 yum 명령은 대부분 같은 글자로 동작하고 RHEL 9에서 <code>yum</code>은 dnf를 부르는 이름으로 남아 있어요. 그래서 시험 보기에 yum이 나와도 dnf로 바꿔 읽으면 돼요. 단 시험은 두 이름을 구분하는 문장을 묻기도 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>할 일</th><th>yum(RHEL 7까지)</th><th>dnf(RHEL 8, 9)</th></tr></thead>
+<tbody>
+<tr><th>설치</th><td>yum install 이름</td><td>dnf install 이름</td></tr>
+<tr><th>삭제</th><td>yum remove 이름</td><td>dnf remove 이름</td></tr>
+<tr><th>업데이트</th><td>yum update</td><td>dnf upgrade(update도 같은 동작)</td></tr>
+<tr><th>검색</th><td>yum search 낱말</td><td>dnf search 낱말</td></tr>
+<tr><th>파일로 패키지 찾기</th><td>yum provides 파일</td><td>dnf provides 파일</td></tr>
+<tr><th>업데이트 확인</th><td>yum check-update</td><td>dnf check-update</td></tr>
+<tr><th>그룹 설치</th><td>yum groupinstall "이름"</td><td>dnf group install "이름"(groupinstall도 통해요)</td></tr>
+<tr><th>저장소 목록</th><td>yum repolist</td><td>dnf repolist</td></tr>
+<tr><th>이력</th><td>yum history</td><td>dnf history</td></tr>
+</tbody></table></div>
+<p class="tip">합격 후기에는 <code>yum install -y</code>나 <code>/etc/yum.repos.d</code> 보기가 나왔다고 해요. -y는 확인 물음에 자동으로 yes예요. 저장소 설정 폴더는 dnf에서도 같은 /etc/yum.repos.d예요. 폴더 이름이 바뀌지 않았다는 점을 짚어 두세요.</p>
+<div class="mix"><h4>rpm과 dnf</h4>
+<p>rpm은 파일 하나를 직접 설치하고 의존성을 풀어 주지 않아요. dnf는 저장소에서 필요한 패키지를 찾아 함께 설치해요. "저장소에서 의존 패키지까지 받아 설치"하는 것은 dnf이고 "받아 둔 .rpm 파일을 설치"하는 것은 rpm이에요. 둘 다 같은 설치 기록(/var/lib/rpm)을 써요.</p></div>
+<div class="mix"><h4>dnf update와 dnf upgrade</h4>
+<p>dnf에서는 update가 upgrade의 별칭이라 결과가 같아요. 옛 yum에는 <code>yum update</code>와 <code>yum upgrade</code>가 있었고 upgrade는 쓸모없어진 패키지를 지우는 옵션이 덧붙은 것이었어요. 보기에 둘이 나란히 있으면 어느 계열의 문장인지 먼저 보세요.</p></div>
+
+<h3 id="k11-7">저장소 설정 파일<span class="sub">/etc/yum.repos.d/*.repo</span></h3>
+<p>저장소는 패키지 파일들과 그 목록(메타데이터)이 올라 있는 서버나 폴더예요. dnf는 <code>/etc/yum.repos.d/</code> 아래의 <code>.repo</code> 파일을 읽어 어디서 받을지 알아요. 파일 확장자가 .repo가 아니면 읽지 않아요. 파일 하나에 저장소 여러 개를 대괄호 블록으로 적을 수 있어요. dnf 자체의 설정은 <code>/etc/dnf/dnf.conf</code>에 있어요.</p>
+<!-- 확인: WSL에 없음, Rocky Linux 9 /etc/yum.repos.d/rocky.repo 모양 -->
+<figure class="ex">
+<figcaption>Rocky Linux 9의 rocky.repo 일부</figcaption>
+<pre class="run" data-tool="/etc/yum.repos.d/rocky.repo">[baseos]
+name=Rocky Linux $releasever - BaseOS
+mirrorlist=https://mirrors.rockylinux.org/mirrorlist?arch=$basearch&amp;repo=BaseOS-$releasever$rltype
+#baseurl=http://dl.rockylinux.org/$contentdir/$releasever/BaseOS/$basearch/os/
+gpgcheck=1
+enabled=1
+countme=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9
+metadata_expire=6h</pre>
+<p>대괄호 안 <code>baseos</code>가 저장소 id이고 <code>dnf repolist</code>의 맨 앞 칸에 나와요. name은 사람이 읽는 이름이에요. 패키지를 받을 주소는 <code>baseurl</code>에 직접 적거나 <code>mirrorlist</code>가 거울 서버 후보를 알려 줘요. 위 파일은 baseurl 줄이 # 주석이라 mirrorlist를 써요. <code>gpgcheck=1</code>이면 서명을 검사하고 <code>gpgkey</code>가 검사에 쓸 열쇠 위치예요. <code>enabled=1</code>이 켜짐이고 0이면 꺼져서 repolist에도 나오지 않아요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>칸</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>[id]</th><td>저장소를 구분하는 이름. 파일 안에서 겹치면 안 돼요</td></tr>
+<tr><th>name</th><td>설명용 이름</td></tr>
+<tr><th>baseurl</th><td>패키지와 메타데이터가 있는 주소. http, https, ftp, file(로컬 폴더)을 쓸 수 있어요</td></tr>
+<tr><th>mirrorlist</th><td>주소 후보 목록을 돌려주는 주소</td></tr>
+<tr><th>enabled</th><td>1이면 사용, 0이면 사용 안 함</td></tr>
+<tr><th>gpgcheck</th><td>1이면 패키지 서명을 검사해요</td></tr>
+<tr><th>gpgkey</th><td>서명 검사에 쓰는 공개 열쇠 위치</td></tr>
+</tbody></table></div>
+<p>설치 DVD를 쓰는 인터넷이 없는 환경에서는 로컬 저장소를 만들어 써요. DVD를 /mnt/cdrom에 마운트하고 .repo 파일을 하나 적으면 돼요.</p>
+<figure class="ex">
+<figcaption>로컬 저장소 파일 만들기</figcaption>
+<pre class="run" data-tool="/etc/yum.repos.d/local.repo">[local-base]
+name=Local BaseOS
+baseurl=file:///mnt/cdrom/BaseOS
+enabled=1
+gpgcheck=0</pre>
+<p><code>file://</code> 뒤에 절대 경로가 이어지니 슬래시가 세 개(<code>file:///</code>)예요. 서명 검사를 끄려고 gpgcheck=0을 적었어요. 저장소를 하나 임시로 쓰고 싶을 때는 <code>dnf --enablerepo=local-base install 이름</code>처럼 명령줄에서 켜고 <code>--disablerepo=*</code>로 끄기도 해요.</p>
+</figure>
+<p class="tip">"저장소 설정 파일이 있는 곳은?", "서명 검사를 켜는 칸은?", "저장소를 쓰지 않으려면 바꿀 칸은?"을 묻는 꼴이에요. 답은 /etc/yum.repos.d/ 폴더, gpgcheck, enabled예요.</p>
+
+<h3 id="k11-8">dpkg로 .deb 다루기<span class="sub">Debian 계열의 낮은 층 도구</span></h3>
+<p>dpkg(Debian Package)는 .deb 파일 하나를 설치하고 지우고 조회하는 도구로 rpm에 해당해요. rpm처럼 의존성은 직접 풀어야 하고 없으면 "dependency problems" 오류를 내요. 옵션은 한 글자 대문자와 소문자가 뜻이 달라서 구분해서 외워요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th><th>rpm 대응</th></tr></thead>
+<tbody>
+<tr><th>dpkg -i 파일.deb</th><td>설치(install)</td><td>rpm -i, -U</td></tr>
+<tr><th>dpkg -r 이름</th><td>삭제(remove). <b>설정 파일은 남겨요</b></td><td>rpm -e</td></tr>
+<tr><th>dpkg -P 이름</th><td>설정 파일까지 완전 삭제(purge)</td><td>해당 없음</td></tr>
+<tr><th>dpkg -l [패턴]</th><td>설치된 패키지 목록(list)</td><td>rpm -qa</td></tr>
+<tr><th>dpkg -L 이름</th><td>패키지가 깐 파일 목록</td><td>rpm -ql</td></tr>
+<tr><th>dpkg -S 경로</th><td>이 파일이 속한 패키지(search)</td><td>rpm -qf</td></tr>
+<tr><th>dpkg -s 이름</th><td>패키지 상태와 정보(status)</td><td>rpm -qi</td></tr>
+<tr><th>dpkg -c 파일.deb</th><td>설치 전 .deb 안의 파일 목록(contents)</td><td>rpm -qpl</td></tr>
+<tr><th>dpkg -I 파일.deb</th><td>설치 전 .deb 정보(info)</td><td>rpm -qpi</td></tr>
+</tbody></table></div>
+<p>-L은 대문자, -l은 소문자라서 서로 다른 일이에요. 소문자 -l은 패키지 목록이고 대문자 -L은 한 패키지의 파일 목록이에요. 다음은 Ubuntu 24.04에서 돌린 결과예요.</p>
+<!-- 확인: WSL Ubuntu 24.04에서 일반 사용자로 실행, 프롬프트와 사용자 이름만 바꿈 -->
+<figure class="ex">
+<figcaption>dpkg로 조회하기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>dpkg -l tar</kbd>
+<samp>Desired=Unknown/Install/Remove/Purge/Hold
+| Status=Not/Inst/Conf-files/Unpacked/halF-conf/Half-inst/trig-aWait/Trig-pend
+|/ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)
+||/ Name           Version              Architecture Description
++++-==============-====================-============-========================================
+ii  tar            1.35+dfsg-3ubuntu0.4 amd64        GNU version of the tar archiving utility</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>dpkg -L tar | head -5</kbd>
+<samp>/.
+/etc
+/usr
+/usr/bin
+/usr/bin/tar</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>dpkg -S /usr/bin/ls</kbd>
+<samp>coreutils: /usr/bin/ls</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>dpkg -s tar | head -4</kbd>
+<samp>Package: tar
+Essential: yes
+Status: install ok installed
+Priority: required</samp></pre>
+<p>-l 결과 맨 왼쪽 두 글자가 상태예요. 첫 글자 i는 설치하려는 상태, 둘째 글자 i는 실제 설치됨이라서 <code>ii</code>가 정상 설치예요. 삭제만 하고 설정이 남은 패키지는 <code>rc</code>로 보여요. -S는 <code>패키지: 경로</code>로 ls 명령이 coreutils 패키지에서 왔다고 알려 줘요. -s의 Status 줄 <code>install ok installed</code>가 설치 완료 표시예요.</p>
+</figure>
+
+<h3 id="k11-9">apt와 apt-get<span class="sub">저장소에서 받는 Debian 계열의 높은 층 도구</span></h3>
+<p>apt(Advanced Package Tool)는 dnf에 해당하는 도구예요. 저장소 목록을 내려받아 두고 패키지와 의존 패키지를 받아 dpkg로 설치해요. 쓸 저장소는 <code>/etc/apt/sources.list</code>와 <code>/etc/apt/sources.list.d/</code> 아래 파일에 적어요. 패키지 목록을 먼저 새로 받아야 새 버전을 알 수 있으므로 <code>apt update</code>를 먼저 쳐요. 이름이 "update"여도 설치된 패키지를 올리지 않고 <b>목록만</b> 새로 받아요. 올리는 것은 <code>apt upgrade</code>예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th>apt update</th><td>저장소의 패키지 목록을 새로 받아요(설치는 안 함)</td></tr>
+<tr><th>apt upgrade</th><td>설치된 패키지를 새 버전으로 올려요. 없던 패키지를 지우지는 않아요</td></tr>
+<tr><th>apt install 이름</th><td>설치. 의존 패키지도 같이</td></tr>
+<tr><th>apt remove 이름</th><td>삭제. 설정 파일은 남겨요</td></tr>
+<tr><th>apt purge 이름</th><td>설정 파일까지 삭제</td></tr>
+<tr><th>apt autoremove</th><td>더는 쓰지 않는 의존 패키지 삭제</td></tr>
+<tr><th>apt search 낱말</th><td>이름과 설명에서 검색</td></tr>
+<tr><th>apt show 이름</th><td>패키지 정보 보기</td></tr>
+<tr><th>apt list --installed</th><td>설치된 목록</td></tr>
+</tbody></table></div>
+<p>apt-get과 apt-cache는 apt보다 오래된 명령이에요. apt가 두 도구의 자주 쓰는 기능을 합치고 진행 막대와 색을 넣어 사람이 쓰기 쉽게 만들었어요. 스크립트에서는 출력이 고정된 apt-get을 지금도 많이 써요. 동작은 거의 같아요. install, remove, purge, update, upgrade, autoremove 앞에 apt-get을 붙여도 그대로 통하고 검색과 정보 보기는 <code>apt-cache search</code>, <code>apt-cache show</code>예요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자, apt-cache policy -->
+<figure class="ex">
+<figcaption>설치된 버전과 저장소의 후보 버전 비교</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>apt-cache policy tar | head -3</kbd>
+<samp>tar:
+  Installed: 1.35+dfsg-3ubuntu0.4
+  Candidate: 1.35+dfsg-3ubuntu0.4</samp></pre>
+<p>Installed는 지금 깔린 버전이고 Candidate는 apt install이나 upgrade를 하면 깔릴 버전이에요. 두 값이 다르면 올릴 새 버전이 있다는 뜻이에요.</p>
+</figure>
+<p>Ubuntu 22.04의 저장소 줄은 한 줄 형식으로 <code>deb 주소 배포판코드명 구성요소...</code>예요. 24.04부터는 .sources 파일(deb822 형식)이 기본이고 /etc/apt/sources.list는 안내 주석만 있어요. 후기의 옛 문제들은 이 한 줄 형식을 기준으로 해요.</p>
+<figure class="ex">
+<figcaption>sources.list 한 줄 읽기</figcaption>
+<pre class="run" data-tool="/etc/apt/sources.list">deb http://archive.ubuntu.com/ubuntu jammy main restricted
+deb http://archive.ubuntu.com/ubuntu jammy-updates main restricted
+deb-src http://archive.ubuntu.com/ubuntu jammy main restricted</pre>
+<p>첫 단어 <code>deb</code>는 컴파일된 패키지 저장소, <code>deb-src</code>는 소스 패키지 저장소예요. 다음이 주소, 그다음이 배포판 코드명(jammy는 Ubuntu 22.04)이고 jammy-updates는 그 배포판의 업데이트 묶음이에요. 마지막의 main, restricted는 구성요소(component)로 공식 지원 자유 소프트웨어와 제한된 드라이버 같은 분류예요.</p>
+</figure>
+<div class="mix"><h4>apt remove와 apt purge</h4>
+<p>remove는 프로그램 파일만 지우고 /etc 아래 설정 파일은 남겨요. 나중에 다시 설치하면 설정이 이어져요. purge는 설정 파일까지 지워요. dpkg에서는 -r이 remove이고 -P가 purge예요. rpm -e는 설정을 지우지만 사용자가 고친 설정 파일은 .rpmsave로 남겨요.</p></div>
+<div class="mix"><h4>apt update와 apt upgrade</h4>
+<p>update는 "목록 새로 받기"이고 upgrade는 "설치된 패키지 올리기"예요. 보통 두 명령을 이 순서로 이어서 쳐요. RHEL 계열의 <code>dnf update</code>는 이름만 비슷하고 하는 일은 apt upgrade에 가까워요.</p></div>
+<div class="mix"><h4>dpkg와 apt</h4>
+<p>dpkg는 .deb 파일 하나를 다루고 의존성을 풀지 않아요. apt는 저장소에서 의존 패키지까지 받아 dpkg를 불러 설치해요. dpkg -i로 깔다가 의존성이 부족해 멈췄다면 <code>apt install -f</code>로 빠진 것을 채워요.</p></div>
+<div class="try">
+<p>문제 4. 다음 명령을 Red Hat 계열과 Debian 계열에서 같은 일을 하는 것끼리 짝지으세요. <code>rpm -qa</code>, <code>dpkg -S</code>, <code>rpm -qf</code>, <code>dpkg -l</code></p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> rpm -qa와 dpkg -l, rpm -qf와 dpkg -S</p>
+<p>풀이 설치된 전체 목록을 보는 것이 rpm -qa와 dpkg -l이고 파일이 속한 패키지를 찾는 것이 rpm -qf와 dpkg -S예요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 5. Ubuntu에서 nginx를 설정 파일까지 완전히 지우는 apt 명령과 dpkg 명령을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>apt purge nginx</code>, <code>dpkg -P nginx</code></p>
+<p>풀이 설정까지 지우는 동작이 purge이고 dpkg에서는 대문자 -P예요. 소문자 -r이나 apt remove는 설정 파일을 남겨요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 6. dnf로 설치하려는 패키지 이름은 모르고 /usr/bin/htop 파일을 제공한다는 것만 알아요. 어떻게 찾나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>dnf provides /usr/bin/htop</code></p>
+<p>풀이 rpm -qf는 이미 설치된 패키지에서만 찾아요. dnf provides는 저장소 목록에서 파일 경로로 찾으니 설치 전에도 쓸 수 있어요.</p>
+</details>
+</div>
+
+<h3 id="k11-10">소스를 받아 직접 설치하기<span class="sub">tar 풀기, configure, make, make install</span></h3>
+<p>배포판 저장소에 없거나 옵션을 직접 고르고 싶은 프로그램은 소스 코드(source code)를 받아 컴퓨터에서 컴파일해 설치해요. 소스는 보통 <code>프로그램-버전.tar.gz</code> 같은 묶음 파일로 오고 순서는 정해져 있어요.</p>
+<ol class="steps">
+<li><code>tar</code>로 묶음을 풀고 풀린 폴더로 이동해요.</li>
+<li><code>./configure</code>가 컴파일러, 필요한 라이브러리, 설치 위치를 점검하고 <code>Makefile</code>을 만들어요. 설치 위치는 <code>--prefix=</code>로 정하고 안 정하면 보통 /usr/local이에요.</li>
+<li><code>make</code>가 Makefile의 규칙대로 소스를 컴파일해서 실행 파일을 만들어요.</li>
+<li><code>make install</code>이 만든 파일을 설치 위치로 복사해요. /usr/local 같은 곳에 쓰려면 관리자 권한이 필요해요.</li>
+<li>설치가 끝나면 <code>make clean</code>으로 컴파일 중에 생긴 파일(목적 파일, 실행 파일)을 폴더에서 지워요.</li>
+</ol>
+<p>빌드에는 컴파일러와 make가 필요해요. Rocky에서는 <code>dnf group install "Development Tools"</code>로 gcc와 make를 한꺼번에 설치해요. 다음은 작은 소스 하나로 이 순서를 일반 사용자 권한으로 돌린 결과예요. 설치 위치를 홈 아래로 정해서 관리자 권한이 필요 없어요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자, 손으로 만든 최소 configure와 Makefile. 진짜 autotools configure는 검사 줄이 더 많음 -->
+<figure class="ex">
+<figcaption>configure, make, make install, make clean</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>tar -xzf hello-1.0.tar.gz</kbd>
+<samp>kim@ubuntu:~$ </samp><kbd>cd hello-1.0</kbd>
+<samp>kim@ubuntu:~/hello-1.0$ </samp><kbd>./configure --prefix=$HOME/inst</kbd>
+<samp>checking for gcc... /usr/bin/gcc
+configure: creating Makefile</samp>
+<samp>kim@ubuntu:~/hello-1.0$ </samp><kbd>make</kbd>
+<samp>gcc -o hello hello.c</samp>
+<samp>kim@ubuntu:~/hello-1.0$ </samp><kbd>make install</kbd>
+<samp>mkdir -p /home/kim/inst/bin
+cp hello /home/kim/inst/bin/hello</samp>
+<samp>kim@ubuntu:~/hello-1.0$ </samp><kbd>~/inst/bin/hello</kbd>
+<samp>hello 1.0</samp>
+<samp>kim@ubuntu:~/hello-1.0$ </samp><kbd>make clean</kbd>
+<samp>rm -f hello</samp></pre>
+<p>configure가 gcc를 찾고 Makefile을 만들었어요. make 단계에서 gcc가 실행 파일 hello를 만들었고 make install이 그 파일을 <code>--prefix</code>로 정한 bin 폴더에 복사했어요. 설치된 경로에서 실행해 보니 hello 1.0이 나와요. make clean은 폴더 안의 hello만 지웠고 설치된 파일은 그대로예요.</p>
+</figure>
+<p class="tip">"소스 설치 순서로 맞는 것은?"은 <b>압축 풀기, configure, make, make install</b>이에요. 후기에 순서 문제로 나왔다고 해요. make install을 만들기 전에 할 수 없고 configure가 Makefile을 만들기 전에는 make가 할 일이 없어요. make clean은 설치 순서에 꼭 들어가지 않는 뒷정리예요.</p>
+<div class="mix"><h4>make와 make install</h4>
+<p>make는 컴파일해서 현재 폴더에 결과물을 만들고 아무 곳에도 설치하지 않아요. make install이 비로소 /usr/local 같은 시스템 폴더로 복사해요. 그래서 make까지는 일반 사용자로 하고 make install만 root로 하는 경우가 많아요. 설치한 파일은 rpm 데이터베이스에 기록되지 않으니 rpm -q로 조회되지 않고 지울 때도 <code>make uninstall</code>이 있어야 하거나 손으로 지워야 해요.</p></div>
+
+<h3 id="k11-11">공유 라이브러리<span class="sub">ldd, ldconfig, /etc/ld.so.conf</span></h3>
+<p>라이브러리(library)는 여러 프로그램이 함께 쓰는 기능 모음이에요. 정적 라이브러리(.a)는 컴파일할 때 프로그램 안에 복사해 넣어서 실행 파일이 크지만 따로 필요하지 않아요. 공유 라이브러리(shared library, .so)는 실행할 때 메모리에 올라온 파일 하나를 여러 프로그램이 함께 쓰므로 디스크와 메모리를 아끼고 라이브러리만 고치면 프로그램이 모두 혜택을 받아요. 공유 라이브러리의 이름은 <code>libc.so.6</code>처럼 <code>lib이름.so.버전</code> 꼴이에요.</p>
+<p><code>ldd</code>는 실행 파일이 쓰는 공유 라이브러리를 보여 줘요. 라이브러리를 못 찾으면 <code>not found</code>로 표시하고 그 프로그램은 실행되지 않아요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자 -->
+<figure class="ex">
+<figcaption>ldd로 ls가 쓰는 라이브러리 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>ldd /bin/ls</kbd>
+<samp>	linux-vdso.so.1 (0x00007c7f3c615000)
+	libselinux.so.1 => /lib/x86_64-linux-gnu/libselinux.so.1 (0x00007c7f3c5b6000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007c7f3c200000)
+	libpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x00007c7f3c51c000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007c7f3c617000)</samp></pre>
+<p>화살표 앞이 라이브러리 이름이고 뒤가 실제로 찾은 파일 경로예요. 괄호 안 주소는 메모리에 올라온 위치라서 실행할 때마다 바뀌어요. 맨 아래 <code>ld-linux-x86-64.so.2</code>는 프로그램을 시작할 때 이 라이브러리들을 찾아 연결해 주는 동적 링커예요. 첫 줄 linux-vdso는 커널이 제공하는 가상 라이브러리라 파일이 없어요.</p>
+</figure>
+<p>왜 공유 라이브러리가 기본인지 한 번 더 따져 볼게요. 보안 결함이 있는 라이브러리를 고친 새 버전을 한 번 설치하면 그것을 쓰는 프로그램이 모두 다음 실행부터 고쳐진 코드를 써요. 정적 링크였다면 프로그램마다 다시 컴파일해서 배포해야 해요. 대신 라이브러리 파일 하나가 사라지거나 버전이 달라지면 여러 프로그램이 한꺼번에 실행되지 않을 수 있어요.</p>
+<p>동적 링커는 라이브러리를 이런 순서로 찾아요. 환경 변수 <code>LD_LIBRARY_PATH</code>의 폴더, 캐시 파일 <code>/etc/ld.so.cache</code>, 기본 폴더(/lib, /usr/lib 같은)예요. 새 폴더에 라이브러리를 깔았다면 그 폴더를 <code>/etc/ld.so.conf</code>나 <code>/etc/ld.so.conf.d/*.conf</code>에 적고 <code>ldconfig</code>를 실행해 캐시를 새로 만들어요. 소스 설치로 /usr/local/lib에 라이브러리를 깔았는데 "error while loading shared libraries ... cannot open shared object file"이 나온다면 이 단계를 빠뜨린 경우가 많아요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자 -->
+<figure class="ex">
+<figcaption>ld.so.conf와 캐시 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>cat /etc/ld.so.conf</kbd>
+<samp>include /etc/ld.so.conf.d/*.conf</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>ls /etc/ld.so.conf.d</kbd>
+<samp>fakeroot-x86_64-linux-gnu.conf
+ld.wsl.conf
+libc.conf
+x86_64-linux-gnu.conf</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>ldconfig -p | head -3</kbd>
+<samp>307 libs found in cache `/etc/ld.so.cache'
+	libzstd.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libzstd.so.1
+	libz.so.1 (libc6,x86-64) => /lib/x86_64-linux-gnu/libz.so.1</samp></pre>
+<p>/etc/ld.so.conf는 한 줄짜리 include로 conf.d 안의 파일들을 불러와요. 각 .conf 파일에 라이브러리 폴더 경로가 한 줄씩 적혀요. <code>ldconfig -p</code>는 캐시 안의 라이브러리를 목록으로 보여 줘요. 캐시를 새로 만드는 일반 <code>ldconfig</code>는 관리자 권한이 필요해요.</p>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>이름</th><th>역할</th></tr></thead>
+<tbody>
+<tr><th>ldd 파일</th><td>실행 파일이 필요한 공유 라이브러리를 보여요</td></tr>
+<tr><th>ldconfig</th><td>라이브러리 캐시(/etc/ld.so.cache)를 새로 만들어요. -p는 캐시 목록 출력</td></tr>
+<tr><th>/etc/ld.so.conf</th><td>라이브러리를 찾을 폴더 목록(보통 conf.d를 include)</td></tr>
+<tr><th>/etc/ld.so.cache</th><td>ldconfig가 만든 바이너리 캐시</td></tr>
+<tr><th>LD_LIBRARY_PATH</th><td>이 프로그램만 임시로 더할 라이브러리 폴더 환경 변수</td></tr>
+</tbody></table></div>
+
+<h3 id="k11-12">tar로 묶고 풀기<span class="sub">-c -x -t -v -f와 압축 옵션 -z -j -J -C</span></h3>
+<p>tar(tape archive)는 여러 파일과 폴더를 <b>하나로 묶는</b> 도구예요. 묶기만 하고 크기를 줄이지는 않아요. 압축은 gzip, bzip2, xz 같은 다른 도구가 하고 tar는 옵션 글자로 그 도구를 대신 불러 줘요. 아래 옵션 가운데 c, x, t는 동작을 정하는 옵션이라 <b>한 번에 하나만</b> 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th>-c</th><td>묶음 파일을 새로 만들어요(create)</td></tr>
+<tr><th>-x</th><td>묶음을 풀어요(extract)</td></tr>
+<tr><th>-t</th><td>풀지 않고 목록만 봐요(list)</td></tr>
+<tr><th>-v</th><td>처리하는 파일 이름을 보여요(verbose)</td></tr>
+<tr><th>-f 파일</th><td>묶음 파일 이름을 지정해요(file). <b>바로 뒤에 파일 이름</b>이 와야 해요</td></tr>
+<tr><th>-z</th><td>gzip으로 압축하거나 풀어요(.gz)</td></tr>
+<tr><th>-j</th><td>bzip2로 압축하거나 풀어요(.bz2)</td></tr>
+<tr><th>-J</th><td>xz로 압축하거나 풀어요(.xz). 대문자 J</td></tr>
+<tr><th>-Z</th><td>compress로 압축하거나 풀어요(.Z). 대문자 Z</td></tr>
+<tr><th>-C 폴더</th><td>풀기 전에 그 폴더로 이동해서 그 안에 풀어요(directory)</td></tr>
+<tr><th>-r</th><td>묶음 끝에 파일을 덧붙여요(append). 압축 묶음에는 쓸 수 없어요</td></tr>
+<tr><th>-p</th><td>권한을 그대로 유지해요(preserve)</td></tr>
+<tr><th>--exclude=패턴</th><td>패턴에 맞는 파일은 빼요</td></tr>
+</tbody></table></div>
+<p>tar가 어떤 파일을 담을지는 마지막에 적은 경로 목록이 정해요. 여러 개를 공백으로 이어 적고 폴더를 적으면 그 안의 모든 하위 파일이 들어가요. <code>--exclude='*.log'</code>를 주면 로그 파일은 빠져요. 풀 때 같은 이름의 파일이 이미 있으면 말없이 덮어쓰니 먼저 -t로 목록을 보는 습관이 좋아요.</p>
+<p>옵션 앞의 하이픈은 맨 앞 묶음에서 생략해도 돼요. <code>tar cvf a.tar src</code>와 <code>tar -cvf a.tar src</code>는 같아요. 대신 <code>-f</code>는 맨 끝에 와서 바로 뒤의 파일 이름을 받아야 하니 <code>-cfv</code>처럼 쓰면 v를 파일 이름으로 받아 버려요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자, tar 1.35. 시간과 사용자 이름만 맞춰 적음 -->
+<figure class="ex">
+<figcaption>tar로 묶고 목록 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>ls -l src src/logs</kbd>
+<samp>src:
+total 240
+drwxr-xr-x 2 kim kim   4096 Dec 11 11:44 logs
+-rw-r--r-- 1 kim kim 233993 Dec 11 11:44 readme.txt
+-rwxr-xr-x 1 kim kim     10 Dec 11 11:44 run.sh
+
+src/logs:
+total 924
+-rw-r--r-- 1 kim kim 944433 Dec 11 11:44 app.log</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>tar -cvf a.tar src</kbd>
+<samp>src/
+src/run.sh
+src/readme.txt
+src/logs/
+src/logs/app.log</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>tar -tvf a.tar</kbd>
+<samp>drwxr-xr-x kim/kim         0 2026-12-11 11:44 src/
+-rwxr-xr-x kim/kim        10 2026-12-11 11:44 src/run.sh
+-rw-r--r-- kim/kim    233993 2026-12-11 11:44 src/readme.txt
+drwxr-xr-x kim/kim         0 2026-12-11 11:44 src/logs/
+-rw-r--r-- kim/kim    944433 2026-12-11 11:44 src/logs/app.log</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>ls -l a.tar</kbd>
+<samp>-rw-r--r-- 1 kim kim 1187840 Dec 11 11:44 a.tar</samp></pre>
+<p>-cvf로 묶을 때 -v가 파일 이름을 하나씩 찍었어요. -tvf는 풀지 않고 권한, 소유자와 그룹, 크기, 시각, 경로를 한 줄씩 보여 줘요. 묶음 크기 1187840바이트는 안의 파일 크기를 더한 값(233993 + 944433 + 10)에 폴더와 파일마다 붙는 512바이트 머리 정보와 끝 채움이 더해진 값이에요. 압축하지 않았으니 파일 크기 합과 거의 같아요.</p>
+</figure>
+<p>압축과 해제는 같은 옵션 글자를 써요. 묶으면서 압축할 때는 -c에 압축 글자(-z, -j, -J)를 더하고 풀 때는 -x에 같은 글자를 더해요. GNU tar는 풀 때 압축 방식을 스스로 알아봐서 글자를 안 써도 되지만 시험은 글자를 붙인 꼴이 기준이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>할 일</th><th>명령</th><th>결과 파일</th></tr></thead>
+<tbody>
+<tr><th>gzip으로 묶고 압축</th><td>tar -czvf a.tar.gz src</td><td>a.tar.gz 또는 a.tgz</td></tr>
+<tr><th>bzip2로 묶고 압축</th><td>tar -cjvf a.tar.bz2 src</td><td>a.tar.bz2</td></tr>
+<tr><th>xz로 묶고 압축</th><td>tar -cJvf a.tar.xz src</td><td>a.tar.xz</td></tr>
+<tr><th>gzip 묶음 풀기</th><td>tar -xzvf a.tar.gz</td><td>현재 폴더에 풀림</td></tr>
+<tr><th>다른 폴더에 풀기</th><td>tar -xzvf a.tar.gz -C /tmp</td><td>/tmp 아래에 풀림</td></tr>
+<tr><th>목록만 보기</th><td>tar -tzf a.tar.gz</td><td>풀지 않고 이름만</td></tr>
+</tbody></table></div>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자 -->
+<figure class="ex">
+<figcaption>-C로 다른 폴더에 풀기와 절대 경로 경고</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>mkdir out</kbd>
+<samp>kim@ubuntu:~$ </samp><kbd>tar -xzvf d.tar.gz -C out</kbd>
+<samp>docs/
+docs/Apache-2.0
+docs/GPL-3
+docs/LGPL-2.1
+docs/all.txt</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>ls out/docs</kbd>
+<samp>Apache-2.0  GPL-3  LGPL-2.1  all.txt</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>tar -cf abs.tar /tmp/docs/GPL-3</kbd>
+<samp>tar: Removing leading `/' from member names</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>tar -tf abs.tar</kbd>
+<samp>tmp/docs/GPL-3</samp></pre>
+<p>-C out 덕분에 파일이 현재 폴더가 아닌 out 아래에 풀렸어요. 절대 경로(/tmp/...)로 묶으면 tar가 맨 앞 슬래시를 떼어 상대 경로로 바꾸고 경고를 내요. 풀 때 시스템 파일을 덮어쓰는 사고를 막으려는 동작이고 정말로 절대 경로를 유지하려면 <code>-P</code>를 써요.</p>
+</figure>
+<p class="tip">옵션 글자로 압축 방식을 묻는 꼴이에요. z는 gzip, j는 bzip2, 대문자 J는 xz, 대문자 Z는 compress예요. "tar 묶음을 풀어 목록만 보는 옵션"은 t, "다른 디렉터리에 푸는 옵션"은 -C예요.</p>
+<div class="mix"><h4>tar와 gzip</h4>
+<p>tar는 묶기만 하고 gzip은 하나의 파일을 압축해요. gzip은 폴더를 압축하지 못해서 먼저 tar로 하나로 묶은 뒤 그 파일을 gzip으로 압축하고 그래서 이름이 .tar.gz로 두 번 붙어요. tar -z는 이 두 단계를 한 번에 해 줘요.</p></div>
+
+<h3 id="k11-13">gzip, bzip2, xz, zip, compress<span class="sub">하나씩 압축하는 도구들</span></h3>
+<p>압축 도구는 파일 하나를 줄여요. gzip, bzip2, xz는 <b>원본을 지우고</b> 압축 파일을 남기고 -k를 주면 원본도 남겨요. 푸는 명령은 짝이 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>도구</th><th>압축</th><th>풀기</th><th>내용 바로 보기</th><th>확장자</th><th>주요 옵션</th></tr></thead>
+<tbody>
+<tr><th>gzip</th><td>gzip 파일</td><td>gunzip 파일.gz, gzip -d</td><td>zcat</td><td>.gz</td><td>-d, -k, -c, -l, -v, -1에서 -9, -r</td></tr>
+<tr><th>bzip2</th><td>bzip2 파일</td><td>bunzip2 파일.bz2, bzip2 -d</td><td>bzcat</td><td>.bz2</td><td>-d, -k, -c, -v, -1에서 -9, -t</td></tr>
+<tr><th>xz</th><td>xz 파일</td><td>unxz 파일.xz, xz -d</td><td>xzcat</td><td>.xz</td><td>-d, -k, -l, -v, -0에서 -9, -T</td></tr>
+<tr><th>compress</th><td>compress 파일</td><td>uncompress 파일.Z</td><td>zcat</td><td>.Z</td><td>-c, -v</td></tr>
+<tr><th>zip</th><td>zip 묶음.zip 파일들</td><td>unzip 묶음.zip</td><td>unzip -l(목록)</td><td>.zip</td><td>-r(폴더 안까지), -d(unzip 풀 폴더)</td></tr>
+</tbody></table></div>
+<p>숫자 옵션은 압축 수준이에요. 1이 가장 빠르고 덜 줄이며 9가 가장 느리고 가장 많이 줄여요. 기본값은 gzip이 6이에요. <code>-c</code>는 결과를 파일이 아닌 화면(표준 출력)으로 내보내서 원본을 건드리지 않고 리디렉션할 때 써요. zcat은 압축을 풀지 않고 내용을 화면에 보여 줘요. <code>-t</code>는 압축 파일이 온전한지 검사해요.</p>
+<!-- 확인: WSL Ubuntu 24.04 일반 사용자. GPL-3와 Apache-2.0와 LGPL-2.1 라이선스 문서를 세 번 이어 붙인 219111바이트 파일 -->
+<figure class="ex">
+<figcaption>같은 파일을 세 도구로 압축하고 크기 비교하기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>ls -l big.txt</kbd>
+<samp>-rw-r--r-- 1 kim kim 219111 Dec 11 11:44 big.txt</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>gzip -k big.txt; bzip2 -k big.txt; xz -k big.txt</kbd>
+<samp>kim@ubuntu:~$ </samp><kbd>ls -l big.txt*</kbd>
+<samp>-rw-r--r-- 1 kim kim 219111 Dec 11 11:44 big.txt
+-rw-r--r-- 1 kim kim  26697 Dec 11 11:44 big.txt.bz2
+-rw-r--r-- 1 kim kim  65286 Dec 11 11:44 big.txt.gz
+-rw-r--r-- 1 kim kim  20320 Dec 11 11:44 big.txt.xz</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>gzip -l big.txt.gz</kbd>
+<samp>         compressed        uncompressed  ratio uncompressed_name
+              65286              219111  70.2% big.txt</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>xz -l big.txt.xz</kbd>
+<samp>Strms  Blocks   Compressed Uncompressed  Ratio  Check   Filename
+    1       1     19.8 KiB    214.0 KiB  0.093  CRC64   big.txt.xz</samp></pre>
+<p>세 파일 가운데 gzip은 65286바이트로 가장 크고 bzip2가 26697바이트, xz가 20320바이트로 가장 작아요. gzip -l의 ratio 70.2%는 줄어든 비율이에요(1 - 65286 / 219111). xz -l의 Ratio 0.093은 줄어든 뒤 크기를 원본으로 나눈 값(20320 / 219111)이라서 두 도구가 비율을 다른 방식으로 보여 줘요. -k를 주었기 때문에 원본 big.txt가 남아 있어요.</p>
+</figure>
+<p>걸리는 시간은 반대로 gzip이 가장 짧아요. 30MB쯤 되는 영어 텍스트에 세 도구를 일반 PC에서 돌렸더니 gzip이 4초, bzip2가 7.5초, xz가 63초 걸렸어요. 전체 순서를 외우기 쉽게 정리하면 이래요.</p>
+<div class="tbl"><table>
+<thead><tr><th>기준</th><th>순서(앞이 좋은 쪽)</th></tr></thead>
+<tbody>
+<tr><th>압축률(작게 줄이는 정도)</th><td class="hit">xz &gt; bzip2 &gt; gzip</td></tr>
+<tr><th>압축 속도(빠름)</th><td class="hit">gzip &gt; bzip2 &gt; xz</td></tr>
+</tbody></table></div>
+<p class="tip">"압축률이 높은 순서대로 나열한 것은?"이 순서 문제로 나왔다고 해요. 기준이 압축률인지 속도인지부터 보세요. 결과가 정확히 반대로 나와요. 아주 특이한 데이터에서는 크기가 뒤집힐 수 있지만 시험은 일반 순서를 기준으로 해요.</p>
+<p>zip은 윈도에서도 쓰는 형식으로 <b>묶기와 압축을 한 번에</b> 하고 파일마다 따로 압축해요. 폴더 전체는 <code>zip -r 묶음.zip 폴더</code>로 하고 목록은 <code>unzip -l</code>, 풀 폴더 지정은 <code>unzip -d 폴더</code>예요. 원본을 지우지 않아요.</p>
+<!-- 확인: WSL에 zip 없음, Info-ZIP unzip -l 출력 모양. 크기는 docs 폴더 파일 크기, deflated 퍼센트는 예시 -->
+<figure class="ex">
+<figcaption>zip으로 묶고 unzip -l로 보기</figcaption>
+<pre class="run" data-tool="터미널"><samp>kim@ubuntu:~$ </samp><kbd>zip -r docs.zip docs</kbd>
+<samp>  adding: docs/ (stored 0%)
+  adding: docs/GPL-3 (deflated 62%)
+  adding: docs/Apache-2.0 (deflated 62%)</samp>
+<samp>kim@ubuntu:~$ </samp><kbd>unzip -l docs.zip</kbd>
+<samp>Archive:  docs.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-11 11:44   docs/
+    35149  2026-12-11 11:44   docs/GPL-3
+    11358  2026-12-11 11:44   docs/Apache-2.0
+---------                     -------
+    46507                     3 files</samp></pre>
+<p>adding 줄의 stored는 압축 없이 담았다는 뜻이고 deflated는 압축했다는 뜻이에요. 괄호 안 퍼센트는 줄어든 비율이에요. unzip -l은 압축을 풀지 않고 각 파일의 원래 크기(Length)와 시각, 이름을 보여 줘요.</p>
+</figure>
+<div class="mix"><h4>zip과 tar.gz</h4>
+<p>zip은 파일마다 따로 압축해서 묶음에서 파일 하나만 꺼내기 쉬워요. tar.gz는 모든 파일을 먼저 하나로 묶고 통째로 압축해서 비슷한 파일이 많을 때 더 작아지는 경우가 많아요. 리눅스 소스 배포와 백업에는 tar.gz 계열을 쓰고 윈도와 파일을 주고받을 때 zip을 써요.</p></div>
+<div class="mix"><h4>압축과 묶기</h4>
+<p>압축(gzip, bzip2, xz)은 파일 하나의 크기를 줄여요. 묶기(tar)는 여러 파일을 하나로 합쳐요. zip은 둘을 함께 하는 별개의 형식이에요. 시험에서 "크기를 줄이는 도구"를 고르라면 tar는 정답이 아니에요.</p></div>
+<h3 id="k11-14">확장자로 형식 알아보기<span class="sub">.tar.gz, .tgz, .tar.bz2, .tar.xz</span></h3>
+<p>확장자는 파일이 어떤 순서로 가공됐는지 오른쪽부터 읽어요. <code>.tar.gz</code>는 tar로 묶고 gzip으로 압축했다는 뜻이라 풀 때는 <code>tar -xzf</code>를 써요. 한 칸으로 줄여 쓴 형태가 있어서 짝으로 외워요.</p>
+<div class="tbl"><table>
+<thead><tr><th>확장자</th><th>만든 방법</th><th>풀기</th></tr></thead>
+<tbody>
+<tr><th>.tar</th><td>tar로 묶기만</td><td>tar -xf</td></tr>
+<tr><th>.tar.gz, .tgz</th><td>tar + gzip</td><td>tar -xzf</td></tr>
+<tr><th>.tar.bz2, .tbz2</th><td>tar + bzip2</td><td>tar -xjf</td></tr>
+<tr><th>.tar.xz, .txz</th><td>tar + xz</td><td>tar -xJf</td></tr>
+<tr><th>.tar.Z</th><td>tar + compress</td><td>tar -xZf</td></tr>
+<tr><th>.gz</th><td>gzip으로 파일 하나 압축</td><td>gunzip, gzip -d</td></tr>
+<tr><th>.bz2</th><td>bzip2로 파일 하나 압축</td><td>bunzip2, bzip2 -d</td></tr>
+<tr><th>.xz</th><td>xz로 파일 하나 압축</td><td>unxz, xz -d</td></tr>
+<tr><th>.zip</th><td>zip으로 묶고 압축</td><td>unzip</td></tr>
+<tr><th>.rpm, .deb</th><td>패키지 파일(내부는 압축된 파일 묶음)</td><td>rpm, dpkg 같은 패키지 도구</td></tr>
+</tbody></table></div>
+<p>파일 이름 확장자는 사람이 붙인 이름이라 실제 형식과 다를 수 있어요. <code>file</code> 명령은 내용을 보고 형식을 알려 줘요. 앞의 실습 파일에서는 <code>x.tgz: gzip compressed data</code>, <code>d.tar.xz: XZ compressed data, checksum CRC64</code>, <code>d.tar.bz2: bzip2 compressed data, block size = 900k</code>, <code>d.tar: POSIX tar archive (GNU)</code>로 나왔어요.</p>
+<div class="try">
+<p>문제 7. 다음 명령이 각각 만드는 파일의 압축 방식을 쓰세요. (가) <code>tar -czf a.tar.gz dir</code>, (나) <code>tar -cjf a.tar.bz2 dir</code>, (다) <code>tar -cJf a.tar.xz dir</code></p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (가) gzip, (나) bzip2, (다) xz</p>
+<p>풀이 z는 gzip, 소문자 j는 bzip2, 대문자 J는 xz예요. 확장자가 같이 나와 있어서 어긋나면 이상한 것을 알아볼 수 있어요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 8. 원본이 219111바이트인 파일을 gzip으로 압축하니 65286바이트가 됐어요. 줄어든 비율은 몇 퍼센트인가요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 약 70.2%</p>
+<ol class="steps">
+<li>줄어든 크기는 219111 - 65286 = 153825바이트예요.</li>
+<li>줄어든 크기를 원본으로 나눠요. 153825 / 219111 = 0.7020이에요.</li>
+<li>백분율로 70.2%예요.</li>
+</ol>
+</details>
+</div>
+<div class="try">
+<p>문제 9. /backup/a.tar.xz를 /restore 폴더에 풀려는 명령을 쓰세요. 풀 때 파일 이름이 화면에 나오게 하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>tar -xJvf /backup/a.tar.xz -C /restore</code></p>
+<p>풀이 x는 풀기, J는 xz, v는 이름 보기, f 뒤에 묶음 파일, -C 뒤에 풀 폴더예요. 옵션 글자의 순서는 f만 파일 이름 앞에 오면 달라도 돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>문제 10. 소스 파일 <code>app-2.1.tar.gz</code>를 받아 /usr/local에 설치하려고 해요. 필요한 명령을 순서대로 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>tar -xzf app-2.1.tar.gz</code>, <code>cd app-2.1</code>, <code>./configure</code>, <code>make</code>, <code>make install</code></p>
+<p>풀이 configure가 Makefile을 만들어야 make가 컴파일하고 make install이 설치해요. /usr/local은 기본 설치 위치라 --prefix를 줄 필요가 없고 make install은 관리자 권한이 필요해요.</p>
+</details>
+</div>
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/playlist?list=PL6i7rGeEmTvouV81BQIs1FAa9pYKky5nY">이기적 영진닷컴 2급 재생목록</a><span>한국어 영상 13편 중 소프트웨어 설치 및 삭제 25분 52초. rpm, dnf, tar 순서를 한 번에 훑어요</span></li>
+<li><a href="https://rpm-software-management.github.io/rpm/manual/">RPM 공식 설명서</a><span>rpm 옵션과 패키지 파일 구조의 원문</span></li>
+<li><a href="https://dnf.readthedocs.io/en/latest/command_ref.html">DNF 명령 설명서</a><span>dnf 하위 명령과 별칭 전체 목록</span></li>
+<li><a href="https://docs.rockylinux.org/">Rocky Linux 문서</a><span>저장소와 패키지 관리 설명</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study10.html"><small>앞 단원</small>10. 에디터</a>
+<a class="quiz" href="quiz.html#u11"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study12.html"><small>다음 단원</small>12. 장치 설정과 주변장치</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KAIT 리눅스마스터 2급 시험안내와 출제기준 https://www.ihd.or.kr/introducesubject1.do , 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>

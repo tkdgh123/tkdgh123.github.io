@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리눅스마스터 2급 공부 6. 파일 시스템과 디스크 관리</title>
+<meta name="description" content="리눅스마스터 2급 6단원 파일 시스템과 디스크 관리. 새 디스크를 쓰려면 파티션 나누기, 파일 시스템 만들기, 마운트하기 세 단계를 거쳐요. 이 단원은 단계마다 쓰는 명령과 옵션, 부팅 때 자동으로 붙이는 /etc/">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../frame/strip.css">
+<link rel="stylesheet" href="../../frame/cert.css">
+<link rel="stylesheet" href="../../frame/notes.css">
+</head>
+<body>
+
+<header class="strip">
+<a class="out" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>자격증 칸</span></a>
+<h1>리눅스마스터 2급</h1>
+<nav aria-label="공부, 단원 퀴즈, 모의시험">
+<a href="notes.html" aria-current="true">공부</a>
+<a href="quiz.html">단원 퀴즈</a>
+<a href="exam.html">모의시험</a>
+</nav>
+</header>
+
+<div class="notes">
+<aside class="toc" aria-label="단원 목록">
+<h2>차례</h2>
+<ol>
+<li><a href="study1.html">1 리눅스의 이해</a></li>
+<li><a href="study2.html">2 리눅스 설치와 부팅</a></li>
+<li><a href="study3.html">3 디렉터리와 파일 명령어</a></li>
+<li><a href="study4.html">4 사용자와 그룹 관리</a></li>
+<li><a href="study5.html">5 파일 권한과 소유권</a></li>
+<li class="here"><a href="study6.html" aria-current="page">6 파일 시스템과 디스크 관리</a>
+<ol>
+<li><a href="#k6-1">디스크 장치 파일과 이름</a></li>
+<li><a href="#k6-2">lsblk와 blkid</a></li>
+<li><a href="#k6-3">fdisk로 파티션 나누기</a></li>
+<li><a href="#k6-4">gdisk와 parted</a></li>
+<li><a href="#k6-5">mkfs로 파일 시스템 만들기</a></li>
+<li><a href="#k6-6">inode와 블록, tune2fs</a></li>
+<li><a href="#k6-7">mkswap, swapon, swapoff</a></li>
+<li><a href="#k6-8">mount와 umount</a></li>
+<li><a href="#k6-9">/etc/fstab과 마운트 목록 파일</a></li>
+<li><a href="#k6-10">df와 du</a></li>
+<li><a href="#k6-11">fsck, e2fsck, xfs_repair</a></li>
+<li><a href="#k6-12">디스크 쿼터</a></li>
+<li><a href="#k6-13">RAID</a></li>
+<li><a href="#k6-14">mdadm</a></li>
+<li><a href="#k6-15">LVM</a></li>
+<li><a href="#k6-16">새 디스크를 쓸 때까지의 순서</a></li>
+</ol></li>
+<li><a href="study7.html">7 셸</a></li>
+<li><a href="study8.html">8 프로세스 관리</a></li>
+<li><a href="study9.html">9 작업 예약과 서비스 관리</a></li>
+<li><a href="study10.html">10 에디터</a></li>
+<li><a href="study11.html">11 소프트웨어 설치와 압축</a></li>
+<li><a href="study12.html">12 장치 설정과 주변장치</a></li>
+<li><a href="study13.html">13 X 윈도</a></li>
+<li><a href="study14.html">14 네트워크의 개념</a></li>
+<li><a href="study15.html">15 인터넷 서비스와 네트워크 설정</a></li>
+<li><a href="study16.html">16 응용분야와 기술 동향</a></li>
+<li class="tail"><a href="notes.html">공부 차례</a></li>
+<li><a href="quiz.html#u6">이 단원 퀴즈</a></li>
+</ol>
+</aside>
+<main style="counter-reset: unit 5">
+<section id="k6">
+<h2>파일 시스템과 디스크 관리</h2>
+<p class="where">리눅스 운영 및 관리, 파일 시스템 관련 명령어(디스크와 파티션, 파일 시스템 생성과 점검, 마운트, fstab, 쿼터, RAID, LVM)</p>
+<p class="gist">새 디스크를 쓰려면 <b>파티션 나누기, 파일 시스템 만들기, 마운트하기</b> 세 단계를 거쳐요. 이 단원은 단계마다 쓰는 명령과 옵션, 부팅 때 자동으로 붙이는 /etc/fstab, 디스크 용량을 지키는 쿼터와 묶어 쓰는 RAID와 LVM까지 다뤄요.</p>
+<p>앞 단원에서 파일마다 권한을 줬다면 이번에는 파일이 들어갈 그릇을 준비해요. 먼저 디스크가 어떤 이름으로 보이는지 확인하고 fdisk로 나눠요. 다음 mkfs로 파일 시스템을 만들고 mount와 fstab으로 연결해요. 그 뒤 df와 du로 쓴 양을 보고 fsck로 고장을 점검해요. 끝으로 사용자별 용량 제한(쿼터), 여러 디스크를 묶는 RAID, 크기를 늘릴 수 있는 LVM을 계산과 함께 봐요.</p>
+
+<h3 id="k6-1">디스크 장치 파일과 이름<span class="sub">/dev 아래의 sda, vda, nvme0n1</span></h3>
+<p>리눅스는 하드웨어를 파일처럼 다뤄요. 디스크도 <code>/dev</code> 아래 장치 파일로 보이고 프로그램은 이 파일을 열어 읽고 써요. 디스크 장치 파일은 블록 단위로 읽고 쓰는 블록 장치라서 <code>ls -l</code> 첫 글자가 <code>b</code>예요. 장치 이름은 연결 방식으로 정해져요.</p>
+<div class="tbl"><table>
+<thead><tr><th>이름</th><th>어떤 장치</th><th>파티션 이름</th></tr></thead>
+<tbody>
+<tr><th><code>/dev/sda</code>, <code>/dev/sdb</code></th><td>SATA, SAS, USB 디스크(SCSI 방식). 인식된 순서로 a, b, c를 붙여요</td><td><code>/dev/sda1</code>, <code>/dev/sda2</code></td></tr>
+<tr><th><code>/dev/vda</code></th><td>가상 머신의 virtio 디스크</td><td><code>/dev/vda1</code></td></tr>
+<tr><th><code>/dev/nvme0n1</code></th><td>NVMe SSD. 컨트롤러 0의 네임스페이스 1이라는 뜻이에요</td><td><code>/dev/nvme0n1p1</code>(p가 들어가요)</td></tr>
+<tr><th><code>/dev/mmcblk0</code></th><td>SD 카드와 eMMC</td><td><code>/dev/mmcblk0p1</code></td></tr>
+<tr><th><code>/dev/sr0</code></th><td>CD, DVD 드라이브(<code>/dev/cdrom</code>이 링크로 가리켜요)</td><td>없음</td></tr>
+<tr><th><code>/dev/hda</code></th><td>옛 IDE 디스크</td><td><code>/dev/hda1</code></td></tr>
+<tr><th><code>/dev/mapper/vg-lv</code></th><td>LVM 논리 볼륨(<code>/dev/vg/lv</code>도 같은 장치)</td><td>없음</td></tr>
+<tr><th><code>/dev/md0</code></th><td>소프트웨어 RAID 배열</td><td>없음</td></tr>
+<tr><th><code>/dev/loop0</code></th><td>파일을 디스크처럼 쓰게 하는 루프 장치</td><td>없음</td></tr>
+</tbody></table></div>
+<p>디스크 이름 끝 글자는 장치마다 인식된 순서라서 재부팅할 때 순서가 바뀔 수 있어요. 디스크를 하나 더 꽂으면 기존 <code>/dev/sdb</code>가 <code>/dev/sdc</code>로 밀려나기도 해요. 그래서 부팅 때 마운트할 장치는 UUID나 라벨로 적는 편이 안전해요. 파티션 번호는 MBR 방식에서 주 파티션과 확장 파티션이 1부터 4이고 확장 파티션 안의 논리 파티션이 5부터 시작해요.</p>
+<p>장치 이름은 시스템이 부팅할 때 udev가 만들어요. 같은 디스크라도 <code>/dev/disk/by-uuid/</code>, <code>/dev/disk/by-label/</code> 아래에 UUID와 라벨 이름의 링크가 따로 생겨서 인식 순서와 무관한 이름으로 가리킬 수 있어요. 디스크의 주 번호와 부 번호는 <code>ls -l /dev/sda</code>에서 쉼표 뒤 칸에 보여요(sda는 8, 0이고 sda1은 8, 1). 주 번호가 어느 드라이버인지, 부 번호가 그 드라이버의 몇 번째 장치인지를 가리켜요.</p>
+<p class="tip">장치 이름 읽는 문제는 파티션 번호를 묻는 꼴이에요. 두 번째 SATA 디스크의 세 번째 파티션은 <code>/dev/sdb3</code>이고 NVMe 첫 디스크의 두 번째 파티션은 <code>/dev/nvme0n1p2</code>예요.</p>
+
+<h3 id="k6-2">lsblk와 blkid<span class="sub">디스크 구조와 UUID를 한눈에</span></h3>
+<p>디스크를 만지기 전에 어떤 디스크가 어떻게 나뉘어 있고 무엇이 마운트됐는지 봐야 해요. <code>lsblk</code>(list block devices)는 블록 장치를 나무 모양으로 보여 줘요. root 권한이 없어도 돌아가요. <code>blkid</code>는 장치의 UUID, 라벨, 파일 시스템 종류를 찍어 줘요.</p>
+<figure class="ex">
+<figcaption>Rocky 9에서 lsblk로 디스크 구조 보기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>lsblk</kbd>
+<samp>NAME        MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+sda           8:0    0   20G  0 disk
+├─sda1        8:1    0    1G  0 part /boot
+└─sda2        8:2    0   19G  0 part
+  ├─rl-root 253:0    0   17G  0 lvm  /
+  └─rl-swap 253:1    0    2G  0 lvm  [SWAP]
+sdb           8:16   0   10G  0 disk
+sr0          11:0    1 1024M  0 rom  </samp>
+[root@rocky ~]# <kbd>blkid /dev/sda1</kbd>
+<samp>/dev/sda1: UUID="3f6b0b0e-6e0d-4d6c-9f55-8f2a1a1d5c21" TYPE="xfs" PARTUUID="a3c1d2e4-01"</samp></pre>
+<p>TYPE 칸이 <code>disk</code>는 통짜 디스크, <code>part</code>는 파티션, <code>lvm</code>은 논리 볼륨, <code>rom</code>은 광학 드라이브예요. sda는 파티션 둘로 나뉘어 있고 sda1이 /boot에 붙었어요. sda2 안에서 LVM이 root와 swap 볼륨을 만들었어요. sdb는 새 디스크라서 파티션이 없고 아직 아무 데도 안 붙었어요. <code>blkid</code>는 sda1이 xfs이고 UUID가 무엇인지 알려 줘요. 이 UUID를 fstab에 적어요.</p>
+</figure>
+<!-- 확인: WSL에 없음, lsblk(8)와 RHEL 9 문서 출력 모양 -->
+<p>옵션은 <code>lsblk -f</code>(파일 시스템 종류, 라벨, UUID, 마운트 위치를 함께), <code>lsblk -p</code>(전체 경로로 표시)가 시험에 자주 보여요. <code>blkid</code>는 보통 root가 써야 모든 장치를 읽어요.</p>
+<figure class="ex">
+<figcaption>lsblk -f의 FSTYPE과 UUID 칸</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>lsblk -f /dev/sdc</kbd>
+<samp>NAME FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+sdc  swap   1           214ad458-df35-4708-98dc-922f5a9bbbe1                [SWAP]</samp>
+user@ubuntu:~$ <kbd>blkid -p disk.img</kbd>
+<samp>disk.img: LABEL="data" UUID="491658a2-0c66-4988-b3e2-dfc6bb9a2561" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="16384" FSSIZE="67108864" TYPE="ext4" USAGE="filesystem"</samp></pre>
+<p>첫 결과는 sdc가 통째로 swap 영역이고 <code>[SWAP]</code>이 쓰이는 중이라는 뜻이에요. <code>blkid -p</code>는 캐시를 쓰지 않고 장치를 직접 읽어서 라벨이 data이고 파일 시스템이 ext4인 것까지 알려 줘요.</p>
+</figure>
+
+<h3 id="k6-3">fdisk로 파티션 나누기<span class="sub">n, d, p, t, w</span></h3>
+<p>파티션은 한 디스크를 여러 구역으로 나눈 단위예요. 구역마다 파일 시스템을 따로 만들 수 있어서 운영체제와 데이터를 분리하고 한 구역이 가득 차도 다른 구역은 안전하게 둘 수 있어요. 파티션 정보는 디스크 맨 앞의 파티션 테이블에 적혀요. <code>fdisk</code>는 MBR과 GPT를 모두 다루는 대화형 도구예요. 대화형이라서 명령 문자를 하나씩 입력하고 <b>w를 눌러야 디스크에 기록</b>돼요. 그 전에는 메모리에서만 바뀌어서 q로 나가면 취소돼요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>m</code></th><td>도움말(명령 목록)</td></tr>
+<tr><th><code>p</code></th><td>지금 파티션 테이블 출력</td></tr>
+<tr><th><code>n</code></th><td>새 파티션 만들기(new)</td></tr>
+<tr><th><code>d</code></th><td>파티션 삭제(delete)</td></tr>
+<tr><th><code>t</code></th><td>파티션 종류(ID) 바꾸기(type)</td></tr>
+<tr><th><code>l</code></th><td>알려진 종류(ID) 목록(list)</td></tr>
+<tr><th><code>a</code></th><td>부팅 가능 표시 켜고 끄기(MBR)</td></tr>
+<tr><th><code>g</code>, <code>o</code></th><td>새 빈 GPT 테이블, 새 빈 MBR(DOS) 테이블</td></tr>
+<tr><th><code>w</code></th><td>디스크에 기록하고 종료(write)</td></tr>
+<tr><th><code>q</code></th><td>기록하지 않고 종료(quit)</td></tr>
+</tbody></table></div>
+<p>파티션 종류(ID)는 16진수 숫자로 적어요. 시험에 나오는 값은 몇 개예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>ID</th><th>종류</th></tr></thead>
+<tbody>
+<tr><th><code>83</code></th><td>Linux(일반 파일 시스템)</td></tr>
+<tr><th><code>82</code></th><td>Linux swap</td></tr>
+<tr><th><code>8e</code></th><td>Linux LVM</td></tr>
+<tr><th><code>fd</code></th><td>Linux raid autodetect</td></tr>
+<tr><th><code>5</code></th><td>Extended(확장)</td></tr>
+<tr><th><code>85</code></th><td>Linux extended</td></tr>
+<tr><th><code>b</code>, <code>c</code>, <code>7</code></th><td>FAT32, FAT32(LBA), NTFS</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>새 디스크 /dev/sdb에 파티션 둘 만들기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>fdisk /dev/sdb</kbd>
+<samp>Welcome to fdisk (util-linux 2.37.4).
+Changes will remain in memory only, until you decide to write them.
+Be careful before using the write command.
+
+Device does not contain a recognized partition table.
+Created a new DOS disklabel with disk identifier 0x122cf990.</samp>
+Command (m for help): <kbd>n</kbd>
+<samp>Partition type
+   p   primary (0 primary, 0 extended, 4 free)
+   e   extended (container for logical partitions)</samp>
+Select (default p): <kbd>p</kbd>
+Partition number (1-4, default 1): <kbd>1</kbd>
+First sector (2048-20971519, default 2048): <kbd></kbd>
+Last sector, +/-sectors or +/-size{K,M,G,T,P} (2048-20971519, default 20971519): <kbd>+5G</kbd>
+<samp>Created a new partition 1 of type 'Linux' and of size 5 GiB.</samp>
+Command (m for help): <kbd>n</kbd>
+Select (default p): <kbd>p</kbd>
+Partition number (2-4, default 2): <kbd></kbd>
+First sector (10487808-20971519, default 10487808): <kbd></kbd>
+Last sector, +/-sectors or +/-size{K,M,G,T,P} (10487808-20971519, default 20971519): <kbd>+2G</kbd>
+<samp>Created a new partition 2 of type 'Linux' and of size 2 GiB.</samp>
+Command (m for help): <kbd>t</kbd>
+Partition number (1,2, default 2): <kbd>2</kbd>
+Hex code or alias (type L to list all): <kbd>82</kbd>
+<samp>Changed type of partition 'Linux' to 'Linux swap / Solaris'.</samp>
+Command (m for help): <kbd>p</kbd>
+<samp>Device     Boot    Start      End  Sectors Size Id Type
+/dev/sdb1           2048 10487807 10485760   5G 83 Linux
+/dev/sdb2       10487808 14682111  4194304   2G 82 Linux swap / Solaris</samp>
+Command (m for help): <kbd>w</kbd>
+<samp>The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Syncing disks.</samp></pre>
+<p>첫 파티션의 <code>First sector</code>는 Enter로 기본값(2048)을 받았어요. <code>Last sector</code>에 <code>+5G</code>라고 쓰면 시작에서 5GiB 뒤까지라는 뜻이에요. 한 줄에 <code>+</code>와 크기, 단위 K, M, G를 써요. 둘째 파티션은 <code>t</code>로 종류를 82로 바꿔서 swap용이 됐어요. 마지막 <code>w</code>가 디스크에 기록했어요. 모든 파티션이 sector 숫자로 이어져서 첫 파티션의 End 다음 칸(10487808)이 둘째 파티션의 Start예요.</p>
+</figure>
+<!-- 확인: 프롬프트와 순서는 WSL의 디스크 이미지 파일로 fdisk(util-linux 2.39)를 돌려 맞춤. 2.37.4 문구와 sector 숫자는 문서 모양과 계산(5GiB=10485760 sectors)으로 맞춤 -->
+<p>파티션 테이블을 바꾼 직후에는 커널이 옛 테이블을 쓸 수 있어요. <code>partprobe</code>(또는 <code>partx -a</code>)를 돌리면 재부팅 없이 새 파티션이 <code>/dev/sdb1</code>로 보여요. 지울 때는 <code>d</code>를 누르고 번호를 말하면 되고 <code>w</code> 전까지는 취소할 수 있어요.</p>
+<figure class="ex">
+<figcaption>디스크 이미지에서 fdisk -l로 테이블 읽기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>fdisk -l disk.img</kbd>
+<samp>Disk disk.img: 100 MiB, 104857600 bytes, 204800 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: dos
+Disk identifier: 0x122cf990
+
+Device     Boot Start    End Sectors Size Id Type
+disk.img1        2048  63487   61440  30M 83 Linux
+disk.img2       63488 104447   40960  20M 82 Linux swap / Solaris</samp></pre>
+<p><code>fdisk -l</code>은 대화 없이 목록만 보여 줘요. 디스크 전체 크기, 섹터 크기 512바이트, 테이블 종류(<code>dos</code>가 MBR)가 위에 나와요. 파티션 크기는 Sectors 칸에 512를 곱한 값이에요. disk.img1은 61440 sectors라서 61440 x 512 = 31457280바이트, 즉 30MiB예요.</p>
+</figure>
+<p class="tip">fdisk 대화 명령을 맞히는 문제가 나와요. 새 파티션은 <code>n</code>, 삭제는 <code>d</code>, 종류 변경은 <code>t</code>, 목록은 <code>p</code>, 저장하고 종료는 <code>w</code>예요. <code>w</code>를 누르기 전에는 디스크가 안 바뀐다는 점도 물어요.</p>
+
+<h3 id="k6-4">gdisk와 parted<span class="sub">GPT 디스크와 2TB 넘는 디스크</span></h3>
+<p>MBR 파티션 테이블은 주 파티션을 4개까지, 디스크는 2TiB까지 다뤄요. 그보다 큰 디스크나 파티션을 더 많이 써야 하면 GPT를 써요. GPT는 파티션을 128개까지 만들 수 있고 UEFI 부팅과 같이 쓰여요. fdisk도 GPT를 다루지만 GPT 전용으로 만든 도구가 <code>gdisk</code>예요. 대화 명령은 fdisk와 거의 같아요. 새 GPT 테이블은 <code>o</code>(Proceed 물음에 y), 도움말은 <code>?</code>예요. 나머지 <code>n</code>, <code>d</code>, <code>p</code>, <code>t</code>, <code>w</code>, <code>q</code>는 fdisk와 똑같아요. 종류를 4자리 16진수로 적는 것이 다른 점이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>gdisk 종류 코드</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>8300</code></th><td>Linux filesystem</td></tr>
+<tr><th><code>8200</code></th><td>Linux swap</td></tr>
+<tr><th><code>8e00</code></th><td>Linux LVM</td></tr>
+<tr><th><code>fd00</code></th><td>Linux RAID</td></tr>
+<tr><th><code>ef00</code></th><td>EFI System(ESP)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>GPT 디스크의 gdisk -l</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>gdisk -l g.img</kbd>
+<samp>Disk g.img: 204800 sectors, 100.0 MiB
+Sector size (logical): 512 bytes
+Disk identifier (GUID): 624581D0-B28E-4685-A95A-DA36B63F3F35
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 204766
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 4029 sectors (2.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            2048           63487   30.0 MiB    8300  Linux filesystem
+   2           63488          202751   68.0 MiB    8300  Linux filesystem</samp></pre>
+<p><code>holds up to 128 entries</code>가 GPT의 파티션 최대 개수예요. 파티션 테이블이 sector 2에서 33까지 앞쪽에 있고 사본이 디스크 뒤쪽에도 있어서 한쪽이 망가져도 복구할 수 있어요. 파티션 번호는 1부터 순서대로 이어지고 MBR처럼 논리 파티션이 따로 없어요.</p>
+</figure>
+<p><code>parted</code>는 MBR과 GPT를 모두 다루고 명령을 바로 디스크에 적어요(<code>w</code>가 없어요). 대화 모드(<code>(parted)</code> 프롬프트)와 한 줄 명령 모드가 있어서 스크립트에 쓰기 좋아요. 한 줄로 써도 그 즉시 반영되니 실수하지 않게 주의해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>parted /dev/sdb print</code></th><td>파티션 테이블 보기(<code>parted -l</code>은 모든 디스크)</td></tr>
+<tr><th><code>parted /dev/sdb mklabel gpt</code></th><td>새 GPT 테이블(<code>msdos</code>면 MBR)</td></tr>
+<tr><th><code>parted /dev/sdb mkpart primary xfs 1MiB 10GiB</code></th><td>1MiB에서 10GiB까지 파티션. xfs는 종류 표시일 뿐이고 파일 시스템은 만들지 않음</td></tr>
+<tr><th><code>parted /dev/sdb rm 1</code></th><td>1번 파티션 삭제</td></tr>
+</tbody></table></div>
+<!-- 확인: WSL에 parted 없음, parted(8) man 페이지와 RHEL 9 문서 -->
+<div class="mix"><h4>fdisk와 gdisk와 parted</h4>
+<p>fdisk는 MBR 중심의 대화형이고 w를 눌러야 기록돼요. gdisk는 GPT 전용으로 같은 방식이에요. parted는 둘 다 다루고 명령이 입력 즉시 디스크에 적혀요. 어느 도구로 나누든 파티션 위에 파일 시스템을 만드는 일은 mkfs가 따로 해요.</p></div>
+
+<h3 id="k6-5">mkfs로 파일 시스템 만들기<span class="sub">파티션을 쓸 수 있는 상태로</span></h3>
+<p>파티션만 나눈 디스크는 빈 구역이에요. 파일 시스템(file system)은 파일 이름, 권한, 위치를 디스크에 정리하는 방식이고 이것을 만드는 일을 포맷이라고 해요. 파일 시스템이 있어야 파일을 저장해요. <code>mkfs -t 종류 장치</code>가 기본 형식인데 이 명령은 종류별 전용 명령(<code>mkfs.ext4</code>, <code>mkfs.xfs</code>)을 불러 줘요. 그래서 <code>mkfs -t ext4 /dev/sdb1</code>, <code>mkfs.ext4 /dev/sdb1</code>, <code>mke2fs -t ext4 /dev/sdb1</code>은 같은 일을 해요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>만드는 파일 시스템</th></tr></thead>
+<tbody>
+<tr><th><code>mkfs.ext2</code>, <code>mkfs.ext3</code>, <code>mkfs.ext4</code></th><td>ext 계열(<code>mke2fs</code>의 별명)</td></tr>
+<tr><th><code>mkfs.xfs</code></th><td>XFS. Rocky 9의 기본 파일 시스템</td></tr>
+<tr><th><code>mkfs.vfat</code>, <code>mkfs.fat</code></th><td>FAT(USB 메모리, EFI 파티션)</td></tr>
+<tr><th><code>mkfs.btrfs</code></th><td>Btrfs</td></tr>
+<tr><th><code>mkswap</code></th><td>swap 영역(파일 시스템 대신 swap 서명을 씀)</td></tr>
+</tbody></table></div>
+<p>ext4와 XFS는 둘 다 저널링 파일 시스템이에요. 저널링은 변경 내용을 저널에 먼저 기록해서 갑자기 전원이 꺼져도 저널만 다시 실행하면 일관성을 되찾아요. ext2는 저널이 없고 ext3는 ext2에 저널을 더한 파일 시스템이에요. ext4는 큰 파일과 큰 용량을 위해 extent 방식을 쓰고 XFS는 큰 파일과 병렬 입출력에 강해요.</p>
+<p>자주 쓰는 옵션은 <code>mke2fs</code>(ext 계열) 기준으로 외워요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>-t 종류</code></th><td>파일 시스템 종류(ext2, ext3, ext4)</td></tr>
+<tr><th><code>-b 크기</code></th><td>블록 크기(바이트). 1024, 2048, 4096</td></tr>
+<tr><th><code>-L 이름</code></th><td>볼륨 라벨</td></tr>
+<tr><th><code>-N 개수</code></th><td>inode 개수</td></tr>
+<tr><th><code>-i 바이트</code></th><td>inode 하나당 바이트 수(작으면 inode가 많아짐)</td></tr>
+<tr><th><code>-m 퍼센트</code></th><td>root용 예약 블록 비율(기본 5)</td></tr>
+<tr><th><code>-j</code></th><td>저널 만들기(ext3)</td></tr>
+<tr><th><code>-c</code></th><td>배드 블록 검사</td></tr>
+<tr><th><code>-F</code></th><td>강제(파일 이미지, 이미 쓰이는 장치에도 만듦)</td></tr>
+</tbody></table></div>
+<p>XFS는 이미 파일 시스템이 있는 장치에 만들 때 <code>-f</code>를 붙여 덮어써요. 라벨은 <code>-L</code>로 같아요.</p>
+<figure class="ex">
+<figcaption>mke2fs로 ext4 만들기와 만든 값 확인</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mke2fs -t ext4 -F -b 1024 -m 1 -L tmpdisk v.img</kbd>
+<samp>mke2fs 1.47.0 (5-Feb-2023)
+Creating filesystem with 32768 1k blocks and 8192 inodes
+Filesystem UUID: 09fca3d4-f306-4e53-bbdb-2914cc08afa7
+Superblock backups stored on blocks:
+	8193, 24577
+
+Allocating group tables: 0/4   done
+Writing inode tables: 0/4   done
+Creating journal (4096 blocks): done
+Writing superblocks and filesystem accounting information: 0/4   done</samp>
+user@ubuntu:~$ <kbd>dumpe2fs -h v.img 2>/dev/null | grep -E 'volume name|Inode count|Block count|Reserved block|Block size'</kbd>
+<samp>Filesystem volume name:   tmpdisk
+Inode count:              8192
+Block count:              32768
+Reserved block count:     327
+Block size:               1024</samp></pre>
+<p>32MiB 이미지에 1KiB 블록을 만들어서 블록이 32768개예요. 예약 블록은 <code>-m 1</code>이라 32768의 1%인 327개예요. 만들 때 inode가 8192개로 정해졌고 이 수는 나중에 늘릴 수 없어요. <code>Superblock backups</code>는 슈퍼블록의 복사본이 있는 블록 번호이고 원본이 상하면 이 사본으로 복구해요.</p>
+</figure>
+
+<h3 id="k6-6">inode와 블록, tune2fs<span class="sub">파일이 디스크에 놓이는 방식</span></h3>
+<p>ext 계열은 디스크를 블록(block)이라는 고정 크기 조각으로 나눠 써요. 블록 크기는 보통 4KiB이고 파일은 블록 단위로만 공간을 차지해요. 100바이트 파일도 블록 하나(4KiB)를 쓰고 5000바이트 파일은 블록 둘(8KiB)을 써요. 블록 안의 남는 공간은 다른 파일이 쓰지 못해요.</p>
+<p>inode는 파일의 <b>이름을 뺀 모든 정보</b>를 담은 기록이에요. 소유자, 권한, 크기, 시각, 링크 수, 데이터가 놓인 블록 위치가 들어 있어요. 파일 이름은 디렉터리가 inode 번호와 짝으로 적어 두고 있어요. 하드 링크가 같은 파일의 이름 둘이라는 점도 이 구조 덕분이에요. inode의 개수는 파일 시스템을 만들 때 정해져서 파일이 아주 많으면 용량이 남아도 inode가 먼저 바닥나 파일을 못 만들어요.</p>
+<figure class="ex">
+<figcaption>inode 번호, 링크 수, 블록 수 읽기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>touch i1; ln i1 i2; ls -li i1 i2</kbd>
+<samp>65514 -rw-r--r-- 2 user user 0 Dec 11 12:06 i1
+65514 -rw-r--r-- 2 user user 0 Dec 11 12:06 i2</samp>
+user@ubuntu:~$ <kbd>head -c 100 /dev/zero > small; du -k small; du -b small; ls -ls small</kbd>
+<samp>4	small
+100	small
+4 -rw-r--r-- 1 user user 100 Dec 11 12:06 small</samp>
+user@ubuntu:~$ <kbd>df -i /</kbd>
+<samp>Filesystem       Inodes IUsed    IFree IUse% Mounted on
+/dev/sdd       67108864 65522 67043342    1% /</samp></pre>
+<p>첫째 칸 65514가 inode 번호예요. i1과 i2가 같은 번호라 한 파일이고 링크 수 칸이 2예요. 100바이트 파일은 <code>du -k</code>로 4KiB를 차지하고 <code>du -b</code>는 파일 크기 그대로 100을 보여 줘요. <code>ls -s</code>의 첫 칸 4가 차지한 크기(KiB)예요. <code>df -i</code>는 inode 수를 보여 줘서 IUse%가 100%면 용량이 남아도 새 파일이 안 만들어져요.</p>
+</figure>
+<p>예약 블록은 root만 쓸 수 있게 남겨 둔 용량이에요. 일반 사용자가 디스크를 가득 채워도 root가 로그인해서 정리할 여지를 남기려는 장치예요. 기본이 5%라서 큰 데이터 디스크에서는 너무 많이 놀 수 있어요. 이런 값을 만들고 나서 바꾸는 도구가 <code>tune2fs</code>예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>tune2fs -l 장치</code></th><td>슈퍼블록 정보 보기(<code>dumpe2fs -h</code>와 같음)</td></tr>
+<tr><th><code>tune2fs -L 이름 장치</code></th><td>라벨 바꾸기(<code>e2label</code>도 같은 일)</td></tr>
+<tr><th><code>tune2fs -m 1 장치</code></th><td>예약 블록 비율을 1%로</td></tr>
+<tr><th><code>tune2fs -j 장치</code></th><td>저널을 더해 ext2를 ext3로</td></tr>
+<tr><th><code>tune2fs -c 30 장치</code></th><td>마운트 30번마다 검사하게</td></tr>
+<tr><th><code>tune2fs -O ^has_journal 장치</code></th><td>저널 기능을 끔(기능 이름 앞에 ^)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>tune2fs로 라벨과 예약 비율 바꾸기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>tune2fs -L newlabel v.img</kbd>
+<samp>tune2fs 1.47.0 (5-Feb-2023)</samp>
+user@ubuntu:~$ <kbd>tune2fs -m 5 v.img</kbd>
+<samp>tune2fs 1.47.0 (5-Feb-2023)
+Setting reserved blocks percentage to 5% (1638 blocks)</samp>
+user@ubuntu:~$ <kbd>tune2fs -l v.img | grep -E 'volume name|Reserved block count'</kbd>
+<samp>Filesystem volume name:   newlabel
+Reserved block count:     1638</samp></pre>
+<p>32768 블록의 5%는 1638.4라서 1638개가 돼요. 앞에서 1%였을 때 327이었던 값이 바뀐 것을 확인했어요.</p>
+</figure>
+<p class="tip">같은 목적의 명령 쌍을 묻는 꼴이에요. 파일 시스템 정보를 보는 것은 <code>tune2fs -l</code>이나 <code>dumpe2fs</code>이고 예약 블록은 <code>-m</code>, 라벨은 <code>-L</code>이에요. XFS에서는 <code>tune2fs</code>가 안 돼요. 라벨을 바꾸는 <code>xfs_admin -L</code>을 써요.</p>
+
+<h3 id="k6-7">mkswap, swapon, swapoff<span class="sub">swap 영역 만들고 켜고 끄기</span></h3>
+<p>swap은 메모리가 모자랄 때 쓰지 않는 메모리 내용을 잠시 옮겨 두는 디스크 영역이에요. 파티션이나 파일로 만들어요. 다른 파일 시스템처럼 마운트하지 않고 swap 전용 서명을 쓰는 <code>mkswap</code>으로 준비한 뒤 <code>swapon</code>으로 켜요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>mkswap 장치</code></th><td>swap 영역으로 만듦(파티션 종류는 82)</td></tr>
+<tr><th><code>swapon 장치</code></th><td>swap을 켬(<code>-a</code>는 fstab의 swap 모두)</td></tr>
+<tr><th><code>swapoff 장치</code></th><td>swap을 끔(<code>-a</code>는 모두)</td></tr>
+<tr><th><code>swapon --show</code></th><td>켜진 swap 목록(<code>swapon -s</code>, <code>cat /proc/swaps</code>도 같음)</td></tr>
+<tr><th><code>free -h</code></th><td>메모리와 swap 합계</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>mkswap으로 swap 만들기와 켜진 swap 확인</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mkswap sw</kbd>
+<samp>Setting up swapspace version 1, size = 16 MiB (16773120 bytes)
+no label, UUID=8f114a40-9207-4469-8e8b-135d3d60e0b9</samp>
+user@ubuntu:~$ <kbd>swapon --show; free -h | grep -i swap</kbd>
+<samp>NAME     TYPE      SIZE USED PRIO
+/dev/sdc partition   2G   0B   -2
+Swap:          2.0Gi          0B       2.0Gi</samp></pre>
+<p>mkswap은 크기와 UUID를 보여 줘요. 이 UUID를 fstab에 적을 수 있어요. <code>swapon --show</code>의 TYPE이 <code>partition</code>이면 파티션이고 파일이면 <code>file</code>이 나와요. PRIO는 우선순위예요. 켜진 영역이 여럿일 때 숫자가 큰 쪽부터 써요.</p>
+</figure>
+<!-- 확인: mkswap과 swapon --show, free는 실제 실행(WSL), 파일 이미지는 권한과 구멍 경고가 있어 경고 줄은 뺌. swapon으로 켜기는 root가 필요해 실행하지 않음 -->
+<p>부팅 때마다 swap을 켜려면 fstab에 <code>UUID=… none swap defaults 0 0</code>을 적어요. swap 파일은 <code>dd</code>나 <code>fallocate</code>로 만든 뒤 권한을 600으로 줘야 해요. 권한이 열려 있으면 mkswap이 경고해요. 크기는 RHEL 9 문서가 RAM 2GB 이하는 RAM의 2배, 2GB에서 8GB는 RAM과 같게, 8GB에서 64GB는 최소 4GB로 권해요.</p>
+
+<h3 id="k6-8">mount와 umount<span class="sub">파일 시스템을 디렉터리에 붙이기</span></h3>
+<p>리눅스에는 C: 같은 드라이브 문자가 없어요. 모든 파일 시스템이 하나의 디렉터리 트리 안에 있고 파일 시스템 하나를 트리의 한 디렉터리(마운트 지점)에 붙여야 접근해요. 이 일이 <code>mount</code>예요. 붙은 동안 그 마운트 지점의 원래 내용은 가려지고 파일 시스템 내용이 보여요. 마운트 지점은 미리 만들어 둔 빈 디렉터리를 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>mount</code></th><td>지금 마운트된 목록</td></tr>
+<tr><th><code>mount /dev/sdb1 /data</code></th><td>종류는 자동으로 알아내 붙임</td></tr>
+<tr><th><code>mount -t ext4 /dev/sdb1 /data</code></th><td>종류를 직접 말함(<code>-t</code>)</td></tr>
+<tr><th><code>mount -o ro /dev/sdb1 /data</code></th><td>옵션을 줌(<code>-o</code>), 읽기 전용</td></tr>
+<tr><th><code>mount -o remount,rw /</code></th><td>이미 붙은 것을 다시 붙여 옵션을 바꿈</td></tr>
+<tr><th><code>mount -o loop disc.iso /mnt</code></th><td>파일(ISO 등)을 루프 장치로 붙임</td></tr>
+<tr><th><code>mount -a</code></th><td>fstab에 적힌 것을 모두(noauto 제외)</td></tr>
+<tr><th><code>umount /data</code></th><td>마운트 해제. 마운트 지점이나 장치를 적음</td></tr>
+</tbody></table></div>
+<p>옵션 <code>-o</code>에는 쉼표로 이은 값을 줘요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>ro</code>, <code>rw</code></th><td>읽기 전용, 읽기와 쓰기</td></tr>
+<tr><th><code>sync</code>, <code>async</code></th><td>쓰기를 즉시 디스크에, 모았다가(기본)</td></tr>
+<tr><th><code>exec</code>, <code>noexec</code></th><td>실행 파일 실행 허용, 금지</td></tr>
+<tr><th><code>suid</code>, <code>nosuid</code></th><td>SetUID와 SetGID 허용, 무시</td></tr>
+<tr><th><code>dev</code>, <code>nodev</code></th><td>장치 파일 해석 허용, 금지</td></tr>
+<tr><th><code>auto</code>, <code>noauto</code></th><td><code>mount -a</code>와 부팅 때 자동 마운트, 안 함</td></tr>
+<tr><th><code>user</code>, <code>nouser</code></th><td>일반 사용자도 마운트 가능, 불가(기본)</td></tr>
+<tr><th><code>noatime</code>, <code>relatime</code></th><td>접근 시각을 안 갱신, 조건부 갱신(기본)</td></tr>
+<tr><th><code>usrquota</code>, <code>grpquota</code></th><td>사용자, 그룹 쿼터 켜기</td></tr>
+<tr><th><code>loop</code></th><td>파일을 장치처럼</td></tr>
+<tr><th><code>defaults</code></th><td>rw, suid, dev, exec, auto, nouser, async를 모두 줌</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>마운트 목록과 종류별로 걸러 보기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>mount -t ext4</kbd>
+<samp>/dev/sdd on / type ext4 (rw,relatime,discard,errors=remount-ro,data=ordered)</samp>
+user@ubuntu:~$ <kbd>findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS /</kbd>
+<samp>TARGET SOURCE   FSTYPE OPTIONS
+/      /dev/sdd ext4   rw,relatime,discard,errors=remount-ro,data=ordered</samp></pre>
+<p>줄 하나가 마운트 하나예요. <code>/dev/sdd on / type ext4 (옵션)</code>은 장치 /dev/sdd가 / 위치에 ext4로 읽기와 쓰기 가능하게 붙었다는 뜻이에요. 옵션 칸에 <code>rw</code>가 있어서 쓸 수 있어요. <code>-t</code>로 종류를 걸러서 보여 주기도 해요. <code>findmnt</code>는 같은 정보를 표로 보여 주는 명령이에요.</p>
+</figure>
+<p>해제는 <code>umount</code>이고 n이 하나예요. <code>unmount</code>는 없는 명령이에요. 어떤 프로세스가 그 마운트 안에서 파일을 열었거나 현재 디렉터리가 그 안에 있으면 <code>target is busy</code> 오류가 나요. 먼저 <code>cd /</code>로 벗어나고 그래도 안 되면 누가 쓰는지 찾아야 해요.</p>
+<figure class="ex">
+<figcaption>umount가 busy일 때 쓰는 사람 찾기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>umount /data</kbd>
+<samp>umount: /data: target is busy.</samp>
+[root@rocky ~]# <kbd>fuser -mv /data</kbd>
+<samp>                     USER        PID ACCESS COMMAND
+/data:               kim        4121 ..c.. bash
+                     lee        4388 F.... vim</samp>
+[root@rocky ~]# <kbd>lsof /data</kbd>
+<samp>COMMAND  PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+vim     4388  lee    4u   REG  253,2     4096   33 /data/memo.txt</samp>
+[root@rocky ~]# <kbd>umount /data</kbd></pre>
+<p><code>fuser -mv</code>는 마운트를 쓰는 프로세스와 사용자를 보여 줘요. kim은 bash의 현재 디렉터리(<code>c</code>)가 /data 안이고 lee는 vim으로 파일을 열었어요(<code>F</code>). <code>lsof</code>도 열려 있는 파일을 알려 줘요. 둘 다 끝내고 나서야 해제돼요. <code>fuser -km /data</code>는 쓰는 프로세스를 강제로 종료하는 명령이라 조심해서 써요. <code>umount -l</code>(lazy)은 일단 트리에서 떼고 쓰던 것이 끝나면 정리해요.</p>
+</figure>
+<!-- 확인: WSL에서 root가 아니라 umount, fuser 출력은 fuser(1), lsof(8) man 페이지 모양 -->
+
+<h3 id="k6-9">/etc/fstab과 마운트 목록 파일<span class="sub">부팅 때 자동으로 붙일 목록</span></h3>
+<p><code>/etc/fstab</code>은 부팅할 때 마운트할 파일 시스템 목록이에요. 한 줄이 하나이고 공백으로 나뉜 <b>여섯 칸</b>이에요. 이 파일이 없으면 부팅할 때마다 직접 mount를 쳐야 해요. <code>#</code>으로 시작하는 줄은 주석이에요.</p>
+<figure class="ex">
+<figcaption>Rocky 9의 /etc/fstab</figcaption>
+<pre class="run" data-tool="/etc/fstab"><span class="c"># 장치                                      지점   종류  옵션      dump pass</span>
+/dev/mapper/rl-root                         /      xfs   defaults  0 0
+UUID=3f6b0b0e-6e0d-4d6c-9f55-8f2a1a1d5c21   /boot  xfs   defaults  0 0
+/dev/mapper/rl-swap                         none   swap  defaults  0 0
+UUID=a1b2c3d4-0000-4e6f-8a9b-1c2d3e4f5a6b   /data  ext4  defaults,usrquota  0 2</pre>
+<p>첫 칸은 장치예요. <code>/dev/…</code> 경로, <code>UUID=</code>, <code>LABEL=</code> 셋 중 어느 꼴이든 돼요. 둘째 칸은 마운트 지점이고 swap은 지점이 없어서 <code>none</code>을 적어요. 셋째 칸은 파일 시스템 종류예요. 넷째 칸은 옵션이고 쉼표로 이어요. 마지막 두 칸은 숫자예요.</p>
+</figure>
+<!-- 확인: WSL에 Rocky fstab 없음, fstab(5) man 페이지와 RHEL 9 문서 모양. UUID 값은 예시용 -->
+<div class="tbl"><table>
+<thead><tr><th>칸</th><th>이름</th><th>값</th></tr></thead>
+<tbody>
+<tr><th>1</th><td>장치(file system)</td><td><code>/dev/sdb1</code>, <code>UUID=…</code>, <code>LABEL=…</code>, <code>/dev/mapper/…</code></td></tr>
+<tr><th>2</th><td>마운트 지점</td><td>디렉터리 경로. swap은 <code>none</code></td></tr>
+<tr><th>3</th><td>파일 시스템 종류</td><td><code>xfs</code>, <code>ext4</code>, <code>swap</code>, <code>vfat</code>, <code>nfs</code>…</td></tr>
+<tr><th>4</th><td>마운트 옵션</td><td><code>defaults</code>, <code>ro</code>, <code>noexec</code>, <code>usrquota</code>…</td></tr>
+<tr><th>5</th><td>dump 여부</td><td><code>0</code> 백업 안 함, <code>1</code> dump 명령 백업 대상</td></tr>
+<tr><th>6</th><td>fsck 순서(pass)</td><td><code>0</code> 검사 안 함, <code>1</code> 가장 먼저(루트), <code>2</code> 그다음</td></tr>
+</tbody></table></div>
+<p>여섯째 칸이 같은 번호인 파일 시스템은 같은 때 검사하고(서로 다른 디스크면 병렬) 번호가 작을수록 먼저 검사해요. 루트 파일 시스템만 1이고 나머지는 2를 써요. XFS는 부팅 때 fsck로 검사하지 않아서 RHEL 계열 fstab에는 0이 줄줄이 나와요. 다섯째 칸은 옛 백업 도구 <code>dump</code>가 읽는 값이라서 요즘은 거의 0이에요.</p>
+<p>fstab을 고친 뒤에는 <code>mount -a</code>로 오류부터 확인해요. 적은 장치가 없거나 UUID가 틀리면 다음 부팅에서 부팅이 멈추고 비상 모드로 떨어질 수 있어요. 새로 UUID를 확인하는 도구는 <code>blkid</code>예요. 편집한 뒤 <code>systemctl daemon-reload</code>를 하라는 안내가 뜨기도 해요.</p>
+<p>지금 마운트된 목록을 읽는 파일이 두 가지 더 있어요. <code>/proc/mounts</code>는 커널이 실시간으로 보여 주는 목록이에요. 옛날 <code>/etc/mtab</code>은 mount 명령이 직접 적던 파일인데 지금은 <code>/proc/self/mounts</code>로 가는 심볼릭 링크예요. 그래서 둘의 내용은 같고 마운트와 해제를 하면 바로 바뀌어요. fstab과 달리 <b>지금의 상태</b>를 보여 주는 파일이에요.</p>
+<figure class="ex">
+<figcaption>/proc/mounts 한 줄 읽기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>grep ' / ' /proc/mounts</kbd>
+<samp>/dev/sdd / ext4 rw,relatime,discard,errors=remount-ro,data=ordered 0 0</samp></pre>
+<p>fstab과 똑같이 여섯 칸이에요. 장치, 마운트 지점, 종류, 옵션, 그리고 dump와 pass는 항상 0으로 채워져 있어요. fstab이 &ldquo;앞으로 이렇게 붙여라&rdquo;이고 /proc/mounts는 &ldquo;지금 이렇게 붙었다&rdquo;예요.</p>
+</figure>
+<div class="mix"><h4>/etc/fstab과 /etc/mtab(/proc/mounts)</h4>
+<p>fstab은 사람이 쓰는 설정이라서 부팅 때 읽혀요. mtab과 /proc/mounts는 시스템이 쓰는 현재 상태 목록이라서 손으로 고치지 않아요. 부팅 때 마운트가 안 되는 이유를 찾을 때는 fstab을, 지금 뭐가 붙어 있는지 볼 때는 mount나 /proc/mounts를 봐요.</p></div>
+
+<h3 id="k6-10">df와 du<span class="sub">남은 용량과 쓴 용량 보기</span></h3>
+<p><code>df</code>(disk free)는 <b>파일 시스템 단위</b>로 전체 크기, 쓴 양, 남은 양을 보여 줘요. <code>du</code>(disk usage)는 <b>디렉터리나 파일 단위</b>로 차지한 양을 더해요. 같은 용량을 서로 다른 쪽에서 보는 도구예요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>df -h</code></th><td>사람이 읽기 쉬운 단위(K, M, G)</td></tr>
+<tr><th><code>df -T</code></th><td>파일 시스템 종류 칸을 더함</td></tr>
+<tr><th><code>df -i</code></th><td>용량 대신 inode 사용량</td></tr>
+<tr><th><code>df -k</code></th><td>1KiB 단위(기본)</td></tr>
+<tr><th><code>df 경로</code></th><td>그 경로가 든 파일 시스템만</td></tr>
+<tr><th><code>du -s 경로</code></th><td>하위를 합친 총합만(summarize)</td></tr>
+<tr><th><code>du -h 경로</code></th><td>읽기 쉬운 단위</td></tr>
+<tr><th><code>du --max-depth=1</code>, <code>du -d 1</code></th><td>한 단계 아래까지만 나눠서</td></tr>
+<tr><th><code>du -a</code></th><td>디렉터리뿐 아니라 파일도 모두</td></tr>
+<tr><th><code>du -c</code></th><td>맨 끝에 총합 줄 더함</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>df -hT로 파일 시스템 보기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>df -hT /</kbd>
+<samp>Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/sdd       ext4 1007G  5.2G  951G   1% /</samp></pre>
+<p>칸이 일곱이에요. 장치, 종류(<code>-T</code>), 전체 크기, 쓴 양, 남은 양, 사용률, 마운트 위치예요. 쓴 양 5.2G와 남은 양 951G를 합치면 전체 1007G에 안 맞아요. 예약 블록과 파일 시스템 관리 영역이 빠졌기 때문이에요. 사용률은 쓴 양을 (쓴 양 + 남은 양)으로 나눠 올림해서 보여 줘요.</p>
+</figure>
+<figure class="ex">
+<figcaption>du로 디렉터리별 크기 보기</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>du -sh dd; du -h dd</kbd>
+<samp>3.1M	dd
+1.1M	dd/a
+2.1M	dd/b
+3.1M	dd</samp>
+user@ubuntu:~$ <kbd>du --max-depth=1 -h dd</kbd>
+<samp>1.1M	dd/a
+2.1M	dd/b
+3.1M	dd</samp></pre>
+<p>dd 안에 1MiB 파일(a)과 2MiB 파일(b)을 뒀는데 1.1M, 2.1M으로 나와요. 디렉터리 자체가 차지하는 블록이 더해져서 그래요. <code>-s</code>는 총합 한 줄만 보여 주고 <code>-h</code>만 쓰면 아래 디렉터리까지 줄마다 보여 줘요. 같은 명령을 <code>--max-depth=1</code>로 제한하면 바로 아래 단계만 나와요.</p>
+</figure>
+<div class="mix"><h4>df와 du</h4>
+<p>df는 파일 시스템 전체의 남은 용량을 묻는 명령이고 du는 어느 디렉터리가 용량을 먹는지 찾는 명령이에요. 둘의 숫자가 다를 수 있어요. 삭제했는데 프로그램이 아직 열고 있는 파일은 du에는 안 잡히고 df에는 쓴 양으로 남아요. 프로그램을 재시작하면 맞아져요.</p></div>
+<p class="tip">&ldquo;디스크가 가득 찼을 때 어느 디렉터리가 큰지 찾는&rdquo; 문제는 <code>du</code>이고 &ldquo;파일 시스템의 남은 용량&rdquo;은 <code>df</code>예요. inode가 부족한 상황을 보는 옵션은 <code>df -i</code>예요.</p>
+
+<h3 id="k6-11">fsck, e2fsck, xfs_repair<span class="sub">고장난 파일 시스템 점검과 복구</span></h3>
+<p>전원이 갑자기 꺼지거나 디스크가 상하면 파일 시스템의 기록이 서로 어긋나요. <code>fsck</code>(file system check)가 이 어긋남을 찾아 고쳐요. fsck는 종류별 전용 도구를 불러 주는 겉껍데기예요. ext 계열은 <code>e2fsck</code>, XFS는 <code>xfs_repair</code>가 실제로 일해요. <b>마운트를 해제한 상태</b>에서 돌려야 해요. 마운트된 파일 시스템을 검사하면 검사 중에 내용이 바뀌어 오히려 망가질 수 있어요.</p>
+<div class="tbl"><table>
+<thead><tr><th>옵션</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><th><code>-y</code></th><td>묻는 말에 모두 yes(자동으로 고침)</td></tr>
+<tr><th><code>-n</code></th><td>아무것도 고치지 않고 읽기만(모두 no)</td></tr>
+<tr><th><code>-p</code>, <code>-a</code></th><td>안전한 것만 자동으로 고침(부팅 때 쓰는 방식)</td></tr>
+<tr><th><code>-f</code></th><td>깨끗해 보여도 강제로 검사</td></tr>
+<tr><th><code>-t 종류</code></th><td>종류를 직접 지정(fsck)</td></tr>
+<tr><th><code>-A</code></th><td>fstab에 적힌 파일 시스템을 pass 순서대로 모두 검사(fsck)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>e2fsck가 거치는 다섯 단계</figcaption>
+<pre class="run" data-tool="터미널">user@ubuntu:~$ <kbd>e2fsck -fn v.img</kbd>
+<samp>e2fsck 1.47.0 (5-Feb-2023)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+newlabel: 11/8192 files (0.0% non-contiguous), 6938/32768 blocks</samp></pre>
+<p>다섯 단계는 inode와 블록과 크기(1), 디렉터리 구조(2), 디렉터리 연결(3), 참조 수(링크 수, 4), 그룹 요약 정보(5)예요. 마지막 줄은 inode 11개를 쓰고 블록 6938개를 쓴다는 뜻이에요. <code>-n</code>이라 아무것도 고치지 않았어요. 고쳐야 할 것이 있으면 단계 중간에 메시지가 나오고 연결이 끊긴 파일은 파일 시스템 맨 위 <code>lost+found</code>에 inode 번호 이름(<code>#12345</code>)으로 모여요.</p>
+</figure>
+<p>e2fsck가 끝나고 돌려주는 종료 코드도 읽혀요. 0은 오류 없음, 1은 오류를 고쳤음, 2는 고쳤으니 재부팅하라는 뜻, 4는 고치지 못한 오류가 남음, 8은 실행 오류예요. XFS는 <code>xfs_repair /dev/sdb1</code>(마운트 해제 상태)이고 <code>-n</code>은 고치지 않고 읽기만이에요. XFS는 부팅 때 자동 검사를 하지 않고 <code>fsck.xfs</code>는 아무것도 하지 않아요. 고장이 나면 직접 xfs_repair를 돌려요.</p>
+<p>저널링 파일 시스템은 비정상 종료 뒤에 저널만 다시 실행해서 금방 마운트돼요. 그래서 전체 fsck가 필요한 경우는 줄었어요. 루트 파일 시스템은 사용 중에는 해제할 수 없어서 복구 모드나 설치 USB로 부팅해서 검사해요. 다음 부팅에 검사하게 하려면 <code>touch /forcefsck</code>를 쓰던 방식이 옛 문서에 있어요.</p>
+<p>XFS를 관리하는 전용 도구도 알아 둬요. <code>xfs_info 마운트지점</code>은 블록 크기와 그룹 수 같은 구조를 보여 주고 <code>xfs_growfs</code>는 마운트한 채로 늘려요. <code>xfs_admin -L 이름 장치</code>는 라벨을 바꾸는데 마운트를 해제한 상태에서 해요. 백업과 복원은 <code>xfsdump</code>와 <code>xfsrestore</code>가 맡아요.</p>
+<p class="tip">마운트 해제 상태에서 돌려야 한다는 점이 문장 옳고 그름으로 나와요. 종류별 복구 명령은 ext 계열 <code>e2fsck</code>(또는 <code>fsck.ext4</code>), XFS <code>xfs_repair</code>예요. 인식된 옵션은 <code>-y</code>(자동 yes)와 <code>-n</code>(읽기만)이에요.</p>
+
+<h3 id="k6-12">디스크 쿼터<span class="sub">사용자와 그룹마다 쓸 수 있는 용량 정하기</span></h3>
+<p>디스크 쿼터(disk quota)는 사용자나 그룹이 파일 시스템에서 쓸 수 있는 용량(블록 수)과 파일 개수(inode 수)를 제한해요. 쿼터가 없으면 한 사용자가 디스크를 다 채워서 모두가 못 쓰게 돼요. 제한은 두 종류예요.</p>
+<ul>
+<li>소프트 한도(soft limit)는 넘을 수 있지만 경고를 받아요. 유예 기간(grace period, 기본 7일) 안에 줄여야 해요. 기간이 지나면 소프트 한도가 하드 한도처럼 막아요.</li>
+<li>하드 한도(hard limit)는 절대 넘을 수 없어요. 넘으려는 쓰기는 거절돼요.</li>
+</ul>
+<p>ext4는 파일 시스템에 쿼터 옵션을 주고 쿼터 파일을 만든 뒤 켜는 순서로 해요. 단계가 길어서 순서를 묻는 문제가 나와요.</p>
+<ol class="steps">
+<li><code>/etc/fstab</code> 옵션 칸에 <code>usrquota</code>(사용자), <code>grpquota</code>(그룹)를 적어요.</li>
+<li><code>mount -o remount /data</code>로 새 옵션을 적용해요.</li>
+<li><code>quotacheck -cug /data</code>로 쿼터 파일(<code>aquota.user</code>, <code>aquota.group</code>)을 만들어요. <code>-c</code> 생성, <code>-u</code> 사용자, <code>-g</code> 그룹이에요.</li>
+<li><code>edquota -u kim</code>으로 사용자별 한도를 편집기로 정해요.</li>
+<li><code>quotaon -v /data</code>로 쿼터를 켜요.</li>
+<li><code>repquota -a</code>나 <code>quota -u kim</code>으로 사용 현황을 봐요.</li>
+</ol>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>quotacheck</code></th><td>사용량을 세어 쿼터 파일을 만들고 고침(<code>-a</code> 모두, <code>-v</code> 자세히, <code>-m</code> 읽기 전용 재마운트 안 함)</td></tr>
+<tr><th><code>edquota -u 사용자</code></th><td>사용자 한도 편집(<code>-g 그룹</code>, <code>-t</code> 유예 기간, <code>-p 기준 사용자</code> 한도 복사)</td></tr>
+<tr><th><code>setquota -u 사용자 소프트 하드 0 0 파일시스템</code></th><td>편집기 없이 한 줄로 설정</td></tr>
+<tr><th><code>quotaon</code>, <code>quotaoff</code></th><td>쿼터 켜기, 끄기(<code>-a</code> 모두)</td></tr>
+<tr><th><code>quota -u 사용자</code></th><td>한 사용자의 사용량과 한도(<code>-g 그룹</code>)</td></tr>
+<tr><th><code>repquota -a</code></th><td>모든 사용자 현황 보고서</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>edquota 편집 화면에서 kim의 한도 정하기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>edquota -u kim</kbd>
+<samp>Disk quotas for user kim (uid 1001):
+  Filesystem                   blocks       soft       hard     inodes     soft     hard
+  /dev/sdb1                         0      50000      60000          0        0        0</samp>
+[root@rocky ~]# <kbd>quota -u kim</kbd>
+<samp>Disk quotas for user kim (uid 1001):
+     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
+      /dev/sdb1       0   50000   60000               0       0       0        </samp></pre>
+<p>edquota는 편집기를 열어 이 표를 보여 줘요. <code>blocks</code> 칸은 지금 쓰는 양이고 <b>1KiB 단위</b>예요. soft에 50000, hard에 60000을 적으면 소프트 한도가 약 48.8MiB, 하드 한도가 약 58.6MiB예요. 파일 개수(inodes) 칸의 0은 제한 없음이에요. 저장하고 나오면 설정되고 <code>quota -u</code>로 확인해요.</p>
+</figure>
+<figure class="ex">
+<figcaption>repquota로 한도를 넘은 사용자 찾기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>repquota -a</kbd>
+<samp>*** Report for user quotas on device /dev/sdb1
+Block grace time: 7days; Inode grace time: 7days
+                        Block limits                File limits
+User            used    soft    hard  grace    used  soft  hard  grace
+----------------------------------------------------------------------
+root      --       0       0       0              3     0     0
+kim       +-   55000   50000   60000  6days      12     0     0
+lee       --    8000   50000   60000              5     0     0       </samp></pre>
+<p>kim은 55000KiB를 써서 소프트 한도 50000을 넘었어요. 그래서 상태 칸이 <code>+-</code>이고 grace가 6days로 줄어들고 있어요. 하드 한도 60000까지는 5000이 남았어요. 6일 안에 줄이지 않으면 소프트 한도가 막는 선이 돼요. lee는 한도 밑이라 <code>--</code>예요.</p>
+</figure>
+<!-- 확인: WSL에 quota 없음, edquota(8), repquota(8), quota(1) man 페이지와 RHEL 9 문서 출력 모양 -->
+<p>XFS는 쿼터 방식이 달라요. 마운트 옵션을 <code>usrquota</code>(또는 <code>uquota</code>), <code>grpquota</code>(<code>gquota</code>), <code>prjquota</code>(<code>pquota</code>)로 주는데 <b>마운트 때 줘야</b> 해요. remount로는 켜지지 않아요. 한도는 <code>xfs_quota</code>로 정해요. <code>quotacheck</code>와 <code>edquota</code>는 XFS에 쓰지 않아요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>xfs_quota -x -c 'limit bsoft=50m bhard=60m kim' /data</code></th><td>kim의 블록 소프트 50MB, 하드 60MB</td></tr>
+<tr><th><code>xfs_quota -x -c 'report -h' /data</code></th><td>현황 보고(사람이 읽는 단위)</td></tr>
+<tr><th><code>xfs_quota -x -c 'state' /data</code></th><td>쿼터 켜짐 상태</td></tr>
+</tbody></table></div>
+<p class="tip">쿼터 절차는 순서 문제로 나와요. fstab 옵션(<code>usrquota</code>, <code>grpquota</code>), <code>quotacheck</code>, <code>edquota</code>, <code>quotaon</code> 순서예요. 후기에 <code>usrquota</code>가 따로 보기로 나왔다는 말이 있어요. 소프트와 하드 중 유예 기간이 붙는 쪽은 소프트예요.</p>
+
+<h3 id="k6-13">RAID<span class="sub">디스크 여럿을 하나처럼 묶는 방법</span></h3>
+<p>RAID(Redundant Array of Independent Disks)는 디스크 여러 개를 묶어 하나처럼 쓰는 기술이에요. 목적은 속도를 높이거나(스트라이핑) 디스크가 하나 고장나도 데이터를 지키거나(미러링, 패리티) 둘 다 얻는 거예요. 묶는 방식에 따라 레벨이 나뉘어요. 세 가지 기본 방법을 먼저 알아야 해요.</p>
+<ul>
+<li>스트라이핑(striping)은 데이터를 조각내 여러 디스크에 번갈아 써서 속도를 높여요. 안전장치는 없어요.</li>
+<li>미러링(mirroring)은 같은 데이터를 두 디스크 이상에 똑같이 써요. 한 디스크가 고장나도 다른 쪽에 남아요.</li>
+<li>패리티(parity)는 데이터 조각에서 계산한 검사 값을 따로 써 둬요. 디스크 하나가 사라지면 남은 조각과 패리티로 되살려요.</li>
+</ul>
+<div class="tbl"><table>
+<thead><tr><th>레벨</th><th>방식</th><th>최소 디스크</th><th>가용 용량(디스크 n개, 크기 S)</th><th>견디는 고장</th></tr></thead>
+<tbody>
+<tr><th>RAID 0</th><td>스트라이핑</td><td>2</td><td>n x S</td><td>없음(하나만 고장나도 전부 잃음)</td></tr>
+<tr><th>RAID 1</th><td>미러링</td><td>2</td><td>S(디스크 둘이면 절반)</td><td>n-1개</td></tr>
+<tr><th>RAID 5</th><td>스트라이핑 + 분산 패리티</td><td>3</td><td>(n-1) x S</td><td>1개</td></tr>
+<tr><th>RAID 6</th><td>스트라이핑 + 이중 패리티</td><td>4</td><td>(n-2) x S</td><td>2개</td></tr>
+<tr><th>RAID 10 (1+0)</th><td>미러 묶음을 스트라이핑</td><td>4</td><td>n x S / 2</td><td>미러 쌍마다 1개씩(보장은 1개)</td></tr>
+</tbody></table></div>
+<p>용량이 다른 디스크를 섞으면 가장 작은 디스크 크기가 기준이 돼요. 1TB 셋과 500GB 하나를 RAID 5로 묶으면 모두 500GB로 보고 (4-1) x 500GB = 1500GB예요.</p>
+<ol class="steps">
+<li>RAID 0은 모든 디스크 용량을 쓰니까 2TB 디스크 넷이면 4 x 2 = 8TB예요.</li>
+<li>RAID 1 디스크 둘이면 한쪽 용량 2TB만 써요.</li>
+<li>RAID 5 디스크 넷은 패리티로 하나 분량을 쓰므로 (4-1) x 2 = 6TB예요.</li>
+<li>RAID 6 디스크 넷은 패리티 둘이라 (4-2) x 2 = 4TB예요.</li>
+<li>RAID 10 디스크 넷은 절반이 미러라서 4 x 2 / 2 = 4TB예요.</li>
+</ol>
+<p>같은 2TB 디스크 넷으로 레벨마다 용량이 8, 2(둘만 쓰면), 6, 4, 4TB로 달라요. 용량 효율은 RAID 5가 (n-1)/n이라서 디스크가 많을수록 높아져요. 5개 x 4TB면 16TB(80%), 8개 x 1TB면 7TB(88%)예요. RAID 6은 6개 x 1TB면 4TB예요.</p>
+<div class="mix"><h4>RAID 5와 RAID 6</h4>
+<p>둘 다 패리티를 디스크에 나눠 쓰는데 RAID 5는 패리티 하나분(디스크 1개가 빠짐, 고장 1개 견딤)이고 RAID 6은 둘(디스크 2개가 빠짐, 고장 2개 견딤)이에요. 그래서 같은 디스크 수에서 RAID 6의 용량이 디스크 하나만큼 더 작아요. 최소 디스크도 3과 4로 달라요.</p></div>
+<div class="mix"><h4>RAID 1과 RAID 10</h4>
+<p>RAID 1은 디스크 둘이 서로 복사본이에요. RAID 10은 미러 쌍을 만들고 그 쌍들을 스트라이핑해서 속도와 안전을 둘 다 얻는 대신 용량이 절반이에요. 순서를 바꿔 스트라이핑을 먼저 하고 미러링을 하는 RAID 01도 있지만 고장 때 복구 범위가 커서 보통 RAID 10을 써요.</p></div>
+<p>속도는 이렇게 달라요. RAID 0은 읽기와 쓰기가 모두 가장 빨라요. RAID 1은 읽기가 빨라지고 쓰기는 한 디스크와 비슷해요. RAID 5와 6은 쓸 때마다 패리티를 계산해 다시 써야 해서 읽기보다 쓰기가 느려요. RAID 10은 읽기와 쓰기 모두 빠르고 안전해요. RAID는 고장에 대비하는 장치이지 백업이 아니에요. 파일을 실수로 지우면 미러링된 디스크에서도 똑같이 사라져요.</p>
+<div class="try">
+<p>2TB 디스크 6개로 RAID 5와 RAID 6, RAID 10을 만들 때 가용 용량을 각각 구하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> RAID 5는 10TB, RAID 6은 8TB, RAID 10은 6TB</p>
+<ol class="steps">
+<li>RAID 5는 (6-1) x 2 = 10TB예요.</li>
+<li>RAID 6은 (6-2) x 2 = 8TB예요.</li>
+<li>RAID 10은 6 x 2 / 2 = 6TB예요(디스크 수가 짝수라 가능해요).</li>
+</ol>
+</details>
+</div>
+
+<h3 id="k6-14">mdadm<span class="sub">리눅스 소프트웨어 RAID 명령</span></h3>
+<p>RAID 컨트롤러 카드 없이 커널이 RAID를 하는 방식이 소프트웨어 RAID이고 이를 관리하는 명령이 <code>mdadm</code>이에요. 만든 배열은 <code>/dev/md0</code>, <code>/dev/md1</code> 같은 장치로 보여요. 재료 파티션의 종류는 <code>fd</code>(Linux raid autodetect)를 흔히 써요.</p>
+<div class="tbl"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><th><code>mdadm --create /dev/md0 --level=5 --raid-devices=3 /dev/sdb1 /dev/sdc1 /dev/sdd1</code></th><td>RAID 5 배열 만들기(<code>-C</code>, <code>-l</code>, <code>-n</code>으로 줄여 씀)</td></tr>
+<tr><th><code>cat /proc/mdstat</code></th><td>배열 상태 한눈에</td></tr>
+<tr><th><code>mdadm --detail /dev/md0</code></th><td>자세한 정보(<code>-D</code>)</td></tr>
+<tr><th><code>mdadm /dev/md0 --fail /dev/sdc1</code></th><td>디스크를 고장으로 표시(<code>-f</code>)</td></tr>
+<tr><th><code>mdadm /dev/md0 --remove /dev/sdc1</code></th><td>배열에서 빼기(<code>-r</code>)</td></tr>
+<tr><th><code>mdadm /dev/md0 --add /dev/sde1</code></th><td>새 디스크 더하기(<code>-a</code>), 자동으로 재구성(rebuild)</td></tr>
+<tr><th><code>mdadm --detail --scan >> /etc/mdadm.conf</code></th><td>부팅 때 배열을 알아보도록 설정 저장</td></tr>
+<tr><th><code>mdadm --stop /dev/md0</code></th><td>배열 멈춤(<code>-S</code>)</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>RAID 5 만들고 /proc/mdstat로 확인하기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>mdadm --create /dev/md0 --level=5 --raid-devices=3 /dev/sdb1 /dev/sdc1 /dev/sdd1</kbd>
+<samp>mdadm: Defaulting to version 1.2 metadata
+mdadm: array /dev/md0 started.</samp>
+[root@rocky ~]# <kbd>cat /proc/mdstat</kbd>
+<samp>Personalities : [raid6] [raid5] [raid4]
+md0 : active raid5 sdd1[3] sdc1[1] sdb1[0]
+      20955136 blocks super 1.2 level 5, 512k chunk, algorithm 2 [3/3] [UUU]
+
+unused devices: &lt;none&gt;</samp>
+[root@rocky ~]# <kbd>mkfs.xfs /dev/md0; mount /dev/md0 /data</kbd></pre>
+<p><code>level 5</code>가 RAID 5, 디스크가 셋이고 <code>[3/3]</code>은 필요한 디스크 3개 중 3개가 정상이라는 뜻이에요. <code>[UUU]</code>의 U는 정상(up)이고 디스크 하나가 빠지면 <code>[U_U]</code>처럼 밑줄이 나와요. 10GiB 파티션 셋을 묶었는데 블록이 약 20GiB(20955136KiB)라서 (3-1) x 10 = 20GiB로 계산한 가용 용량과 맞아요. 만든 <code>/dev/md0</code> 위에 mkfs로 파일 시스템을 만들어 붙여 써요.</p>
+</figure>
+<!-- 확인: WSL에 mdadm 없음, mdadm(8) man 페이지 모양. 블록 수는 10GiB 파티션 셋 기준 계산으로 맞춤 -->
+<p>디스크가 고장나면 <code>--fail</code>로 표시하고 <code>--remove</code>로 빼고 새 디스크를 <code>--add</code>해요. 새 디스크가 들어오면 남은 디스크로 내용을 다시 계산해서 채워요. 이 과정이 재구성(rebuild)이고 /proc/mdstat에 진행률이 나와요. 재구성이 끝나기 전에 디스크가 하나 더 고장나면 RAID 5는 데이터를 잃어요.</p>
+
+<h3 id="k6-15">LVM<span class="sub">디스크 크기를 늘리고 줄일 수 있는 논리 볼륨</span></h3>
+<p>파티션은 만들 때 크기를 정하면 바꾸기 어려워요. 논리 볼륨 관리자(Logical Volume Manager, LVM)는 디스크를 한 덩어리 저장 공간으로 묶고 필요한 만큼 잘라서 쓰게 해요. 크기를 나중에 바꾸거나 디스크를 추가해 공간을 늘릴 수 있어요. LVM은 계층 세 개로 이루어져요.</p>
+<div class="tbl"><table>
+<thead><tr><th>구성</th><th>이름</th><th>뜻</th><th>만드는 명령</th><th>보는 명령</th></tr></thead>
+<tbody>
+<tr><th>PV</th><td>Physical Volume(물리 볼륨)</td><td>LVM이 쓰도록 준비한 파티션이나 디스크</td><td><code>pvcreate</code></td><td><code>pvdisplay</code>, <code>pvs</code></td></tr>
+<tr><th>VG</th><td>Volume Group(볼륨 그룹)</td><td>PV 여럿을 묶은 저장 공간 덩어리</td><td><code>vgcreate</code>, <code>vgextend</code></td><td><code>vgdisplay</code>, <code>vgs</code></td></tr>
+<tr><th>LV</th><td>Logical Volume(논리 볼륨)</td><td>VG에서 잘라 낸, 파일 시스템을 올리는 단위</td><td><code>lvcreate</code>, <code>lvextend</code></td><td><code>lvdisplay</code>, <code>lvs</code></td></tr>
+<tr><th>PE</th><td>Physical Extent</td><td>VG를 나누는 최소 단위. 기본 4MiB</td><td>vgcreate의 <code>-s</code></td><td><code>vgdisplay</code></td></tr>
+<tr><th>LE</th><td>Logical Extent</td><td>LV를 이루는 단위. 크기는 PE와 같음</td><td></td><td><code>lvdisplay</code></td></tr>
+</tbody></table></div>
+<p>흐름은 파티션을 PV로 바꾸고, PV 여럿을 VG에 모으고, VG에서 LV를 잘라 내고, LV에 파일 시스템을 만들어 마운트하는 순서예요. LV의 장치 이름은 <code>/dev/VG이름/LV이름</code>이에요. 같은 장치가 <code>/dev/mapper/VG이름-LV이름</code>으로도 보여요. 용량 계산은 PE 단위로 이뤄져서 LV 크기는 PE 크기의 배수로 올림돼요. PE가 4MiB일 때 10GiB는 2560개예요.</p>
+<figure class="ex">
+<figcaption>PV, VG, LV를 차례로 만들고 마운트하기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>pvcreate /dev/sdb1 /dev/sdc1</kbd>
+<samp>  Physical volume "/dev/sdb1" successfully created.
+  Physical volume "/dev/sdc1" successfully created.</samp>
+[root@rocky ~]# <kbd>vgcreate vg_data /dev/sdb1 /dev/sdc1</kbd>
+<samp>  Volume group "vg_data" successfully created</samp>
+[root@rocky ~]# <kbd>lvcreate -L 5G -n lv_web vg_data</kbd>
+<samp>  Logical volume "lv_web" created.</samp>
+[root@rocky ~]# <kbd>mkfs.xfs /dev/vg_data/lv_web; mkdir /web; mount /dev/vg_data/lv_web /web</kbd>
+[root@rocky ~]# <kbd>vgs</kbd>
+<samp>  VG      #PV #LV #SN Attr   VSize  VFree
+  vg_data   2   1   0 wz--n- 19.99g 14.99g</samp></pre>
+<p>10GiB 파티션 두 개를 PV로 만들었어요. VG vg_data는 PV 둘을 합친 공간이에요. 한 PV가 2560개 PE에서 안쪽 관리 영역 1개를 빼서 2559개 PE이고 둘이면 5118 x 4MiB = 약 19.99GiB예요. 5GiB 크기의 LV는 PE 1280개(5 x 1024 / 4)를 쓰고 남은 VFree는 (5118-1280) x 4MiB = 약 14.99GiB예요. <code>-L</code>은 크기를 적고 <code>-n</code>은 LV 이름이에요.</p>
+</figure>
+<!-- 확인: WSL에 lvm2 없음, lvm 문서와 RHEL 9 문서의 출력 모양. PE 5118개, 1280개는 계산으로 맞춤 -->
+<p>가장 많이 묻는 작업이 크기 늘리기예요. 순서가 정해져 있어요. VG에 공간이 남아 있으면 바로 LV를 늘리고 없으면 먼저 새 디스크를 PV로 만들어 VG에 더해요. 그다음 LV 안의 파일 시스템도 같이 늘려야 해요. LV만 늘려서는 파일 시스템 크기가 그대로예요.</p>
+<ol class="steps">
+<li>새 파티션을 PV로 만들어요: <code>pvcreate /dev/sdd1</code>.</li>
+<li>VG에 더해요: <code>vgextend vg_data /dev/sdd1</code>.</li>
+<li>LV를 늘려요: <code>lvextend -L +2G /dev/vg_data/lv_web</code>(2GiB를 더함, <code>-L 7G</code>면 7GiB로 정함, <code>-l +100%FREE</code>면 남은 공간 전부).</li>
+<li>파일 시스템을 늘려요: XFS는 <code>xfs_growfs /web</code>(마운트한 채로), ext4는 <code>resize2fs /dev/vg_data/lv_web</code>.</li>
+</ol>
+<p><code>lvextend -r</code>(<code>--resizefs</code>)을 붙이면 3, 4단계를 한 번에 해요. 5GiB(1280 PE)에서 2GiB(512 PE)를 더하면 1792 PE이고 7GiB예요. XFS는 늘리기만 되고 줄이기는 안 돼요. ext4는 마운트를 해제하고 줄일 수 있어요.</p>
+<figure class="ex">
+<figcaption>lvextend -r로 LV와 파일 시스템 함께 늘리기</figcaption>
+<pre class="run" data-tool="터미널">[root@rocky ~]# <kbd>lvextend -L +2G -r /dev/vg_data/lv_web</kbd>
+<samp>  Size of logical volume vg_data/lv_web changed from 5.00 GiB (1280 extents) to 7.00 GiB (1792 extents).
+  Logical volume vg_data/lv_web successfully resized.</samp>
+[root@rocky ~]# <kbd>df -h /web</kbd>
+<samp>Filesystem                  Size  Used Avail Use% Mounted on
+/dev/mapper/vg_data-lv_web  7.0G   51M  6.9G   1% /web</samp></pre>
+<p><code>1280 extents</code>가 <code>1792 extents</code>로 바뀌었어요. 늘어난 512개 PE가 2GiB예요. df로 보면 마운트된 상태 그대로 7.0G가 되었어요.</p>
+</figure>
+<div class="mix"><h4>파티션과 LVM</h4>
+<p>파티션은 디스크의 연속된 구간을 정해진 크기로 써요. LVM은 여러 디스크의 PE를 이어 붙여서 필요할 때 크기를 늘려요. 대신 LVM에서는 파일 시스템이 LV 위에 있어서 LV와 파일 시스템 둘 다 늘려야 해요.</p></div>
+<div class="try">
+<p>VG에 PV가 100GiB와 150GiB 둘 있고 PE 크기는 기본값이에요. 이 VG의 총 PE 수와 총 용량은 얼마예요? (PV 앞쪽 관리 영역은 무시)</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 64000개, 250GiB</p>
+<ol class="steps">
+<li>기본 PE는 4MiB예요. 100GiB는 100 x 1024 / 4 = 25600개예요.</li>
+<li>150GiB는 150 x 1024 / 4 = 38400개예요.</li>
+<li>합치면 64000개이고 64000 x 4MiB = 256000MiB = 250GiB예요.</li>
+</ol>
+</details>
+</div>
+
+<h3 id="k6-16">새 디스크를 쓸 때까지의 순서<span class="sub">파티션, 파일 시스템, 마운트, fstab</span></h3>
+<p>여기까지 본 도구를 이어 붙이면 새 디스크 하나를 쓰는 전체 순서가 나와요. 시험 문제도 이 순서를 묻거나 한 단계만 따로 물어요.</p>
+<ol class="steps">
+<li><code>lsblk</code>로 새 디스크가 <code>/dev/sdb</code>로 보이는지 확인해요.</li>
+<li><code>fdisk /dev/sdb</code>에서 <code>n</code>으로 파티션을 만들고 <code>w</code>로 기록해요. 필요하면 <code>partprobe</code>를 돌려요.</li>
+<li><code>mkfs.xfs /dev/sdb1</code>(ext4면 <code>mkfs.ext4</code>)로 파일 시스템을 만들어요.</li>
+<li><code>mkdir /data</code>로 마운트 지점을 만들고 <code>mount /dev/sdb1 /data</code>로 붙여요.</li>
+<li><code>blkid /dev/sdb1</code>로 UUID를 확인하고 <code>/etc/fstab</code>에 한 줄을 더해요.</li>
+<li><code>umount /data; mount -a</code>로 fstab이 올바른지 확인해요.</li>
+<li><code>df -h /data</code>로 용량을 확인해요.</li>
+</ol>
+<p>swap이라면 3, 4단계 대신 <code>mkswap</code>과 <code>swapon</code>을 써요. LVM을 쓴다면 2단계 파티션 종류를 <code>8e</code>로 두고 3단계 전에 <code>pvcreate</code>, <code>vgcreate</code>, <code>lvcreate</code>를 거쳐요.</p>
+<div class="try">
+<p>다음 중 <code>/dev/sdb</code>에 파일 시스템을 만들어 쓰는 순서를 맞게 배열하세요. (가) mount (나) mkfs (다) fdisk (라) /etc/fstab에 등록</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (다), (나), (가), (라)</p>
+<p>풀이 파티션을 나누고(fdisk), 그 위에 파일 시스템을 만들고(mkfs), 붙여서 확인한 뒤(mount), 부팅 때도 붙도록 fstab에 적어요(라).</p>
+</details>
+</div>
+<div class="try">
+<p>fstab의 한 줄이 <code>UUID=9f3a… /backup ext4 defaults 1 2</code>예요. 각 칸의 뜻을 말하세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 장치는 UUID로 가리킨 파티션, 마운트 지점 /backup, 종류 ext4, 옵션 defaults, dump 1, fsck 순서 2</p>
+<p>풀이 여섯 칸을 차례로 읽어요. 5번째 칸 1은 dump 백업 대상이라는 뜻이고 6번째 칸 2는 루트(1) 다음에 검사한다는 뜻이에요.</p>
+</details>
+</div>
+<div class="try">
+<p>마운트된 /data를 <code>umount</code> 하니 <code>target is busy</code>가 나와요. 어떻게 확인하고 해결하나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>fuser -mv /data</code> 또는 <code>lsof /data</code>로 쓰는 프로세스를 찾아 끝내거나 현재 디렉터리를 벗어난 뒤 다시 umount</p>
+<p>풀이 어떤 프로세스가 /data 안의 파일을 열었거나 셸의 현재 위치가 /data 안이면 해제가 거부돼요. <code>cd /</code>로 나가고 사용자에게 작업을 끝내게 하거나 프로세스를 종료하고 다시 해제해요. 급하면 <code>umount -l</code>로 일단 떼어 놓고 정리하게 해요.</p>
+</details>
+</div>
+<div class="try">
+<p>사용자 kim의 쿼터를 소프트 100MB, 하드 120MB로 정하려고 해요. ext4 파티션 /home에서 필요한 일을 순서대로 쓰세요. 한도를 KiB로는 얼마로 적나요?</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> fstab에 usrquota, remount, quotacheck, edquota, quotaon 순서. 한도는 soft 102400, hard 122880(KiB)</p>
+<ol class="steps">
+<li>fstab의 /home 줄 옵션에 <code>usrquota</code>를 더하고 <code>mount -o remount /home</code>을 해요.</li>
+<li><code>quotacheck -cu /home</code>으로 쿼터 파일을 만들어요.</li>
+<li><code>edquota -u kim</code>에서 blocks 한도를 적어요. 단위가 1KiB라서 100MB = 100 x 1024 = 102400, 120MB = 122880이에요.</li>
+<li><code>quotaon /home</code>으로 켜요.</li>
+</ol>
+</details>
+</div>
+<div class="try">
+<p>4TB 디스크 4개로 RAID 5를 만든 서버에 디스크 하나가 고장났어요. 디스크 하나를 새로 바꿀 때 쓸 명령을 순서대로 쓰고 전체 가용 용량을 구하세요. 고장난 디스크는 /dev/sdc1, 새 디스크는 /dev/sde1이에요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>mdadm /dev/md0 --fail /dev/sdc1</code>, <code>--remove /dev/sdc1</code>, <code>--add /dev/sde1</code> 순서. 가용 용량 12TB</p>
+<p>풀이 고장 표시, 제거, 추가 순서이고 추가하면 재구성이 자동으로 시작돼요. 용량은 (4-1) x 4 = 12TB예요. 재구성이 끝나기 전에는 한 번 더 고장나면 안 돼요.</p>
+</details>
+</div>
+<div class="try">
+<p>LV <code>/dev/vg_data/lv_web</code>은 XFS이고 /web에 마운트돼 있어요. VG에 남은 공간 전부를 이 LV에 더하고 파일 시스템까지 늘리는 명령을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> <code>lvextend -l +100%FREE -r /dev/vg_data/lv_web</code> (또는 <code>lvextend -l +100%FREE</code> 후 <code>xfs_growfs /web</code>)</p>
+<p>풀이 <code>-l +100%FREE</code>는 VG의 남은 PE를 모두 더해요. <code>-r</code>이 파일 시스템 확장까지 이어서 해요. XFS는 마운트한 채로 늘리고 줄이지는 못해요.</p>
+</details>
+</div>
+
+<ul class="watch" aria-label="같이 볼 영상과 글">
+<li><a href="https://www.youtube.com/watch?v=ERod52LW8NM">리눅스 운영 및 관리, 파일 시스템 관련 명령어</a><span>이기적 영진닷컴, 한국어 영상 22분. 파티션, 마운트, fstab, 쿼터를 한 영상에서 다뤄요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man8/fdisk.8.html">fdisk(8)</a><span>Linux man-pages, 영어 글. 대화 명령과 파티션 종류를 설명해요</span></li>
+<li><a href="https://man7.org/linux/man-pages/man5/fstab.5.html">fstab(5)</a><span>Linux man-pages, 영어 글. 여섯 칸 필드와 마운트 옵션을 설명해요</span></li>
+</ul>
+</section>
+
+<nav class="turn" aria-label="앞뒤 단원">
+<a class="prev" href="study5.html"><small>앞 단원</small>5. 파일 권한과 소유권</a>
+<a class="quiz" href="quiz.html#u6"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="next" href="study7.html"><small>다음 단원</small>7. 셸</a>
+</nav>
+</main>
+</div>
+<!-- 출제기준 출처: KAIT 리눅스마스터 2급 시험안내와 출제기준 https://www.ihd.or.kr/introducesubject1.do , 2026-12-09 확인 -->
+<script src="../../frame/notes.js" defer></script>
+<script src="../../frame/last.js" defer></script>
+<script src="../../../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
