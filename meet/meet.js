@@ -24,6 +24,10 @@ function applyFilter() {
     const left = chapter.querySelectorAll('.place:not(.place-warn):not([hidden])').length;
     const empty = chapter.querySelector('.empty');
     empty.hidden = left > 0;
+    // 위에 붙는 갈래 책갈피에도 남은 곳 수를 적는다
+    const tabCount = document.querySelector(`[data-left="${chapter.id}"]`);
+    tabCount.textContent = left;
+    tabCount.parentElement.classList.toggle('none', left === 0);
   });
 }
 
@@ -34,6 +38,34 @@ chips.forEach(chip => {
     applyFilter();
   });
 });
+
+// 첫 화면 책갈피: 누르면 그 갈래 미리 보기를 펼친다. 스크립트가 없으면 그 갈래로 바로 내려간다.
+const binderTabs = document.querySelectorAll('.btab');
+binderTabs.forEach(tab => {
+  tab.addEventListener('click', event => {
+    event.preventDefault();
+    binderTabs.forEach(t => {
+      const open = t === tab;
+      if (open) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
+      document.getElementById('page-' + t.dataset.page).hidden = !open;
+    });
+  });
+});
+
+// 위에 붙는 갈래 책갈피: 지금 읽는 갈래를 표시한다
+const indexTabs = document.querySelectorAll('.itab');
+if ('IntersectionObserver' in window) {
+  const reading = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      indexTabs.forEach(t => {
+        if (t.hash === '#' + entry.target.id) t.setAttribute('aria-current', 'location');
+        else t.removeAttribute('aria-current');
+      });
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('.chapter').forEach(chapter => reading.observe(chapter));
+}
 
 // 화면에 들어오는 칸을 아래에서 살짝 올리며 보인다. 스크립트가 없으면 처음부터 다 보인다.
 const REVEAL_SELECTOR = '.chapter-head > *, .place, .mosaic > *, .stats-notes, .poster li, .weak-list > div, .band';
