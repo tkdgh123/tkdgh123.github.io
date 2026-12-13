@@ -50,7 +50,7 @@ function recount() {
       f.hidden = !n;
       const slip = document.querySelector(`.slip[href="#${f.id}"]`);
       slip.hidden = !n;
-      slip.querySelector(".n").textContent = n;
+      slip.querySelector(".n").textContent = n + "개";
       works += n; courses += !!n;
     }
     t.querySelector('[data-count="works"]').textContent = works;
