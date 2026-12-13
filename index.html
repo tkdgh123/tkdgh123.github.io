@@ -17,7 +17,7 @@ if (/^#(notes|prog|quiz|wrong|code)$/.test(location.hash)) location.replace("stu
 /* 종이·먹·잉크 블루는 그대로. 앞에 온 작품의 분류색으로 방 전체가 바뀐다 */
 :root {
   --paper: #f2f1ec; --tone: #e4e2da; --ink: #151514; --muted: #5a5954; --rule: #c9c6bc;
-  --dark: #151618; --on-dark: #eeece6; --on-dark-soft: #9e9d97; --blue: #2b44a6; --olive: #34392f;
+  --dark: #151618; --on-dark: #eeece6; --on-dark-soft: #9e9d97; --blue: #2b44a6; --olive: #34392f; --term: #1d4549;
   --m: clamp(16px, 3.2vw, 52px);
   --serif: "Hahmlet", "Noto Serif KR", serif;
   --sans: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
@@ -29,6 +29,7 @@ if (/^#(notes|prog|quiz|wrong|code)$/.test(location.hash)) location.replace("stu
 body[data-c="공부"] { --bg: var(--tone); --fg: var(--ink); --soft: var(--muted); --gl: .55 }
 body[data-c="프로젝트"] { --bg: var(--blue); --fg: #fff; --soft: #c6cdf0; --gl: .1 }
 body[data-c="기타"] { --bg: var(--olive); --fg: #eeece6; --soft: #b6baab; --gl: .07 }
+body[data-c="1학년 2학기"] { --bg: var(--term); --fg: #eef1ee; --soft: #a9bfbc; --gl: .08 }
 * { box-sizing: border-box }
 html, body { margin: 0; height: 100% }
 body { height: 100svh; overflow: hidden; background: var(--bg); color: var(--fg); font: 400 17px/1.6 var(--sans); word-break: keep-all; -webkit-font-smoothing: antialiased; transition: background-color .9s var(--ease), color .9s var(--ease) }
@@ -41,8 +42,8 @@ button { font: inherit; color: inherit }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px }
 
-/* 머리: 이름 · 분류 · 오늘 공부와 목록 */
-.bar { position: fixed; z-index: 50; inset: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 20px var(--m) }
+/* 머리: 이름 · 분류 · 오늘 공부와 목록. 분류 탭은 다 보이게 자리를 먼저 잡고, 모자라면 오늘 공부 칩 글자가 줄어든다 */
+.bar { position: fixed; z-index: 50; inset: 0 0 auto; display: grid; grid-template-columns: auto minmax(max-content, 1fr) minmax(0, max-content); align-items: center; gap: 20px; padding: 20px var(--m) }
 .mark { justify-self: start; display: flex; align-items: baseline; gap: 14px; text-decoration: none; white-space: nowrap }
 .mark b { font: 600 23px/1 var(--serif); letter-spacing: -.01em }
 .mark span { color: var(--soft); transition: color .9s }
@@ -52,7 +53,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline
 .tabs button:hover, .tabs button[aria-pressed="true"] { opacity: 1 }
 .tabs button span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; padding-bottom: 6px; transition: background-size .45s var(--ease) }
 .tabs button[aria-pressed="true"] span { background-size: 100% 1.5px }
-.side { justify-self: end; display: flex; align-items: center; gap: 8px; min-width: 0 }
+.side { justify-self: stretch; justify-content: flex-end; display: flex; align-items: center; gap: 8px; min-width: 0 }
 .chip { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; min-width: 0; text-decoration: none; font-size: 14px; background: color-mix(in srgb, currentColor 9%, transparent); transition: background-color .2s }
 .chip:hover { background: color-mix(in srgb, currentColor 16%, transparent) }
 .chip .mono { color: var(--soft); white-space: nowrap; transition: color .9s }
@@ -160,6 +161,8 @@ body[data-c="프로젝트"] .go:hover { background: #e3e7f8 }
 .col a b { font: 500 18px/1.35 var(--serif) }
 .col a .mono { color: var(--muted) }
 .col a:hover { padding-left: 10px; color: var(--blue) }
+.col .course { padding: 22px 0 6px; color: var(--muted) }
+.col .course:first-child { padding-top: 0 }
 .peek { position: fixed; left: 0; top: 0; z-index: 90; width: 300px; aspect-ratio: 16 / 10; object-fit: cover; pointer-events: none; opacity: 0; box-shadow: 0 30px 60px -28px rgb(0 0 0 / .5); translate: var(--x, 0) var(--y, 0); rotate: var(--r, 0deg); scale: var(--sc, .92); transition: opacity .2s, scale .3s var(--out) }
 .peek.on { opacity: 1; --sc: 1 }
 
@@ -222,10 +225,11 @@ body:not(.in) :is(.stage, .cap, .ticks, .hint, .tabs) { visibility: hidden }
 body.snap, body.snap::before, body.snap .rooms { transition: none !important }
 
 @media (max-width: 1300px) { .mark span { display: none } }
-@media (max-width: 1100px) {
+@media (max-width: 1240px) {   /* 분류 탭이 일곱 개면 이보다 좁을 때 한 줄에 다 안 들어가서 둘째 줄로 내린다 */
   .bar { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px }
-  .side { justify-self: stretch; justify-content: flex-end }  /* 좁으면 오늘 공부 칩이 줄어든다 */
   .tabs { grid-column: 1 / -1; grid-row: 2; margin-inline: calc(-1 * var(--m)); padding-inline: calc(var(--m) - 13px); overflow-x: auto; scrollbar-width: none }
+}
+@media (max-width: 1100px) {
   .stage { --w: min(34vw, 48svh) }
   .ring { top: 38svh }
   .cols { grid-template-columns: repeat(2, minmax(0, 1fr)) }
@@ -328,7 +332,7 @@ body.snap, body.snap::before, body.snap .rooms { transition: none !important }
 <noscript><p style="position:fixed;inset:auto 0 0;padding:20px">작품 고리는 스크립트가 켜져 있어야 보여요. <a href="drafts/journal.html">목록으로 보기</a></p></noscript>
 
 <script>
-// 작품: 분류 · 제목 · 처음 올린 날 · 주소 · 그림 · 한 줄 · 쓴 것 · [잠금] · 첫 버튼 · 더 보기 링크
+// 작품: 분류 · 제목 · 처음 올린 날 · 주소 · 그림 · 한 줄 · 쓴 것 · [잠금] · 첫 버튼 · 더 보기 링크 · 과목(학기 방만)
 // 한 작품은 꼭 한 줄, 큰따옴표로. .github/lock_sync.py가 이 줄들을 JSON으로 읽어 잠긴 카드를 바꿔 끼운다(CONTRIBUTING.md)
 const W = [
   ["게임", "넋굿", "10.27", "neokgut/", "neokgut/img/bg_gate.webp", "부서진 저승길 위에서 구미호 아이가 오행 술법으로 원귀를 풀어 주는 쿼터뷰 액션 로그라이트.", "Unity 6 · 액션 로그라이트", 0, "도록 보기", [["개발 영상", "neokgut/videos/"]]],
@@ -341,28 +345,32 @@ const W = [
   ["게임", "당구 4구", "11.25", "billiards/", "hub/shots/billiards.webp", "길 안내선 없이 직접 엎드려 눈높이를 내려 보고, 마우스로 큐를 당겼다 밀어 치는 1인칭 4구. 국내식 중대와 65.5mm 공, 실제 당구 물리로 굴러가요.", "three.js, 직접 쓴 당구 물리", 0, "바로 하기", [["기획서", "billiards/plan.html"]]],
   ["게임", "주사위섬 보드게임방", "11.26", "boardgames/", "hub/shots/boardgames.webp", "친구들이 각자 폰으로 같은 방 코드에 들어와 하는 보드게임 서른다섯 개. 섬 개척, 시장 종, 원카드, 그림 전화, 윷놀이, 고스톱에 원정 채비, 물레방아 골짜기, 섬 순찰대 같은 새 게임 아홉 개를 더했어요. 봇이랑 혼자도 돼요.", "HTML, 파이어베이스, 방장 폰이 판을 돌림", 0, "바로 하기", [["기획서", "boardgames/plan.html"]]],
   ["게임", "검도 게임 기획", "12.11", "kendo/", "hub/shots/kendo.webp", "심판 셋 가운데 깃발 둘이 올라야 한판인 1대1 검도 게임의 기획서. 실제 규칙과 논문 숫자로 득점 식을 짜고 봇끼리 15,030번 붙여 봤어요. 장면을 고르고 값을 움직이면 깃발이 어떻게 갈리는지 바로 보여요.", "HTML, SVG, 판정 모형은 자바스크립트", 0, "기획서 보기", [["웹에서 해 보기", "kendo/play/"], ["득점과 반칙", "kendo/judge/"], ["만들기", "kendo/make/"], ["자료", "kendo/refs/"]]],
-  ["공부", "DQN, BN 발표 노트", "12.09", "seminar/", "hub/shots/seminar.webp", "인공지능입문 Paper Seminar에서 들은 DQN, Batch Normalization 발표를 들은 순서대로 적고 단락마다 논문 원문의 쪽과 숫자를 붙였어요. 질의응답, 원문과 다르게 설명된 곳, replay와 target network를 꺼 보는 표.", "논문 대조, 질의응답", 0, "열어 보기"],
-  ["공부", "AI와 데이터 기초 발표", "12.09", "ai-data-talk/", "hub/shots/ai-data-talk.webp", "탕후루 가게가 유행 뒤 얼마나 남았는지 서울 상가 자료로 센 팀 발표 25쪽을 한 쪽씩 쉬운 말로 풀었어요. 코드 줄 읽기, 나올 만한 질문과 답, 쪽별 대본과 타이머.", "판다스, matplotlib, 발표 준비", 0, "내용 이해", [["발표 대본", "ai-data-talk/script.html"]]],
   ["공부", "공부 칸", "12.10", "learn/", "hub/shots/learn.webp", "논문 18편, 게임 단원 14개, 자격증 열 개의 요점과 단원 퀴즈와 모의시험, 코드 기초를 실제로 공부하는 곳이에요. 첫 화면은 끌어서 옮기고 확대해 보는 큰 판이고 이 기기로 마지막에 연 곳에 파란 상자가 쳐져 있어요.", "HTML, CSS, GSAP, Godot 웹판, C# 컴파일러", 0, "열어 보기", [["공부 지도", "map/study/"]]],
-  ["공부", "덜미 내 파트 공부", "12.07", "secure-msg/study/", "hub/shots/dulmi-study.webp", "덜미에서 내가 맡은 통신, 중계, 카메라 코드만 모았어요. 키를 누가 아는지 노트북 세 대로 보는 일곱 단계, 내 코드 전체 읽기, 대본과 질문.", "C, 소켓, 키 교환", 0, "열어 보기", [["키는 누가 아나", "secure-msg/study/keys/"], ["전체 읽기", "secure-msg/explain/net/"], ["대본과 질문", "secure-msg/explain/talk/"]]],
-  ["공부", "나만의 AI 학습 시스템 특강", "12.01", "ai-study/", "hub/shots/ai-study.webp", "교수학습팀 학생 특강을 현장 녹음으로 받아 적으며 정리한 노트. 노트북(NotebookLM)으로 자료 안에서만 정리받기, Gemini 연결, 인터뷰와 계획서로 일 맡기기, 스킬, 구글 시트와 Apps Script로 내 학습 웹앱 만들기.", "현장 녹음 · Whisper", 0, "노트 보기"],
   ["공부", "옷 공부", "11.23", "fashion/", "hub/shots/fashion.webp", "옷 사진을 보면서 목둘레, 깃, 소매 이름을 익혀요. 같은 옷에서 한 곳만 바꾼 사진으로 나란히 비교하고, 퀴즈로 확인해요.", "사진 카드 19장 · 퀴즈", 0, "공부하기", [["나란히 비교", "fashion/#cmp"], ["퀴즈", "fashion/#quiz"]]],
   ["공부", "잠긴 작업", "11.23", "scholar/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["공부", "잠긴 작업", "11.20", "tongil-script/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["공부", "잠긴 작업", "11.18", "prog-hw5/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["공부", "통일스쿨 준비", "11.18", "tongil-school/", "hub/shots/tongil-school.webp", "숭실평화통일스쿨 둘째 날과 셋째 날 준비. 점수 기준, 토론에 쓸 2026년 최신 조사 숫자, 입장마다 근거와 반론, 토크콘서트 질문, 발표회 팟캐스트 대본.", "한반도평화와통일, 스쿨 8차", 0, "준비 보기", [["진행 대본", "tongil-script/"], ["질문 모음", "tongil-school/podcast/"]]],
-  ["공부", "봉사 18시간", "11.13", "volunteer/", "hub/shots/volunteer.webp", "섬김의리더십 봉사 18시간을 12/7까지. 숭실대입구역에서 1시간 안팎, 한 번만 가면 되는 1365·VMS 봉사 74개를 날짜별로 모으고, 담으면 하루 6시간 상한까지 계산해 줘요.", "1365 · VMS · 섬김의리더십", 0, "봉사 고르기"],
   ["공부", "프롬프트 연습", "11.13", "prompt/", "hub/shots/prompt.webp", "Claude에게 일을 맡기는 말을 쓰면 만들 결과를 미리 보여 주고, 100점 만점으로 채점한 뒤 보낸 말마다 더 좋게 고친 말을 줘요. 자기소개서·과제·팀플·코딩 시험까지 10문제.", "AI 활용 · 10문제 · 내 키로 채점", 0, "풀어 보기"],
-  ["공부", "AI와 데이터 기초 시험 정리", "11.13", "ai-data/", "hub/shots/ai-data.webp", "11/26 시험 범위 1~10주차를 교수님이 짚은 것 중심으로. 실습 코드를 진짜로 돌린 결과와, 직접 풀고 채점되는 문제·오답 노트까지.", "판다스 · 시각화 · 시험 정리", 0, "정리 보기", [["concat·merge 구분", "ai-data/#w6"], ["folium 지도", "ai-data/#w10"]]],
-  ["공부", "잠긴 작업", "11.12", "ai-hw1/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["공부", "Adam 논문 발표", "11.11", "adam/", "hub/shots/adam.webp", "인공지능입문 Paper Seminar. 기울기의 평균을 크기로 나눈 만큼 움직인다는 한 가지 개념으로 논문 전체와 15분 발표 순서를 정리했어요.", "논문 발표 · ICLR 2015", 0, "처음부터", [["내용 정리", "adam/?t=read"], ["발표 순서", "adam/?t=talk"], ["슬라이드", "adam/slides/"]]],
-  ["공부", "잠긴 작업", "11.07", "debate/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["공부", "프로그래밍기초 복습 노트", "10.20", "study.html#notes", "hub/shots/study.webp", "C언어 2~14장 강의 정리, 객관식 퀴즈, 한 줄 코드 작성, 틀린 문제만 다시 푸는 오답노트를 한 화면에.", "C언어", 0, "강의 정리", [["퀴즈 풀기", "study.html#quiz"]]],
-  ["공부", "인공지능 입문 복습 노트", "10.20", "ai.html", "hub/shots/ai.webp", "AI의 역사부터 마르코프 결정 과정까지 1~7장. 원본 강의안과 수업 녹음 정리, 시험 정리까지.", "인공지능 입문", 0, "노트 열기", [["3장 영상 강의", "ai-motion/index.html"], ["6, 7장 총정리", "ai.html#sum67"], ["기말 시험 페이지", "ai-final/index.html"], ["기말 모의고사", "ai.html#mock"]]],
   ["공부", "매일 AI 공부", "10.29", "daily/", "hub/shots/daily.webp", "아침 8시 카톡으로 오는 하루 한 주제. 어제 배운 걸 묻는 퀴즈와 용어 사전이 붙어 있어요.", "카톡 알림 · 퀴즈", 0, "레슨 목록", [["용어 사전", "daily/?t"]]],
-  ["공부", "움직이는 그림으로 보는 강의", "10.20", "motion/index.html", "hub/shots/motion.webp", "글로만 보면 헷갈리는 장을 움직이는 그림과 목소리로 다시 설명한 영상들.", "영상 강의", 0, "C언어 2~9장", [["AI 3장 탐색", "ai-motion/index.html"], ["AI 5장 제약 충족", "ai-motion5/index.html"], ["하노이의 탑", "hanoi/index.html"]]],
-  ["공부", "잠긴 작업", "11.01", "human-bible/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["공부", "잠긴 작업", "11.02", "museum/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "덜미", "10.29", "secure-msg/guide/", "hub/shots/dulmi.webp", "방장도 못 믿는 C 메신저. 몰래 들어온 사람부터 새어 나간 캡처까지 덜미를 잡아요.", "C · 암호화 메신저", 0, "설명서 보기", [["계획", "secure-msg/plan/"], ["전체 코드", "secure-msg/code/"], ["코드 설명", "secure-msg/explain/"], ["예상 질문", "secure-msg/questions/"], ["시작하기", "secure-msg/run/"], ["작업 기록", "secure-msg/log/"]], "프로그래밍기초2"],
+  ["1학년 2학기", "덜미 내 파트 공부", "12.07", "secure-msg/study/", "hub/shots/dulmi-study.webp", "덜미에서 내가 맡은 통신, 중계, 카메라 코드만 모았어요. 키를 누가 아는지 노트북 세 대로 보는 일곱 단계, 내 코드 전체 읽기, 대본과 질문.", "C, 소켓, 키 교환", 0, "열어 보기", [["키는 누가 아나", "secure-msg/study/keys/"], ["전체 읽기", "secure-msg/explain/net/"], ["대본과 질문", "secure-msg/explain/talk/"]], "프로그래밍기초2"],
+  ["1학년 2학기", "잠긴 작업", "11.18", "prog-hw5/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "프로그래밍기초 복습 노트", "10.20", "study.html#notes", "hub/shots/study.webp", "C언어 2~14장 강의 정리, 객관식 퀴즈, 한 줄 코드 작성, 틀린 문제만 다시 푸는 오답노트를 한 화면에.", "C언어", 0, "강의 정리", [["퀴즈 풀기", "study.html#quiz"]], "프로그래밍기초2"],
+  ["1학년 2학기", "움직이는 그림으로 보는 강의", "10.20", "motion/index.html", "hub/shots/motion.webp", "글로만 보면 헷갈리는 장을 움직이는 그림과 목소리로 다시 설명한 영상들.", "영상 강의", 0, "C언어 2~9장", [["AI 3장 탐색", "ai-motion/index.html"], ["AI 5장 제약 충족", "ai-motion5/index.html"], ["하노이의 탑", "hanoi/index.html"]], "프로그래밍기초2"],
+  ["1학년 2학기", "창공설 레이싱 휠", "10.27", "ffb-wheel/", "hub/shots/ffb-cover.webp", "창공설 팀이 아두이노로 만드는 포스 피드백 레이싱 휠. 한 페이지에서 발표 · 주차별 계획 · 3D 조립 순서 세 칸으로 봐요.", "Arduino · 팀 과제", 0, "발표", [["주차별 계획", "ffb-wheel/?t=plan"], ["3D 조립 순서", "ffb-wheel/?t=build"], ["실행 오류", "ffb-wheel/?t=fix"]], "창의적공학설계"],
+  ["1학년 2학기", "잠긴 작업", "11.04", "ffb-report/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "인공지능 입문 복습 노트", "10.20", "ai.html", "hub/shots/ai.webp", "AI의 역사부터 마르코프 결정 과정까지 1~7장. 원본 강의안과 수업 녹음 정리, 시험 정리까지.", "강의안, 녹음 정리, 모의고사", 0, "노트 열기", [["3장 영상 강의", "ai-motion/index.html"], ["6, 7장 총정리", "ai.html#sum67"], ["기말 시험 페이지", "ai-final/index.html"], ["기말 모의고사", "ai.html#mock"]], "인공지능입문"],
+  ["1학년 2학기", "Adam 논문 발표", "11.11", "adam/", "hub/shots/adam.webp", "인공지능입문 Paper Seminar. 기울기의 평균을 크기로 나눈 만큼 움직인다는 한 가지 개념으로 논문 전체와 15분 발표 순서를 정리했어요.", "논문 발표 · ICLR 2015", 0, "처음부터", [["내용 정리", "adam/?t=read"], ["발표 순서", "adam/?t=talk"], ["슬라이드", "adam/slides/"]], "인공지능입문"],
+  ["1학년 2학기", "DQN, BN 발표 노트", "12.09", "seminar/", "hub/shots/seminar.webp", "인공지능입문 Paper Seminar에서 들은 DQN, Batch Normalization 발표를 들은 순서대로 적고 단락마다 논문 원문의 쪽과 숫자를 붙였어요. 질의응답, 원문과 다르게 설명된 곳, replay와 target network를 꺼 보는 표.", "논문 대조, 질의응답", 0, "열어 보기", [], "인공지능입문"],
+  ["1학년 2학기", "잠긴 작업", "11.12", "ai-hw1/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "AI와 데이터 기초 발표", "12.09", "ai-data-talk/", "hub/shots/ai-data-talk.webp", "탕후루 가게가 유행 뒤 얼마나 남았는지 서울 상가 자료로 센 팀 발표 25쪽을 한 쪽씩 쉬운 말로 풀었어요. 코드 줄 읽기, 나올 만한 질문과 답, 쪽별 대본과 타이머.", "판다스, matplotlib, 발표 준비", 0, "내용 이해", [["발표 대본", "ai-data-talk/script.html"]], "AI와데이터기초"],
+  ["1학년 2학기", "AI와 데이터 기초 시험 정리", "11.13", "ai-data/", "hub/shots/ai-data.webp", "11/26 시험 범위 1~10주차를 교수님이 짚은 것 중심으로. 실습 코드를 진짜로 돌린 결과와, 직접 풀고 채점되는 문제·오답 노트까지.", "판다스 · 시각화 · 시험 정리", 0, "정리 보기", [["concat·merge 구분", "ai-data/#w6"], ["folium 지도", "ai-data/#w10"]], "AI와데이터기초"],
+  ["1학년 2학기", "잠긴 작업", "11.07", "debate/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "봉사 18시간", "11.13", "volunteer/", "hub/shots/volunteer.webp", "섬김의리더십 봉사 18시간을 12/7까지. 숭실대입구역에서 1시간 안팎, 한 번만 가면 되는 1365·VMS 봉사 74개를 날짜별로 모으고, 담으면 하루 6시간 상한까지 계산해 줘요.", "1365 · VMS", 0, "봉사 고르기", [], "섬김의리더십"],
+  ["1학년 2학기", "통일스쿨 준비", "11.18", "tongil-school/", "hub/shots/tongil-school.webp", "숭실평화통일스쿨 둘째 날과 셋째 날 준비. 점수 기준, 토론에 쓸 2026년 최신 조사 숫자, 입장마다 근거와 반론, 토크콘서트 질문, 발표회 팟캐스트 대본.", "스쿨 8차", 0, "준비 보기", [["진행 대본", "tongil-script/"], ["질문 모음", "tongil-school/podcast/"]], "한반도평화와통일"],
+  ["1학년 2학기", "잠긴 작업", "11.20", "tongil-script/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "잠긴 작업", "11.01", "human-bible/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "잠긴 작업", "11.02", "museum/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
+  ["1학년 2학기", "나만의 AI 학습 시스템 특강", "12.01", "ai-study/", "hub/shots/ai-study.webp", "교수학습팀 학생 특강을 현장 녹음으로 받아 적으며 정리한 노트. 노트북(NotebookLM)으로 자료 안에서만 정리받기, Gemini 연결, 인터뷰와 계획서로 일 맡기기, 스킬, 구글 시트와 Apps Script로 내 학습 웹앱 만들기.", "현장 녹음 · Whisper", 0, "노트 보기", [], "비교과 특강"],
+  ["1학년 2학기", "홈커밍데이 멘토 특강", "11.13", "homecoming/", "hub/shots/homecoming.webp", "숭실대 홈커밍데이에서 선배 멘토 세 분의 특강과 패널 질의응답을 현장 녹음으로 받아 적으며 정리한 노트. AI 공부의 방향, 학사로 AI 취업하기, 창업 5년, AI 시대 취업 준비.", "현장 녹음 · Whisper", 0, "노트 보기", [], "비교과 특강"],
   ["프로젝트", "잠긴 작업", "12.01", "room-receipt/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
   ["프로젝트", "PPT 틀 모음", "12.13", "ppt/", "hub/shots/ppt.webp", "직접 만든 파워포인트 틀 27개예요. 여덟 쪽 한 벌 18개와 표지, 본문, 결과 한 장씩 9개를 쪽마다 미리 보고 pptx로 받아요. 글과 숫자만 바꾸면 되고, 색은 테마 색이라 한 번에 바뀌어요.", "파워포인트, HTML", 0, "열어 보기", [["한 장씩 보기", "ppt/#ones"]]],
   ["기타", "왜 시각 디자인에 실패하는가", "12.13", "why-design/", "hub/shots/why-design.webp", "Claude가 받은 디자인 지적 114건을 두 분류자가 따로 나누고, 겹침을 못 보는 구조와 기본값으로 돌아가는 습관을 선행 연구와 맞대어 본 논문.", "내용 분석, 논문", 0, "읽기"],
@@ -383,16 +391,12 @@ const W = [
   ["프로젝트", "알림함", "12.06", "bell/", "hub/shots/bell.webp", "Claude가 일을 끝냈을 때, 학식, LMS 마감을 노트북이 휴대폰으로 보내는 알림함이에요. 홈 화면에 추가하고 알림을 켜면 휴대폰으로 오고, 받은 알림은 휴대폰 안에만 쌓여요.", "PWA, 웹 푸시, Python", 0, "열어 보기"],
   ["프로젝트", "우리달", "11.01", "uridal/", "hub/shots/uridal.webp", "여자친구랑 같이 쓰는 달력 앱. 둘의 일정, 날마다 기분 한 줄, 가고 싶은 곳, D-day까지.", "PWA · Firebase", 0, "열어 보기"],
   ["프로젝트", "잠긴 작업", "10.29", "lms/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["프로젝트", "덜미", "10.29", "secure-msg/guide/", "hub/shots/dulmi.webp", "방장도 못 믿는 C 메신저. 몰래 들어온 사람부터 새어 나간 캡처까지 덜미를 잡아요.", "C · 암호화 메신저 · 팀 과제", 0, "설명서 보기", [["계획", "secure-msg/plan/"], ["전체 코드", "secure-msg/code/"], ["코드 설명", "secure-msg/explain/"], ["예상 질문", "secure-msg/questions/"], ["시작하기", "secure-msg/run/"], ["작업 기록", "secure-msg/log/"]]],
   ["프로젝트", "술술", "11.06", "sulsul/", "hub/shots/sulsul.webp", "어… 하고 막힌 그 말이 다음 날 내 교재가 되는 영어 말하기.", "영어 말하기 · Gemini", 0, "써 보기", [["기획서", "sulsul/plan/"]]],
   ["프로젝트", "학과 진로 지도", "10.29", "jobmap/", "hub/shots/jobmap-cover.webp", "101문항 진로 검사로 흥미가 겹치는 직무, 준비 상태, 이번 학기 할 일을 보여 줘요.", "101문항 · 진로 검사", 0, "검사 해 보기"],
-  ["프로젝트", "창공설 레이싱 휠", "10.27", "ffb-wheel/", "hub/shots/ffb-cover.webp", "창공설 팀이 아두이노로 만드는 포스 피드백 레이싱 휠. 한 페이지에서 발표 · 주차별 계획 · 3D 조립 순서 세 칸으로 봐요.", "Arduino · 팀 과제", 0, "발표", [["주차별 계획", "ffb-wheel/?t=plan"], ["3D 조립 순서", "ffb-wheel/?t=build"], ["실행 오류", "ffb-wheel/?t=fix"]]],
-  ["프로젝트", "잠긴 작업", "11.04", "ffb-report/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
   ["기타", "나머지 공부", "12.02", "namuji/", "hub/shots/namuji.webp", "개념을 알고 Claude에게 기술 일을 맡기고 오류를 직접 찾기 위한 공부. 막연한 말과 개념이 든 말을 나란히 놓은 지시 여섯 가지, 20fps를 따라간 오류 찾기 네 단계, 아두이노와 게임 개념 일곱 개.", "공부 노트, 스스로 확인 5문제", 0, "공부하기"],
   ["기타", "노트북에서 도는 AI", "12.01", "local-ai/", "hub/shots/localai.webp", "RAM 16GB 노트북에 Ollama로 한국어 모델 6개를 깔고 18문제 채점, 속도, 실제 메모리를 재서 쓸 모델을 골랐어요. 고른 Kanana에게 코랩 무료 GPU로 학교 공지 정리를 가르쳐 70개 중 17개 맞히던 걸 55개로 올렸고, 자료 만드는 법부터 다 적었어요.", "Ollama, 미세조정, 직접 잰 결과", 0, "열어 보기"],
   ["기타", "광명역, 성수동, 숭실대 카페와 밥집", "11.29", "seongsu/", "hub/shots/seongsu.webp", "성수역, 뚝섬역, 서울숲역 근처 카페 40곳, 밥집 45곳, 숭실대 걸어서 15분 안 469곳 전부, KTX 광명역 근처 52곳을 카카오 별점, 요즘 SNS와 블로그 글 수, 카카오 랭킹으로 점수 매겨 추천 순서대로 놓았어요. 가는 날 쉬는 곳은 따로 모아요.", "카카오맵, 인스타, 스레드, 틱톡, 유튜브, 블로그", 0, "지도로 보기", [["광명역", "gwangmyeong/"], ["숭실대", "ssu-food/"]]],
   ["기타", "잠긴 작업", "11.26", "anatomy/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
-  ["기타", "홈커밍데이 멘토 특강", "11.13", "homecoming/", "hub/shots/homecoming.webp", "숭실대 홈커밍데이에서 선배 멘토 세 분의 특강과 패널 질의응답을 현장 녹음으로 받아 적으며 정리한 노트. AI 공부의 방향, 학사로 AI 취업하기, 창업 5년, AI 시대 취업 준비.", "현장 녹음 · Whisper", 0, "노트 보기"],
   ["기타", "구 한컴타자, 맥에서", "11.10", "taja-mac/", "hub/shots/taja-mac.webp", "공식 Windows용 구 한컴타자연습을 고치지 않고 Wine으로 맥에서 켜는 한 줄 명령.", "Wine · macOS 스크립트", 0, "안내 보기"],
   ["기타", "잠긴 작업", "11.08", "links/", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
   ["기타", "아이폰 조종 계획", "11.08", "iphone-agent/", "hub/shots/iphone-agent.webp", "아이폰에 말하면 Claude가 그 아이폰을 직접 조작하게 만드는 계획과 준비할 일.", "계획 · 시험 전", 0, "계획 보기"],
@@ -406,29 +410,32 @@ const W = [
   ["기타", "잠긴 작업", "10.29", "career/portfolio.html", "hub/shots/locked.webp", "열쇠가 있는 기기에서만 보여요.", "잠금", 1, "열기", []],
   ["기타", "표준 현장실습학기제 한눈에", "10.29", "internship/", "hub/shots/intern.webp", "현장실습학기제와 공기업·사기업 인턴을 한눈에 비교한 정리.", "조사 정리", 0, "열어 보기"],
 ].map(toW);
-function toW([cat, t, d, href, img, s, tag, lock, label, more = []], id) { return { id, cat, t, d, href, img, s, tag, lock, label, more }; }
+function toW([cat, t, d, href, img, s, tag, lock, label, more = [], course = ""], id) { return { id, cat, t, d, href, img, s, tag, lock, label, more, course }; }
 
 // 대표작: 처음 오는 사람이 먼저 보는 고리. [주소, 상태 · 함께]
 const PICK = [
   ["lossy-brush/", "개발 중 · 혼자"], ["secure-msg/guide/", "제출 · 팀 과제"], ["jobmap/", "공개 · 혼자"],
   ["decal/", "공개 · 혼자"], ["urigil/", "공개 · 혼자"], ["prompt/", "공개 · 혼자"],
   ["neokgut/", "개발 중 · 혼자"], ["sulsul/", "개발 중 · 혼자"], ["ffb-wheel/", "진행 중 · 팀 4명"],
-  ["ai-data/", "공부 · 혼자"], ["adam/", "발표 준비 · 혼자"], ["stamp/", "공개 · 혼자"],
+  ["ai-data/", "공부 · 혼자"], ["adam/", "발표 끝 · 혼자"], ["stamp/", "공개 · 혼자"],
 ];
 const STATE = Object.fromEntries(PICK);
 // 분류 방: 이름 · 주소 · 한 줄 · 방 색 · 글자 색. 잠금은 열쇠가 있는 기기에만 생긴다
 const ROOMS = [
   ["대표", "pick", "처음이라면 여기부터. 직접 해 볼 수 있는 것 위주로.", "var(--paper)", "var(--ink)"],
   ["게임", "game", "수묵 액션부터 2분 퍼즐까지.", "#1c1d20", "var(--on-dark)"],
-  ["공부", "study", "수업마다 만든 정리와 복습 도구.", "var(--tone)", "var(--ink)"],
-  ["프로젝트", "make", "생활에 쓰는 앱과 팀 과제.", "var(--blue)", "#fff"],
+  ["공부", "study", "수업 밖에서 혼자 하는 공부.", "var(--tone)", "var(--ink)"],
+  ["1학년 2학기", "1-2", "과목마다 한 과제, 발표, 팀 프로젝트, 시험 정리.", "var(--term)", "#eef1ee"],
+  ["프로젝트", "make", "생활에 쓰는 앱과 도구.", "var(--blue)", "#fff"],
   ["기타", "etc", "조사 정리, 시안, 도구 설정.", "var(--olive)", "#eeece6"],
   ["잠금", "lock", "이 기기에서만 보여요.", "#5e1d18", "#f3e7e2"],
 ];
 let CATS = [];
-const of = c => c === "대표" ? PICK.map(([h]) => W.find(w => w.href === h)).filter(Boolean) : c === "잠금" ? W.filter(w => w.lock) : W.filter(w => w.cat === c && !w.lock);
+const TERMS = ["1학년 2학기"];   // 학기 방은 잠긴 과제도 같이 보인다(열쇠가 없는 기기에선 잠긴 카드가 아예 빠진다)
+const of = c => c === "대표" ? PICK.map(([h]) => W.find(w => w.href === h)).filter(Boolean) : c === "잠금" ? W.filter(w => w.lock) : W.filter(w => w.cat === c && (!w.lock || TERMS.includes(c)));
+const group = w => w.course || w.cat;   // 고리 아래 눈금을 띄우는 묶음: 학기 방은 과목, 나머지는 분류
 const HASH = Object.fromEntries(ROOMS.map(([c, h]) => [h, c])), SLUG = Object.fromEntries(ROOMS.map(([c, h]) => [c, h]));
-const COLOR = { 게임: "var(--dark)", 공부: "var(--rule)", 프로젝트: "var(--blue)", 기타: "var(--olive)", 잠금: "#5e1d18" };
+const COLOR = { 게임: "var(--dark)", 공부: "var(--rule)", "1학년 2학기": "var(--term)", 프로젝트: "var(--blue)", 기타: "var(--olive)", 잠금: "#5e1d18" };
 const $ = id => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -464,7 +471,7 @@ function build(c, start) {
   cards = [...ring.children]; measure();
   // frame()이 매 프레임 찾지 않게 카드마다 바꿀 요소를 미리 모아 둔다. op = 지난 프레임 투명도
   parts = cards.map(c => ({ card: c, img: c.querySelector(".face img"), dim: c.querySelector(".dim"), refl: c.querySelector(".refl"), op: -1 }));
-  $("ticks").innerHTML = list.map((w, i) => `<button type="button" tabindex="-1" data-i="${i}" data-t="${esc(w.t)}"${c !== "대표" && i && w.cat !== list[i - 1].cat ? ' class="gap"' : ""}></button>`).join("");
+  $("ticks").innerHTML = list.map((w, i) => `<button type="button" tabindex="-1" data-i="${i}" data-t="${esc(w.t)}"${c !== "대표" && i && group(w) !== group(list[i - 1]) ? ' class="gap"' : ""}></button>`).join("");
   target = start; pos = calm ? start : start - 1.2; vel = 0; cur = -1; born = performance.now();
   // 처음엔 가까운 그림만, 조금 뒤에 나머지도 미리 받아 둔다
   setTimeout(() => ring.querySelectorAll("img[loading]").forEach(im => im.loading = "eager"), 1500);
@@ -531,7 +538,7 @@ function show(i) {
   try { sessionStorage.setItem("hub", JSON.stringify({ c: cat, i })); } catch (e) {}
   $("txt").classList.add("out"); $("no").classList.add("out"); clearTimeout(tm);
   tm = setTimeout(() => {
-    $("meta").textContent = `${w.d} · ${w.cat}${STATE[w.href] ? " · " + STATE[w.href] : ""} · ${w.tag}${w.lock ? " · 잠금" : ""}`;
+    $("meta").textContent = `${w.d} · ${w.course || w.cat}${STATE[w.href] ? " · " + STATE[w.href] : ""} · ${w.tag}${w.lock ? " · 잠금" : ""}`;
     let k = 0;
     $("ttl").innerHTML = w.t.split(" ").map(word => `<span class="w">${[...word].map(ch => `<span style="--k:${k++}">${esc(ch)}</span>`).join("")}</span>`).join(" ");
     $("ttl").classList.toggle("long", w.t.length > 9);
@@ -643,7 +650,7 @@ function drawList() {
   $("listN").textContent = W.length;
   $("cols").innerHTML = CATS.slice(1).map((c, n) => {
     const ws = of(c);
-    return `<section class="col"><h3><i class="c" style="background:${COLOR[c]}"></i>${c}<span class="mono">${two(n + 1)} · ${ws.length}</span></h3><ul>${ws.map(w => `<li><a href="${w.href}" data-img="${w.img}"><b>${esc(w.t)}</b><span class="mono">${w.d} · ${w.tag}${w.lock ? " · 잠금" : ""}</span></a></li>`).join("")}</ul></section>`;
+    return `<section class="col"><h3><i class="c" style="background:${COLOR[c]}"></i>${c}<span class="mono">${two(n + 1)} · ${ws.length}</span></h3><ul>${ws.map((w, i) => `${w.course && group(w) !== group(ws[i - 1] || {}) ? `<li class="course mono">${w.course}</li>` : ""}<li><a href="${w.href}" data-img="${w.img}"><b>${esc(w.t)}</b><span class="mono">${w.d} · ${w.tag}${w.lock ? " · 잠금" : ""}</span></a></li>`).join("")}</ul></section>`;
   }).join("");
 }
 function toggleList(open) {
@@ -693,7 +700,7 @@ function docs() {
   const D = [];
   for (const w of W) {
     const lk = w.lock ? " · 잠금" : "";
-    D.push({ t: w.t, h: w.href, img: w.img, m: `${w.cat} · ${w.d} · ${w.tag}${lk}`, s: w.s, d: w.d, f: [[w.t, 10], [w.tag + w.cat, 4], [w.s, 2]] });
+    D.push({ t: w.t, h: w.href, img: w.img, m: `${w.course || w.cat} · ${w.d} · ${w.tag}${lk}`, s: w.s, d: w.d, f: [[w.t, 10], [w.tag + w.cat + w.course, 4], [w.s, 2]] });
     for (const [l, h] of w.more) D.push({ t: l, h, img: w.img, m: `${w.cat} · ${w.t}${lk}`, s: "", f: [[l, 8], [w.t, 3]] });
   }
   for (const l of LESSONS) D.push({ t: l.title, h: "daily/?d=" + l.id, img: "hub/shots/daily.webp", m: `매일 AI 공부 · D${l.id}`, s: (l.key || []).join(", "), f: [[l.title, 8], [(l.key || []).join(" "), 2], ["매일AI공부레슨", 1]] });
@@ -894,10 +901,10 @@ secretCards().catch(() => {}).then(() => {
 function drawRooms() {
   $("rooms").innerHTML = ROOMS.filter(([c]) => CATS.includes(c)).map(([c, h, s, rb, rf], n) => {
     const ws = of(c), imgs = ws.slice(0, 3).reverse().map(w => `<img src="${w.img}" alt="" loading="lazy">`).join("");
-    return `<a class="room" href="#${h}" data-c="${c}" style="--rb:${rb};--rf:${rf}"><span class="rn mono">${two(n + 1)} · ${ws.length}개</span><span class="fan" aria-hidden="true">${imgs}</span><span class="rt">${c}</span><span class="rs">${s}</span><span class="rgo">들어가기 <i>${ARROW}</i></span></a>`;
+    return `<a class="room" href="#${h}" data-c="${c}" style="--rb:${rb};--rf:${rf}"><span class="rn mono">${two(n + 1)} · ${ws.length}개</span><span class="fan" aria-hidden="true">${imgs}</span><span class="rt">${c.replace(" ", "<br>")}</span><span class="rs">${s}</span><span class="rgo">들어가기 <i>${ARROW}</i></span></a>`;
   }).join("");
 }
-const BG = { 게임: "--dark", 공부: "--tone", 프로젝트: "--blue", 기타: "--olive" };
+const BG = { 게임: "--dark", 공부: "--tone", "1학년 2학기": "--term", 프로젝트: "--blue", 기타: "--olive" };
 const raf2 = f => requestAnimationFrame(() => requestAnimationFrame(f));
 function enter(c, start = 0, now = false) {
   const i = Math.max(0, Math.min(start, of(c).length - 1));
