@@ -1,6 +1,6 @@
 // 창업실로 돌아가는 단추: 모든 작품 페이지의 왼쪽 아래 같은 자리, 같은 모양.
 // 쓰는 법: <script src="(상대 경로)/hub/back.js" data-cat="game|study|make|etc|1-2" defer></script>
-// data-cat이 있으면 첫 화면의 그 분류 방으로 돌아간다(1-2는 학기 서랍 school/로). 다른 페이지 안 틀(iframe)에서는 보이지 않는다.
+// data-cat이 있으면 첫 화면의 그 분류 방으로 돌아간다(1-2처럼 학년-학기면 학교 페이지 school/의 그 학기로). 다른 페이지 안 틀(iframe)에서는 보이지 않는다.
 // 그 자리에 페이지의 고정 막대(재생 막대·쪽수 막대 등)가 있으면 막대 바로 위로 올라가고,
 // 화면 전체가 게임판인 페이지에서는 화살표만 있는 작은 원으로 줄어든다.
 // 폭이 좁은 화면에서는 글을 가리지 않게 아래로 읽어 내려갈 때 비켜 있다가 위로 올리면 돌아온다.
@@ -10,10 +10,10 @@
   const a = document.createElement("a");
   a.id = "cu-home";
   // 페이지가 URL 같은 이름을 자기 변수로 덮어써도 흔들리지 않게, 불러온 경로에서 바로 만든다
-  // 학기 작품(data-cat="1-2")은 첫 화면 대신 그 학기 서랍(school/)으로 돌아간다
-  const home = me.getAttribute("src").replace(/hub\/back\.js(\?.*)?$/, "") || "./", term = me.dataset.cat === "1-2";
-  a.href = term ? home + "school/" : home + (me.dataset.cat ? "#" + me.dataset.cat : "");
-  const name = term ? "1학년 2학기" : "창업실";
+  // 학기 작품(data-cat="1-2"처럼 학년-학기)은 첫 화면 대신 학교 페이지(school/)의 그 학기 서랍으로 돌아간다
+  const home = me.getAttribute("src").replace(/hub\/back\.js(\?.*)?$/, "") || "./", term = /^\d-\d$/.test(me.dataset.cat || "");
+  a.href = term ? home + "school/#term-" + me.dataset.cat : home + (me.dataset.cat ? "#" + me.dataset.cat : "");
+  const name = term ? "학교" : "창업실";
   a.setAttribute("aria-label", name + "로 돌아가기");
   a.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>' + name + '</span>';
   const css = document.createElement("style");
