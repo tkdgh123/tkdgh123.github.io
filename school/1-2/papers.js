@@ -1,8 +1,6 @@
 // 기록을 읽어 종이와 책의 숫자를 맞춘다. 3D가 안 켜져도 이 파일은 돈다.
-// 열쇠가 있는 기기에서는 잠긴 종이의 제목과 책(private.enc), 잠긴 작품의 카드(lock/hub.enc)를 풀어 채운다.
+// 열쇠가 있는 기기에서는 잠긴 종이의 제목과 책(private.enc)을 풀어 채운다.
 import { DAYS } from "./days.js";
-
-const ROOT = "../../";
 
 // 이 기기의 잠금 열쇠. 없으면 null (열쇠가 없는 기기에 빈 데이터베이스를 만들지 않게 먼저 목록을 본다)
 async function lockKey() {
@@ -27,34 +25,12 @@ const daysFrom = iso => Math.round((Date.parse(iso) - FIRST) / 864e5);
 export const SPAN = daysFrom(DAYS.at(-1).day) + 1;   // 첫날부터 끝날까지, 저장 없는 날도 센다
 export const koreanDay = iso => { const [, m, d] = iso.split("-"); return `${+m}월 ${+d}일`; };
 
-function link(text, to) {
-  const a = document.createElement("a");
-  a.href = ROOT + to; a.textContent = text;
-  return a;
-}
-// 잠긴 카드 줄: [분류, 제목, 날짜, 주소, 그림, 설명, 꼬리표, 잠금, 단추 글, 더 보기 [[글, 주소]], 과목]
-function fillCard(slot, [, title, , href, img, desc, , , , more]) {
-  const pic = link("", href), im = new Image(), h = document.createElement("h3"), p = document.createElement("p");
-  pic.className = "pic"; pic.tabIndex = -1;
-  im.src = ROOT + img; im.alt = title + " 첫 화면"; im.loading = "lazy";
-  pic.append(im); h.append(link(title, href)); p.textContent = desc;
-  slot.append(pic, h, p);
-  if (more?.length) {
-    const links = document.createElement("p");
-    links.className = "links";
-    for (const [text, to] of more) links.append(link(text, to), " ");
-    slot.append(links);
-  }
-  slot.hidden = false;
-}
-
 async function unlock() {
   const key = await lockKey();
   if (!key) return;
-  const [titles, cards] = await Promise.all([unseal(key, "private.enc"), unseal(key, ROOT + "lock/hub.enc")]);
+  const titles = await unseal(key, "private.enc");
   let next = 0;
   for (const d of DAYS) d.papers = d.papers.map(p => p[0] === "locked" ? titles[next++] : p);
-  for (const slot of document.querySelectorAll("[data-lock]")) if (cards[slot.dataset.lock]) fillCard(slot, cards[slot.dataset.lock]);
   document.getElementById("keyLocked").hidden = true;
 }
 await unlock().catch(() => {});
