@@ -36,7 +36,7 @@
     #cu-home:hover { background: rgba(21, 21, 20, .96); transform: translateY(-1px) }
     #cu-home:focus-visible { outline: 2px solid #2b44a6; outline-offset: 3px }
     #cu-home svg { width: 15px; height: 15px; flex: none }
-    #cu-home.small { max-width: 34px; padding: 0 0 0 9px }
+    #cu-home.small { max-width: 34px; padding: 0 0 0 9px; gap: 12px }
     #cu-home.small:hover, #cu-home.small:focus-visible { max-width: 120px; padding: 0 14px 0 9px }
     #cu-home.away:not(:focus-visible) { transform: translateY(calc(100% + 24px)); pointer-events: none }
     @media print { #cu-home { display: none } }

@@ -788,6 +788,8 @@ const PARTS = {
   "decal/": ["game-fx.js"],
   "secure-msg/guide/": ["secure-msg"],
 };
+// 카드가 없는 페이지의 이름. 안쪽 폴더가 먼저
+const PAGES = { "school/1-2/": "1학년 2학기를 쌓아 보면", "school/": "학교" };
 const home = h => h.split(/[#?]/)[0].replace(/index\.html$/, "");   // 카드 주소에서 폴더("neokgut/")나 파일("ai.html")만 남긴다
 const within = (path, h) => path === h || (path + "/").startsWith(h.endsWith("/") ? h : h + "/");
 const stamp = ms => { const d = new Date(ms); return `${two(d.getMonth() + 1)}.${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`; };
@@ -802,7 +804,7 @@ function ownersOf(c, O) {
   const tally = new Map();
   for (const [path, n] of Object.entries(c.paths)) {
     const top = path.split("/")[0];
-    const who = O.find(([h]) => within(path, h))?.[1] || (path.includes("/") && !FRAME.includes(top) ? top + "/" : SITE);
+    const who = O.find(([h]) => within(path, h))?.[1] || Object.keys(PAGES).find(h => path.startsWith(h)) || (path.includes("/") && !FRAME.includes(top) ? top + "/" : SITE);
     tally.set(who, (tally.get(who) || 0) + n);
   }
   const rank = who => who.href ? 2 : who === SITE ? 0 : 1;
@@ -820,7 +822,7 @@ function drawNews(log) {
     const shown = cs.length > LINES + 1 ? LINES : cs.length;   // 한 줄만 넘칠 땐 "외 1개" 대신 그 줄을 보인다
     const lines = cs.slice(0, shown).map(c => `<p>${esc(c.subject)}</p>`).join("") + (cs.length > shown ? `<p>외 ${cs.length - shown}개</p>` : "");
     const link = w ? w.href : who === SITE ? "" : "./" + who;   // 폴더 이름은 커밋 기록에서 온 글자라 주소로만 읽히게 ./를 붙인다
-    return `<li><a${link && ` href="${esc(link)}"`}>${w ? `<img src="${w.img}" alt="" loading="lazy">` : '<i class="ph"></i>'}<div class="tx"><b>${esc(w ? w.t : who)}</b><span class="mono">${meta}</span>${lines}</div></a></li>`;
+    return `<li><a${link && ` href="${esc(link)}"`}>${w ? `<img src="${w.img}" alt="" loading="lazy">` : '<i class="ph"></i>'}<div class="tx"><b>${esc(w ? w.t : PAGES[who] || who)}</b><span class="mono">${meta}</span>${lines}</div></a></li>`;
   }).join("");
   return G.size;
 }
