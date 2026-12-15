@@ -2,72 +2,548 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>잠긴 페이지</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@250;600&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>창공설 주차 보고서</title>
 <style>
-:root { --paper: #f2f1ec; --ink: #151514; --muted: #5a5954; --rule: #c9c6bc; --blue: #2b44a6 }
+/* 제출할 Word 문서와 같은 결: 맑은 고딕, 흰 종이 한 장 */
+:root {
+  --bg: #eef0f2; --paper: #ffffff; --ink: #1c1f23; --ink-2: #5d6670; --line: #d9dde2; --accent: #c2410c;
+  --font: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #15181b; --paper: #1d2125; --ink: #e6e9ec; --ink-2: #98a2ad; --line: #30363c; --accent: #fb8a4f; color-scheme: dark }
+}
+:root[data-theme="dark"] { --bg: #15181b; --paper: #1d2125; --ink: #e6e9ec; --ink-2: #98a2ad; --line: #30363c; --accent: #fb8a4f; color-scheme: dark }
 * { box-sizing: border-box }
-body { margin: 0; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; background: var(--paper); color: var(--ink); font: 400 17px/1.6 "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif }
-header { padding: 26px clamp(16px, 3.2vw, 52px) }
-header a { font: 600 22px/1 Hahmlet, serif; text-decoration: none; color: inherit }
-main { align-self: center; justify-self: center; width: min(100% - 32px, 420px); padding-bottom: 12vh }
-body:not(.ask) main { visibility: hidden }
-h1 { margin: 0 0 6px; font: 250 clamp(44px, 9vw, 72px)/1.05 Hahmlet, serif; letter-spacing: -.02em }
-h1 b { font-weight: 600 }
-.step { display: flex; gap: 6px; margin: 0 0 22px }
-.step i { flex: 1; height: 3px; background: var(--rule); transition: background .3s }
-.step i.on { background: var(--ink) }
-form { display: grid; gap: 14px }
-form[hidden] { display: none }
-label { color: var(--muted); font-size: 15px }
-input { font: inherit; padding: 14px 16px; border: 0; border-bottom: 2px solid var(--ink); background: transparent; outline: none; width: 100% }
-input:focus-visible { border-color: var(--blue) }
-button { font: 700 16px/1 inherit; min-height: 54px; border: 0; background: var(--blue); color: #fff; cursor: pointer }
-button:disabled { opacity: .5; cursor: default }
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
-.dots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; user-select: none; -webkit-user-select: none }
-.dots button { aspect-ratio: 1; min-height: 0; background: transparent; display: grid; place-items: center; -webkit-tap-highlight-color: transparent }
-.dots button::after { content: ""; width: 22%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--ink); transition: background .15s, transform .15s }
-.dots button.on::after { background: var(--ink); transform: scale(1.25) }
-.row { display: flex; justify-content: space-between; align-items: center }
-.link { min-height: 0; padding: 6px 0; background: none; color: var(--muted); font-weight: 400; text-decoration: underline }
-.ok { color: var(--blue); font-size: 15px; min-height: 1.6em; margin: 0 }
-#msg { min-height: 1.6em; margin: 0; color: #a3261d; font-size: 15px }
-.mask { -webkit-text-security: disc }  /* 비밀번호 칸은 윈도우에서 한글 입력이 꺼져서 글자 칸을 가린다 */
-.code { letter-spacing: .5em; font: 600 24px/1 ui-monospace, Consolas, monospace; text-align: center }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); word-break: keep-all; overflow-wrap: anywhere }
+.wrap { max-width: 780px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+header { padding-block: 36px 24px }
+.back { font-size: 14px; color: var(--ink-2); text-decoration: none }
+.back:hover { color: var(--ink) }
+.kicker { display: block; margin-top: 26px; font-size: 13px; font-weight: 700; color: var(--accent) }
+h1 { margin: 6px 0 0; font-size: clamp(24px, 5vw, 30px); letter-spacing: -.01em }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px }
+.act { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer }
+.act:hover, .act:focus-visible { border-color: var(--accent); color: var(--accent); outline: none }
+.act[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--paper) }
+.editing article { outline: 2px dashed var(--accent); outline-offset: 4px }
+main { padding-bottom: 64px }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: clamp(22px, 6vw, 56px) clamp(18px, 6vw, 64px); font-size: 15.5px; line-height: 1.75 }
+article h2 { margin: 0; font-size: 22px }
+article p { margin: 0 }
+.by { margin-top: 4px !important }
+.h { margin-top: 1.4em !important; font-weight: 700 }
+.i { padding-left: 1.1em; text-indent: -1.1em }
+.s { padding-left: 2.4em; text-indent: -.75em }
+/* 사용자가 고친 10주차 PDF 모양: 기호, 굵은 글씨 없이 줄만, 제목, 항목 앞에 빈 줄 */
+.plain .h { font-weight: 400 }
+.plain .i, .plain .h + .r { margin-top: 1.1em !important }
+.plain .s { padding-left: 0; text-indent: 0 }
+.sheet { display: block; width: 100%; height: auto; margin-top: 18px; border: 1px solid var(--line) }
+/* 결과보고서: 학교 서식(프로젝트 최종보고서 hwp) 순서대로, 한글에서 엔터 한 번 친 것처럼 문단 사이 간격 없음 */
+.report h3 { margin: 1.6em 0 .2em; font-size: 18px }
+.report h4 { margin: 1em 0 .1em; font-size: 15.5px }
+.report p, .report p + p { margin: 0 }
+.report table { width: 100%; margin-top: .3em; border-collapse: collapse; font-size: 14px; line-height: 1.55 }
+.report table + table { margin-top: .8em }
+.report th, .report td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top }
+.report th { background: color-mix(in srgb, var(--line) 45%, transparent) }
+.report .cap { font-size: 13.5px; color: var(--ink-2); text-align: center }
+.report .fig { margin-top: .3em; padding: 14px; border: 1px dashed var(--line); color: var(--ink-2); text-align: center }
+.report .pic { display: block; width: 100%; max-width: 300px; height: auto; margin: .3em auto 0 }
+.report .tall { max-width: 170px }
+.report .pair { display: flex; justify-content: center; gap: 12px; margin-top: .3em }
+.report .pair figure { margin: 0; flex: 0 1 260px; text-align: center }
+.report .pair .pic { max-width: none; margin-top: 0 }
+.report figcaption { font-size: 13.5px; color: var(--ink-2) }
+.report mark { background: #fde68a; color: #1c1f23; padding: 0 3px }
+  .report .fact { margin-top: .2em; font-size: 14px; color: var(--ink-2) }
+  .report .mine { min-height: 1.6em; margin-top: .3em; border-bottom: 1px dashed var(--line) }
 </style>
 </head>
 <body>
-<header><a href="/">창업실</a></header>
-<main>
-  <h1>잠긴 <b>페이지</b></h1>
-  <div class="step" aria-hidden="true"><i></i><i></i><i></i></div>
-  <p class="ok" id="ok" aria-live="polite"></p>
-  <form id="s1">
-    <label for="pw">비밀번호</label>
-    <input id="pw" type="password" autocomplete="new-password" required autofocus>
-    <button>다음</button>
-  </form>
-  <form id="s2" hidden>
-    <label for="an" id="q"></label>
-    <input id="an" class="mask" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-    <button>다음</button>
-  </form>
-  <form id="s3" hidden>
-    <div class="row"><label id="pl">점을 정해 둔 순서대로 누르세요</label><button type="button" class="link" id="clr">지우기</button></div>
-    <div class="dots" id="dots" role="group" aria-labelledby="pl"></div>
-    <button id="go" disabled>열기</button>
-  </form>
-  <form id="s4" hidden>
-    <label for="cd">처음 쓰는 기기예요. 등록된 휴대폰으로 보낸 6자리 숫자를 넣어 주세요. <span id="tm"></span></label>
-    <input id="cd" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
-    <button id="cg">확인</button>
-  </form>
-  <p id="msg" role="alert"></p>
+<header class="wrap">
+  
+  <span class="kicker">창의적공학설계, 레이싱 휠 팀</span>
+  <h1>주차 보고서</h1>
+  <div class="bar">
+    <button type="button" class="act wk" data-w="10" aria-pressed="false">10주차</button>
+    <button type="button" class="act wk" data-w="11" aria-pressed="false">11주차</button>
+    <button type="button" class="act wk" data-w="12" aria-pressed="false">12주차</button>
+    <button type="button" class="act wk" data-w="13" aria-pressed="false">13주차</button>
+    <button type="button" class="act wk" data-w="14" aria-pressed="false">14주차</button>
+    <button type="button" class="act wk" data-w="ex" aria-pressed="false">전시 요약</button>
+    <button type="button" class="act wk" data-w="re" aria-pressed="false">결과보고서</button>
+    <button type="button" class="act wk" data-w="q" aria-pressed="false">직접 쓰기</button>
+    <button type="button" class="act" id="edit" aria-pressed="false">수정</button>
+    <button type="button" class="act" id="copy">본문 복사</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <article id="w10" class="plain">
+    <h2>10주차 주차보고서</h2>
+    <p class="by">김창식 (학번), 담당: 테스트, 기획</p>
+
+    <p class="h">기획</p>
+    <p class="i">액셀 페달 3D 시안 만들기 (100% 완료)</p>
+    <p class="s">시안을 팀원들에게 보여 주고 페달 구조를 정확하게 만들어서 팀원들이 작업하기 편하게 함</p>
+    <p class="i">팀 역할 분배 (100% 완료)</p>
+    <p class="s">이번 주 페달 작업을 기구, HW, SW, 테스트 파트로 나눠 팀원마다 맡을 일을 정함</p>
+    <p class="s">다음 주차부터 할 일도 파트별로 대략 나눠 둠</p>
+
+    <p class="h">테스트</p>
+    <p class="i">자른 나무 치수 점검 (100% 완료)</p>
+    <p class="s">자른 조각들을 정해 둔 치수와 하나씩 대 보며 맞게 잘렸는지 확인함</p>
+
+    <p class="h">이번주 회고사항</p>
+    <p class="r">나무를 자르기만 하고 붙이지는 못해서 11주차에 붙이기부터 할 예정</p>
+    <p class="r">센서와 베어링 자리를 아직 못 정해서 HW 파트와 같이 정해야 함</p>
+  </article>
+
+  <article id="w11" class="plain" hidden>
+    <h2>11주차 주차보고서</h2>
+    <p class="by">김창식 (학번), 담당: 테스트, 기획</p>
+
+    <p class="h">기획</p>
+    <p class="i">핸들 3D 시안 만들기 (100% 완료)</p>
+    <p class="s">핸들 모양과 휠 베이스에 붙는 구조를 미리 3D 시안으로 정해서 페달 다음 작업을 팀원들이 바로 시작할 수 있게 함</p>
+    <p class="i">나무 자르기 챙기기 (100% 완료)</p>
+    <p class="s">다음에 어떤 나무를 잘라야 하는지 팀원들에게 계속 알려 줘서 빠뜨리거나 순서가 꼬이지 않게 함</p>
+
+    <p class="h">테스트</p>
+    <p class="i">페달 나무 부품 확인 (100% 완료)</p>
+    <p class="s">페달에 들어갈 나무 부품을 다 잘랐는지, 빠진 조각은 없는지 하나씩 확인함</p>
+    <p class="s">자른 조각의 거친 면은 사포로 다듬어 둠</p>
+
+    <p class="h">이번주 회고사항</p>
+    <p class="r">페달 나무 부품이 빠짐없이 준비돼서 다음 주에는 __부터 할 예정</p>
+    <p class="r">핸들 시안이 나와 있어서 페달이 끝나면 바로 휠 베이스 작업으로 넘어갈 수 있음</p>
+  </article>
+
+  <article id="w12" class="plain" hidden>
+    <h2>12주차 주차보고서</h2>
+    <p class="by">김창식 (학번), 담당: 기획/테스트(main), SW(sub)</p>
+
+    <p class="h">기획</p>
+    <p class="i">13주차 작업 계획 세우기 (60% 완료)</p>
+    <p class="s">13주차에 휠 베이스를 어떤 순서로 조립할지, 그때 필요한 부품이 다 있는지 정리하는 중</p>
+
+    <p class="h">SW</p>
+    <p class="i">운전면허 시험장 시뮬레이션 만들기 (80% 완료)</p>
+    <p class="s">장내기능시험 코스에 경사로, 직각주차, 신호교차로, 가속 구간, 돌발 구간을 넣음</p>
+    <p class="s">도로주행시험은 길 안내를 따라 시내 1.2km를 달리게 하고, 길 안내 없이 다른 차와 보행자 사이를 다니는 도시 주행도 만듦</p>
+    <p class="i">채점 방식 만들기 (100% 완료)</p>
+    <p class="s">장내기능시험은 80점, 도로주행시험은 70점을 넘으면 합격하게 하고 신호, 방향지시등, 과속, 일시정지 같은 감점 항목을 넣음</p>
+    <p class="s">채점은 켜고 끌 수 있게 해서 그냥 연습만 할 수도 있음</p>
+    <p class="i">키보드 조작 (80% 완료)</p>
+    <p class="s">아직 휠 입력값은 받지 않고 키보드로 먼저 해 볼 수 있게 MVP로 만듦</p>
+    <p class="s">기어 없이 wasd만으로 움직이는 간단 조작도 넣음</p>
+
+    <p class="h">이번주 회고사항</p>
+    <p class="r">팀원이 창의적공학설계실을 예약했는데 예약이 안 되어 있다는 공지를 받아서 이번 주에는 모여서 조립을 거의 못 함</p>
+    <p class="r">그 시간에 휠이 완성되면 바로 시험해 볼 운전 시뮬레이션을 먼저 만들어 둠</p>
+    <p class="r">다음 주에는 실습실 예약을 미리 확인하고 남은 13주차 계획부터 마무리할 예정</p>
+  </article>
+
+  <article id="w13" class="plain" hidden>
+    <h2>13주차 주차보고서</h2>
+    <p class="by">김창식 (학번), 담당: 기획/테스트(main), SW(sub)</p>
+
+    <p class="h">기획</p>
+    <p class="i">핸들 3D 시안 만들기 (100% 완료)</p>
+    <p class="s">11주차에 정하지 못한 핸들축과 핸들 연결은 같은 크기의 정사각형 나무 3개를 겹쳐 핸들 뒤에 붙이는 방식으로 정함</p>
+    <p class="s">핸들에 붙는 나무 가운데에 큰 구멍을 뚫어서 전산볼트를 고정하는 너트를 손으로 끼울 수 있게 함</p>
+
+    <p class="h">SW</p>
+    <p class="i">운전 연습 시뮬레이션 Godot판 만들기 (90% 완료)</p>
+    <p class="s">비, 눈, 안개, 밤을 켜고 끌 수 있게 하고 아이가 튀어나오거나 앞차가 급정거하는 돌발 상황 8개를 넣음</p>
+    <p class="s">강남역과 숭실대입구 근처를 본뜬 지도 두 개를 만들고 타이어 미끄러짐은 파제카 공식으로 계산함</p>
+    <p class="i">키보드 조작 (100% 완료)</p>
+    <p class="s">1인칭 운전석 시점과 마우스로 고개 돌리기를 넣고 빠르게 달릴 때 핸들이 너무 꺾이지 않게 막음</p>
+
+    <p class="h">이번주 회고사항</p>
+    <p class="r">시험 채점은 아직 웹 시험장판에만 있어서 Godot판으로 옮겨야 함</p>
+    <p class="r">휠 베이스가 완성되면 핸들 각도와 페달 값을 받도록 연결할 예정</p>
+  </article>
+
+  <article id="w14" class="plain" hidden>
+    <h2>14주차 주차보고서</h2>
+    <p class="by">김창식 (학번), 담당: 기획/테스트(main), SW(sub)</p>
+
+    <p class="h">테스트</p>
+    <p class="i">다 만든 레이싱 휠 테스트 (100% 완료)</p>
+    <p class="s">핸들을 돌렸을 때 화면이 자연스러운지, 페달을 밟았을 때 힘이 잘 전달되는지 확인함</p>
+    <p class="i">SW가 만든 시뮬레이션 테스트 (80% 완료)</p>
+    <p class="s">트랙이랑 주변 배경은 어떻게 할지 논의하고 만듦</p>
+    <p class="s">아직 모든 맵을 다 해 보지는 않음</p>
+
+    <p class="h">이번주 회고사항</p>
+    <p class="r">특이사항 없음</p>
+  </article>
+
+  <article id="wex" class="plain" hidden>
+    <h2>전시회 요약 템플릿</h2>
+    <p class="by">팀별 제출(팀장), PPT나 PDF, 전시 날 출력해서 거치대에 붙임</p>
+    <img class="sheet" src="expo.webp" width="1300" height="1838" alt="채운 전시회 요약 템플릿 한 쪽">
+
+    <p class="h">프로젝트 이름</p>
+    <p class="r">포스 피드백 레이싱 휠</p>
+    <p class="h">부제목</p>
+    <p class="r">아두이노와 24V 모터로 노면의 힘을 핸들에 전하는 운전 연습 장치</p>
+    <p class="h">주요 기능</p>
+    <p class="r">핸들 각도 인식 (조향축 끝 자석, AS5600 센서)</p>
+    <p class="r">포스 피드백 (게임이 보낸 힘을 24V 모터와 GT2 벨트 1:3으로 핸들에 전달)</p>
+    <p class="r">액셀, 브레이크 페달 (밟은 양을 센서로 읽어 A0, A1 입력)과 핸들 패들 2개</p>
+    <p class="r">아두이노 우노와 PC를 USB 시리얼로 연결 (각도, 페달 값 송신, 힘 명령 수신)</p>
+    <p class="r">운전 연습 프로그램 (Godot, 비, 눈, 안개, 밤, 돌발 상황 8개, 실제 동네 지도 2개)</p>
+    <p class="h">작품 사진</p>
+    <p class="r">&lt;그림 1&gt; 휠 베이스 3D 설계</p>
+    <p class="r">&lt;그림 2&gt; 운전 연습 프로그램 운전석 화면</p>
+  </article>
+
+  <article id="wre" class="report" hidden>
+    <h2>프로젝트 최종보고서</h2>
+
+    <h3>표지</h3>
+    <table>
+      <tbody><tr><th>교과목명</th><td>창의적공학설계</td></tr>
+      <tr><th>프로젝트 수행기간</th><td>2026/09/01 ~ 2026/12/09</td></tr>
+      <tr><th>교과목 담당교수</th><td>김영종</td></tr>
+      <tr><th>프로젝트 명</th><td>숭실운전교실 (포스 피드백 레이싱 휠과 운전 연습 프로그램)</td></tr>
+      <tr><th>팀명</th><td>베스트 드라이버</td></tr>
+      <tr><th>팀원</th><td>팀원 1, 팀원 2, 팀원 3, 김창식</td></tr>
+      <tr><th>프로젝트 지도교수</th><td>김영종</td></tr>
+      <tr><th>산업체 멘토 / 소속</th><td></td></tr>
+      <tr><th>제출일</th><td>2026/12/14</td></tr>
+    </tbody></table>
+
+    <h3>목차</h3>
+    <p>1. 프로젝트의 개요<br>2. 관련 기술 현황<br>3. 프로젝트 설계 내용<br>4. 프로젝트 수행 결과<br>5. 기대 효과 및 활용 방안<br>6. 프로젝트 수행 체계<br>7. 결론 및 향후 연구<br>8. 참고 문헌<br>첨부 A. 회의록</p>
+
+    <h3>1. 프로젝트의 개요</h3>
+    <h4>1-1. 프로젝트 개발 배경</h4>
+    <p>운전면허를 취득한 뒤에도 빗길이나 눈길에서 차량이 미끄러지는 상황을 미리 연습해 볼 기회가 거의 없다. 노면이 젖으면 조향 반력이 갑자기 줄어 핸들이 가벼워지는데 이 감각은 실제 도로에서 겪기 전까지 익히기 어렵다.</p>
+    <p>게임용 레이싱 휠은 노면에서 오는 힘을 모터로 핸들에 되돌려 주는 포스 피드백 기능을 갖추고 있다. 다만 시판 제품은 레이싱 게임 전용이어서 운전 연습용 콘텐츠가 없고 학교나 복지관에서 여러 대를 도입하기에는 가격 부담이 크다.</p>
+    <p>이에 본 팀은 "도로에 나가기 전, 누구나 안전하게 운전을 연습할 수 있도록"을 목표로 포스 피드백 휠과 운전 연습 프로그램을 직접 개발하였다. 주 사용자는 도로 주행 전의 초보 운전자, 운전 감각 유지가 필요한 고령 운전자, 공학을 배우는 학생, 가정에서 레이싱 게임을 하는 사용자로 설정하였다.</p>
+    <img class="pic tall" src="img/demo.webp" width="700" height="1245" alt="휠과 페달로 노트북의 운전 연습 프로그램을 조작하는 모습">
+    <p class="cap">&lt;그림 1: 완성한 휠로 운전 연습 프로그램을 조작하는 모습&gt;<br><br></p>
+
+    <h4>1-2. 프로젝트 최종 목표</h4><div><br></div>
+    <p>최종 목표: 노면과 코너에서 발생하는 힘을 핸들로 체감하며 위험한 도로 상황을 연습할 수 있는 포스 피드백 레이싱 휠 및 운전 연습 프로그램 개발</p>
+    <p>세부 목표</p><p><br></p>
+    <p>1) 핸들 각도, 가속 페달, 브레이크 페달, 패들 2개의 입력을 아두이노 우노로 측정하여 PC로 전송</p><p><br>2) 게임에서 산출한 조향 반력을 24V 모터와 벨트로 핸들에 전달</p><p><br>3) 빗길, 눈길, 블랙아이스, 돌발 상황을 연습하는 레벨 구현</p><p><br>4) 모터 출력 상한 설정, 회전 범위 끝 반력, 통신 단절 시 모터 정지</p><p><br>5) 핸들 중앙 보정값과 힘 세기 설정 저장</p>
+
+    <h4>1-3. 중심어</h4>
+    <table>
+      <tbody><tr><th>한글</th><td>포스 피드백</td><td>레이싱 휠</td><td>아두이노</td><td>운전 시뮬레이터</td><td>차량 동역학</td></tr>
+      <tr><th>영문</th><td>Force Feedback</td><td>Racing Wheel</td><td>Arduino</td><td>Driving Simulator</td><td>Vehicle Dynamics</td></tr>
+    </tbody></table>
+    <p class="cap">&lt;표 1: 중심어&gt;</p>
+
+    <h3>2. 관련 기술 현황</h3>
+    <h4>2-1. 국내 외 경쟁기관 현황</h4><div><br></div>
+    <p>상용 포스 피드백 휠<br>로지텍 G29, G923은 기어로, 스러스트마스터 T300은 벨트로 모터의 힘을 핸들에 전달한다. 파나텍과 MOZA는 모터 축에 핸들을 직접 연결하는 다이렉트 드라이브 방식을 사용한다. 이들 제품은 모두 PC 또는 콘솔용 레이싱 게임에 연결하여 사용한다.</p><p><br></p>
+    <p>직접 제작하는 휠<br>OpenFFBoard[1]는 직접 만든 휠을 PC에서 게임 컨트롤러로 인식시키는 오픈소스 보드 및 펌웨어이다. STM32 기반 전용 보드가 필요하므로 본 팀은 수업 기본 킷의 아두이노 우노를 사용하였다.</p>
+
+    <h4>2-2. 본 프로젝트와 기존 제품과의 차별성</h4><div><br></div>
+    <p>본 프로젝트는 휠과 함께 운전 연습 프로그램까지 직접 개발하였다. 기존 휠은 시판 레이싱 게임에 연결하여 사용하지만 본 팀은 Godot[2]로 게임을 제작하고 빗길 수막현상, 블랙아이스, 어린이보호구역 보행자 돌발, 교차로 신호 위반 차량 등의 상황을 레벨로 구성하였다. 속도 제한 위반, 중앙선 침범, 도로 이탈 여부도 판정한다.</p>
+    <p>아두이노 우노는 PC에서 게임 컨트롤러로 인식되지 않는다. 이 때문에 게임이 시리얼 통신으로 센서 값을 직접 읽고 핸들에 가할 힘도 타이어 모델[3]로 계산하여 우노로 보낸다. 노면이 젖거나 얼면 타이어의 접지력이 감소하고 게임이 보내는 조향 반력도 함께 줄어 핸들이 가벼워진다.</p>
+    <p>소스 코드는 GitHub 공개 저장소[4]에 올려 누구나 내려받아 사용할 수 있다.</p><p><br></p>
+
+    <h3>3. 프로젝트 설계 내용</h3>
+    <h4>3-1. 주요 기능</h4><div><br></div>
+    <p>주요기능 1. 입력 측정<br>핸들 축 끝단, 가속 페달, 브레이크 페달에 AS5600 자기 각도 센서[5]를 1개씩 부착하였다. 센서가 자석의 회전 각도를 전압으로 출력하면 우노가 A0, A1, A3 핀으로 읽는다. 패들 2개는 리미트 스위치로 제작하여 D5, D6 핀에 연결하였다.</p><p><br></p>
+    <p>주요기능 2. 포스 피드백<br>우노는 게임에서 받은 힘 값을 PWM 및 방향 신호로 바꾸어 모터 드라이버에 전달한다. 모터 풀리는 20T, 핸들 풀리는 60T이므로 모터 토크는 3배가 되어 핸들에 전해진다. 게임은 핸들이 회전 범위 끝에 가까워지면 바깥 방향 힘을 줄이고 범위를 넘어서면 반대 방향으로 밀어 되돌린다.</p><p><br></p>
+    <p>주요기능 3. 운전 연습 프로그램<br>지도 2종, 노면 4종(마른 노면, 젖은 노면, 눈길, 블랙아이스), 차량 3종을 제공한다. 레벨은 기초 4개, 돌발 상황 3개, 노면 5개, 교통 2개, 자유 주행 2개, 랩 타임 1개로 총 17개이다. 변속은 자동 변속, 패들 수동 변속, 페달 없이 패들로 가속과 제동을 하는 방식 중에서 선택할 수 있다.</p><p><br></p>
+    <p>주요기능 4. 안전 및 보정<br>게임 명령이 200ms 이상 들어오지 않으면 펌웨어가 모터 출력을 차단한다. 사용자가 핸들을 직접 잡는 장치이므로 PWM 출력은 255 중 48로 제한하였다. 게임에서도 힘을 단계적으로 올려 급격한 반력이 생기지 않게 하였다. 설정 화면에서는 핸들 중앙 보정, 힘 세기 조절, 모터 자가 진단을 할 수 있다.</p><p><br></p>
+
+    <h4>3-2. 시스템 구조도</h4>
+    <figure><img class="pic" src="img/diagram.webp" width="1800" height="900" alt="센서와 패들 스위치가 우노로, 우노가 PC 게임과 MD20A 드라이버로, 드라이버가 모터와 벨트를 거쳐 조향축으로 이어지는 구조도"></figure>
+    <p class="cap">&lt;그림 2: 전체 시스템 구조도&gt;</p>
+    <p>&lt;그림 2&gt;는 전체 시스템 구조이다. 핸들과 페달의 움직임은 센서와 우노를 거쳐 게임으로 전달되고 게임이 계산한 힘은 우노, 모터 드라이버, 모터, 벨트를 거쳐 다시 핸들로 돌아온다.</p><p><br></p>
+    <p>1) 입력부: AS5600 3개, 패들용 리미트 스위치 2개로 구성한다. 센서는 한 바퀴 안의 각도만 측정하므로 누적 회전 수는 게임에서 계산한다.</p><p><br>2) 제어부: 아두이노 우노. 1ms 주기로 센서 값 3개와 패들 2개를 9바이트 프레임으로 묶어 PC로 송신하고 게임에서 3바이트 힘 명령을 받으면 D3(PWM), D4(방향) 핀으로 모터 드라이버를 구동한다.</p><p><br>3) PC 게임: Godot 4.7로 개발한 '숭실운전교실'. 우노가 보낸 값을 핸들 각도와 페달 입력으로 변환하고 차량 물리 연산에서 나온 조향 반력을 제한하여 우노로 송신한다.</p><p><br>4) 구동부: LRS-350-24 24V 전원, Cytron MD20A 모터 드라이버[6], MY1016 24V 250W 모터, GT2 풀리와 벨트.</p><p><br>5) 기구부: 나무 바닥판, 조향축 지지용 나무 받침 2개, 전산볼트 조향축, 핸들 연결부, 페달 2개로 구성한다. 핸들 연결부는 같은 크기의 정사각형 나무 3개를 겹쳐 핸들 뒤에 부착하고 가운데 구멍으로 전산볼트 너트를 손으로 체결하는 구조이다.</p><p><br></p>
+
+    <h4>3-3. 모듈별 기능 명세서</h4>
+    <table>
+      <tbody><tr><th>모듈명</th><th>위치</th><th>기능</th></tr>
+      <tr><td>입력 보고</td><td>펌웨어 loop</td><td>A0, A1, A3과 패들 D5, D6 입력을 1ms 주기로 9바이트 송신</td></tr>
+      <tr><td>모터 구동</td><td>펌웨어 setMotor</td><td>힘 값을 방향과 PWM 0~48로 변환하여 MD20A 구동, 명령이 200ms 없으면 정지</td></tr>
+      <tr><td>시리얼 연결</td><td>게임 arduino_link.gd</td><td>포트 연결, 데이터 해석, 회전 수 누적, 범위 끝 반력, 연결 끊김 시 키보드 전환</td></tr>
+      <tr><td>힘 제한</td><td>게임 motor_guard.gd</td><td>급격한 힘 완화, 출력 상한 적용, 제한 동작 시 화면 알림</td></tr>
+      <tr><td>차량 물리</td><td>게임 car.gd, wheel.gd</td><td>타이어, 서스펜션, 엔진, 변속기 연산, 조향 반력 산출</td></tr>
+      <tr><td>레벨과 규칙</td><td>게임 scripts/level 폴더</td><td>단계별 목표, 돌발 상황, 속도 제한, 중앙선 침범, 도로 이탈 판정</td></tr>
+      <tr><td>설정과 시험</td><td>게임 settings_panel.gd, wheel_test.gd, wheel_tuning.gd</td><td>포트 선택, 중앙 보정, 힘 조절, 모터 자가 진단, 설정 저장</td></tr>
+    </tbody></table>
+    <p class="cap">&lt;표 2: 모듈별 기능 명세서&gt;</p>
+
+    <h3>4. 프로젝트 수행 결과</h3>
+    <h4>4-1. 하드웨어</h4><div><br></div>
+    <p>10~11주차에 페달 치수를 확정하고 가속 페달과 브레이크 페달의 나무 부품을 재단, 가공하였다. 받침판 한 장에 두 페달을 나란히 세우고 전산볼트에 끼운 스프링으로 발을 떼면 원위치로 돌아오게 하였다. 13주차에 핸들 연결 방식을 결정하였고 12/2에 모터 드라이버를 BTS7960에서 MD20A로 교체하였다. 휠 베이스, 페달, 전자부의 조립은 14주차에 마쳤다.</p>
+    <div class="pair">
+      <figure><img class="pic" src="img/wheel.webp" width="1400" height="1050" alt="나무 바닥판 위의 모터, 벨트, 조향축 받침, 전원 공급기와 핸들"><figcaption>&lt;그림 3: 휠 베이스&gt;</figcaption></figure>
+      <figure><img class="pic" src="img/pedal.webp" width="1400" height="1050" alt="받침판 하나에 나란히 선 나무 가속, 브레이크 페달과 스프링"><figcaption>&lt;그림 4: 가속, 브레이크 페달&gt;</figcaption></figure>
+    </div>
+    <p class="cap"><br></p>
+
+    <h4>4-2. 펌웨어와 통신</h4><div><br></div>
+    <p>중간 발표 때 작성한 요구사항 명세서(SRS)[7]에서는 115200bps로 여러 종류의 프레임을 주고받도록 설계하였으나 실제 연동 과정에서 송신 방향마다 한 종류의 프레임만 남겼다. 우노의 송신 프레임은 시작 바이트, 핸들, 가속, 브레이크, 패들 2개로 이루어진 9바이트이고 게임의 송신 프레임은 시작 바이트와 힘 값으로 이루어진 3바이트이다. 통신 속도는 1Mbps로 높였으며 우노는 초당 1,000회, 게임은 물리 연산 주기에 맞춰 초당 60회 송신한다.</p><p><br></p>
+
+    <h4>4-3. 운전 연습 프로그램</h4><div><br></div>
+    <p>12주차에 키보드로 조작하는 운전면허 시험장 시뮬레이션을 웹으로 먼저 제작하였고 13주차에 Godot로 이식하였다. 최종 게임은 SW 담당이 만든 저장소에 팀원들이 코드를 추가하여 완성하였다. 메뉴에서 레벨을 선택하면 설명 화면이 나오고 주행을 시작하면 화면 상단에 현재 과제와 노면 상태가 표시된다(&lt;그림 5&gt;). 지형은 Terrain3D[8]로 제작하였다.</p>
+    <div class="pair">
+      <figure><img class="pic" src="img/game_brief.webp" width="1400" height="875" alt="빗길 국도 레벨 설명 화면"></figure>
+      <figure><img class="pic" src="img/game_drive.webp" width="1400" height="875" alt="빗길 국도를 시속 65km로 달리는 운전석 화면"></figure>
+    </div>
+    <p class="cap">&lt;그림 5: 빗길 국도 레벨 설명 화면과 주행 화면&gt;<br><br></p>
+
+    <h4>4-4. 시험 결과</h4><div><br></div>
+    <p>14주차에 휠 조립을 마친 뒤 핸들, 페달, 패들, 포스 피드백을 항목별로 시험하였다. 핸들을 좌우 끝까지 돌렸을 때 화면 속 바퀴가 끊김 없이 따라왔으며 페달은 놓았을 때 0%, 끝까지 밟았을 때 100%로 측정되었다. 코너 주행이나 빗길, 빙판 진입 시 핸들 반력이 달라지는 것도 직접 확인하였다.</p>
+    <p>시험 중 발견한 소프트웨어 문제는 전시 전에 모두 수정하였다(6-4 참조). 게임 저장소의 자동 테스트 17개도 화면 없이 실행하여 모두 통과하였다. 전시 전에는 레벨 17개를 처음부터 끝까지 모두 주행하여 확인하였다.</p>
+    <p>12/9 창의적공학설계 경진대회 전시에서도 휠, 페달, 패들, 포스 피드백, 레벨 진행까지 문제없이 시연하였다.</p>
+
+    <h3>5. 기대 효과 및 활용 방안</h3>
+    <p>[기술적 측면]</p>
+    <p>1) 학생이 구할 수 있는 부품으로 구성한 포스 피드백 휠<br>수업 기본 킷의 아두이노 우노에 나무판, MY1016 모터 등 쉽게 구매할 수 있는 부품을 더해 조향 반력을 내는 휠을 제작하였다. 펌웨어와 게임 코드를 GitHub 공개 저장소 두 곳에 올려 두었으므로 같은 부품을 갖추면 다른 팀도 그대로 재현할 수 있다. 부품이 모듈 단위로 나뉘어 있어 모터나 드라이버가 고장 나도 해당 부품만 교체하면 된다.</p><p><br></p>
+    <p>2) 펌웨어 수정 없이 콘텐츠를 확장하는 구조<br>힘 계산은 모두 게임이 담당하고 우노는 센서 값 송신과 힘 명령에 따른 모터 구동만 맡는다. 새로운 차량, 노면, 레벨을 추가할 때 펌웨어는 그대로 두고 게임만 수정하면 된다. 현재 들어 있는 차량 3종, 노면 4종, 레벨 17개도 펌웨어 변경 없이 추가하였다.</p><p><br></p>
+    <p>3) 입력 장치 확장<br>우노에는 사용하지 않은 아날로그 핀과 디지털 핀이 남아 있다. 클러치 페달이나 사이드 브레이크 레버를 AS5600 또는 스위치로 제작하여 남은 핀에 연결하고 입력 프레임에 바이트를 추가하면 게임에서 바로 읽을 수 있다.</p><p><br></p>
+    <p>[사회 및 문화적 측면]</p>
+    <p>1) 부상 위험 없는 위험 상황 연습<br>빗길, 눈길, 블랙아이스, 보행자 돌발 상황은 실제 도로에서 일부러 연습하기 어렵다. 본 장치로는 같은 상황을 반복해서 연습할 수 있고 노면이 미끄러워질 때 핸들이 가벼워지는 감각까지 손으로 익힐 수 있다. 운전을 막 시작한 사람이 첫 겨울을 맞기 전에 활용하기에 알맞다.</p><p><br></p>
+    <p>2) 운전면허 준비 및 공학 교육<br>면허 준비생은 도로주행 연습장 지도와 기초 레벨 4개로 핸들과 페달 조작을 먼저 익힌 뒤 실제 연수를 받을 수 있다. 장치 하나에 센서, 모터 제어, 시리얼 통신, 차량 물리가 모두 들어 있어 다음 학기 창의적공학설계나 고등학생 공학 체험 수업에서 분해하며 배우는 교구로도 활용할 수 있다.</p><p><br></p>
+    <p>3) 하지 장애인 및 고령 운전자<br>페달 없이 패들로 가속과 제동을 하는 방식을 선택하면 발을 쓰기 어려운 사용자도 운전 연습을 할 수 있다. 실제 차량의 핸드 컨트롤 장치와는 조작 방식이 다르지만 손으로 속도를 조절하는 감각은 미리 익힐 수 있다. 복지관에서는 고령 운전자가 돌발 상황 레벨로 자신의 반응 속도를 점검하는 용도로 쓸 수 있다.</p><p><br></p>
+    <p>4) 레이싱 취미 입문<br>랩 타임 레벨에서 기록을 재며 달릴 수 있어 별도 장비를 구매하지 않고도 포스 피드백 휠로 레이싱을 체험할 수 있다.</p>
+
+
+<h3>6. 프로젝트 수행 체계</h3>
+    <h4>6-1. 프로젝트 역할 분담 및 수행 방법</h4>
+    <table>
+      <tbody><tr><th>분야</th><th>담당업무</th><th>담당자</th><th>기여도</th></tr>
+      <tr><td>SW (main)</td><td>펌웨어, 핸들과 페달 보정, 게임 연동과 힘 조정, 운전 연습 프로그램 제작</td><td>팀원 1</td><td>35%</td></tr>
+      <tr><td>HW (main)</td><td>모터와 전원 배선, 센서와 패들 연결</td><td>팀원 2</td><td>30%</td></tr>
+      <tr><td>기구 (main), 시연</td><td>나무 프레임, 벨트, 페달 제작, 시연 준비와 진행</td><td>팀원 3</td><td>20%</td></tr>
+      <tr><td>기획, 테스트 (main), SW (sub)</td><td>일정 관리와 파트 분배, 페달과 핸들 3D 시안, 완성 휠 시험, 게임 코드 일부</td><td>김창식</td><td>15%</td></tr>
+    </tbody></table>
+    <p class="cap">&lt;표 3: 역할 분담&gt;</p>
+    <p>10~14주차에는 수업 시간에 모여 재단, 조립, 배선, 시험을 진행하였다. 12주차에는 창의적공학설계실 예약이 되어 있지 않아 조립을 진행하지 못하였다.</p>
+    <p>주차별 파트 업무 분담표와 3D 조립 순서를 웹페이지로 작성하여 팀원 전체가 함께 보며 작업하였다.</p>
+    <p>코드는 GitHub 저장소 두 곳에서 관리하였다. 팀원이 수정한 코드는 PR로 올리고 SW 담당이 검토한 뒤 병합하였으며 병합한 PR은 게임 14건, 펌웨어 3건이다.</p>
+
+    <h4>6-2. 프로젝트 수행 일정</h4>
+    <table>
+      <tbody><tr><th>주차</th><th>기간</th><th>내용</th></tr>
+      <tr><td>1~3주차</td><td>9/1 ~ 9/21</td><td>팀 구성, 역할 분담, 이론 수업</td></tr>
+      <tr><td>4~8주차</td><td>9/22 ~ 10/26</td><td>실습, 프로젝트명 제출, 부품 주문서 제출, SRS 작성</td></tr>
+      <tr><td>9주차</td><td>10/27 ~ 11/2</td><td>중간 발표, SRS와 발표 자료 제출</td></tr>
+      <tr><td>10주차</td><td>11/3 ~ 11/9</td><td>페달 치수 확정, 가속 페달 3D 시안, 나무 재단과 치수 확인</td></tr>
+      <tr><td>11주차</td><td>11/10 ~ 11/16</td><td>핸들 3D 시안, 페달 나무 부품 확인과 가공</td></tr>
+      <tr><td>12주차</td><td>11/17 ~ 11/23</td><td>실습실 예약 문제로 조립 지연, 운전 시뮬레이션 웹판 제작</td></tr>
+      <tr><td>13주차</td><td>11/24 ~ 11/30</td><td>핸들 연결 방식 결정, 운전 연습 프로그램 Godot 이식</td></tr>
+      <tr><td>14주차</td><td>12/1 ~ 12/7</td><td>전시회 요약 제출, 게임과 펌웨어 연동, 완성 휠 시험</td></tr>
+      <tr><td>15주차</td><td>12/8 ~ 12/9</td><td>전시 준비, 창의적공학설계 경진대회 전시</td></tr>
+    </tbody></table>
+    <p class="cap">&lt;표 4: 프로젝트 일정&gt;</p>
+
+    <h4>6-3. 프로젝트 목표 달성도</h4>
+    <table>
+      <tbody><tr><th>평가 항목</th><th>비중(%)</th><th>달성도(%)</th><th>평가방법</th></tr>
+      <tr><td>핸들 각도 측정, 회전 범위, 중앙 설정</td><td>15</td><td>100</td><td>좌우 끝까지 회전할 때 게임 속 바퀴가 끊김 없이 따라오는지 확인</td></tr>
+      <tr><td>가속, 브레이크 페달 측정</td><td>10</td><td>100</td><td>놓았을 때 0%, 끝까지 밟았을 때 100%가 표시되는지 계기판으로 확인</td></tr>
+      <tr><td>패들 인식</td><td>5</td><td>100</td><td>1회 누를 때 기어가 한 단씩만 바뀌는지 확인</td></tr>
+      <tr><td>PC 연결</td><td>10</td><td>100</td><td>입력이 끊김 없이 들어오는지, 케이블 분리 시 키보드 조작으로 전환되는지 확인</td></tr>
+      <tr><td>양방향 포스 피드백</td><td>20</td><td>100</td><td>코너와 미끄러운 노면에서 조향 반력 변화를 주행으로 확인</td></tr>
+      <tr><td>범위 끝 반력</td><td>5</td><td>100</td><td>회전 범위를 넘겨 돌릴 때 반대 방향으로 미는지 확인</td></tr>
+      <tr><td>출력 제한과 안전</td><td>10</td><td>100</td><td>힘 상한을 낮추면 출력이 줄어드는지, USB 분리 시 모터가 멈추는지 확인</td></tr>
+      <tr><td>설정 저장</td><td>5</td><td>100</td><td>재실행 후 보정값과 힘 설정이 유지되는지 확인</td></tr>
+      <tr><td>운전 연습 프로그램</td><td>20</td><td>100</td><td>레벨 17개 전 과정 진행</td></tr>
+      <tr><td>합계</td><td>100</td><td>100</td><td>항목별 비중과 달성도를 곱하여 합산</td></tr>
+    </tbody></table>
+    <p class="cap">&lt;표 5: 프로젝트 달성도&gt;</p>
+
+    <h4>6-4. 기술적 장애 요소 및 해결 내역</h4><div><br></div>
+    <p>1) 12주차 조립 일정 지연<br>12주차(11/17 ~ 11/23)에는 창의적공학설계실 예약이 되어 있지 않아 팀 단위 조립을 진행하지 못하였다. 휠 없이 가능한 소프트웨어 작업을 앞당겨 키보드로 조작하는 운전 시뮬레이션을 먼저 제작하였고 게임의 차량 물리와 레벨도 미리 준비하였다. 그 결과 14주차에 휠이 완성된 직후 곧바로 게임과 연동할 수 있었다.</p><p><br></p>
+    <p>2) 모터 드라이버 교체<br>휠 조립 중이던 12/2에 모터 드라이버를 BTS7960에서 MD20A로 교체하였다. BTS7960은 정방향과 역방향에 PWM 핀을 하나씩 사용하고 MD20A는 PWM 1개와 방향 신호 1개로 구동하므로 펌웨어의 모터 제어부를 D3(PWM), D4(방향)에 맞춰 다시 작성하였다. 같은 날 센서 입력도 AS5600 3개의 아날로그 출력을 읽는 방식으로 변경하였다. AS5600은 I2C 주소가 하나로 고정되어 있어 멀티플렉서 없이는 3개를 I2C로 함께 읽을 수 없기 때문이다.</p><p><br></p>
+    <p>3) 휠 연결 시 게임 프레임 저하<br>새 펌웨어를 올린 휠을 연결하자 게임 화면이 초당 20프레임으로 떨어졌다. 시리얼 라이브러리(gdserial)가 데이터를 읽는 동안 포트를 50ms씩 점유하여 게임이 힘 값을 보낼 때마다 그만큼 대기한 탓이었다. 대기 시간을 2ms로 줄이고 물리 연산 주기를 60Hz로 맞춰 해결하였다.</p><p><br></p>
+    <p>4) 배포 실행 파일의 일부 노트북 실행 불가<br>12/7 팀 저장소에 올린 실행 파일을 다른 노트북에서 실행한 결과 Intel Arc 그래픽을 사용하는 노트북에서는 실행되지 않았다. Godot 4.7의 D3D12 렌더링 방식과 Intel Arc 그래픽 드라이버가 충돌하여 드라이버가 반복적으로 재시작되었다. 렌더링 방식을 Vulkan으로 바꾸는 설정 파일을 실행 파일과 같은 폴더에 두어 해결하였다. 같은 코스에서 D3D12는 오류 로그가 13,305줄 쌓였으나 Vulkan은 오류 없이 동작하였다.</p><p><br></p>
+    <p>5) 회전 범위 끝에서 모터가 계속 미는 현상<br>핸들에는 기계식 멈춤 장치가 없고 게임은 각도를 ±225도에서 잘라 읽기만 하였다. 이 때문에 핸들이 범위 끝에 닿아도 노면에서 계산한 힘이 그대로 모터에 전달되어 바깥쪽으로 계속 밀었다. 12/7 끝 15도 전부터 바깥 방향 힘을 서서히 줄이고 끝을 넘으면 안쪽으로 되미는 힘을 더하도록 수정하였다. 끝을 20도 넘기면 되미는 힘이 최대가 된다.</p><p><br></p>
+    <p>6) 빙판에서 핸들이 가벼워지지 않음<br>타이어 모델의 얼라이닝 토크 식을 MF 5.2 원식[3]과 한 줄씩 대조한 결과 공기압 트레일 계산에 노면 마찰 배수가 빠져 있었다. 그 결과 빙판에서도 트레일이 마른 노면과 같은 26.6mm(슬립각 3도)로 계산되어 핸들 무게가 변하지 않았다. 마찰 배수를 반영한 뒤 마찰 배수 0.2 노면에서 트레일이 -0.9mm로 줄어 미끄러운 노면에서 핸들이 가벼워졌다. 후진할 때 트레일 방향이 반대로 계산되던 오류도 같이 고쳤다.</p><p><br></p>
+    <p>7) 모터 출력 과다에 따른 안전 문제<br>처음 펌웨어는 모터 PWM을 최대 255까지 출력하였다. 사용자가 손으로 잡고 쓰는 핸들에 비해 힘이 너무 세서 급한 반력이 걸리면 사용자가 다칠 위험이 있었다. 12/8 펌웨어에서 PWM 상한을 48로 낮춰 최대 출력을 약 1/5로 줄였다.</p>
+
+<h4>6-5. 기자재, 시설 및 장비 활용 현황</h4>
+    <table>
+      <tbody><tr><th>기자재/시설/장비명</th><th>가격</th><th>수량</th><th>용도</th><th>기보유/구매</th></tr>
+      <tr><td>스티어링 휠 (350mm)</td><td>26,100</td><td>1</td><td>핸들 본체</td><td>구매</td></tr>
+      <tr><td>GT2 풀리 20T, 60T와 벨트</td><td>9,120</td><td>1</td><td>모터 동력을 조향축에 전달</td><td>구매</td></tr>
+      <tr><td>AS5600 자기 각도 센서 모듈</td><td>25,500</td><td>3</td><td>핸들, 가속, 브레이크 각도 측정</td><td>구매</td></tr>
+      <tr><td>리미트 스위치 모듈</td><td>4,180</td><td>2</td><td>패들 변속 입력</td><td>구매</td></tr>
+      <tr><td>M8 전산볼트 1m</td><td>11,800</td><td>4</td><td>조향축, 페달 축, 구조물 고정</td><td>구매</td></tr>
+      <tr><td>집성목 나무판 15T</td><td>18,900</td><td>1</td><td>바닥판, 페달 거치대</td><td>구매</td></tr>
+      <tr><td>M8 너트와 평와셔</td><td>8,000</td><td>50</td><td>전산볼트 체결</td><td>구매</td></tr>
+      <tr><td>목재 피스 6x25 (200개)</td><td>5,300</td><td>1</td><td>바닥판과 프레임 조립</td><td>구매</td></tr>
+      <tr><td>608ZZ 베어링</td><td>8,300</td><td>10</td><td>조향축, 페달 회전축 지지</td><td>구매</td></tr>
+      <tr><td>압축 스프링</td><td>9,240</td><td>4</td><td>페달 복원력</td><td>구매</td></tr>
+      <tr><td>BTS7960 모터 드라이버</td><td>7,380</td><td>1</td><td>모터 구동 및 토크 제어</td><td>구매</td></tr>
+      <tr><td>UL1015 14AWG 전선</td><td>5,200</td><td>1</td><td>모터, 전원부 배선</td><td>구매</td></tr>
+      <tr><td>MY1016 24V 250W 모터</td><td>32,550</td><td>1</td><td>핸들 회전 구동과 반력</td><td>구매</td></tr>
+      <tr><td>LRS-350-24 전원 공급기</td><td>27,000</td><td>1</td><td>모터, 드라이버용 24V 전원</td><td>구매</td></tr>
+    </tbody></table>
+    <p class="cap">&lt;표 6: 기자재, 시설 및 장비 활용 현황&gt;</p>
+
+    <h4>6-6. 참여 인력 현황</h4>
+    <table>
+      <tbody><tr><th>학번</th><th>이름</th><th>소속/학년</th><th>프로젝트 경험</th><th>수상 경력</th></tr>
+      <tr><td>가림</td><td>팀원 1</td><td>AI소프트웨어학부 / 1</td><td>가림</td><td>가림</td></tr>
+      <tr><td>가림</td><td>팀원 2</td><td>AI소프트웨어학부 / 1</td><td>가림</td><td>가림</td></tr>
+      <tr><td>가림</td><td>팀원 3</td><td>AI소프트웨어학부 / 1</td><td>가림</td><td>가림</td></tr>
+      <tr><td>20261683</td><td>김창식</td><td>AI소프트웨어학부 / 1</td><td>없음</td><td>없음</td></tr>
+    </tbody></table>
+    <p class="cap">&lt;표 7: 참여 인력 현황&gt;</p>
+
+    <h3>7. 결론 및 향후 연구</h3>
+    <h4>7-1. 결론</h4><div><br></div>
+    <p>7-1-1. 프로젝트 목표<br>도로 주행 전에 위험한 상황을 핸들 감각과 함께 연습할 수 있도록 학생 팀이 구할 수 있는 부품으로 포스 피드백 휠과 운전 연습 프로그램을 개발하는 것을 목표로 하였다.</p><p><br></p>
+    <p>7-1-2. 접근방법<br>기구는 3D 시안을 먼저 작성하여 팀원 전원이 같은 형상을 기준으로 치수를 맞춘 뒤 나무를 재단하였다. 가속 페달을 먼저 제작하고 브레이크 페달은 같은 구조로 만들었다. 소프트웨어는 휠 완성 전에 키보드 조작 시뮬레이션을 먼저 개발하고 휠 완성 후 시리얼 통신으로 연동하였다.</p><p><br></p>
+    <p>7-1-3. 개발내용<br>나무 바닥판에 24V 모터와 1:3 벨트 감속부를 장착한 휠 베이스, AS5600으로 밟은 양을 측정하는 페달 2개, 패들 2개를 제작하였다. 우노는 1ms 주기로 입력을 송신하고 게임에서 받은 힘 값으로 모터를 구동한다. 게임 '숭실운전교실'은 지도 2종, 노면 4종, 레벨 17개로 구성되며 타이어 모델로 계산한 힘을 핸들로 되돌려 준다.</p><p><br></p>
+    <p>7-1-4. 평가결과<br>목표 달성도는 &lt;표 5&gt;와 같이 100%이다. 항목별 시험 내용과 전시 시연 결과는 4-4에 정리하였다.</p>
+    <h4>7-2. 향후 연구</h4><div><br></div>
+    <p>7-2-1. 추후 개선 사항 및 방안<br>현재는 안전을 위해 PWM 상한을 255 중 48로 두었으나 여러 사용자의 시험을 거쳐 적정 세기를 찾아 단계적으로 높일 계획이다. 보정값을 우노 EEPROM에도 저장하면 다른 PC에 연결해도 같은 보정값을 쓸 수 있다. 센서 값이 튀는 오류와 범위 끝 보호를 펌웨어에서도 직접 처리하면 게임 쪽 계산이 잘못되더라도 펌웨어가 모터를 한 번 더 막을 수 있다. 브레이크는 밟은 각도 대신 로드셀로 밟는 힘을 측정하면 실제 차량에 더 가까운 조작감을 얻을 수 있다.</p><p><br></p>
+    <p>7-2-2. 타 기술 또는 도메인으로의 파급<br>원격 조종 로봇이나 차량의 조종기에 적용하면 조종자가 바퀴에 걸리는 힘을 손으로 느낄 수 있다. 손목, 팔 재활 기구에 같은 구조를 적용하면 모터로 저항 세기를 조절하며 재활 운동을 할 수 있다.</p>
+
+    <h3>8. 참고 문헌</h3>
+    <p>[1] OpenFFBoard, https://github.com/Ultrawipf/OpenFFBoard<br>[2] Godot Engine 문서, https://docs.godotengine.org<br>[3] H. B. Pacejka, Tire and Vehicle Dynamics, 3rd ed., Butterworth-Heinemann, 2012.<br>[4] 팀 저장소, https://github.com/Komfyute/ffb-game, https://github.com/Komfyute/ffb-firmware<br>[5] ams OSRAM, AS5600 데이터시트.<br>[6] Cytron Technologies, MD20A 모터 드라이버 사용 설명서.<br>[7] IEEE Std 830-1998, IEEE Recommended Practice for Software Requirements Specifications.<br>[8] Terrain3D, https://github.com/TokisanGames/Terrain3D</p>
+
+    <h3>첨부 A. 회의록</h3>
+    <table>
+      <tbody><tr><th>일시</th><td>10주차 (11/3 ~ 11/9)</td></tr>
+      <tr><th>장소</th><td>정보과학관 강의실</td></tr>
+      <tr><th>참석자</th><td>팀원 1, 팀원 2, 팀원 3, 김창식</td></tr>
+      <tr><th>주요주제</th><td>페달 제작 업무 분담, 가속 페달 구조</td></tr>
+      <tr><th>회의내용</th><td>1) 페달 제작 업무를 기구, HW, SW, 테스트 파트로 분담. 기구는 페달 치수, HW는 센서 위치, SW는 페달 각도 값, 테스트는 재단 부품 확인 담당<br>2) 종이 스케치를 3D로 옮긴 가속 페달 시안을 공유하고 구조 확정<br>3) 재단한 부품을 설계 치수와 하나씩 대조하여 확인<br>4) 재단만 완료하고 접합은 미진행, 센서와 베어링 위치 미정</td></tr>
+      <tr><th>의결사항</th><td>1) 가속 페달을 먼저 제작하고 브레이크 페달은 같은 구조로 제작<br>2) 11주차에 부품 접합부터 진행, 센서와 베어링 위치는 HW 파트와 협의하여 결정</td></tr>
+    </tbody></table>
+    <table>
+      <tbody><tr><th>일시</th><td>13주차 (11/24 ~ 11/30)</td></tr>
+      <tr><th>장소</th><td>정보과학관 강의실</td></tr>
+      <tr><th>참석자</th><td>팀원 1, 팀원 2, 팀원 3, 김창식</td></tr>
+      <tr><th>주요주제</th><td>핸들과 조향축 연결 방식, 휠 조립 순서, 게임 진행 상황</td></tr>
+      <tr><th>회의내용</th><td>1) 11주차에 결정하지 못한 핸들과 조향축 연결 방법을 핸들 3D 시안으로 검토하여 결정<br>2) 12주차는 창의적공학설계실 예약 문제로 조립 미진행. 휠 베이스 조립 순서와 부품 누락 여부 재확인<br>3) Godot로 이식한 운전 연습 시뮬레이션 검토. 비, 눈, 안개, 야간 전환과 돌발 상황 구현 확인, 시험 채점은 웹판에만 있음</td></tr>
+      <tr><th>의결사항</th><td>1) 같은 크기 정사각형 나무 3개를 겹쳐 핸들 뒤에 부착<br>2) 핸들 쪽 나무 가운데에 큰 구멍을 뚫어 전산볼트 너트를 손으로 체결할 수 있게 함<br>3) 휠 베이스 완성 즉시 게임에 핸들 각도와 페달 값 연동</td></tr>
+    </tbody></table>
+    <table>
+      <tbody><tr><th>일시</th><td>14주차 (12/1 ~ 12/7)</td></tr>
+      <tr><th>장소</th><td>정보과학관 강의실</td></tr>
+      <tr><th>참석자</th><td>팀원 1, 팀원 2, 팀원 3, 김창식</td></tr>
+      <tr><th>주요주제</th><td>완성 휠 시험, 게임 트랙과 주변 배경</td></tr>
+      <tr><th>회의내용</th><td>1) 12/2 모터 드라이버를 BTS7960에서 MD20A로 교체, 펌웨어 모터 제어부 재작성<br>2) 완성한 휠을 게임에 연결하여 시험. 핸들 회전 시 화면 반응과 페달 입력값 확인<br>3) 휠 연결 시 게임이 초당 20프레임으로 저하. 시리얼 대기 시간이 원인<br>4) 트랙과 주변 배경 구성 논의, 전체 맵 주행 시험은 미완료</td></tr>
+      <tr><th>의결사항</th><td>1) 시리얼 대기 시간 단축, 물리 연산 주기 60Hz로 조정<br>2) 트랙에 높낮이와 주변 물체 추가, 전시 전 전체 맵 주행 시험</td></tr>
+    </tbody></table>
+  </article>
+  <article id="wq" class="report" hidden>
+    <h2>결과보고서 직접 쓰기</h2>
+    <p class="fact">표지, 표, 참고 문헌은 그대로 쓰고 글로 된 칸만 여기서 내 말로 쓴다. '수정'을 누르고 점선 줄에 쓰면 이 브라우저에 저장된다.</p>
+
+    <h4>1-1. 프로젝트 개발 배경</h4>
+    <p>왜 하필 운전 연습용 휠을 만들기로 했지? 팀에서 처음 이 주제가 나온 건 누구 말이었고 어떤 얘기였지?</p>
+    <p class="fact">근거: 빗길, 눈길은 미리 연습할 곳이 없음, 완제품 휠은 레이싱 게임용, 대상은 초보 운전자, 고령 운전자, 공학 배우는 학생</p>
+    <p class="mine"><br></p>
+
+    <h4>1-2. 프로젝트 최종 목표</h4>
+    <p>다 만들었을 때 어떤 모습이면 성공이라고 봤지? 세부 목표 네 개를 내 말로 한 줄씩.</p>
+    <p class="fact">근거: 입력 5개(핸들, 가속, 브레이크, 패들 2), 24V 모터와 벨트, 위험 상황 레벨, 힘 상한과 통신 끊김 정지</p>
+    <p class="mine"><br></p>
+
+    <h4>2-1. 국내 외 경쟁기관 현황</h4>
+    <p>조사하면서 본 제품 중에 기억나는 건 뭐고, 우리랑 제일 비슷한 건 뭐였지?</p>
+    <p class="fact">근거: 결과보고서 칸 2-1의 제품과 참고 문헌 번호 그대로</p>
+    <p class="mine"><br></p>
+
+    <h4>2-2. 기존 제품과의 차별성</h4>
+    <p>시중 휠 대신 우리 걸 써야 하는 이유를 친구한테 말한다면?</p>
+    <p class="fact">근거: 운전 연습 콘텐츠(노면 4가지, 레벨 17개), 수업 킷 우노와 나무, 코드 공개</p>
+    <p class="mine"><br></p>
+
+    <h4>3-1. 주요 기능</h4>
+    <p>휠을 처음 보는 사람한테 네 가지 기능을 설명한다면? 내가 테스트하면서 직접 확인한 것 위주로.</p>
+    <p class="fact">근거: AS5600 3개 A0, A1, A3, 패들 D5, D6, MD20A D3 PWM, D4 방향, 20T와 60T 풀리, PWM 상한 48/255, 200ms 끊기면 정지, 지도 2개, 노면 4가지, 차 3대, 레벨 17개</p>
+    <p class="mine"><br></p>
+
+    <h4>4-1 ~ 4-3. 수행 결과</h4>
+    <p>완성된 휠, 페달, 게임을 처음 같이 돌려 봤을 때 어땠지? 사진 3, 4, 5에 보이는 걸 내 말로 설명하면?</p>
+    <p class="fact">근거: 나무 바닥판, 전산볼트 조향축, 나무 3개 겹친 핸들 연결부, 우노가 1ms마다 9바이트, 게임은 60Hz마다 3바이트</p>
+    <p class="mine"><br></p>
+
+    <h4>4-4. 시험 결과</h4>
+    <p>테스트 담당으로 뭘 확인했지? 핸들을 돌리고 페달을 밟았을 때 어떤 걸 봤고 문제는 어떻게 넘겼지?</p>
+    <p class="fact">근거: 14주차 보고서 '화면이 자연스러운지, 힘이 잘 전달되는지 확인함', 자동 시험 17개 통과, 12/9 전시 문제없음</p>
+    <p class="mine"><br></p>
+
+    <h4>5. 기대 효과 및 활용 방안</h4>
+    <p>이 휠을 누가 쓰면 제일 좋을까? 기술 쪽에서 남들이 가져다 쓸 만한 건?</p>
+    <p class="fact">근거: 코드 공개, 펌웨어 안 건드리고 차와 레벨 추가, 남은 우노 핀, 위험 상황 연습, 면허 준비, 패들로 가속과 제동, 마리나베이 서킷</p>
+    <p class="mine"><br></p>
+
+    <h4>6-4. 기술적 장애 요소 및 해결 내역</h4>
+    <p>제일 오래 막혔던 문제는 뭐였고 누가 어떻게 알아냈지? 그 문제가 다음 일에 어떤 영향을 줬지?</p>
+    <p class="fact">근거: Leonardo 대신 우노라 게임 직접 만듦, 12주차 실습실 예약 안 됨, 12/2 BTS7960에서 MD20A, 초당 20장(gdserial 50ms를 2ms로), 12/7 Intel Arc에서 안 켜짐(Vulkan), 12/8 패들 안 눌러도 기어 내려감(바이트 밀림, 20번 확인)</p>
+    <p class="mine"><br></p>
+
+    <h4>7-1. 결론</h4>
+    <p>처음 계획이랑 비교해서 끝난 모습은 어떻지? 달성도 98.75%에서 빠진 부분은 왜 그렇게 뒀지?</p>
+    <p class="fact">근거: 3D 시안 먼저, 가속 페달 먼저, 키보드 시뮬레이션 먼저, 포스피드백 95%(출력 상한), 설정 저장 95%</p>
+    <p class="mine"><br></p>
+
+    <h4>7-2. 향후 연구</h4>
+    <p>시간이 더 있었다면 뭘 고치고 싶었지? 이 구조를 운전 말고 어디에 써 볼 수 있을까?</p>
+    <p class="fact">근거: PWM 상한 올리기, 보정값 EEPROM 저장, 펌웨어에도 끝 보호, 로드셀 브레이크, 원격 조종, 재활 기구</p>
+    <p class="mine"><br></p>
+  </article>
 </main>
-<!-- 점검용 임시 1단계: changup!2026 (배포 전에 지우기) -->
-<script src="/lock/gate.js"></script>
+
+<script>
+(() => {
+  // 고친 글은 이 브라우저에 저장된다 (주차마다 키 ffb-report-N, {b: 원본 지문, h: 고친 글})
+  // 올린 원본이 바뀌면 저장본은 버리고 새 원본을 보여 준다
+  const edit = document.getElementById('edit'), copy = document.getElementById('copy');
+  const tabs = [...document.querySelectorAll('.wk')], arts = [...document.querySelectorAll('article')];
+  const mark = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
+  let art;
+  arts.forEach(a => {
+    const k = 'ffb-report-' + a.id.slice(1), b = mark(a.innerHTML);
+    try {
+      let v = localStorage.getItem(k);
+      // 지문 없는 옛 저장본: 12주차는 본문을 원본에 이미 넣었으니 버리고, 낸 주차(10, 11)는 그대로 둔다
+      if (v && v[0] !== '{') v = a.id === 'w12' ? null : JSON.stringify({ b, h: v });
+      const s = v && JSON.parse(v);
+      if (s && s.b === b) { a.innerHTML = s.h; localStorage.setItem(k, v) } else localStorage.removeItem(k);
+    } catch (e) {}
+    a.addEventListener('input', () => { try { localStorage.setItem(k, JSON.stringify({ b, h: a.innerHTML })) } catch (e) {} });
+    a.addEventListener('paste', e => {
+      e.preventDefault();
+      document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+    });
+  });
+  const show = w => {
+    if (edit.getAttribute('aria-pressed') === 'true') edit.click();
+    tabs.forEach(t => t.setAttribute('aria-pressed', t.dataset.w === w));
+    arts.forEach(a => a.hidden = a.id !== 'w' + w);
+    art = document.getElementById('w' + w);
+    history.replaceState(null, '', '#w' + w);
+  };
+  tabs.forEach(t => t.onclick = () => show(t.dataset.w));
+  show(/^#w\w+$/.test(location.hash) && document.querySelector(location.hash) ? location.hash.slice(2) : 're');
+  edit.onclick = () => {
+    const on = edit.getAttribute('aria-pressed') !== 'true';
+    edit.setAttribute('aria-pressed', on);
+    edit.textContent = on ? '수정 끝' : '수정';
+    document.body.classList.toggle('editing', on);
+    if (on) { art.contentEditable = 'true'; art.spellcheck = false } else art.removeAttribute('contenteditable');
+  };
+  copy.onclick = async () => {
+    const text = [...art.children].map(p => (p.matches('.h, .plain .i, .plain .h + .r') ? '\n' : '') + p.innerText.trim()).join('\n');
+    try { await navigator.clipboard.writeText(text); copy.textContent = '복사됨' } catch (e) { copy.textContent = '복사 실패' }
+    setTimeout(() => copy.textContent = '본문 복사', 1500);
+  };
+})();
+</script>
+<script src="../hub/back.js" data-cat="1-2" defer></script>
 </body>
 </html>
