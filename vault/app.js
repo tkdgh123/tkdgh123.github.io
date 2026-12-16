@@ -114,7 +114,7 @@ function render(D) {
   if (all) all.onclick = () => { $("#nl").innerHTML = list(notices, fresh); all.remove(); };
 }
 
-const item = x => `<details class="it"><summary>
+const item = x => `<details class="it${x.star ? " star" : ""}"><summary>
     <span class="nm"><b>${esc(x.name)}</b><small>${esc(x.need || x.kind)}</small></span>
     <span class="am">${esc(x.amount)}</span>
     <span class="wh">${period(x)}</span>
