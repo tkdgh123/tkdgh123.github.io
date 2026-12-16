@@ -39,6 +39,7 @@ function locked(msg) {
 // ── 날짜 ──
 const DAY = 864e5, now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 const when = x => {
+  if (x.now) return today;
   if (x.due) return new Date(x.due);
   if (x.m == null) return null;
   const mo = Math.floor(x.m) - 1, d = Math.round((x.m % 1) * 30) + 1;
@@ -59,13 +60,13 @@ function dday(x) {
 const period = x => x.due ? `${x.from ? fmt(new Date(x.from)) + " ~ " : "~ "}${fmt(new Date(x.due))}${hm(new Date(x.due))}` : esc(x.when);
 
 // ── 그리기 ──
-const FIT = { ok: "맞아요", likely: "맞을 듯", check: "확인 필요" };
 let done = new Set();
 try { done = new Set(JSON.parse(localStorage.getItem("vault-done") || "[]")); } catch {}
 
 function render(D) {
   const items = D.items.map(x => ({ ...x, at: when(x) })), live = items.filter(x => !x.due || new Date(x.due) >= now).sort((a, b) => (a.at || Infinity) - (b.at || Infinity)), past = items.filter(x => x.due && new Date(x.due) < now);
-  const todo = D.todo.map(x => ({ ...x, at: x.due ? new Date(x.due) : null }));
+  const can = live.filter(x => x.can === "yes" && !x.done), ask = live.filter(x => x.can === "ask"), cant = items.filter(x => x.can === "no");
+  const todo = D.todo.filter(x => !x.due || new Date(x.due) >= now).sort((a, b) => new Date(a.due || "2999") - new Date(b.due || "2999"));
   const notices = (D.notices || []).filter(n => !n.skip);
   const fresh = n => n.seen && (today - new Date(n.seen)) / DAY <= 7;
   const picked = notices.filter(n => n.hit.length || fresh(n));
@@ -73,6 +74,15 @@ function render(D) {
   $("#app").innerHTML = `
   <h1><b>${esc(D.ui.h1[0])}</b> ${esc(D.ui.h1[1])}</h1>
   <p class="meta">${esc(D.updated)} 갱신 · ${esc(D.checked)}${D.notices ? ` · ${esc(D.ui.auto)}` : ""}</p>
+
+  <section><h2>${esc(D.ui.now)} <small>${can.length}개 · 급한 순</small></h2>
+    <div class="items">${can.map(item).join("")}</div>
+    <p class="call">${esc(D.note)}</p>
+  </section>
+
+  ${ask.length ? `<section><h2>${esc(D.ui.ask)} <small>${ask.length}개</small></h2>
+    <div class="items">${ask.map(item).join("")}</div>
+  </section>` : ""}
 
   <section><h2>할 일 <small>${todo.filter(t => !done.has(t.id)).length}개 남음</small></h2>
     <ul class="todo">${todo.map(t => `<li class="${done.has(t.id) ? "done" : ""}"><input type="checkbox" data-id="${esc(t.id)}" aria-label="${esc(t.t)} 끝냄"${done.has(t.id) ? " checked" : ""}><span class="t">${esc(t.t)}</span>${dday(t)}<span class="w">${t.due ? period(t) : esc(t.when)}</span></li>`).join("")}</ul>
@@ -83,18 +93,14 @@ function render(D) {
     <ul class="lesson">${D.missed.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
   </section>
 
-  <section><h2>${esc(D.ui.items)} <small>${live.length}개 · 가까운 순</small></h2>
-    <div class="items">${live.map(item).join("")}</div>
-    ${past.length ? `<p class="past-items">마감 지남: ${past.map(x => esc(x.name)).join(", ")}</p>` : ""}
-    <p class="call">${esc(D.note)}</p>
-  </section>
-
   ${D.notices ? `<section><h2>${esc(D.ui.notices[0])} <small>${esc(D.ui.notices[1])}</small></h2>
     <ul class="notices" id="nl">${list(picked, fresh)}</ul>
     <button class="btn" type="button" id="all">전체 ${notices.length}개 보기</button>
   </section>` : ""}
 
-  <section><h2>해당 없음</h2><div class="no">${D.no.map(([n, w]) => `<div><b>${esc(n)}</b><span>${esc(w)}</span></div>`).join("")}</div></section>
+  <section><h2>해당 없음</h2><div class="no">${[...cant.map(x => [x.name, x.verdict]), ...D.no].map(([n, w]) => `<div><b>${esc(n)}</b><span>${esc(w)}</span></div>`).join("")}</div>
+    ${past.length ? `<p class="past-items">마감 지남: ${past.filter(x => x.can !== "no").map(x => esc(x.name)).join(", ")}</p>` : ""}
+  </section>
 
   <section><h2>출처</h2><div class="src">${D.sources.map(([t, u]) => `<a href="${esc(url(u))}" rel="noopener noreferrer">${esc(t)}</a>`).join("")}</div></section>`;
 
@@ -109,11 +115,13 @@ function render(D) {
 }
 
 const item = x => `<details class="it"><summary>
-    <span class="nm"><b>${esc(x.name)}</b><small>${esc(x.kind)}</small></span>
+    <span class="nm"><b>${esc(x.name)}</b><small>${esc(x.need || x.kind)}</small></span>
     <span class="am">${esc(x.amount)}</span>
     <span class="wh">${period(x)}</span>
-    <span class="fit ${esc(x.fit)}">${FIT[x.fit] || ""}</span></summary>
+    ${x.now ? `<span class="dd soon">지금</span>` : dday(x) || `<span class="dd">${x.at ? x.at.getMonth() + 1 + "월 예상" : "시기 미정"}</span>`}</summary>
   <div class="body">
+    ${x.verdict ? `<p class="verdict">${esc(x.verdict)}</p>` : ""}
+    ${x.ask ? `<p class="verdict">${esc(x.ask)}</p>` : ""}
     <div><h3>조건</h3><ul>${(x.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>
     ${x.todo ? `<div><h3>할 일</h3><ul>${x.todo.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
     ${x.links ? `<p class="links">${x.links.map(([t, u]) => `<a href="${esc(url(u))}" rel="noopener noreferrer">${esc(t)}</a>`).join("")}</p>` : ""}
