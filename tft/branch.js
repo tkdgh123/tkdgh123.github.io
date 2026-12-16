@@ -45,6 +45,16 @@ document.querySelector('#have-clear').addEventListener('click', () => {
   sortRows();
 });
 
+// 레벨별 판: 내 레벨을 누르면 세 덱에서 그 레벨만 남는다.
+const levelButtons = all('#level-pick button');
+for (const b of levelButtons) b.addEventListener('click', () => {
+  const reading = all('#steps .plan').findLast(plan => plan.getBoundingClientRect().top < innerHeight / 2);
+  for (const other of levelButtons) other.setAttribute('aria-pressed', other === b);
+  for (const step of all('#steps .step')) step.hidden = b.dataset.level !== '' && step.dataset.level !== b.dataset.level;
+  // 위쪽 레벨이 접히면 보던 덱이 화면 밖으로 밀려서 그 덱으로 돌려놓는다.
+  if (reading) (b.dataset.level ? reading.querySelector('.step:not([hidden])') : reading).scrollIntoView({ behavior: 'instant' });
+});
+
 // 기물 거르기
 const filter = document.querySelector('#unit-filter'), units = all('#units .unit'), groups = all('#units .cost');
 function applyFilter() {
