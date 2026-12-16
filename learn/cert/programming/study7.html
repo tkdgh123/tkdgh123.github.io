@@ -9,10 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500..700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Serif+KR:wght@400;700&display=swap">
 <link rel="stylesheet" href="../../frame/strip.css">
 <link rel="stylesheet" href="../../frame/cert.css">
 <link rel="stylesheet" href="../../frame/notes.css">
+<link rel="stylesheet" href="../../frame/textbook.css">
 </head>
 <body>
 
@@ -54,6 +55,8 @@
 <li><a href="#k7-14">예외 처리</a></li>
 <li><a href="#k7-15">배열과 향상된 for</a></li>
 <li><a href="#k7-16">자주 쓰는 표준 라이브러리</a></li>
+<li><a href="#k7-17">문자열 자르기, 바꾸기, 견주기</a></li>
+<li><a href="#k7-18">패키지와 import</a></li>
 </ol></li>
 <li><a href="study8.html">8 Python으로 읽는 객체지향과 스크립트</a></li>
 <li><a href="study9.html">9 네트워크 기초</a></li>
@@ -1806,6 +1809,134 @@ public class Main {
 <p>list는 처음에 [10, 20, 30, 40, 50]이에요. <code>remove(1)</code>은 정수 인자를 번호로 읽어 1번 값 20을 지워서 [10, 30, 40, 50]이 돼요. <code>remove(Integer.valueOf(1))</code>은 값 1을 찾아 지우라는 뜻인데 리스트에 1이 없어서 아무것도 안 지워져요. 크기는 4예요.</p>
 </details>
 </div>
+<h3 id="k7-17">문자열 자르기, 바꾸기, 견주기<span class="sub">StringTokenizer, replaceAll, compareTo, Character</span></h3>
+<p class="tip"><code>StringTokenizer</code>는 남은 조각 수, <code>compareTo</code>는 부호와 크기, <code>getNumericValue</code>는 숫자가 아닌 글자를 넣었을 때의 -1을 물어요.</p>
+<p>날짜 "2027-01-19"에서 월만 꺼내거나 "a1b22"에서 숫자만 모으는 일은 글자를 하나씩 세지 않아도 돼요. 문자열을 조각내는 클래스와 규칙으로 바꾸는 메서드가 이미 있어요. 세 가지를 나눠 익혀요.</p>
+<p><strong>StringTokenizer</strong>는 문자열을 구분 글자에서 잘라 조각(토큰, Token)을 하나씩 내주는 클래스예요. <code>java.util</code>에 있어서 import가 필요해요. 구분 글자를 안 적으면 공백에서 잘라요. 여러 글자를 적으면 그중 어느 것을 만나도 잘라요.</p>
+<div class="tbl"><table>
+<thead><tr><th>메서드</th><th>돌려주는 것</th></tr></thead>
+<tbody>
+<tr><th><code>countTokens()</code></th><td>아직 꺼내지 않은 조각의 개수</td></tr>
+<tr><th><code>hasMoreTokens()</code></th><td>남은 조각이 있으면 true</td></tr>
+<tr><th><code>nextToken()</code></th><td>다음 조각. 남은 것이 없으면 <code>NoSuchElementException</code></td></tr>
+<tr><th><code>replace(a, b)</code></th><td>a라는 글자 그대로를 모두 b로 바꾼 새 문자열</td></tr>
+<tr><th><code>replaceAll(규칙, b)</code></th><td>정규 표현식에 맞는 부분을 모두 b로 바꾼 새 문자열</td></tr>
+<tr><th><code>equalsIgnoreCase(t)</code></th><td>대소문자를 가리지 않고 내용이 같으면 true</td></tr>
+<tr><th><code>compareTo(t)</code></th><td>사전 순서로 앞이면 음수, 같으면 0, 뒤면 양수</td></tr>
+</tbody></table></div>
+<figure class="ex">
+<figcaption>조각내고 바꾸고 견주기</figcaption>
+<pre class="run" data-tool="Java">import java.util.StringTokenizer;
+
+public class Main {
+    public static void main(String[] args) {
+        String when = "2027-01-19,09:30";
+        StringTokenizer st = new StringTokenizer(when, "-,:");
+        System.out.print(st.countTokens() + " ");
+        System.out.println(st.nextToken() + " " + st.nextToken());
+        int sum = 0;
+        while (st.hasMoreTokens()) {
+            sum += Integer.parseInt(st.nextToken());
+        }
+        System.out.println(sum + " " + st.countTokens());
+        String s = "a1b22c333";
+        System.out.println(s.replace("2", "*"));
+        System.out.println(s.replaceAll("[0-9]+", "#"));
+        System.out.println(s.replaceAll("[^0-9]", ""));
+        System.out.println("Java".equals("java"));
+        System.out.println("Java".equalsIgnoreCase("java"));
+        System.out.println("cat".compareTo("car"));
+        System.out.println("cat".compareTo("catalog"));
+    }
+}
+<samp>5 2027 01
+58 0
+a1b**c333
+a#b#c#
+122333
+false
+true
+2
+-4</samp></pre>
+<p>하이픈과 쉼표와 콜론에서 자르면 2027, 01, 19, 09, 30 다섯 조각이에요. 앞의 둘을 꺼냈으니 while은 19, 09, 30을 더해 58이 되고 남은 개수는 0이에요. <code>[0-9]+</code>는 숫자가 한 번 이상 이어진 덩어리라서 22와 333이 각각 # 하나로 줄어요. <code>[^0-9]</code>는 숫자가 아닌 글자 하나라서 빈 문자열로 바꾸면 숫자만 남아요. "cat"과 "car"는 셋째 글자에서 갈려 't' - 'r'인 2예요. 앞부분이 모두 같으면 길이의 차를 돌려줘서 "cat"과 "catalog"는 3 - 7인 -4예요.</p>
+</figure>
+<p>글자 하나를 다룰 때는 래퍼 클래스 <code>Character</code>를 써요. char는 계산에 쓰면 문자 코드 값으로 바뀌어서 '7' + 1이 8이 되지 않아요. 글자 '7'의 코드가 55라서 결과는 56이에요.</p>
+<figure class="ex">
+<figcaption>글자 '7'을 숫자 7로 바꾸기</figcaption>
+<pre class="run" data-tool="Java">public class Main {
+    public static void main(String[] args) {
+        char c = '7';
+        System.out.println(c + 1);
+        System.out.println(c - '0' + 1);
+        System.out.println(Character.getNumericValue(c) + 1);
+        System.out.println(Character.getNumericValue('*'));
+        System.out.println(Character.getNumericValue('A'));
+        System.out.println(Character.toUpperCase('k'));
+        String s = "3+4*2";
+        int digits = 0;
+        for (char ch : s.toCharArray()) {
+            if (Character.isDigit(ch)) {
+                digits += Character.getNumericValue(ch);
+            }
+        }
+        System.out.println(digits);
+    }
+}
+<samp>56
+8
+8
+-1
+10
+K
+9</samp></pre>
+<p>숫자 글자에서 '0'을 빼도 되고 <code>getNumericValue</code>를 불러도 돼요. 이 메서드는 숫자로 볼 수 없는 '*'에 -1을 돌려주고 알파벳 A부터 Z는 10부터 35로 봐요. 마지막은 3, 4, 2만 골라 더해서 9예요. 연산 기호는 <code>isDigit</code>에서 걸러져요.</p>
+</figure>
+<div class="mix"><h4>split과 StringTokenizer</h4><p>"a,b,,c"를 쉼표로 자르면 <code>split(",")</code>는 빈 칸까지 세어 4개이고 <code>StringTokenizer</code>는 빈 조각을 건너뛰어 3개예요. split은 배열을 한 번에 돌려주고 StringTokenizer는 조각을 하나씩 내줘요.</p></div>
+<div class="try">
+<p>다음 프로그램의 출력을 쓰세요.</p>
+<pre class="run" data-tool="Java">import java.util.StringTokenizer;
+
+public class Main {
+    public static void main(String[] args) {
+        StringTokenizer st = new StringTokenizer("kim/90/lee/75", "/");
+        int total = 0;
+        while (st.hasMoreTokens()) {
+            String name = st.nextToken();
+            total += Integer.parseInt(st.nextToken()) / name.length();
+        }
+        System.out.println(total);
+    }
+}</pre>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> 55</p>
+<p>한 바퀴에 <code>nextToken()</code>을 두 번 불러서 이름과 점수를 짝으로 꺼내요. 첫 바퀴는 kim과 90이고 90 / 3 = 30이에요. 둘째 바퀴는 lee와 75이고 75 / 3 = 25예요. 30 + 25 = 55예요.</p>
+</details>
+</div>
+
+<h3 id="k7-18">패키지와 import<span class="sub">어느 묶음에 어떤 클래스가 있나</span></h3>
+<p>Java는 관련 있는 클래스를 <strong>패키지</strong>(Package)라는 폴더 같은 묶음에 넣어요. 이름이 같은 클래스도 패키지가 다르면 함께 쓸 수 있어요. 예를 들어 <code>java.util.Date</code>와 <code>java.sql.Date</code>는 서로 다른 클래스예요. 다른 패키지의 클래스를 쓰려면 파일 맨 위에 import를 적어요. <code>java.lang</code>만 예외라서 import 없이 바로 써요. 지금까지 String과 Math를 그냥 쓴 이유예요.</p>
+<p class="tip">패키지 이름을 주고 들어 있는 클래스를 고르거나 import 없이 쓰는 패키지를 골라요. 답은 <code>java.lang</code>이에요. <code>InputStream</code>은 <code>java.io</code>, <code>StringTokenizer</code>는 <code>java.util</code>이에요.</p>
+<div class="tbl"><table>
+<thead><tr><th>패키지</th><th>맡은 일</th><th>대표 클래스</th></tr></thead>
+<tbody>
+<tr><th><code>java.lang</code></th><td>언어의 기본 기능. 자동으로 import돼요</td><td><code>Object</code>, <code>String</code>, <code>StringBuilder</code>, <code>Math</code>, <code>System</code>, <code>Integer</code>, <code>Character</code>, <code>Thread</code>, <code>Exception</code></td></tr>
+<tr><th><code>java.util</code></th><td>자료구조, 날짜, 난수, 입력 같은 편의 기능</td><td><code>ArrayList</code>, <code>HashMap</code>, <code>Scanner</code>, <code>Random</code>, <code>Arrays</code>, <code>StringTokenizer</code>, <code>Calendar</code>, <code>Date</code></td></tr>
+<tr><th><code>java.io</code></th><td>파일과 키보드 등의 입출력</td><td><code>InputStream</code>, <code>OutputStream</code>, <code>Reader</code>, <code>Writer</code>, <code>File</code>, <code>BufferedReader</code>, <code>IOException</code></td></tr>
+<tr><th><code>java.net</code></th><td>네트워크 통신</td><td><code>Socket</code>, <code>ServerSocket</code>, <code>URL</code>, <code>InetAddress</code></td></tr>
+<tr><th><code>java.awt</code></th><td>창과 버튼 같은 그래픽 화면</td><td><code>Frame</code>, <code>Button</code>, <code>Label</code>, <code>Color</code>, <code>Graphics</code></td></tr>
+<tr><th><code>javax.swing</code></th><td>AWT를 발전시킨 그래픽 화면</td><td><code>JFrame</code>, <code>JButton</code>, <code>JLabel</code></td></tr>
+<tr><th><code>java.sql</code></th><td>데이터베이스 연결과 SQL 실행(JDBC)</td><td><code>Connection</code>, <code>Statement</code>, <code>ResultSet</code></td></tr>
+</tbody></table></div>
+<p><code>import java.util.Scanner;</code>는 클래스 하나를 가져오고 <code>import java.util.*;</code>는 그 패키지의 모든 클래스를 쓰게 해요. 별표는 하위 패키지까지 내려가지 않아서 <code>java.util.*</code>로는 <code>java.util.regex</code>의 클래스를 쓰지 못해요. 내가 만든 클래스를 패키지에 넣을 때는 파일 첫 줄에 <code>package shop.order;</code>처럼 적고 폴더도 shop/order로 맞춰요. 한 파일의 순서는 package, import, class예요.</p>
+<div class="mix"><h4>InputStream과 Reader</h4><p>둘 다 <code>java.io</code>의 추상 클래스예요. <code>InputStream</code>은 1바이트씩 읽어서 그림과 소리 같은 파일에 쓰고 <code>Reader</code>는 글자 단위로 읽어서 한글이 든 글 파일에 써요. 내보내는 쪽의 짝은 <code>OutputStream</code>과 <code>Writer</code>예요.</p></div>
+<div class="try">
+<p>(1) import 없이 쓸 수 있는 패키지 이름을 쓰세요. (2) <code>Scanner</code>와 <code>ArrayList</code>를 함께 쓰려 할 때 import 한 줄을 쓰세요. (3) <code>ServerSocket</code>이 들어 있는 패키지 이름을 쓰세요.</p>
+<details><summary>답과 풀이</summary>
+<p><b>답</b> (1) java.lang (2) <code>import java.util.*;</code> (3) java.net</p>
+<p>두 클래스가 모두 java.util에 있어서 별표로 한 번에 가져와요. Scanner와 ArrayList를 한 줄씩 따로 import해도 같은 일을 해요. 소켓은 네트워크 통신의 양 끝이라서 java.net이에요.</p>
+</details>
+</div>
+
 <ul class="watch" aria-label="같이 볼 영상과 글">
 <li><a href="https://www.youtube.com/watch?v=9TWcoaFgEjI">Java 언어 기본, 명령어</a><span>이기적 영진닷컴 프로그래밍기능사 필기 01-02-02, 한국어 영상. 클래스와 변수, 출력문을 짚어요</span></li>
 <li><a href="https://www.youtube.com/watch?v=RSE6S0C-jF0">Java 오버로딩와 오버라이딩</a><span>이기적 영진닷컴 프로그래밍기능사 필기 01-02-04, 한국어 영상. 두 개념의 코드 모양을 비교해요</span></li>
@@ -1816,7 +1947,7 @@ public class Main {
 
 <nav class="turn" aria-label="앞뒤 단원">
 <a class="prev" href="study6.html"><small>앞 단원</small>6. 객체지향 개념</a>
-<a class="quiz" href="quiz.html#u7"><small>이 단원 확인</small>단원 퀴즈 16문항</a>
+<a class="quiz" href="quiz.html#u7"><small>이 단원 확인</small>단원 퀴즈 18문항</a>
 <a class="next" href="study8.html"><small>다음 단원</small>8. Python으로 읽는 객체지향과 스크립트</a>
 </nav>
 </main>

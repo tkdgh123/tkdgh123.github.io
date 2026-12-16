@@ -1,0 +1,392 @@
+/* 컴퓨터로 보는 국가자격시험(CBT) 화면. 프로그래밍기능사 필기와 실기 모의시험이 써요.
+   색, 칸 크기, 단추 자리는 공개된 CBT 안내 화면(1600 x 900)을 재서 맞췄어요. 움직임은 cbt.js, 문제와 해설은 HTML에 있어요.
+   main의 data-stage가 지금 화면이에요: ready 시작 전, test 시험, confirm 제출 확인, result 결과, review 해설.
+   1rem은 1600 x 900에서 16px이고 창이 작아지면 시험 화면 전체가 같은 비율로 줄어요. 폰에서는 한 문제씩 봐요. */
+:root {
+  --sky: #00a1ed; --seat: #42c94f; --deep: #2052a7; --band: #3664b1; --go: #1877f2;
+  --green: #0a8a00; --orange: #f06a00; --stop: #d32a2a; --gray: #706e6e; --foot: #ebebeb; --tool: #dde5f3;
+  --pink: #ffe7e7; --pink-ink: #d93a3a; --pink-line: #ff9c9c;
+  --ok: #17703f; --ok-row: #e8f4ec; --bad: #b3261e; --bad-row: #fbeceb;
+  --gov: "Pretendard GOV Variable", "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+}
+html { font-size: clamp(11px, min(1vw, 1.7778vh), 20px) }
+body { background: #fff; font-family: var(--gov) }
+.cbt button, .cbt a { touch-action: manipulation }
+.cbt button { border: 0; background: none; padding: 0; cursor: pointer }
+.cbt code, .cbt pre { font-family: var(--mono); font-variant-ligatures: none }
+.cbt > * { display: none }
+.cbt [hidden] { display: none !important }
+body:has(.cbt[data-stage="test"]) .strip, body:has(.cbt[data-stage="confirm"]) .strip,
+body:has(.cbt[data-stage="test"]) #cu-home, body:has(.cbt[data-stage="confirm"]) #cu-home { display: none }
+
+/* 하늘색 머리띠: 좌석번호, 시험 이름, 수험번호와 수험자명 */
+.cbt > .top { display: flex; align-items: center; gap: .7rem; height: 5rem; padding: 0 1.4rem 0 1.25rem; background: var(--sky); color: #fff }
+.top .seat { flex: none; width: 3.75rem; height: 3.75rem; border: 2px solid #fff; border-radius: 4px; background: var(--seat); font-size: 2.6rem; line-height: 3.5rem; font-weight: 800; text-align: center }
+.top h2 { margin: 0; overflow: hidden; font-size: 2.2rem; line-height: 3rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis }
+.top dl { display: grid; grid-template-columns: repeat(var(--pairs, 1), auto auto); gap: 0 .5rem; margin: 0 0 0 auto; font-size: 1.15rem; line-height: 1.75rem; white-space: nowrap }
+.top dt { color: #d6f1ff; text-align: right }
+.top dt::after { content: " :" }
+.top dd { margin: 0 1rem 0 0; font-weight: 500 }
+
+/* 1. 시작 전: 수험자 정보 확인과 안내사항 */
+.cbt[data-stage="ready"] > .ready { display: block }
+.ready { width: min(880px, 100% - 32px); margin: 28px auto 96px; font-size: 16px; line-height: 27px }
+.ready h3 { margin: 32px 0 10px; font-size: 24px; line-height: 32px; font-weight: 700 }
+.ready h3:first-child { margin-top: 0 }
+.ready .red { margin: 0; padding: 10px 16px; border-radius: 10px 10px 0 0; background: var(--stop); color: #fff; font-size: 17px; line-height: 26px; font-weight: 600; text-align: center }
+.ready .card { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; padding: 14px; border: 4px solid var(--sky); background: var(--foot) }
+.ready .seatno { display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; border-radius: 6px; background: var(--sky); color: #fff; font-size: 22px; line-height: 30px; font-weight: 600 }
+.ready .seatno b { font-size: 72px; line-height: 80px; font-weight: 800 }
+.ready dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 18px; margin: 0; padding: 14px 18px; background: #fff }
+.ready dt { font-weight: 700; text-align: right }
+.ready dd { margin: 0 }
+.ready ul { margin: 0; padding: 14px 18px 14px 36px; border: 1px solid #cfd4da }
+.ready li + li { margin-top: 4px }
+.ready .rounds { margin: 20px 0 0 }
+.ready .rounds b { display: inline-block; width: 92px; font-weight: 600 }
+.ready .rounds a { display: inline-block; min-width: 46px; margin: 0 2px 6px; padding: 3px 10px; border: 1px solid #b8c4d6; border-radius: 4px; color: inherit; text-align: center; text-decoration: none }
+.ready .rounds a:hover { border-color: var(--deep) }
+.ready .rounds a[aria-current] { border-color: var(--deep); background: var(--deep); color: #fff; font-weight: 600 }
+.ready .record { margin: 10px 0 0; color: var(--deep); font-weight: 500 }
+.ready .record:empty { display: none }
+.ready .go { position: sticky; bottom: 0; margin: 20px 0 0; padding: 12px 0; background: #fff }
+.cbt .ready .start { display: block; width: min(320px, 100%); height: 56px; margin: 0 auto; border-radius: 6px; background: var(--go); color: #fff; font-size: 21px; font-weight: 700 }
+.cbt .ready .start:hover { background: #0c63d4 }
+
+/* 2. 시험: 왼쪽 문제, 오른쪽 답안 표기란 */
+.cbt[data-stage="test"] { position: fixed; inset: 0; display: grid; grid-template: "top time" 5rem "tools omr" 2.9rem "paper omr" minmax(0, 1fr) "foot send" 5rem / minmax(0, 1fr) 13rem; background: #fff }
+.cbt[data-stage="test"] > .top { grid-area: top }
+.cbt[data-stage="test"] > .time { grid-area: time; display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: 0 .5rem 0 .9rem; background: var(--deep); color: #fff }
+.time p { margin: 0; font-size: .95rem; line-height: 1.5rem; text-align: center }
+.time p b { display: block; font-size: 1.3rem; line-height: 1.6rem }
+.time .clock { width: 6.4rem; height: 3.75rem; border-radius: 4px; background: #fff; color: #1b2f5c; font-size: 1.75rem; line-height: 3.75rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
+.time .clock.low { color: var(--stop) }
+
+.cbt[data-stage="test"] > .tools { grid-area: tools; display: flex; align-items: center; gap: 1.1rem; padding: 0 1rem; background: var(--tool); color: #1b3f86 }
+.tools .part { flex: 1; min-width: 0; margin: 0 0 0 2.2rem; overflow: hidden; font-size: 1.25rem; line-height: 1.8rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis }
+.tools .part small { font-size: .95rem; font-weight: 500 }
+.tools .set { display: flex; align-items: center; gap: .3rem }
+.tools .set b { margin-right: .2rem; font-size: .8rem; line-height: .95rem; font-weight: 600 }
+.tools .set button { display: grid; place-items: center; min-width: 2.3rem; height: 2.1rem; border: 1px solid #93a5c6; border-radius: 3px; background: #fff; color: #1b3f86; font-size: .85rem; font-weight: 600 }
+.tools .set button[aria-pressed="true"] { border-color: var(--deep); background: #bcd5fa; box-shadow: inset 0 0 0 1px var(--deep) }
+.tools .set svg { width: 1.3rem; height: 1.3rem }
+.cbt .tools .calc { height: 2.1rem; padding: 0 .8rem; border-radius: 3px; background: var(--deep); color: #fff; font-size: 1rem; font-weight: 600 }
+
+.cbt[data-stage="test"] > .paper { grid-area: paper; position: relative; display: block; overflow-y: auto; padding: 1.4rem 1.6rem 1rem 1rem; --q: max(16px, 1.25rem) }
+.cbt[data-size="big"] > .paper { --q: max(20px, 1.6rem) }
+[data-stage="test"] .paper h2, [data-stage="test"] .why, [data-stage="test"] .mark, [data-stage="test"] .key { display: none }
+[data-stage="test"] .paper[data-view="two"] { background: linear-gradient(#cfd4da, #cfd4da) 50% 0 / 1px 100% no-repeat local }
+[data-stage="test"] .paper[data-view="two"] .cols { columns: 2; column-gap: 2.4rem }
+[data-stage="test"] .paper.measure .cols { columns: auto }
+[data-stage="test"] .paper.measure[data-view="two"] .cols { width: calc((100% - 2.4rem) / 2) }
+[data-stage="test"] .q { break-inside: avoid; padding-bottom: 1.6rem }
+[data-stage="test"] .q.turn { break-before: column }
+
+/* 문항: 체크 칸, 번호, 문제, 보기 */
+.q h3 { display: grid; grid-template-columns: 2.1rem max-content minmax(0, 1fr); align-items: start; margin: 0 0 .7rem; font-size: var(--q); line-height: 1.6; font-weight: 400 }
+.q h3 .no { padding-right: .35em; font-variant-numeric: tabular-nums }
+.q h3 .no::after { content: "." }
+.chk { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1px solid #a9afb7; border-radius: 3px; background: #fff; color: #a9afb7 }
+.cbt .chk { border: 1px solid #a9afb7; background: #fff }
+.cbt .chk[aria-pressed="true"] { border-color: var(--orange); background: var(--orange); color: #fff }
+.chk svg { width: 80%; height: 80% }
+.q h3 .chk { margin-top: calc((var(--q) * 1.6 - 1.35rem) / 2) }
+.q pre { margin: 0 0 .8rem; padding: .6rem .8rem; overflow-x: auto; border: 1px solid #555; background: #fff; font-size: calc(var(--q) * .82); line-height: 1.5; word-break: normal; tab-size: 4 }
+.q pre, .q .given, .q .opts { margin-left: calc(2.1rem + 1.6em) }
+.q .given { margin-top: 0; margin-bottom: .8rem; font-size: var(--q); line-height: 1.6 }
+.opts { margin: 0; padding: 0; list-style: none; counter-reset: o; font-size: var(--q) }
+.opts.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem }
+.opts.four { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; column-gap: 2.2rem }
+.opts li { counter-increment: o }
+@counter-style circled { system: fixed; symbols: "①" "②" "③" "④" "⑤"; suffix: "" }
+.cbt .opts button { display: grid; grid-template-columns: 1.5em minmax(0, 1fr); width: 100%; padding: .2em 0; color: inherit; font-size: inherit; line-height: 1.5; text-align: left }
+.opts button::before { content: counter(o, circled) }
+.opts button code { font-size: .92em; word-break: break-all }
+.opts button:hover:not(:disabled) { background: #eef4fd }
+.opts .picked::before { content: "●" }
+
+/* 답안 표기란 */
+.cbt[data-stage="test"] > .omr { grid-area: omr; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid #b7c3d8; background: #fdfdfd }
+.omr h3 { flex: none; margin: 0; background: var(--band); color: #fff; font-size: 1.2rem; line-height: 2.9rem; font-weight: 700; text-align: center }
+.omr ol { flex: 1; margin: 0; padding: 0; overflow-y: auto; list-style: none }
+.omr li { display: grid; grid-template-columns: 1.9rem 2.4rem minmax(0, 1fr); align-items: center; height: 2.05rem }
+.omr li:nth-child(5n) { border-bottom: 1px dashed #b7c3d8 }
+.omr .chk { width: 1.2rem; height: 1.2rem; margin-left: .45rem }
+.omr li a { align-self: stretch; background: var(--pink); color: var(--pink-ink); font-size: 1rem; line-height: 2.05rem; text-align: center; text-decoration: none; font-variant-numeric: tabular-nums }
+.omr li.now a { background: var(--pink-ink); color: #fff; font-weight: 700 }
+.omr .marks { display: flex; justify-content: space-around; padding: 0 .4rem }
+.cbt .omr .marks button { width: 1.45rem; height: 1.45rem; border: 1px solid var(--pink-line); border-radius: 50%; color: var(--pink-ink); font-size: .85rem; line-height: 1.3rem; text-align: center }
+.cbt .omr .marks button[aria-pressed="true"] { border-color: #111; background: #111; color: #111 }
+.omr .st { justify-self: center; width: 5.6rem; border-radius: 1rem; background: #e65d5c; color: #fff; font-size: .9rem; line-height: 1.4rem; font-weight: 500; text-align: center }
+.omr .st::before { content: "미작성" }
+.omr li.got .st { background: var(--deep) }
+.omr li.got .st::before { content: "작성" }
+
+/* 바닥 띠 */
+.cbt[data-stage="test"] > .foot { grid-area: foot; display: flex; align-items: center; gap: .9rem; padding: 0 1.25rem; background: var(--foot) }
+.cbt .foot button, .foot .leave { height: 2.9rem; padding: 0 1.4rem; border-radius: 3px; font-size: 1.25rem; line-height: 2.9rem; font-weight: 700; white-space: nowrap }
+.cbt .foot .all { background: #fff }
+.cbt .foot .left { background: var(--green); color: #fff }
+.cbt .foot .flagged { background: var(--orange); color: #fff }
+.cbt .foot .lock, .foot .leave { background: var(--gray); color: #fff; text-decoration: none }
+.foot output { font-variant-numeric: tabular-nums }
+.pager { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 5rem; align-items: center; width: 22rem; height: 2.6rem; margin: 0 auto; padding: 0 .2rem; border-radius: 1.3rem; background: #fff }
+.pager output { font-size: 1.2rem; text-align: center }
+.cbt .foot .pager button { height: 2.2rem; padding: 0; border-radius: 1.1rem; background: #111; color: #fff; font-size: 1rem; line-height: 2.2rem; font-weight: 600 }
+.cbt .foot .pager .prev { background: var(--foot); color: #111 }
+.cbt .foot .pager button:disabled { visibility: hidden }
+.foot .phone { display: none }
+.cbt[data-stage="test"] > .send { grid-area: send; display: block; background: var(--deep); padding: .6rem .4rem }
+.cbt .send button { width: 100%; height: 100%; border-radius: 3px; background: var(--go); color: #fff; font-size: 1.4rem; font-weight: 700 }
+.cbt .send button:hover { background: #3a8dfb }
+
+/* 실기 필답형: 한 쪽에 한 문제, 아래에 답안 칸. 가운데 파란 띠를 끌면 답안 칸 높이가 바뀌어요 */
+.cbt.essay[data-stage="test"] { grid-template: "top time" 5rem "paper tools" 3.75rem "paper omr" minmax(0, 1fr) "foot send" 5rem / minmax(0, 1fr) 12.5rem }
+.essay .top { --pairs: 2 }
+.essay[data-stage="test"] > .tools { gap: .25rem; padding: 0 .3rem; background: var(--deep) }
+.essay .tools .set { flex: 1; gap: .25rem }
+.essay .tools .set b { display: none }
+.essay .tools .set button { flex: 1; min-width: 0; height: 2.5rem; border-color: #6f94d3; background: #2d62bb; color: #e4edfb; font-size: .8rem; line-height: 1rem }
+.essay .tools .set button[aria-pressed="true"] { border-color: #8ff0ff; background: #174a9c; color: #fff45a; box-shadow: none }
+.cbt.essay .tools .calc { height: 2.5rem; padding: 0 .6rem; background: #002768; font-size: .9rem }
+.essay[data-stage="test"] > .paper { --write: 13rem; padding: 0; overflow: hidden }
+.essay[data-stage="test"] > .paper.folded { --write: 0rem }
+.essay[data-stage="test"] .cols { height: calc(100% - var(--write) - 2rem) }
+.essay[data-stage="test"] .q { height: 100%; padding: 1.6rem 2rem 1.6rem .3rem; overflow-y: auto }
+.essay .q h3 { grid-template-columns: 2.6rem max-content minmax(0, 1fr); padding-left: .2rem }
+.essay .q pre, .essay .q .given { margin-left: 6rem }
+.essay .q pre { width: fit-content; min-width: min(28rem, 100% - 6rem); max-width: calc(100% - 6rem) }
+.essay .pt { position: absolute; top: 4.4rem; left: .3rem; width: 4.6rem; margin: 0; border: 1px solid var(--band); border-radius: 4px; overflow: hidden; background: var(--band); color: #fff; font-size: 1.1rem; line-height: 2rem; font-weight: 700; text-align: center }
+.essay .pt b { display: block; background: #fff; color: var(--band); font-size: 1.7rem; line-height: 2.2rem }
+.essay .split { position: absolute; right: 0; bottom: var(--write); left: 0; height: 2rem; background: #255cb8; color: #cfe0fb; font-size: .85rem; line-height: 2rem; text-align: center; cursor: row-resize; touch-action: none; user-select: none }
+.cbt.essay .fold { position: absolute; bottom: calc(var(--write) + 2rem); left: .25rem; z-index: 1; height: 1.7rem; padding: 0 .9rem; border-radius: 4px 4px 0 0; background: #255cb8; color: #fff45a; font-size: .85rem; font-weight: 600 }
+.fold::before { content: "답안접기 ▾" }
+.folded .fold::before { content: "답안펼치기 ▴" }
+.essay .side { position: absolute; bottom: 0; left: 0; z-index: 1; display: flex; flex-direction: column; gap: .6rem; width: 6rem; height: var(--write); padding: .6rem .5rem; overflow: hidden }
+.cbt.essay .side button { height: 2.2rem; border-radius: 3px; background: #1b1b1b; color: #fff; font-size: .85rem; font-weight: 600 }
+.cbt.essay .side .written { background: #54719f }
+.essay[data-stage="test"] .blanks { position: absolute; right: 0; bottom: 0; left: 0; display: grid; align-content: start; gap: .6rem; height: var(--write); margin: 0; padding: .6rem 4.5rem .6rem 7.5rem; overflow-y: auto; background: #d9e1f1 }
+.essay[data-stage="test"] .folded .side, .essay[data-stage="test"] .folded .blanks { display: none }
+.blanks label { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; gap: .9rem; text-align: right; font-size: max(14px, 1.1rem); line-height: 1.4 }
+.blanks input { width: 100%; min-width: 0; height: 3rem; padding: 0 .8rem; border: 1px solid #5a8ae0; border-radius: 0; background: #f3f6ff; font: 400 max(16px, 1.3rem) var(--mono); font-variant-ligatures: none }
+.blanks input:focus { outline: 2px solid var(--go); outline-offset: -1px }
+
+/* 떠 있는 창들: 문제 번호 창, 알림, 계산기, 특수기호, 작성 답안 */
+.cbt dialog { padding: 0; border: 1px solid #b7c3d8; border-radius: 6px; overflow: hidden; background: #fff; color: #111; font-size: 17px; line-height: 27px; box-shadow: 0 12px 40px -12px rgba(0, 0, 0, .5) }
+.cbt dialog:not([open]) { display: none }
+.cbt dialog[open] { display: block }
+.cbt dialog::backdrop { background: rgba(0, 0, 0, .45) }
+.cbt dialog h3 { margin: 0; padding: 10px 20px; background: var(--deep); color: #fff; font-size: 19px; line-height: 28px; font-weight: 700; text-align: center }
+.cbt dialog p { margin: 0; padding: 24px 28px 6px; text-align: center }
+.cbt dialog .yn { display: flex; justify-content: center; gap: 10px; padding: 18px 28px 22px }
+.cbt dialog .yn button { min-width: 120px; height: 46px; padding: 0 18px; border-radius: 4px; background: var(--gray); color: #fff; font-size: 17px; font-weight: 600 }
+.cbt dialog .yn .yes { background: var(--go) }
+.cbt .ask { width: min(460px, 100% - 32px) }
+.cbt .notice { top: 6vh; bottom: auto; width: min(420px, 100% - 32px) }
+.cbt .notice p { padding: 20px 24px; font-size: 20px; font-weight: 600 }
+.cbt .locked { width: min(440px, 100% - 32px) }
+.cbt .locked::backdrop { background: #2a3140 }
+.cbt .calcbox { right: 14rem; left: auto; top: 8.5rem; bottom: auto; margin: 0; width: 250px; z-index: 5 }
+.calcbox output { display: block; margin: 10px 10px 0; padding: 0 10px; border: 1px solid #b7c3d8; background: #f3f6ff; font: 600 24px/46px var(--mono); text-align: right; overflow: hidden }
+.calcbox .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 10px }
+.cbt .calcbox .keys button { height: 42px; border-radius: 3px; background: #e7ebf2; font-size: 18px; font-weight: 600 }
+.cbt .calcbox .keys .op { background: #bcd5fa }
+.cbt .calcbox .keys .eq { grid-column: span 2; background: var(--deep); color: #fff }
+.cbt dialog .x { position: absolute; top: 4px; right: 6px; width: 40px; height: 40px; color: #fff; font-size: 24px; line-height: 40px }
+.cbt .signs { width: min(420px, 100% - 32px) }
+.signs div { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; padding: 14px }
+.cbt .signs div button { height: 42px; border: 1px solid #b7c3d8; border-radius: 3px; font-size: 19px }
+.cbt .mine { width: min(620px, 100% - 32px); max-height: 80vh; overflow-y: auto }
+.mine ol { margin: 0; padding: 12px 24px 4px 52px }
+.mine li { padding: 5px 0; border-bottom: 1px solid #e3e7ee; font-family: var(--mono); font-size: 15px; white-space: pre-wrap; word-break: break-all }
+.mine li:empty::before { content: "미작성"; color: var(--pink-ink); font-family: var(--gov) }
+
+/* 문제 번호 창: 시험 중에는 전체, 남은, 체크 문제를 골라 보여 주고 해설 화면에서는 채점표가 돼요 */
+[data-stage="test"] > .pick.open { position: fixed; bottom: 5.6rem; left: 1.25rem; z-index: 4; display: block; width: min(40rem, 100% - 2.5rem); max-height: 70vh; overflow-y: auto; border: 1px solid #8ea3c8; border-radius: 6px; background: #fff; box-shadow: 0 12px 40px -12px rgba(0, 0, 0, .5) }
+.pick h3 { margin: 0; padding: 8px 16px; background: var(--deep); color: #fff; font-size: 17px; line-height: 26px; font-weight: 700 }
+.pick[data-show="left"] h3 { background: var(--green) }
+.pick[data-show="flagged"] h3 { background: var(--orange) }
+.pick h3 button { float: right; color: inherit; font-size: 15px; line-height: 26px; text-decoration: underline; text-underline-offset: 3px }
+.pick ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin: 0; padding: 14px 16px; list-style: none }
+.pick li a { display: block; border: 1px solid #b7c3d8; border-radius: 3px; color: inherit; font-size: 16px; line-height: 38px; text-align: center; text-decoration: none; font-variant-numeric: tabular-nums }
+.pick li a:hover { border-color: var(--deep) }
+.pick li.got a { background: var(--tool) }
+.pick[data-show="left"] li.got, .pick[data-show="flagged"] li:not(.flag) { display: none }
+.pick .none { display: none; margin: 0; padding: 0 16px 16px; color: #555; font-size: 15px }
+.pick:not(:has(li:not(.got)))[data-show="left"] .none, .pick:not(:has(li.flag))[data-show="flagged"] .none { display: block; padding-top: 4px }
+
+/* 3. 제출 확인: 수험자 정보와 답안 전체. 답하지 않은 문항은 노란 띠 */
+.cbt[data-stage="confirm"] { position: fixed; inset: 0; display: grid; grid-template: "top top" 5rem "who omr" minmax(0, 1fr) "foot foot" 5rem / 17rem minmax(0, 1fr); background: #fff }
+[data-stage="confirm"] > .top { grid-area: top }
+.cbt[data-stage="confirm"] > .who { grid-area: who; display: block; padding: 2rem 0 1rem 1.8rem; overflow-y: auto }
+.who h3 { margin: 0; background: var(--sky); color: #fff; font-size: 1.3rem; line-height: 2.7rem; text-align: center }
+.who dl { display: grid; grid-template-columns: 6rem minmax(0, 1fr); margin: 0; border: 1px solid #c9d6e4; border-top: 0; font-size: 1.1rem; line-height: 1.6rem }
+.who dt, .who dd { padding: .9rem .6rem; border-top: 1px solid #e3ebf3 }
+.who dt { background: #e3f3fc; color: #1b3f86; font-weight: 700; text-align: center }
+.who dd { margin: 0; font-variant-numeric: tabular-nums }
+.cbt[data-stage="confirm"] > .omr { grid-area: omr; display: flex; flex-direction: column; min-height: 0; padding: 2rem 1.8rem 1rem }
+[data-stage="confirm"] .omr ol { display: grid; grid-auto-flow: column; grid-template-rows: repeat(20, minmax(1.6rem, 1fr)); grid-auto-columns: minmax(12rem, 1fr); flex: 1; overflow: auto; border: 1px solid #c9d6e4; border-top: 0 }
+.essay[data-stage="confirm"] .omr ol { grid-auto-columns: 18rem }
+[data-stage="confirm"] .omr li { grid-template-columns: 3rem minmax(0, 1fr); height: auto; border: 0 }
+[data-stage="confirm"] .omr li a { display: grid; align-content: center; line-height: 1.4rem }
+[data-stage="confirm"] .omr li.now a { background: var(--pink); color: var(--pink-ink); font-weight: 400 }
+[data-stage="confirm"] .omr .chk { display: none }
+[data-stage="confirm"] .omr .marks { max-width: 13rem; padding: .1rem 1rem; border-radius: 1rem }
+[data-stage="confirm"] .omr li:not(.got) .marks { background: #ffd97a }
+[data-stage="confirm"] .omr .marks button { pointer-events: none }
+.omr .hint { display: none }
+[data-stage="confirm"] .omr .hint { display: block; margin: .8rem 0 0; color: var(--stop); font-size: 1.2rem; line-height: 1.7rem; font-weight: 600 }
+.cbt[data-stage="confirm"] > .last { grid-area: foot; display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 1.25rem; background: var(--foot) }
+.cbt .last button { height: 2.9rem; padding: 0 1.8rem; border-radius: 3px; background: var(--orange); color: #fff; font-size: 1.3rem; font-weight: 700 }
+.cbt .last .final { height: 100%; padding: 0 2.6rem; border-radius: 0; background: #c80000 }
+
+/* 4. 결과 */
+body:has(.cbt[data-stage="result"]) { background: var(--sky) }
+body:has(.cbt[data-stage="result"]) .strip { background: #fff }
+.cbt[data-stage="result"] > .result { display: block }
+.result { width: min(900px, 100% - 32px); margin: 44px auto 96px; color: #fff; text-align: center }
+.result h3 { margin: 0 0 20px; font-size: 30px; line-height: 40px; font-weight: 700 }
+.result.failed .pass-only, .result.passed .fail-only { display: none }
+.result table { width: 100%; margin: 0 0 18px; border-collapse: collapse; background: #fff; color: #111; font-size: 17px; line-height: 26px; font-variant-numeric: tabular-nums }
+.result th, .result td { padding: 10px 14px; border: 1px solid #c4dbea }
+.result .big { font-size: 22px; line-height: 32px }
+.result .big th { width: 34%; background: #c7e6f7; font-weight: 700 }
+.result .big .score, .result .big .verdict { color: var(--go); font-size: 30px; line-height: 38px; font-weight: 800 }
+.result.failed .big .verdict { color: var(--stop) }
+.result thead th { background: #c7e6f7; font-size: 16px }
+.result tbody th { font-weight: 500 }
+.result .why-fail { margin: 0 0 16px; font-size: 18px; line-height: 28px; font-weight: 600 }
+.result .why-fail:empty { display: none }
+.cbt .result .done { width: min(300px, 100%); height: 62px; border-radius: 6px; background: #123f8f; color: #fff; font-size: 23px; font-weight: 700 }
+.cbt .result .done:hover { background: #0c2f6e }
+
+/* 5. 해설: 문제집 뒤쪽 해설처럼 한 줄로 이어 읽어요 */
+.cbt[data-stage="review"] { width: min(820px, 100% - 32px); margin: 24px auto 96px; --q: 17px }
+.cbt[data-stage="review"] > .review-head, .cbt[data-stage="review"] > .paper, .cbt[data-stage="review"] > .pick { display: block }
+.review-head h2 { margin: 28px 0 4px; font-size: 26px; line-height: 36px; font-weight: 700 }
+.review-head p { margin: 0 0 16px; font-size: 17px; line-height: 27px }
+.review-head .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px }
+.cbt .review-head button { height: 42px; padding: 0 18px; border: 1px solid #b7c3d8; border-radius: 3px; font-size: 16px; font-weight: 600 }
+.cbt .review-head button[aria-pressed="true"] { border-color: var(--deep); background: var(--deep); color: #fff }
+.cbt .review-head .again { margin-left: auto; border-color: var(--go); background: var(--go); color: #fff }
+[data-stage="review"] > .pick { margin-bottom: 28px; border: 1px solid #c9d6e4 }
+[data-stage="review"] > .pick li { display: block !important }
+[data-stage="review"] > .pick h3, [data-stage="review"] > .pick .none { display: none }
+[data-stage="review"] .pick li.ok a { border-color: var(--ok); background: var(--ok-row); color: var(--ok) }
+[data-stage="review"] .pick li.no a { border-color: var(--bad); background: var(--bad-row); color: var(--bad); font-weight: 700 }
+[data-stage="review"] .paper h2 { margin: 36px 0 4px; padding: 8px 14px; background: var(--tool); color: #1b3f86; font-size: 18px; line-height: 28px; font-weight: 700 }
+[data-stage="review"] .q { padding: 20px 0 24px; border-bottom: 1px solid #dde3ec; scroll-margin-top: 12px }
+[data-stage="review"] .q h3 { grid-template-columns: 2.1em minmax(0, 1fr); font-weight: 600 }
+[data-stage="review"] .q .chk, [data-stage="review"] .split, [data-stage="review"] .fold, [data-stage="review"] .side { display: none }
+[data-stage="review"] .q pre, [data-stage="review"] .q .given, [data-stage="review"] .q .opts, [data-stage="review"] .q .mark, [data-stage="review"] .q .why, [data-stage="review"] .q .blanks { margin-left: 36px }
+[data-stage="review"] .q pre { width: auto; max-width: none }
+[data-stage="review"] .q .mark { margin-top: 0; margin-bottom: 10px; font-size: 15px; line-height: 22px; font-weight: 600 }
+[data-stage="review"] .q.is-right .mark { color: var(--ok) }
+[data-stage="review"] .q.is-wrong .mark, [data-stage="review"] .q.is-blank .mark { color: var(--bad) }
+[data-stage="review"] .opts button { cursor: default }
+[data-stage="review"] .opts .right { color: var(--ok); font-weight: 700 }
+[data-stage="review"] .opts .wrong { color: var(--bad) }
+[data-stage="review"] .opts .wrong::before { content: "●" }
+.q .why { margin-top: 12px; padding: 12px 16px; border-radius: 8px; background: #eef0f3; font-size: 16px; line-height: 27px }
+.q .why p { margin: 0 0 6px }
+.q .why p:last-child { margin-bottom: 0 }
+.q .why code, .q h3 code, .q .given code { font-size: .92em }
+[data-stage="review"] .q.hide-right.is-right { display: none }
+[data-stage="review"] .paper:has(.hide-right) h2 { display: none }
+[data-stage="review"] .pt { position: static; display: inline-block; width: auto; margin: 0 0 8px 36px; border: 0; background: none; color: #555; font-size: 15px; line-height: 22px; font-weight: 500 }
+[data-stage="review"] .pt b { display: inline; background: none; color: inherit; font-size: inherit; line-height: inherit }
+[data-stage="review"] .blanks { display: grid; gap: 8px }
+[data-stage="review"] .blanks label { grid-template-columns: 120px minmax(0, 1fr); font-size: 15px; text-align: left }
+[data-stage="review"] .blanks input { height: 42px; font-size: 16px; color: inherit; -webkit-text-fill-color: currentcolor; opacity: 1 }
+[data-stage="review"] .blanks input.right { border-color: var(--ok); background: var(--ok-row) }
+[data-stage="review"] .blanks input.wrong { border-color: var(--bad); background: var(--bad-row) }
+[data-stage="review"] .blanks .key { margin: -4px 0 4px 130px; color: var(--ok); font: 600 15px/24px var(--mono); font-variant-ligatures: none; white-space: pre-wrap }
+
+/* 폰: 머리띠와 시계는 위, 문제 하나, 바닥에 이전과 다음. 답안 표기란은 단추로 열어요 */
+@media (max-width: 760px) {
+  html { font-size: 16px }
+  .cbt > .top { height: 52px; gap: 8px; padding: 0 12px }
+  .top .seat { width: 32px; height: 32px; font-size: 18px; line-height: 28px }
+  .top h2 { font-size: 15px; line-height: 19px; white-space: normal }
+  .top dl { display: none }
+  .ready { margin-top: 20px }
+  .ready .card { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px }
+  .ready .seatno { flex-direction: row; gap: 12px; font-size: 18px }
+  .ready .seatno b { font-size: 34px; line-height: 48px }
+  .ready dl { grid-template-columns: 70px minmax(0, 1fr); gap: 4px 12px; padding: 12px }
+  .ready .rounds b { display: block; width: auto }
+  .cbt[data-stage="test"], .cbt.essay[data-stage="test"] { grid-template: "top time" 52px "tools tools" auto "paper paper" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) 96px }
+  .cbt[data-stage="test"] > .time { padding: 0 10px 0 0; justify-content: flex-end; background: var(--sky) }
+  .time p { display: none }
+  .time .clock { width: 84px; height: 36px; font-size: 20px; line-height: 36px }
+  .cbt[data-stage="test"] > .tools { padding: 6px 12px; gap: 8px }
+  .tools .part { margin: 0; font-size: 14px; line-height: 20px; white-space: normal }
+  .tools .part small, .tools .set b, .tools .views, .cbt .tools .calc { display: none }
+  .cbt .tools .set button { min-width: 48px; height: 36px; padding: 0 8px; font-size: 14px; line-height: 18px }
+  .essay .tools .set { justify-content: flex-end }
+  .essay .tools .set button { flex: none }
+  .essay .tools .set button br { display: none }
+  .cbt[data-stage="test"] > .paper { padding: 16px 16px 24px; --q: 17px }
+  .cbt[data-size="big"] > .paper { --q: 21px }
+  .q h3 { grid-template-columns: 38px max-content minmax(0, 1fr) }
+  .q .chk { width: 28px; height: 28px }
+  .q h3 .chk { margin-top: 0 }
+  .q pre, .q .given, .q .opts, [data-stage="review"] .q pre, [data-stage="review"] .q .given, [data-stage="review"] .q .opts, [data-stage="review"] .q .mark, [data-stage="review"] .q .why, [data-stage="review"] .q .blanks, [data-stage="review"] .pt { margin-left: 0 }
+  .q pre { font-size: 13.5px }
+  .cbt .opts button { padding: 9px 0 }
+  .opts.two { display: block }
+  .opts.four { grid-template-columns: 1fr 1fr }
+  .cbt[data-stage="test"] > .omr { display: none }
+  .cbt[data-stage="test"] > .omr.open { position: fixed; inset: 52px 0 0; z-index: 3; display: flex }
+  .omr li { grid-template-columns: 52px 56px minmax(0, 1fr); height: 44px }
+  .omr .chk { width: 26px; height: 26px; margin-left: 13px }
+  .omr li a { line-height: 44px }
+  .cbt .omr .marks button { width: 32px; height: 32px; font-size: 15px; line-height: 30px }
+  .cbt[data-stage="test"] > .foot { flex-wrap: wrap; gap: 8px; padding: 10px 12px max(10px, env(safe-area-inset-bottom)) }
+  .cbt .foot button { height: 44px; padding: 0 10px; font-size: 15px; line-height: 44px }
+  .foot .all, .foot .lock, .foot .leave { display: none }
+  .foot .left, .foot .flagged, .foot .phone { flex: 1; display: block }
+  .cbt .foot .phone { background: var(--deep); color: #fff }
+  .cbt .foot .phone.turnin { background: var(--go) }
+  .foot { order: 0 }
+  .pager { order: -1; grid-template-columns: 84px minmax(0, 1fr) 84px; width: 100%; height: 48px; border-radius: 24px; padding: 0 3px }
+  .cbt .foot .pager button { height: 42px; border-radius: 21px; line-height: 42px }
+  .cbt[data-stage="test"] > .send { display: none }
+  [data-stage="test"] > .pick.open { bottom: 124px; left: 12px; width: auto; right: 12px }
+  .essay[data-stage="test"] > .paper { padding: 16px; overflow-y: auto }
+  .essay[data-stage="test"] .cols, .essay[data-stage="test"] .q { height: auto; padding: 0; overflow: visible }
+  .essay .q h3 { padding: 0 }
+  .essay .q pre, .essay .q .given { margin-left: 0 }
+  .essay .q pre { width: auto; min-width: 0; max-width: none }
+  .essay[data-stage="test"] .pt { position: static; display: inline-block; width: auto; margin: 0 0 10px; padding: 0 10px; font-size: 14px; line-height: 26px }
+  .essay[data-stage="test"] .pt b { display: inline; background: none; color: inherit; font-size: inherit; line-height: inherit }
+  .essay[data-stage="test"] .blanks { position: static; height: auto; padding: 14px 12px }
+  .blanks label, [data-stage="review"] .blanks label { grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 15px; text-align: left }
+  .blanks input { height: 46px; font-size: 16px }
+  [data-stage="review"] .blanks .key { margin-left: 0 }
+  .essay .split, .cbt.essay .fold { display: none }
+  .essay[data-stage="test"] .side { position: static; flex-direction: row; width: auto; height: auto; padding: 10px 0 0 }
+  .cbt.essay .side button { height: 40px; padding: 0 14px; font-size: 14px }
+  .cbt .calcbox { right: 12px; top: 110px }
+  .cbt[data-stage="confirm"] { grid-template: "top" 52px "omr" minmax(0, 1fr) "foot" 64px / minmax(0, 1fr) }
+  .cbt[data-stage="confirm"] > .who { display: none }
+  .cbt[data-stage="confirm"] > .omr { padding: 12px 12px 8px }
+  [data-stage="confirm"] .omr ol { grid-template-rows: none; grid-auto-flow: row; grid-template-columns: 1fr 1fr; grid-auto-columns: auto; grid-auto-rows: 38px }
+  [data-stage="confirm"] .omr li { grid-template-columns: 40px minmax(0, 1fr) }
+  [data-stage="confirm"] .omr .marks { padding: 2px 6px; justify-content: space-between }
+  .cbt[data-stage="confirm"] .omr .marks button { width: 26px; height: 26px; font-size: 13px; line-height: 24px }
+  [data-stage="confirm"] .omr .hint { font-size: 14px; line-height: 20px }
+  .cbt .last button { height: 44px; font-size: 16px }
+  .result { margin-top: 28px }
+  .result h3 { font-size: 24px; line-height: 32px }
+  .result table { font-size: 15px; line-height: 22px }
+  .result .big { font-size: 17px }
+  .result th, .result td { padding: 8px }
+  .cbt .review-head .again { margin-left: 0 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cbt .chk, .cbt .opts button, .cbt .omr .marks button { transition: background-color .12s }
+}
+@media print {
+  .strip, .review-head .acts { display: none }
+}
