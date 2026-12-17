@@ -75,6 +75,8 @@ function render(D) {
   <h1><b>${esc(D.ui.h1[0])}</b> ${esc(D.ui.h1[1])}</h1>
   <p class="meta">${esc(D.updated)} 갱신 · ${esc(D.checked)}${D.notices ? ` · ${esc(D.ui.auto)}` : ""}</p>
 
+  ${D.memo ? memo(D.memo) : ""}
+
   <section><h2>${esc(D.ui.now)} <small>${can.length}개 · 급한 순</small></h2>
     <div class="items">${can.map(item).join("")}</div>
     <p class="call">${esc(D.note)}</p>
@@ -104,6 +106,11 @@ function render(D) {
 
   <section><h2>출처</h2><div class="src">${D.sources.map(([t, u]) => `<a href="${esc(url(u))}" rel="noopener noreferrer">${esc(t)}</a>`).join("")}</div></section>`;
 
+  const copy = $("#copy");
+  if (copy) copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(D.memo.body); copy.textContent = "복사했어요"; }
+    catch { copy.textContent = "복사가 안 돼요. 본문을 끌어서 복사하세요"; }
+  };
   $("#app").onchange = e => {
     const id = e.target.dataset.id; if (!id) return;
     e.target.checked ? done.add(id) : done.delete(id);
@@ -126,6 +133,14 @@ const item = x => `<details class="it${x.star ? " star" : ""}"><summary>
     ${x.todo ? `<div><h3>할 일</h3><ul>${x.todo.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
     ${x.links ? `<p class="links">${x.links.map(([t, u]) => `<a href="${esc(url(u))}" rel="noopener noreferrer">${esc(t)}</a>`).join("")}</p>` : ""}
   </div></details>`;
+
+const memo = m => `<details class="memo"><summary>${esc(m.h)}</summary>
+  <ol>${m.steps.map(w => `<li>${esc(w)}</li>`).join("")}</ol>
+  <p><b>받는 사람</b> ${esc(m.to)}<br><b>제목</b> ${esc(m.subject)}</p>
+  <pre>${esc(m.body)}</pre>
+  <button class="btn" type="button" id="copy">본문 복사</button>
+  <p class="links">${(m.links || []).map(([t, u]) => `<a href="${esc(url(u))}" rel="noopener noreferrer">${esc(t)}</a>`).join("")}</p>
+</details>`;
 
 const list = (ns, fresh) => ns.map(n => `<li>${fresh(n) ? `<span class="new">새</span>` : ""}<a href="${esc(url(n.u))}" rel="noopener noreferrer">${esc(n.t)}</a>${n.hit.length ? `<span class="tag">${esc(n.hit.slice(0, 3).join(" · "))}</span>` : ""}</li>`).join("") || `<li>아직 없어요</li>`;
 
