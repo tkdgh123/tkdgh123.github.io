@@ -12,6 +12,8 @@ import dam from "./dam.js";
 import woods from "./woods.js";
 import trail from "./trail.js";
 import sail from "./sail.js";
-const d = { line, far, guild, feast, camp, dam, woods, trail, sail };
+import cheese from "./cheese.js";
+import kraken from "./kraken.js";
+const d = { line, far, guild, feast, camp, dam, woods, trail, sail, cheese, kraken };
 for (const k of Object.keys(d)) if (!d[k]) delete d[k]; // 아직 대본이 없는 게임
 export const DEMOS = { ...a, ...b, ...c, ...d };

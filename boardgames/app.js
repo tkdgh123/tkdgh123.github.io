@@ -43,8 +43,10 @@ import dam from "./g/dam.js";
 import woods from "./g/woods.js";
 import trail from "./g/trail.js";
 import sail from "./g/sail.js";
+import cheese from "./g/cheese.js";
+import kraken from "./g/kraken.js";
 
-export const GAMES = { isle, bell, crab, gems, vault, cow, code: codeG, tele, castle, fire, tile, last: lastG, rank, bug, race, yacht, duel, nope, omok, vegas, five, odd, yut, mosaic, gostop, map: mapG, line: lineG, far, guild, feast, camp, dam, woods, trail, sail };
+export const GAMES = { isle, bell, crab, gems, vault, cow, code: codeG, tele, castle, fire, tile, last: lastG, rank, bug, race, yacht, duel, nope, omok, vegas, five, odd, yut, mosaic, gostop, map: mapG, line: lineG, far, guild, feast, camp, dam, woods, trail, sail, cheese, kraken };
 // 게임 색은 분류 색으로(첫 화면, 방 머리, 대기실이 같은 색)
 for (const [g, G] of Object.entries(GAMES)) G.color = CAT[META[g][0]].color;
 // 비밀이 큰 게임(그림 전화)은 공개 칸과 내 몫(secret)을 나눠 보내고, 받는 쪽에서 합친다

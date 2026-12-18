@@ -1,18 +1,25 @@
 // 성의 배신자 — 몰래 기사 편과 배신자 편으로 나뉘어, 원정대를 뽑고 투표하고, 원정 성공과 실패를 몰래 내는 정체 숨기기 게임 (5~10명)
 // 기사 편은 원정 셋을 성공시키면 이기지만, 그때 암살자가 예언자를 맞히면 뒤집힌다. 원정대 투표가 다섯 번 연달아 부결되면 배신자 편이 이긴다.
+// 추가 역할: 퍼시발(예언자 후보 둘을 봄), 모르가나(퍼시발에게 예언자로 보임), 모드레드(예언자에게 안 보임), 오베론(배신자끼리도 서로 모름)
 import { esc, shuffle, pick, SEAT, logPush, nameB, rim, jo } from "../lib.js";
 
 const EVIL = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 };
 const SIZE = { 5: [2, 3, 2, 3, 3], 6: [2, 3, 4, 3, 4], 7: [2, 3, 3, 4, 4], 8: [3, 4, 4, 5, 5], 9: [3, 4, 4, 5, 5], 10: [3, 4, 4, 5, 5] };
-const RN = { seer: "예언자", knight: "기사", killer: "암살자", spy: "첩자" };
-const bad = r => r === "killer" || r === "spy";
+const RN = { seer: "예언자", knight: "기사", percival: "퍼시발", killer: "암살자", spy: "첩자", morgana: "모르가나", mordred: "모드레드", oberon: "오베론" };
+const BAD = ["killer", "spy", "morgana", "mordred", "oberon"];
+const bad = r => BAD.includes(r);
+// 배신자 자리를 채우는 차례. 인원이 늘수록 모드레드, 오베론이 들어온다. 모자라면 첩자
+const EVIL_ORDER = ["killer", "morgana", "mordred", "oberon"];
+// 내(seat)가 남(p)을 배신자 편이라고 아는가. 배신자끼리는 오베론만 못 보고, 예언자는 모드레드만 못 본다
+const seesEvil = (role, my, p) => bad(role[p]) && p !== my && (bad(role[my]) ? role[my] !== "oberon" && role[p] !== "oberon" : role[my] === "seer" && role[p] !== "mordred");
 const needFails = (s, q) => s.n >= 7 && q === 3 ? 2 : 1;
 
 export default {
   id: "castle", name: "성의 배신자", color: "#5b6b7a", min: 5, max: 10, time: "30분", solo: 6,
-  sub: "몰래 기사 편과 배신자 편으로 나뉘어 원정대를 뽑고 투표해요. 말로 속이고 밝혀내는 게임",
+  sub: "몰래 기사 편과 배신자 편으로 나뉘어 원정대를 뽑고 투표해요. 퍼시발, 모르가나 같은 역할이 더해져요",
   setup(n, rng) {
-    const e = EVIL[n], roles = ["seer", ...Array(n - e - 1).fill("knight"), "killer", ...Array(e - 1).fill("spy")];
+    const e = EVIL[n], evil = Array.from({ length: e }, (_, i) => EVIL_ORDER[i] ?? "spy");
+    const roles = ["seer", "percival", ...Array(n - e - 2).fill("knight"), ...evil];
     shuffle(roles, rng);
     return { n, role: roles, leader: Math.floor(rng() * n), q: 0, res: [], rejects: 0, phase: "pick", team: [], votes: {}, lastVote: null, cards: {}, lastQuest: null, win: null, killed: null, log: [] };
   },
@@ -20,8 +27,8 @@ export default {
     const my = s.role[seat];
     const sees = s.role.map((r, p) => {
       if (s.phase === "end" || p === seat) return r;
-      if (my && bad(my) && bad(r)) return "evil";
-      if (my === "seer" && bad(r)) return "evil";
+      if (my && seesEvil(s.role, seat, p)) return "evil";
+      if (my === "percival" && (r === "seer" || r === "morgana")) return "seer?";
       return null;
     });
     return { n: s.n, leader: s.leader, q: s.q, res: s.res, rejects: s.rejects, phase: s.phase, team: s.team, voted: Object.keys(s.votes).map(Number), lastVote: s.lastVote,
@@ -69,7 +76,7 @@ export default {
       s.leader = (s.leader + 1) % s.n; s.phase = "pick"; return;
     }
     if (s.phase === "kill") {
-      if (s.role[seat] !== "killer" || a.t !== "kill" || !(a.p >= 0 && a.p < s.n) || bad(s.role[a.p])) throw new Error("암살자가 기사 편 한 명을 골라요");
+      if (s.role[seat] !== "killer" || a.t !== "kill" || !(a.p >= 0 && a.p < s.n) || seesEvil(s.role, seat, a.p) || a.p === seat) throw new Error("암살자가 기사 편으로 보이는 한 명을 골라요");
       s.killed = a.p; s.win = s.role[a.p] === "seer" ? "evil" : "good"; s.why = s.win === "evil" ? "암살자가 예언자를 맞힘" : "예언자를 지켜 냄";
       s.phase = "end"; logPush(s, { k: "kill", s: seat, p: a.p, hit: s.win === "evil" }); return;
     }
@@ -83,28 +90,29 @@ export default {
   },
   bot(s, seat, rng) {
     const d = { delay: 1200 + rng() * 1200 }, r = s.role[seat], evil = bad(r);
+    // 봇도 내 자리에서 보이는 것만 안다
+    const knownEvil = p => seesEvil(s.role, seat, p);
     // 실패한 원정에 갔던 사람을 의심
     const sus = Array(s.n).fill(0);
     s.log.forEach(x => { if (x.k === "quest" && !x.ok) { const t = s.log.find(y => y.k === "team" && s.log.indexOf(y) > s.log.indexOf(x)); t?.team.forEach(p => sus[p]++); } });
     if (s.phase === "pick") {
       const size = SIZE[s.n][s.q], others = [...Array(s.n).keys()].filter(p => p !== seat);
       let team;
-      if (evil) team = [seat, ...shuffle(others.filter(p => !bad(s.role[p])), rng)].slice(0, size);
-      else if (r === "seer") team = [seat, ...shuffle(others.filter(p => !bad(s.role[p])), rng)].slice(0, size);
+      if (evil || r === "seer") team = [seat, ...shuffle(others.filter(p => !knownEvil(p)), rng)].slice(0, size);
       else team = [seat, ...others.sort((a, b) => sus[a] - sus[b] + (rng() - .5))].slice(0, size);
       return { ...d, a: { t: "team", team } };
     }
     if (s.phase === "vote") {
-      const hasBad = s.team.some(p => bad(s.role[p]));
+      const hasBad = s.team.some(knownEvil);
       let yes;
-      if (evil) yes = hasBad || s.rejects >= 3;
+      if (evil) yes = hasBad || s.team.includes(seat) || s.rejects >= 3;
       else if (r === "seer") yes = !hasBad || s.rejects >= 4;
       else yes = s.team.includes(seat) || s.team.reduce((a, p) => a + sus[p], 0) === 0 || s.rejects >= 4;
       if (rng() < .1) yes = !yes;
       return { ...d, a: { t: "vote", yes } };
     }
     if (s.phase === "quest") return { ...d, a: { t: "quest", ok: !evil || (s.q === 0 && rng() < .4) } };
-    if (s.phase === "kill") { const good = [...Array(s.n).keys()].filter(p => !bad(s.role[p])); return { ...d, a: { t: "kill", p: pick(good, rng) } }; }
+    if (s.phase === "kill") { const cand = [...Array(s.n).keys()].filter(p => p !== seat && !knownEvil(p)); return { ...d, a: { t: "kill", p: pick(cand, rng) } }; }
   },
   css: true,
   render(el, v, me, send, ui) {
@@ -120,8 +128,8 @@ export default {
     else if (v.phase === "quest") say = my ? "원정 카드를 몰래 내요" : "원정대가 카드를 내는 중";
     else say = my ? "기사 편이 원정 셋을 성공했어요. 예언자로 보이는 사람을 눌러요" : "암살자가 예언자를 찾는 중";
     // 역할 카드(그림은 art/role-*.webp, 없으면 색 바탕): 기사 편 good, 배신자 bad, 예언자 seer, 암살자 assassin
-    const RI = { knight: "good", spy: "bad", seer: "seer", killer: "assassin", evil: "bad" };
-    const rc = (r, cls = "") => `<span class="rcd ${cls} r-${r}" style="background-image:url(art/role-${RI[r]}.webp)"><b>${r === "evil" ? "배신자 편" : RN[r]}</b></span>`;
+    const RI = { knight: "good", percival: "good", spy: "bad", morgana: "bad", mordred: "bad", oberon: "bad", seer: "seer", "seer?": "seer", killer: "assassin", evil: "bad" };
+    const rc = (r, cls = "") => `<span class="rcd ${cls} r-${r === "seer?" ? "cand" : r}" style="background-image:url(art/role-${RI[r]}.webp)"><b>${r === "evil" ? "배신자 편" : r === "seer?" ? "예언자?" : RN[r]}</b></span>`;
     const rcBack = `<span class="rcd back"></span>`;
     const seat = p => {
       const sr = v.sees[p], inT = team.includes(p), lv = v.lastVote;
@@ -149,7 +157,7 @@ export default {
         ${v.phase === "quest" && my ? `<button class="vcard y" data-ok="1"><b>성공</b></button>${bad(myR) ? `<button class="vcard n" data-ok="0"><b>실패</b></button>` : ""}` : ""}
         ${killing ? `<button class="go kill" ${UI.kill != null ? "" : "disabled"}>${UI.kill != null ? esc(n[UI.kill]) + jo(n[UI.kill], "을/를") + " 지목" : "지목할 사람을 눌러요"}</button>` : ""}
       </div>
-      ${me >= 0 && myR ? `<div class="myseat cmy" style="--s:${SEAT[me]}">${rc(myR, "me")}<div class="mt"><b>${esc(n[me])}${me === v.leader ? " (대장)" : ""}</b><span>${myR === "seer" ? "배신자 편이 누군지 알아요. 들키지 않게 도와요" : myR === "knight" ? "원정 셋을 성공시켜요" : myR === "killer" ? "원정을 망치거나, 끝에 예언자를 맞혀요" : "원정을 몰래 망쳐요"}</span></div></div>` : ""}
+      ${me >= 0 && myR ? `<div class="myseat cmy" style="--s:${SEAT[me]}">${rc(myR, "me")}<div class="mt"><b>${esc(n[me])}${me === v.leader ? " (대장)" : ""}</b><span>${ROLE_HINT[myR]}</span></div></div>` : ""}
       <ol class="log">${v.log.map(x => `<li>${line(x, n)}</li>`).join("")}</ol>
     </div>`;
     const re = () => this.render(el, v, me, send, ui);
@@ -168,6 +176,16 @@ export default {
   }
 };
 const UI = { team: [], kill: null };
+const ROLE_HINT = {
+  seer: "배신자 편이 누군지 알아요(모드레드만 빼고). 들키지 않게 도와요",
+  percival: "예언자 후보 둘이 보여요. 하나는 모르가나예요. 진짜 예언자를 지켜요",
+  knight: "원정 셋을 성공시켜요",
+  killer: "원정을 망치거나, 끝에 예언자를 맞혀요",
+  spy: "원정을 몰래 망쳐요",
+  morgana: "퍼시발에게 예언자로 보여요. 퍼시발을 속여요",
+  mordred: "예언자에게 안 보여요. 숨어서 원정을 망쳐요",
+  oberon: "다른 배신자를 몰라요. 그들도 나를 몰라요. 혼자 원정을 망쳐요"
+};
 function line(x, n) {
   switch (x.k) {
     case "team": return `${nameB(n, x.s)}의 원정대: ${x.team.map(p => esc(n[p])).join(", ")}`;
