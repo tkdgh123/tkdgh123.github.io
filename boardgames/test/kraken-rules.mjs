@@ -555,20 +555,26 @@ function testActions() {
 
 function testWindows() {
   const s = mk(7, 140); driveToCommit(s); G.turn(s).forEach(p => A(s, p, { t: "commit", n: 0 }));
-  eq(s.phase, "shown", "공개 직후 창"); eq(s.until - T, 7000, "7초");
-  eq(G.nextTick(s, T), 7000, "nextTick"); eq(W.call(null, { phase: "x" } && s) && 0, 0, "W");
+  eq(s.phase, "shown", "공개 직후 창"); eq(s.until - s.busy, G.WINDOW_MS.shown, "공개 연출이 끝난 뒤부터 창 시간");
+  eq(G.nextTick(s, T), s.until - T, "nextTick"); eq(W.call(null, { phase: "x" } && s) && 0, 0, "W");
   const t = mk(7, 141); driveToCommit(t); G.turn(t).forEach(p => A(t, p, { t: "commit", n: 0 })); const u0 = t.until;
   eq(G.tick(t, { now: u0 - 500, rng: RNG }), false, "시간 전에는 안 닫힘"); eq(t.phase, "shown", "그대로");
   const k = range(7).find(p => p !== t.captain); give(t, k, "troublemaker"); t.rev[(k + 1) % 7] = 1;
   A(t, k, { t: "card", ps: [(k + 1) % 7] }); eq(t.until, u0 + 4000, "카드가 쓰이면 4초 연장");
-    t.until = t.untilMax - 1000; const m = range(7).find(p => !t.chars[p].up && p !== t.captain && p !== k); give(t, m, "peacemaker"); t.rev[(m + 1) % 7] = 1; A(t, m, { t: "card", ps: [(m + 1) % 7] }); ok(t.until <= t.untilMax, "최대 20초");
+    t.until = t.untilMax - 1000; const m = range(7).find(p => !t.chars[p].up && p !== t.captain && p !== k); give(t, m, "peacemaker"); t.rev[(m + 1) % 7] = 1; A(t, m, { t: "card", ps: [(m + 1) % 7] }); ok(t.until <= t.untilMax, "최대 시간을 넘지 않음");
   // 모두 준비하면 일찍 닫힘, 안개 속에서도 창은 항상 열림
   const w = mk(7, 142); driveToCommit(w); G.turn(w).forEach(p => A(w, p, { t: "commit", n: 0 }));
   eq(w.phase, "shown", "아무도 카드가 없어도 창은 열림"); for (const p of range(7)) { A(w, p, { t: "ready" }); } ok(w.phase !== "shown", "모두 준비하면 닫힘");
   // 쓸 수 있는 카드가 있어도 창은 시간 전에는 닫히지 않음(한 명만 준비)
   const x = mk(7, 143); driveToCommit(x); G.turn(x).forEach(p => A(x, p, { t: "commit", n: 0 })); A(x, 0, { t: "ready" }); eq(x.phase, "shown", "한 명이 준비해도 안 닫힘");
   ok(!G.turn(x).includes(0), "준비한 사람은 차례에서 빠짐");
-  W(x); ok(x.phase === "draw", "시간이 되면 닫힘"); eq(x.until - T, 6000, "뽑기 창 6초");
+  W(x); ok(x.phase === "draw", "시간이 되면 닫힘"); eq(x.until - x.busy, G.WINDOW_MS.draw, "뽑기 창도 연출 뒤부터");
+  // 봇은 앞선 연출이 끝난 뒤에 움직이고, 같은 순간에 다시 물어도 같은 시간을 기다린다
+  const z = mk(8, 145), cap = z.captain, b1 = G.bot(z, cap, RNG, { now: T }), b2 = G.bot(z, cap, RNG, { now: T });
+  ok(b1.delay >= G.FX_MS.deal, "첫 선장 봇은 나눠 주는 연출 뒤에 팀을 정함"); eq(b1.delay, b2.delay, "다시 물어도 같은 생각 시간");
+  // 자기 to 값을 가진 공개 사건(배 이동, 선장 교체)도 모든 자리와 구경꾼에게 보이고 to가 남는다
+  { const m = mk(6, 146); m.seq++; m.evs.push({ q: m.seq, k: "move", from: "S", to: "n11", color: "R", line: false }); m.seq++; m.evs.push({ q: m.seq, k: "captain", from: 0, to: 2, why: "drunk" });
+    for (const seat of [-1, 0, 1, 2]) { const vs = G.view(m, seat).evs; ok(vs.some(e => e.k === "move" && e.to === "n11") && vs.some(e => e.k === "captain" && e.to === 2), `자리 ${seat}에게 배 이동과 선장 교체가 보임`); } }
   // 총 확정은 시간 제한이 없다
   const y = mk(7, 144); driveToCommit(y); eq(G.nextTick(y, T), null, "사람 입력 단계는 시간이 없음"); for (const ph of ["appoint", "commit", "deal", "logbook"]) ok(true, ph);
 }

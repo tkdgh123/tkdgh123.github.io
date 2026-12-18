@@ -205,7 +205,7 @@ class Host {
     }, Math.max(0, t)));
   }
 }
-const BOTNAMES = ["바다봇", "모래봇", "파도봇", "갈매기봇", "조개봇", "등대봇", "소라봇", "물개봇", "해초봇"];
+const BOTNAMES = ["바다봇", "모래봇", "파도봇", "갈매기봇", "조개봇", "등대봇", "소라봇", "물개봇", "해초봇", "고래봇", "산호봇", "문어봇"];
 
 // ───────── 화면: 첫 화면 ─────────
 // 첫 화면: 분류별 칸에 게임 상자를 깔고, 상자마다 움직이는 설명 그림. 누르면 자세한 설명 창.
@@ -459,10 +459,10 @@ async function draw(d) {
   if (room !== d || g0 !== gen) return;
   document.title = `${G.name} - 주사위섬`;
   app.style.setProperty("--c", G.color); // 방 안 단추도 분류 색
+  // 게임마다 따로 둔 화면 스타일(g/<id>.css, 11-30 리디자인)은 다 받은 뒤에 그린다(느린 망에서 맨 글자 화면이 잠깐 보이지 않게)
+  if (G.css) { await gameCss(d.g); if (room !== d || g0 !== gen) return; }
   if (!app.querySelector(".bar") || app.dataset.g !== d.g) {
     app.dataset.g = d.g;
-    // 게임마다 따로 둔 화면 스타일(g/<id>.css, 11-30 리디자인)
-    if (G.css && !document.querySelector(`link[data-g="${d.g}"]`)) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="g/${d.g}.css" data-g="${d.g}">`);
     app.innerHTML = `<div class="bar" style="--c:${G.color}">
       <button class="out" aria-label="방에서 나가기">나가기</button>
       <b class="gname"></b>
@@ -482,7 +482,7 @@ async function draw(d) {
   const turn = v && d.st === "play" ? v.turn || [] : [];
   const tk = turn.join(), fresh = tk !== draw.turnK; draw.turnK = tk; // 차례가 막 넘어온 사람만 한 번 튀어나오게
   const seatsEl = app.querySelector(".seats"), prevB = draw.badges || [];
-  seatsEl.innerHTML = d.seats.map((x, i) => { const b = v && G.badge ? G.badge(v, i) : "", on = turn.includes(i); return `<span style="--i:${i};--s:${SEAT[i]}" class="${on ? "on" : ""}${on && fresh ? " new" : ""}${i === me ? " me" : ""}" ${i === me ? 'data-me="1" title="눌러서 닉네임 바꾸기"' : ""}><b>${esc(x.name)}</b>${i === me && !WATCH ? "<small>나</small>" : ""}${b ? `<em>${esc(b)}</em>` : ""}${on ? "<u>차례</u>" : ""}</span>`; }).join("")
+  seatsEl.innerHTML = d.seats.map((x, i) => { const b = v && G.badge ? G.badge(v, i) : "", on = !G.quietTurn && turn.includes(i); return `<span style="--i:${i};--s:${SEAT[i]}" class="${on ? "on" : ""}${on && fresh ? " new" : ""}${i === me ? " me" : ""}" ${i === me ? 'data-me="1" title="눌러서 닉네임 바꾸기"' : ""}><b>${esc(x.name)}</b>${i === me && !WATCH ? "<small>나</small>" : ""}${b ? `<em>${esc(b)}</em>` : ""}${on ? "<u>차례</u>" : ""}</span>`; }).join("")
     + (info.w.length ? `<span class="watch">구경 ${info.w.length}</span>` : "");
   // 좁은 화면에서는 이름표를 사람 수만큼 똑같이 나눠 한 줄에 다 보이게, 여섯 칸부터는 두 줄
   const chips = seatsEl.children.length;
@@ -494,7 +494,8 @@ async function draw(d) {
   if (seatsEl.classList.contains("settled")) nowB.forEach((b, i) => { if (prevB[i] != null && b !== prevB[i]) seatsEl.children[i]?.querySelector("em")?.classList.add("bump"); });
   else setTimeout(() => seatsEl.classList.add("settled"), 900);
   draw.badges = nowB;
-  if (fresh && d.st === "play" && me >= 0 && turn.includes(me) && turn.length < d.seats.length && !WATCH && d.g !== "bell") turnFx("내 차례"); // 시장 종은 차례가 너무 빨리 돌아서 뺌
+  // 시장 종은 차례가 너무 빨리 돌아서, quietTurn 게임은 모두가 같이 움직이는 단계라 차례 알림을 뺀다
+  if (fresh && d.st === "play" && me >= 0 && turn.includes(me) && turn.length < d.seats.length && !WATCH && d.g !== "bell" && !G.quietTurn) turnFx("내 차례");
   app.querySelector(".seats [data-me]")?.addEventListener("click", () => nickSheet(n => { if (isHost) { host.s.seats[0].name = n; host.publish(); } else net.send(code, { k: "join", pid: ME, name: n, pub: keys.pub }); }));
   const banner = app.querySelector(".banner");
   const note = me < 0 && d.st !== "wait" ? "구경하는 중이에요. 판이 끝나면 다음 판에 자리를 받고, 방장이 빈자리를 넘겨줄 수도 있어요." : info.note;
@@ -510,7 +511,7 @@ async function draw(d) {
     else net.send(code, { k: "move", pid: ME, a });
   };
   st.classList.toggle("over", d.st === "end");
-  st.classList.toggle("myturn", me >= 0 && turn.includes(me) && d.st === "play"); // 내 차례면 안내 띠를 노랗게
+  st.classList.toggle("myturn", me >= 0 && turn.includes(me) && d.st === "play" && !G.quietTurn); // 내 차례면 안내 띠를 노랗게
   // 내 화면에 바뀐 게 없으면 다시 그리지 않는다(다시 그리는 순간 누른 단추가 씹히지 않게)
   const sig = JSON.stringify([d.g, d.st, me, d.seats.map(x => x.name), v]);
   if (sig === st.dataset.sig && d.st !== "end") return;
@@ -523,7 +524,22 @@ async function draw(d) {
   // 진행 기록은 맨 아래 한 줄, 누르면 펼침
   const lg = st.querySelector(".log");
   if (lg) { lg.classList.toggle("open", !!draw.logOpen); lg.onclick = () => { draw.logOpen = !draw.logOpen; lg.classList.toggle("open", draw.logOpen); }; }
-  if (d.st === "end") endBox(st, d, G, isHost);
+  // 게임이 끝 연출을 하는 동안(G.endWait) 결과 창을 미룬다. 기다리는 사이 다시 그려져도 창은 하나만.
+  if (d.st === "end") {
+    const show = () => { if (st.isConnected && st.classList.contains("over") && !st.querySelector(".endbox")) endBox(st, d, G, isHost); };
+    if (G.endWait) G.endWait().then(show); else show();
+  }
+}
+
+const cssLoads = {};
+function gameCss(g) {
+  return (cssLoads[g] ??= new Promise(done => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = `g/${g}.css`; l.dataset.g = g;
+    l.onload = done;
+    l.onerror = () => { l.remove(); delete cssLoads[g]; done(); }; // 망이 끊겨 못 받았으면 다음 그림 때 다시 받는다
+    document.head.append(l);
+  }));
 }
 
 // 움직임: data-k가 같은 것은 옛 자리에서 새 자리로 미끄러지고(FLIP), 처음 나온 것은 튀어나온다.

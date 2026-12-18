@@ -1,9 +1,11 @@
 // 안개 바다 항해 연출. v.evs의 q 번호를 기억해 새 사건만 한 번씩, 순서대로 재생한다(contract.md 8장).
 // 연출은 판 위 body 층(.krk-fxl)에 떠다니는 조각(flyer)과, 화면을 다시 그려도 이어 붙이는 DOM 애니메이션으로 나뉜다.
 // 입력은 막지 않는다. 화면 상태(배 위치, 카드)는 이미 최종 값이고, 연출 중에는 그 자리를 잠깐 가려(hold) 날아와 앉는 모양으로 보여 준다.
-import { MAPS, CHAR_BY_ID, CHAR_ART, RITUAL_KO, FACTION_KO } from "./kraken-data.js";
-import { curve, placeXY, supplyLine } from "./kraken-board.js";
-import { img, ART, CHIP_IMG, RIT_IMG, GOAL_KO, TEAM_KO, navCard } from "./kraken-bits.js";
+import { MAPS, CHAR_BY_ID, CHAR_ART, RITUAL_KO, FACTION_KO, NAV_HOW } from "./kraken-data.js";
+import { FX_MS } from "./kraken-core.js";
+import { esc } from "../lib.js";
+import { curve, placeXY, supplyLine, destKo } from "./kraken-board.js";
+import { img, ART, CHIP_IMG, RIT_IMG, GOAL_KO, TEAM_KO, navCard, cardLong } from "./kraken-bits.js";
 
 const DOC = typeof document !== "undefined";
 // 시간(ms). 한 연출 0.4~1.4초, 큰 순간만 길게.
@@ -14,13 +16,17 @@ const MS = {
 };
 const ARC_PX = 56;              // 날아가는 조각이 위로 휘는 높이
 const FLY_SAMPLES = 14;
-const BACKLOG_FAST_AT = 4, BACKLOG_SPEED = 0.55;   // 밀린 사건이 많으면 빠르게
-const HANDLER_MAX_MS = 6000;
+// 밀린 사건이 아주 많을 때(다시 들어온 기기)만 빠르게. 한 번에 서너 개 오는 건 보통이라 제 속도로 다 보여 준다.
+const BACKLOG_FAST_AT = 12, BACKLOG_SPEED = 0.55;
+const HANDLER_MAX_MS = 9000;
+const NAV_CARD_H = 280, NAV_CARD_VH = 0.38, NAV_HOLD_MS = 2600;   // 항해 카드 공개: 카드 높이(화면 높이의 38%까지), 보여 주는 시간
+const WIN_SCENE_MS = 3800;      // 끝: 승리 장면을 보여 주는 시간
+const QUIET = new Set(["ready"]); // 위 띠 글을 바꾸지 않고 고르기 칸도 막지 않는 작은 사건(남이 총을 정함)
 const HOLD_MAX_MS = 7000;       // 가려 둔 자리를 풀어 주는 최대 시간(연출이 끊겨도 영영 안 보이는 일을 막는다)
 const SHAKE_DEG = 6, SHAKE_SWINGS = 8;   // 일지 흔들기: 좌우 ±6도, 4번 왕복(8번 휘두름)
 const BOOK_SIZE = [150, 116], CARD_BIG = [150, 210], CHAR_BIG = [150, 200], GUN_SIZE = [34, 22], FIST_SIZE = [36, 54], BADGE_SIZE = 44;
 
-const S = { gid: null, q: 0, queue: [], busy: false, v: null, me: -1, names: [], redraw: null, holds: new Map(), doms: new Set(), book: null, speed: 1, layer: null, pre: new Map() };
+const S = { gid: null, q: 0, queue: [], busy: false, cur: null, v: null, me: -1, names: [], redraw: null, line: null, cap: "", idle: [], holds: new Map(), doms: new Set(), book: null, speed: 1, layer: null, pre: new Map() };
 
 // ───────── 바탕 도구 ─────────
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -101,9 +107,9 @@ function resumeDoms() {
 
 // ───────── 사건 받기 ─────────
 // 화면을 그리기 전에 부른다: 새 사건을 줄에 넣고, 아직 안 보여 준 배 이동은 이전 칸에 두게 한다.
-export function ingest(v, me, names, redraw) {
+export function ingest(v, me, names, redraw, line) {
   if (!DOC) return;
-  S.v = v; S.me = me; S.names = names; S.redraw = redraw;
+  S.v = v; S.me = me; S.names = names; S.redraw = redraw; S.line = line;
   if (S.gid !== v.gid) {
     S.gid = v.gid; S.queue = []; S.holds.clear(); S.doms.clear();
     const fresh = v.evs.some(e => e.k === "deal") && v.seq <= 2;
@@ -127,17 +133,42 @@ export function runFx(el) {
   applyHolds(); resumeDoms();
   pump();
 }
+// 사건 하나는 규칙 쪽 FX_MS만큼 자리를 차지한다: 연출이 짧아도 그 시간 동안 위 띠에 무슨 일인지 글로 남겨 둔다.
 async function pump() {
-  if (S.busy) return;
+  if (S.busy || !S.queue.length) return;
   S.busy = true;
   try {
     while (S.queue.length) {
       const e = S.queue.shift();
       S.speed = S.queue.length >= BACKLOG_FAST_AT ? BACKLOG_SPEED : 1;
-      try { await Promise.race([H[e.k](e), sleepRaw(HANDLER_MAX_MS)]); } catch (err) { console.warn("연출 오류", e.k, err); }
+      S.cur = e.k;
+      const slot = sleepRaw((FX_MS[e.k] || 0) * S.speed);
+      // 글 하나, 연출 하나가 틀려도 줄은 계속 돈다(멈추면 고르기 칸이 잠긴 채로 남는다)
+      try { if (!QUIET.has(e.k)) showCap(e); await Promise.race([H[e.k](e), sleepRaw(HANDLER_MAX_MS)]); } catch (err) { console.warn("연출 오류", e.k, err); }
+      await slot;
     }
-  } finally { S.busy = false; S.speed = 1; if (S.book && !S.queue.length) setTimeout(() => { if (!S.busy && S.book) { S.book.remove(); S.book = null; } }, 2500); }
+  } finally {
+    S.busy = false; S.speed = 1; S.cap = ""; S.cur = null;
+    if (S.book) { S.book.remove(); S.book = null; }
+    S.idle.splice(0).forEach(r => r());
+    if (q1(".krk-do.fxwait, .krk-top.news")) S.redraw?.();   // 미뤄 둔 고르기 칸과 원래 안내 글로 돌아간다
+  }
 }
+// 지금 보여 주는 사건 글. 화면을 다시 그려도 위 띠가 이 글을 유지한다.
+function showCap(e) {
+  const t = S.line?.(e);
+  if (!t) return;
+  S.cap = t;
+  const top = q1(".krk-top"), say = top?.querySelector(".say");
+  if (!say) return;
+  say.innerHTML = t; top.classList.add("news"); q1(".krk-do")?.classList.add("fxwait");
+  fin(say.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220 }));
+}
+export const fxCaption = () => (fxBusy() ? S.cap : "");
+// 보여 줄 사건이 남아 있는지(작은 사건만 남았으면 아니라고 본다). 그동안 고르기 칸을 잠가 둔다.
+export const fxBusy = () => DOC && ((S.busy && S.cur && !QUIET.has(S.cur)) || S.queue.some(e => !QUIET.has(e.k)));
+// 끝 연출까지 다 보여 준 뒤에 풀리는 약속(앱이 결과 창을 이 뒤에 띄운다)
+export const endWait = () => new Promise(r => (S.busy || S.queue.length ? S.idle.push(r) : r()));
 
 // ───────── 조각 만들기 도우미 ─────────
 const gunAt = r => mk(img("gun", "full"), around(r, GUN_SIZE[0], GUN_SIZE[1]));
@@ -330,31 +361,42 @@ const H = {
     release('[data-a="book"]');
   },
 
-  // 선장이 일지를 열어 카드 공개: 일지가 선장에게 돌아가 열리고, 카드가 뒤집혀 커졌다가 이력 줄로 날아가 쌓임
+  // 선장이 일지를 열어 카드 공개: 화면이 어두워지고 가운데서 일지가 열리며 카드가 솟아올라 뒤집힌다.
+  // 카드 아래에 누구 카드인지, 색과 방향, 효과, 배가 갈 곳을 적어 두고 잠시 보여 준 뒤 선장의 이력 줄로 날아가 쌓인다.
   async nav(e) {
-    const v = S.v, navP = v.nav >= 0 ? v.nav : e.cap, from = around(face(navP), 40, 31);
-    const slot = `[data-k="rc${e.card.id}"]`;
-    const f = S.book ?? mk(img("logbook-closed", "full"), from, "krk-book"); S.book = null;
-    const cur = f.isConnected ? rectOfEl(f) : from;
-    discardFly(face(navP), 1);
-    const holder = around(rectOf('[data-a="book"]', face(e.cap)), 54, 42);
-    await fly(f, cur, holder, { dur: MS.fly, arc: 50, rot: -10, scaleTo: holder.w / cur.w });
-    f.firstChild.innerHTML = img("logbook-open", "full");
-    const cardA = around(holder, 36, 50), cf = mk(twoFace(NAV_BACK, navCard(e.card, "", "big")), cardA, "card");
-    const big = mid(...CARD_BIG), col = e.card.color;
-    await fly(cf, cardA, big, { dur: 420, arc: 40, scaleTo: big.w / cardA.w });
+    const slot = `[data-k="rc${e.card.id}"]`, capR = face(e.cap);
+    const shade = document.createElement("div"); shade.className = "krk-shade"; layer().appendChild(shade);
+    fin(shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 * S.speed, fill: "forwards" }));
+    const ch = Math.min(NAV_CARD_H, innerHeight * NAV_CARD_VH), cw = ch * 5 / 7, cy = innerHeight * .42;
+    const bookR = around({ cx: innerWidth / 2, cy: cy + ch * .32 }, ch * .95, ch * .81);
+    const book = S.book ?? mk(img("logbook-closed", "full"), around(capR, 46, 56), "krk-book"); S.book = null;
+    await fly(book, book.isConnected ? rectOfEl(book) : around(capR, 46, 56), bookR, { dur: 420, arc: 40, scaleTo: bookR.w / (book.isConnected ? rectOfEl(book).w || 46 : 46) });
+    await fin(book.firstChild.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 130 * S.speed, fill: "forwards" }));
+    book.firstChild.innerHTML = img("logbook-open", "full");
+    await fin(book.firstChild.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 170 * S.speed, fill: "forwards" }));
+    const inBook = around(bookR, cw * .4, ch * .4), big = around({ cx: innerWidth / 2, cy }, cw, ch);
+    const cf = mk(twoFace(NAV_BACK, navCard(e.card, "", "big")), inBook, "card");
+    await fly(cf, inBook, big, { dur: 520, arc: 0, scaleTo: big.w / inBook.w, ease: easeOut });
     flip(cf.firstChild, 180, MS.flip);
-    ring(big, "r-" + col); await sleep(180); ring(big, "r-" + col);
-    await sleep(MS.cardShow - 180);
-    gone(f, 200);
-    const to = rectOf(slot, around(face(e.cap), 18, 24));
-    await fly(cf, big, to, { dur: 420, arc: 20, scaleTo: to.w / big.w });
+    ring(big, "r-" + e.card.color); await sleep(180); ring(big, "r-" + e.card.color);
+    gone(book, 200);
+    const mv = S.queue.find(x => x.k === "move");
+    const where = mv && S.v ? `배가 갈 곳: ${destKo(S.v.map, mv.to, mv.line).replace(/^빈 칸/, "아무 일 없는 칸")}` : "";
+    const tx = document.createElement("div"); tx.className = "krk-cardtxt navtxt";
+    tx.style.top = big.y + big.h + 12 + "px";
+    tx.innerHTML = `<b>${esc(nm(e.cap))}의 항해 카드: ${cardLong(e.card)}</b>${e.card.kind ? `<span>${NAV_HOW[e.card.kind]}</span>` : ""}${where ? `<span class="where">${where}</span>` : ""}`;
+    layer().appendChild(tx); popAnim(tx, 240);
+    await sleep(NAV_HOLD_MS);
+    gone(tx, 200); fin(shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 * S.speed, fill: "forwards" })).then(() => shade.remove());
+    const to = rectOf(slot, around(capR, 18, 24));
+    await fly(cf, big, to, { dur: 460, arc: 30, scaleTo: to.w / big.w });
     gone(cf, 60); release(slot); popAnim(q1(slot)); release('[data-a="book"]');
   },
 
   // 배 이동: 카드 색 화살표가 반짝이고, 배가 곡선으로 출렁이며 가고 항적이 남고, 도착하면 파문 두 겹
   async move(e) {
     S.redraw?.();
+    q1(".krk-sea")?.closest(".stage")?.scrollTo({ top: 0, behavior: "smooth" });   // 폰에서 아래 칸을 보던 중이면 판 맨 위로 올려 위 띠와 배가 가는 걸 같이 보여 준다
     const map = S.v.map, c = curve(map, e.from, e.to), svg = q1(".krk-map"); if (!svg) return;
     dom(`.ars[data-at="${e.from}"] .ar-${e.color}`, [{ opacity: .4, transform: "scale(1)" }, { opacity: 1, transform: "scale(1.7)", offset: .25 }, { opacity: .5, transform: "scale(1)", offset: .5 }, { opacity: 1, transform: "scale(1.7)", offset: .75 }, { opacity: 1, transform: "scale(1)" }], { duration: MS.arrow, easing: "ease-out" });
     await sleep(MS.arrow);
@@ -480,15 +522,23 @@ const H = {
     await sleep(900); cap.remove(); await gone(f, 260);
   },
   async converted(e) {
-    const c = document.createElement("div"); c.className = "krk-dim"; c.innerHTML = `<div class="pouchrev">${img("chip-cultist", "c")}<h3>당신은 이제 신도입니다</h3><p>교단장은 ${nm(e.leader)}</p></div>`; layer().appendChild(c);
+    const c = document.createElement("div"); c.className = "krk-dim"; c.innerHTML = `<div class="pouchrev">${img("chip-cultist", "c")}<h3>당신은 이제 신도입니다</h3><p>교단장은 ${esc(nm(e.leader))}</p></div>`; layer().appendChild(c);
     await fin(c.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2200 * S.speed })); c.remove();
   },
   async reshuffle() { const a = stat("disc"), b = stat("deck"); await Promise.all([0, 1, 2].map(async i => { await sleepRaw(i * 90); const A = around(a, 28, 40), f = mk(NAV_BACK, A); await fly(f, A, around(b, 28, 40), { dur: 420, arc: 30, rot: 40 }); gone(f, 80); })); },
   async scope() { const a = around(stat("deck"), 28, 40), f = mk(NAV_BACK, a), b = mid(70, 98); await fly(f, a, b, { dur: 360, arc: 0 }); await sleep(260); await fly(f, b, a, { dur: 320, arc: 0, scaleTo: 1 }); gone(f, 80); },
   look() { return H.scope(); },
 
-  // 끝: 승리 장면이 위에서 내려오고 진영 칩이 한 사람씩 뒤집힘
-  async end() {
+  // 끝: 화면 가득 이긴 쪽 장면과 이유를 먼저 보여 주고, 판 위 승리 그림이 내려온 뒤 모두의 진영 칩이 한 사람씩 뒤집힌다.
+  async end(e) {
+    const sc = document.createElement("div"); sc.className = "krk-dim krk-win w-" + e.win;
+    sc.innerHTML = `<div class="winscene">${img("win-" + e.win, "wimg")}<h2>${TEAM_KO[e.win]} 승리</h2><p>${esc(e.why)}</p></div>`;
+    layer().appendChild(sc);
+    fin(sc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360 * S.speed, fill: "forwards" }));
+    fin(sc.querySelector(".wimg").animate([{ transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: WIN_SCENE_MS * S.speed, easing: "ease-out", fill: "forwards" }));
+    popAnim(sc.querySelector("h2"), 420);
+    await sleep(WIN_SCENE_MS);
+    await fin(sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360 * S.speed, fill: "forwards" })); sc.remove();
     release(".winart");
     dom(".winart", [{ transform: "translateY(-900px)" }, { transform: "translateY(14px)", offset: .8 }, { transform: "translateY(0)" }], { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)" });
     await sleep(500);
@@ -510,7 +560,7 @@ async function chipReveal(m) {
   const c = box.querySelector(".c");
   await fin(c.animate([{ transform: "scale(.3) rotate(0deg)", offset: 0 }, { transform: "scale(.9) rotate(-14deg)", offset: .25 }, { transform: "scale(.95) rotate(12deg)", offset: .45 }, { transform: "scale(.95) rotate(-8deg)", offset: .6 }, { transform: "scale(1.2) rotate(0deg)", offset: .82 }, { transform: "scale(1) rotate(0deg)", offset: 1 }], { duration: 900 * S.speed, easing: "ease-out" }));
   const al = box.querySelector(".allies");
-  for (const [p] of mates) { const a = document.createElement("span"); a.className = "ally"; a.innerHTML = `${img("chip-pirate", "")}<b>${nm(+p)}</b>`; al.appendChild(a); popAnim(a, 240); await sleep(MS.chipGap); }
+  for (const [p] of mates) { const a = document.createElement("span"); a.className = "ally"; a.innerHTML = `${img("chip-pirate", "")}<b>${esc(nm(+p))}</b>`; al.appendChild(a); popAnim(a, 240); await sleep(MS.chipGap); }
   await sleep(mates.length ? 700 : 900);
   await fin(box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 * S.speed, fill: "forwards" })); box.remove();
 }

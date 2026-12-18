@@ -4,11 +4,25 @@
 import { shuffle } from "../lib.js";
 import { MAPS, mapFor, CREW, MUTINY_NEED, OFF_DUTY, GUNS_EACH, GUNS_TOTAL, CHARS, CHAR_BY_ID, RITUALS, ZONE, FACTION_KO } from "./kraken-data.js";
 
-// 시간으로 닫히는 고정 창(ms). 사람 입력 단계에는 시간 제한이 없다.
-export const WINDOW_MS = { shown: 7000, draw: 6000, yellow: 6000 };
+// 시간으로 닫히는 고정 창(ms). 연출이 끝난 뒤부터 센다. 사람 입력 단계에는 시간 제한이 없다.
+export const WINDOW_MS = { shown: 10000, draw: 8000, yellow: 8000 };
 export const WINDOW_EXTEND_MS = 4000;   // 카드가 쓰일 때마다 늘어나는 시간
-export const WINDOW_MAX_MS = 20000;     // 한 창이 열려 있을 수 있는 가장 긴 시간
+export const WINDOW_MAX_MS = 24000;     // 한 창이 열려 있을 수 있는 가장 긴 시간
 export const SIDE_GRACE_MS = 3000;      // 카드를 본 사람이 확인을 끝낸 뒤 창에 남는 시간
+// 공개 사건 하나를 모두의 화면이 연출하고 읽을 틈까지 주는 시간(ms). 연출(kraken-fx.js)도 이 값만큼 자막을 띄워 둔다.
+// 봇과 시간 창은 앞선 사건 연출이 다 끝난 뒤에 움직여서, 판이 연출보다 앞서 나가지 않는다.
+export const FX_MS = {
+  deal: 8000, appoint: 3200, consult: 2400, ready: 250, reveal: 5600, mutiny: 3400, tie: 2400, tieout: 2000, captain: 2800,
+  card: 4200, swap: 1800, give: 2000, supply: 2000, dealt: 2800, kept: 1400, redo: 1600, shake: 2000, logbook: 2400,
+  nav: 6200, move: 3000, target: 1800, flog: 2600, feed: 4400, jump: 3400, ritual: 3200, inst: 2000, off: 2000, offmove: 1800,
+  reshuffle: 1600, scope: 1600, look: 1600, end: 9000
+};
+// 봇이 생각하는 시간(ms, 최소와 최대). 실제 탁자에서 의논하고 고르는 몫을 줄여 담았다.
+const THINK_MS = {
+  appoint: [12000, 20000], consult: [5000, 8000], commit: [4000, 10000], shown: [4000, 8500], draw: [3000, 6500], yellow: [3000, 6000],
+  tie: [3500, 6000], deal: [5000, 9000], logbook: [6000, 10000], target: [5000, 9000], ritual: [4000, 7000], side: [2500, 4500]
+};
+const THINK_FALLBACK = [2500, 4500], BOT_MIN_MS = 300;
 const EV_MAX = 80, LOG_MAX = 60;
 const WINDOWS = ["shown", "draw", "yellow"];
 const TEAM_OF = { sailor: "sailor", pirate: "pirate", cult: "cult", cultist: "cult" };
@@ -24,13 +38,26 @@ const leaderSeat = s => s.orig.indexOf("cult");
 const norm = c => ({ now: c?.now ?? Date.now(), rng: c?.rng ?? Math.random });
 const bad = msg => { throw new Error(msg); };
 
-// 사건 기록. to가 있으면 그 자리에게만 보이는 사건이다. q가 순번이라 화면은 본 번호 뒤 것만 한 번씩 재생한다.
+// 사건 기록. to가 있으면 그 자리에게만 보이는 사건이다(받는 자리는 only에 적는다. 배 이동, 선장 교체 사건이 자기 to 값을 가져서 이름을 나눴다).
+// q가 순번이라 화면은 본 번호 뒤 것만 한 번씩 재생한다.
+// 공개 사건은 연출 시간만큼 s.busy(모두의 화면이 연출을 끝내는 시각)를 늘린다. 혼자 받는 사건은 늘리지 않는다(시간으로 비밀이 새지 않게).
 function ev(s, e, to) {
   s.seq++;
   const x = { q: s.seq, ...e };
-  if (to != null) x.to = to;
+  if (to != null) x.only = to;
   s.evs.push(x); if (s.evs.length > EV_MAX) s.evs.shift();
-  if (to == null) { s.log.push({ q: s.seq, ...e }); if (s.log.length > LOG_MAX) s.log.shift(); }
+  if (to == null) {
+    s.log.push({ q: s.seq, ...e }); if (s.log.length > LOG_MAX) s.log.shift();
+    if (FX_MS[e.k]) s.busy = Math.max(s.busy, s.now) + FX_MS[e.k];
+  }
+}
+// 누가 무엇을 정해야 하는지가 바뀌면 그 순간(연출이 끝나는 때)을 s.mark에 적는다. 봇은 이때부터 생각한다.
+const decisionKey = s => [s.phase, s.round, s.navs, s.captain, s.lt, s.nav, s.ap.ltBy, s.side?.k ?? "", s.side?.seat ?? "", s.queue.length, s.tie?.chooser ?? "", s.rit?.r ?? ""].join("|");
+function timed(s, ctx, run) {
+  s.now = ctx.now;
+  const before = decisionKey(s), r = run();
+  if (decisionKey(s) !== before) s.mark = Math.max(s.busy, ctx.now);
+  return r;
 }
 
 // ───────── 준비 ─────────
@@ -60,10 +87,14 @@ export function setup(n, rng = Math.random, ctx = {}) {
     eq: false, agit: [], bar: [], rabble: false, dbl: [], pm: [], strat: [], inst: [],
     hand: Array(n).fill(null), book: [], smug: [], arch: [], archUsed: [], team: null,
     queue: [], tgt: null, side: null, rit: null, tie: null,
-    last: { mut: null }, win: null, why: "", seq: 0, evs: [], log: []
+    last: { mut: null }, win: null, why: "", seq: 0, evs: [], log: [],
+    now: 0, busy: 0, mark: 0
   };
+  const c = norm({ ...ctx, rng });
+  s.now = s.busy = c.now;
   ev(s, { k: "deal", first, map: mapId });
-  enterAppoint(s, norm({ ...ctx, rng }));
+  enterAppoint(s, c);
+  s.mark = s.busy;
   return s;
 }
 
@@ -212,7 +243,8 @@ export function nextCaptain(s) {
 
 // ───────── 고정 창 ─────────
 function enterWindow(s, k, ctx) {
-  s.phase = k; s.until = ctx.now + WINDOW_MS[k]; s.untilMax = ctx.now + WINDOW_MAX_MS; s.ready = [];
+  const from = Math.max(s.busy, ctx.now);
+  s.phase = k; s.until = from + WINDOW_MS[k]; s.untilMax = from + WINDOW_MAX_MS; s.ready = [];
   ev(s, { k: "window", w: k, until: s.until });
 }
 function closeWindow(s, ctx) {
@@ -228,7 +260,7 @@ export function nextTick(s, now) {
 export function tick(s, c) {
   const ctx = norm(c);
   if (!WINDOWS.includes(s.phase) || s.side || ctx.now + 20 < s.until) return false;
-  closeWindow(s, ctx); return true;
+  timed(s, ctx, () => closeWindow(s, ctx)); return true;
 }
 function doReady(s, seat, ctx) {
   if (!WINDOWS.includes(s.phase) || s.side) bad("지금은 누를 필요가 없어요");
@@ -550,7 +582,11 @@ function useCard(s, seat, a, ctx) {
   if (s.phase === "commit") {
     if (teamCard) { for (const p of participants(s)) if (s.guns[p] > 0) { s.rdy[p] = false; s.auto = s.auto.filter(x => x !== p); } }
     syncCommit(s, ctx);
-  } else if (WINDOWS.includes(s.phase)) { s.until = Math.min(s.untilMax, s.until + WINDOW_EXTEND_MS); s.ready = []; }
+  } else if (WINDOWS.includes(s.phase)) {
+    // 카드 연출이 끝난 뒤에도 다른 사람이 받아칠 틈이 남게 늘린다(카드는 한 사람 한 번이라 끝없이 늘지는 않는다)
+    s.untilMax = Math.max(s.untilMax, s.busy + WINDOW_EXTEND_MS);
+    s.until = Math.min(s.untilMax, Math.max(s.until + WINDOW_EXTEND_MS, s.busy + WINDOW_EXTEND_MS)); s.ready = [];
+  }
 }
 
 // ───────── 행동 ─────────
@@ -563,22 +599,16 @@ export function apply(s, seat, a, c) {
   if (!s.alive[seat] && !leaderOk && !(s.side && s.side.seat === seat)) bad("탈락해서 할 수 없어요");
   if (s.side) {
     if (seat !== s.side.seat) bad("다른 사람이 카드를 확인하는 중이에요");
-    return doSide(s, seat, a, ctx);
+    return timed(s, ctx, () => doSide(s, seat, a, ctx));
   }
-  switch (a.t) {
-    case "card": return useCard(s, seat, a, ctx);
-    case "ready": return doReady(s, seat, ctx);
-    case "appoint": return doAppoint(s, seat, a, ctx);
-    case "commit": return doCommit(s, seat, a, ctx);
-    case "tie": return doTie(s, seat, a, ctx);
-    case "keep": return doKeep(s, seat, a, ctx);
-    case "redo": return doRedo(s, seat, ctx);
-    case "nav": return doNav(s, seat, a, ctx);
-    case "jump": return doJump(s, seat, ctx);
-    case "target": return doTarget(s, seat, a, ctx);
-    case "ritual": return doRitual(s, seat, a, ctx);
-  }
-  bad("지금은 할 수 없는 동작이에요");
+  const acts = {
+    card: () => useCard(s, seat, a, ctx), ready: () => doReady(s, seat, ctx), appoint: () => doAppoint(s, seat, a, ctx),
+    commit: () => doCommit(s, seat, a, ctx), tie: () => doTie(s, seat, a, ctx), keep: () => doKeep(s, seat, a, ctx),
+    redo: () => doRedo(s, seat, ctx), nav: () => doNav(s, seat, a, ctx), jump: () => doJump(s, seat, ctx),
+    target: () => doTarget(s, seat, a, ctx), ritual: () => doRitual(s, seat, a, ctx)
+  };
+  if (!Object.hasOwn(acts, a.t)) bad("지금은 할 수 없는 동작이에요");
+  return timed(s, ctx, acts[a.t]);
 }
 export function turn(s) {
   if (s.phase === "end") return [];
@@ -629,7 +659,7 @@ export function view(s, seat = -1) {
     ritual: s.phase === "ritual" ? { r: s.rit.r } : null,
     last: s.last, win: s.win, why: s.why, final: end ? { fac: s.fac, orig: s.orig } : null,
     turn: secretTurn(s) ? (me >= 0 && raw.includes(me) ? [me] : []) : raw,
-    evs: s.evs.filter(e => e.to == null || e.to === me).map(({ to, ...e }) => e),
+    evs: s.evs.filter(e => e.only == null || e.only === me).map(({ only, ...e }) => e),
     log: s.log, me: null, can: {}
   };
   if (me >= 0) {
@@ -681,10 +711,37 @@ export const badge = (v, i) => (v.players[i].alive ? `총 ${v.players[i].guns}` 
 
 // ───────── 봇 ─────────
 // 봇은 자기 자리에서 보이는 view만으로 판단한다. 선원은 파랑, 해적은 빨강, 교단은 노랑을 좋아하고 아는 만큼 편을 고른다.
+// 0 이상 1 미만의 고정된 수. 같은 결정 순간(mark)의 같은 자리는 다시 물어도 같은 생각 시간이 나온다.
+const unit = (...xs) => { let h = 2166136261; for (const x of xs) { h ^= x >>> 0; h = Math.imul(h, 16777619); h ^= h >>> 13; } return (h >>> 0) / 4294967296; };
+// 봇이 움직일 때까지 남은 시간: 앞선 연출이 끝나고(busy), 결정 순간(mark)부터 생각 시간이 지난 뒤
+function botDelay(s, seat, now, side) {
+  const [lo, hi] = THINK_MS[side ? "side" : s.phase === "appoint" && s.ap.ltBy >= 0 && s.lt < 0 ? "consult" : s.phase] || THINK_FALLBACK;
+  const at = Math.max(s.busy, s.mark + lo + (hi - lo) * unit(s.gid, s.mark % 4294967296, seat + 1));
+  return Math.max(BOT_MIN_MS, at - now);
+}
+// 칸마다 세 바다(해적 만, 선원 항구, 크라켄)까지 가장 적게 몇 번 움직이면 닿는지. 지도마다 한 번만 센다.
+const REACH = {}, FAR = 20;
+function reach(mapId) {
+  if (REACH[mapId]) return REACH[mapId];
+  const nodes = Object.entries(MAPS[mapId].nodes), out = {};
+  for (const [z, team] of Object.entries(ZONE_WIN)) {
+    const d = { [z]: 0 }, q = [z];
+    while (q.length) { const x = q.shift(); for (const [id, nd] of nodes) if (d[id] == null && Object.values(nd.p).some(([to]) => to === x)) { d[id] = d[x] + 1; q.push(id); } }
+    out[team] = d;
+  }
+  return (REACH[mapId] = out);
+}
+// 배가 그 칸에 가면 내 진영에 얼마나 좋은지: 내 바다에 가까울수록, 남의 바다에서 멀수록 높다
+function worth(mapId, at, goal) {
+  if (ZONE_WIN[at]) return ZONE_WIN[at] === goal ? 100 : -100;
+  const r = reach(mapId), far = t => r[t][at] ?? FAR;
+  return -far(goal) + .5 * Math.min(...Object.keys(r).filter(t => t !== goal).map(far));
+}
 export function bot(s, seat, rng, c) {
   const v = view(s, seat), can = v.can, me = v.me;
   if (!me) return null;
-  const R = a => ({ a, delay: 450 + rng() * 900 });
+  const delay = botDelay(s, seat, c?.now ?? Date.now(), !!can.side);
+  const R = a => ({ a, delay });
   const goal = TEAM_OF[me.faction], gc = GOAL_COLOR[goal];
   const ally = p => p === seat || (me.know[p] && TEAM_OF[me.know[p]] === goal);
   const foe = p => !!me.know[p] && TEAM_OF[me.know[p]] !== goal;
@@ -737,14 +794,17 @@ export function bot(s, seat, rng, c) {
     if (ap.need.length === 2) { const o = byTrust(ap.lt); return R({ t: "appoint", lt: o[0], nav: o[1] }); }
     return R({ t: "appoint", [ap.need[0]]: byTrust(ap[ap.need[0]])[0] });
   }
+  // 카드는 색만 보지 않고 배가 실제로 갈 칸을 따져 고른다(같은 노랑도 칸에 따라 해적 만으로 간다)
+  const goTo = k => MAPS[v.map].nodes[v.ship]?.p[k.color]?.[0];
+  const worthOf = k => (goTo(k) ? worth(v.map, goTo(k), goal) : 0) + rng() * .2;
   if (can.keep) {
-    const ks = can.keep, sc = ks.cards.map(good);
-    if (ks.redo && Math.max(...sc) < .5 && rng() < .5) return R({ t: "redo" });
+    const ks = can.keep, sc = ks.cards.map(worthOf);
+    if (ks.redo && Math.max(...ks.cards.map(good)) < .5 && rng() < .5) return R({ t: "redo" });
     return R({ t: "keep", i: sc.indexOf(Math.max(...sc)) });
   }
   if (can.nav) {
-    const sc = can.nav.cards.map(good), best = Math.max(...sc);
-    if (best < .5 && rng() < .1) return R({ t: "jump" });
+    const sc = can.nav.cards.map(worthOf), best = Math.max(...sc);
+    if (best < -50 && rng() < .9) return R({ t: "jump" }); // 두 장 다 남의 바다로 가면 뛰어내려 막는다
     return R({ t: "nav", i: sc.indexOf(best) });
   }
   if (can.commit) {

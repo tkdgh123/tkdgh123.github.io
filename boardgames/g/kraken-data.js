@@ -72,7 +72,7 @@ export const MAPS = {
 // 인원에 따라 기본 지도: 5~7명 빠른 항해, 8명 이상 긴 항해. 방장이 7명일 때 바꿀 수 있다.
 export const mapFor = (n) => (n >= 8 ? "long" : "quick");
 
-// 화살표 색 → 칸 안에서 움직이는 방향(칸 좌표 변화). 도착 칸이 그 자리에 없으면(가장자리) 화살표가 가리키는 칸으로 간다.
+// 화살표 색마다 칸 안에서 움직이는 방향(칸 좌표 변화). 도착 칸이 그 자리에 없으면(가장자리) 화살표가 가리키는 칸으로 간다.
 export const DIR = { R: [-1, 1], Y: [0, 2], B: [1, 1] };
 
 // 승리 구역 칸. 화살표가 구역을 가리키는 칸의 기하 위치를 모은다(그림에서 구역을 칠하는 데 쓴다).
@@ -146,14 +146,23 @@ export const RITUAL_KO = {
 export const FACTION_KO = { sailor: "선원", pirate: "해적", cult: "교단장", cultist: "신도" };
 export const ACT_KO = { cabin: "선실 수색", flog: "채찍질", tongue: "입막음", feed: "크라켄에게 바치기" };
 export const NAV_KO = { drunk: "만취", mermaid: "인어", telescope: "망원경", armed: "무장", disarm: "무장 해제", uprising: "교단 봉기" };
+// 항로 카드 효과를 한 줄로(카드 공개 장면의 설명)
+export const NAV_HOW = {
+  drunk: "선장이 취해서 선장 자리가 다음 사람에게 넘어가요",
+  mermaid: "선장이 고른 사람이 버린 카드 세 장을 몰래 봐요",
+  telescope: "선장이 고른 사람이 더미 맨 위 카드를 몰래 보고 버릴지 정해요",
+  armed: "항해사가 창고에서 총 한 자루를 받아요",
+  disarm: "항해사가 총 한 자루를 잃어요",
+  uprising: "교단 의식 카드 한 장이 펼쳐져요"
+};
 
 // 판 그림(art/kraken/board-*.webp)의 좌표계. 칸 중심 x = ox + 1.5R*c, y = oy - (√3/2)R*r, 단위는 그림 픽셀.
-// 화살표, 말, 칸 강조는 화면이 이 값으로 위에 얹는다. 구역(ZP 해적 만, ZS 선원 항구, ZC 크라켄)은 그림 속 인장 자리다.
+// 원작 판처럼 육각 칸 밭이 판 너비 거의 전부를 채우고, 맨 위 크라켄 칸이 그림 속 크라켄 바로 아래(물보라)에 오게 R과 oy를 맞췄다.
+// 승리 구역도 칸이다: 해적 칸은 왼쪽 위 해안, 선원 칸은 오른쪽 위 해안, 크라켄 칸은 맨 위 가운데(zoneCells).
 export const BOARD_ART = {
-  quick: { src: "art/kraken/board-quick.webp", w: 1500, h: 1500, R: 74, ox: 750, oy: 1300 },
-  long:  { src: "art/kraken/board-long.webp",  w: 1500, h: 1500, R: 64, ox: 750, oy: 1300 },
+  quick: { src: "art/kraken/board-quick.webp", w: 1500, h: 1500, R: 93, ox: 750, oy: 1409 },
+  long:  { src: "art/kraken/board-long.webp",  w: 1500, h: 1500, R: 80, ox: 750, oy: 1421 },
 };
-export const ZONE_ANCHOR = { ZP: { x: 480, y: 790 }, ZS: { x: 1020, y: 790 }, ZC: { x: 750, y: 640 } };
 
 // 캐릭터 카드 그림 번호(art/kraken/ch-NN.webp). 번호 순서는 ftk-notes/art-brief.md D절이고 CHARS 배열 순서와 다르다.
 export const CHAR_ART = {

@@ -1,22 +1,25 @@
 // 설명 그림 대본: 안개 바다 항해. 빠른 항해 지도 전체를 작게 깔고, 한 라운드(팀, 충성 시험, 항로 카드, 배 이동, 끝)를 차례로 보여 준다.
-import { MAPS, BOARD_ART, ZONE_ANCHOR } from "../g/kraken-data.js";
+import { MAPS, BOARD_ART, zoneCells } from "../g/kraken-data.js";
+import { placeXY } from "../g/kraken-board.js";
 
 const A = "art/kraken/";
 const MAP = MAPS.quick, ART = BOARD_ART.quick;
 const SQ3 = Math.sqrt(3) / 2;
-const SCALE = 0.18;                                  // 판 그림 픽셀을 설명 칸(320x200)으로 줄이는 비율
-const MAP_TOP = 26, MAP_TOP_ROW = 640;               // 판 그림에서 가장 위(크라켄 인장 중심 y 640)가 놓이는 설명 칸 y
+const SCALE = 0.15;                                  // 판 그림 픽셀을 설명 칸(320x200)으로 줄이는 비율
+const MAP_TOP = 22, MAP_TOP_ROW = ART.oy - SQ3 * ART.R * 10;   // 판에서 가장 위 칸(크라켄 칸) 중심이 놓이는 설명 칸 y
 const sx = X => 160 + (X - ART.ox) * SCALE;
 const sy = Y => MAP_TOP + (Y - MAP_TOP_ROW) * SCALE;
-const at = id => { const n = MAP.nodes[id]; return n ? [sx(ART.ox + 1.5 * ART.R * n.c), sy(ART.oy - SQ3 * ART.R * n.r)] : [sx(ZONE_ANCHOR[id].x), sy(ZONE_ANCHOR[id].y)]; };
+const at = id => { const [x, y] = placeXY("quick", id); return [sx(x), sy(y)]; };
+const cellAt = (c, r) => [sx(ART.ox + 1.5 * ART.R * c), sy(ART.oy - SQ3 * ART.R * r)];
 const HEX_W = 2 * ART.R * 0.98 * SCALE, HEX_H = HEX_W * 277 / 320;
-const toZone = (n, z) => Object.values(n.p).some(([t]) => t === z);
 
-const hexes = Object.entries(MAP.nodes).map(([id, n]) => {
-  const [x, y] = at(id), kind = toZone(n, "ZP") ? "hex-pirate" : toZone(n, "ZS") ? "hex-sailor" : "hex-sea";
-  return [`h${id}`, "img", { x, y, w: HEX_W, h: HEX_H, src: `${A}${kind}.webp`, z: 2 }];
-});
-const SEAL_W = 32;
+// 원작 판처럼 바다 칸은 모두 같은 그림, 승리 구역 칸만 색이 다르다
+const ZONE_HEX = { ZP: "hex-pirate", ZS: "hex-sailor", ZC: "hex-sea" };
+const hexes = [
+  ...Object.keys(MAP.nodes).map(id => { const [x, y] = at(id); return [`h${id}`, "img", { x, y, w: HEX_W, h: HEX_H, src: `${A}hex-sea.webp`, z: 2 }]; }),
+  ...Object.entries(zoneCells(MAP)).flatMap(([z, cells]) => cells.map(([c, r], i) => { const [x, y] = cellAt(c, r); return [`z${z}${i}`, "img", { x, y, w: HEX_W, h: HEX_H, src: `${A}${ZONE_HEX[z]}.webp`, z: 2 }]; }))
+];
+const SEAL_W = 24;
 const seals = [["ZP", "seal-pirate"], ["ZS", "seal-sailor"], ["ZC", "seal-kraken"]].map(([z, f]) => [`s${z}`, "img", { x: at(z)[0], y: at(z)[1], w: SEAL_W, h: SEAL_W, src: `${A}${f}.webp`, z: 3 }]);
 
 const crew = [["선장", 40], ["부선장", 100], ["항해사", 160], ["선원", 220], ["선원", 280]];
