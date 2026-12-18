@@ -4,6 +4,7 @@ import { esc, shuffle, SEAT, logPush, nameB, rim, fan, jo } from "../lib.js";
 
 export const FC = [["빨강", "#d9472b"], ["노랑", "#e0a526"], ["초록", "#3c8d5a"], ["파랑", "#2f6fb0"], ["보라", "#8a4fb0"]];
 const COUNT = [3, 2, 2, 2, 1];
+const PHONE_W = 560, PHONE_BUDGET = 350; // 이 폭보다 좁으면 폰 배치, 폰에서 남 자리 한 줄에 쓰는 폭
 
 const score = s => s.stacks.reduce((a, b) => a + b, 0);
 function refill(s, p) { if (s.deck.length) { const c = s.deck.pop(); s.hands[p].push({ ...c, hc: null, hn: null }); if (!s.deck.length) s.last = s.n + 1; } }
@@ -90,7 +91,10 @@ export default {
     if (!my) { UI.card = null; UI.hint = null; }
     const others = [...Array(v.n).keys()].filter(p => p !== me);
     const k = others.length, hsz = Math.max(4, ...others.map(p => v.hands[p].length));
-    const cw = Math.max(26, Math.min(58, Math.floor(((k <= 2 ? 350 / Math.max(k, 1) : 175) - 10 - (hsz - 1) * 3) / hsz)));
+    // 폰은 두 사람씩 한 줄(더 늘리면 가운데 불꽃 칸이 눌린다). 넓은 화면은 실제 폭에 남 자리를 한 줄로 놓아 카드를 키운다
+    const W = el.clientWidth || PHONE_BUDGET, wide = W >= PHONE_W;
+    const perRow = wide ? Math.max(k, 1) : Math.min(Math.max(k, 1), 2), budget = wide ? W - 16 : PHONE_BUDGET;
+    const cw = Math.max(26, Math.min(58, Math.floor((budget / perRow - 10 - (hsz - 1) * 3) / hsz)));
     const canHint = my && v.hint > 0;
     // 남 패: 앞면. 이미 준 힌트는 카드 아래 점으로(색 알려줌 = 색 점, 숫자 알려줌 = 흰 점)
     const face = (c, p) => `<button class="fcc${UI.hint?.id === c.id ? " on" : ""}" data-k="f${c.id}" data-to="${p}" data-id="${c.id}" style="--c:${FC[c.c][1]}" ${canHint ? "" : "disabled"}><b>${c.v}</b>${c.hc != null || c.hn != null ? `<span class="fk">${c.hc != null ? `<u class="kc"></u>` : ""}${c.hn != null ? `<u class="kk"></u>` : ""}</span>` : ""}</button>`;
@@ -100,7 +104,7 @@ export default {
       : hcard ? `<span class="fbt">${esc(n[UI.hint.to])}에게</span><button class="fhb" data-to="${UI.hint.to}" data-c="${hcard.c}" style="background:${FC[hcard.c][1]}">${FC[hcard.c][0]} 알려주기</button><button class="fhb" data-to="${UI.hint.to}" data-v="${hcard.v}">${hcard.v} 알려주기</button>`
       : `<span class="fbt">${v.hint ? "남의 카드를 눌러 힌트를 주거나, 내 카드를 눌러 쏘거나 버려요" : "힌트가 없어요. 내 카드를 버리면 하나 돌아와요"}</span>`;
     const disc = [...v.disc].sort((a, b) => a.c - b.c || a.v - b.v);
-    el.innerHTML = `<div class="firet" style="--cw:${cw}px">
+    el.innerHTML = `<div class="firet" style="--cw:${cw}px;--per:${perRow}">
       <p class="say">${v.done ? "판이 끝났어요" : my ? "내 카드를 쏘거나 버리고, 아니면 힌트를 줘요" : `${esc(n[v.cur])} 차례예요`}${v.last != null && !v.done ? `<small>더미가 떨어져 ${v.last}번 남음</small>` : ""}</p>
       ${rim(v, me, ui, p => `<span class="fhand">${v.hands[p].map(c => face(c, p)).join("")}</span>`)}
       <div class="fmid mid">

@@ -45,6 +45,7 @@ function throwYut(rng) {
 const usable = (s, p, r) => r > 0 || s.pc[p].some(x => x !== HOME && x !== F);
 
 export default {
+  css: true,
   id: "yut", name: "윷놀이", color: "#b5562f", min: 2, max: 4, time: "20분", solo: 2,
   sub: "윷을 던져 말 넷을 먼저 다 내보내요. 윷과 모, 잡으면 한 번 더. 모서리에 서면 지름길",
   setup(n) { return { n, pc: Array.from({ length: n }, () => [HOME, HOME, HOME, HOME]), cur: 0, phase: "throw", res: [], bonus: 0, log: [], win: null }; },
@@ -127,13 +128,13 @@ export default {
     PT.forEach(([x, y], i) => { svg += `<circle cx="${x}" cy="${y}" r="${[0, 5, 10, 15, 22].includes(i) ? 5.2 : 3.4}" class="dot${i === 0 ? " start" : ""}"/>`; });
     for (const [pos, list] of Object.entries(stacks)) {
       const [x, y] = PT[pos], [p, i] = list[0], cnt = list.length;
-      svg += `<g class="tok${canMove(p, i) ? " can" : ""}" data-p="${p}" data-i="${i}" data-k="y${p}-${i}"><circle cx="${x}" cy="${y}" r="5.6" style="fill:${SEAT[p]}"/>${cnt > 1 ? `<text x="${x}" y="${y + 2.4}">${cnt}</text>` : ""}</g>`;
+      svg += `<g class="tok${canMove(p, i) ? " can" : ""}" data-p="${p}" data-i="${i}" data-k="y${p}-${i}"><circle cx="${x}" cy="${y}" r="5.6" style="fill:${SEAT[p]}"/>${cnt > 1 ? `<text transform="translate(${x} ${y + 2.4}) scale(.1)">${cnt}</text>` : ""}</g>`;
     }
     if (my && v.phase === "move" && r != null) {
       const seen = new Set();
       v.pc[me].forEach((x, i) => { const t = target(me, i); if (t != null && t !== F && !seen.has(t)) { seen.add(t); const [X, Y] = PT[t]; svg += `<circle cx="${X}" cy="${Y}" r="6.5" class="ghostdot"/>`; } });
     }
-    svg += `<text x="91" y="108.6" class="lbl">참먹이 (출발, 도착)</text></svg>`;
+    svg += `<text transform="translate(91 108.6) scale(.1)" class="lbl">참먹이 (출발, 도착)</text></svg>`;
     el.innerHTML = `<div class="yut">
       <p class="say">${v.win != null ? "판이 끝났어요" : !my ? `${esc(n[v.cur])} 차례` : v.phase === "throw" ? "윷을 던져요" : "쓸 윷을 고르고, 움직일 말을 눌러요 (집에 있는 말은 아래)"}</p>
       ${svg}

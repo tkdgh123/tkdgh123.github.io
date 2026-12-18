@@ -448,13 +448,13 @@ function board(v, me, mode, can) {
   HEX.forEach((hx, i) => {
     const t = v.hex[i], col = t.res < 0 ? "#e2cf9a" : RES[t.res][1];
     g += `<polygon class="hx${mode === "robber" && i !== v.robber ? " pick" : ""}" data-h="${i}" points="${poly(hx)}" fill="url(#t${t.res < 0 ? "d" : t.res})"/>`;
-    if (t.num) g += `<circle cx="${hx.x}" cy="${hx.y}" r=".36" class="tok"/><text transform="translate(${hx.x} ${hx.y + .13}) scale(.01)" class="num${t.num === 6 || t.num === 8 ? " hot" : ""}">${t.num}</text><text transform="translate(${hx.x} ${hx.y + .3}) scale(.01)" class="dots">${"•".repeat(pip(t.num))}</text>`;
+    if (t.num) g += `<circle cx="${hx.x}" cy="${hx.y}" r=".36" class="tok"/><text transform="translate(${hx.x} ${hx.y + .02}) scale(.01)" class="num${t.num === 6 || t.num === 8 ? " hot" : ""}">${t.num}</text><text transform="translate(${hx.x} ${hx.y + .31}) scale(.01)" class="dots">${"•".repeat(pip(t.num))}</text>`;
     if (i === v.robber) g += `<g class="rob" data-k="rob${i}"><circle cx="${hx.x}" cy="${hx.y - .5}" r=".3"/><text transform="translate(${hx.x} ${hx.y - .44}) scale(.01)">해적</text></g>`;
   });
   for (const pt of v.ports) {
     const e = E[pt.e], mx = (V[e.a].x + V[e.b].x) / 2, my = (V[e.a].y + V[e.b].y) / 2, d = Math.hypot(mx, my), px = mx + mx / d * .5, py = my + my / d * .5;
     g += `<line x1="${V[e.a].x}" y1="${V[e.a].y}" x2="${px}" y2="${py}" class="pier"/><line x1="${V[e.b].x}" y1="${V[e.b].y}" x2="${px}" y2="${py}" class="pier"/>`;
-    g += `<circle cx="${px}" cy="${py}" r=".28" class="port" style="fill:${pt.r < 0 ? "#fff" : RES[pt.r][1]}"/><text transform="translate(${px} ${py + .09}) scale(.01)" class="pt">${pt.r < 0 ? "3:1" : "2:1"}</text>`;
+    g += `<circle cx="${px}" cy="${py}" r=".34" class="port" style="fill:${pt.r < 0 ? "#fff" : RES[pt.r][1]}"/><text transform="translate(${px} ${py + .09}) scale(.01)" class="pt">${pt.r < 0 ? "3:1" : "2:1"}</text>`;
   }
   E.forEach((e, i) => {
     const o = v.eb[i];
