@@ -2,6 +2,7 @@
 
 import { Beauty, NO_BEAUTY } from "./beauty.js";
 import { FaceTracker } from "./face.js";
+import { cameraPermission, openCamera as openCameraStream, stopStream } from "./camera.js";
 import { drawStrip, loadStripFonts } from "./strip.js";
 import { PHOTO_W, PHOTO_H, SHOTS_TAKEN, SHOTS_KEPT, COUNTDOWN_SECONDS } from "./sizes.js";
 
@@ -57,17 +58,21 @@ look.addEventListener("input", (e) => {
 
 // ---------- 카메라 ----------
 
-async function openCamera() {
-  state.stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
-    audio: false,
-  });
-  video.srcObject = state.stream;
-  await video.play();
+async function openCamera(permission) {
+  const stream = await openCameraStream(permission);
+  video.srcObject = stream;
+  try {
+    await video.play();
+  } catch (err) {
+    stopStream(stream);
+    video.srcObject = null;
+    throw err;
+  }
+  state.stream = stream;
 }
 
 function closeCamera() {
-  state.stream?.getTracks().forEach((t) => t.stop());
+  stopStream(state.stream);
   state.stream = null;
 }
 
@@ -99,24 +104,20 @@ const CAMERA_ERRORS = {
   NotReadableError: "다른 프로그램(줌, 디스코드, 카메라 앱)이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 눌러 주세요.",
 };
 
-// 허용 창은 브라우저가 띄우는 것이라 페이지가 그대로면 멈춘 것처럼 보인다
-async function cameraAllowed() {
-  try {
-    return (await navigator.permissions.query({ name: "camera" })).state === "granted";
-  } catch {
-    return false;
-  }
-}
-
 $("start").addEventListener("click", async () => {
   const start = $("start");
   const ask = $("camAsk");
   const error = $("camError");
   error.hidden = true;
+  const label = start.textContent;
   start.disabled = true;
-  ask.hidden = await cameraAllowed();
+  start.textContent = "카메라 켜는 중";
+  // 허용 창은 브라우저가 띄우는 것이라 페이지가 그대로면 멈춘 것처럼 보인다
+  const permission = await cameraPermission();
+  ask.hidden = permission?.state === "granted";
+  if (permission) permission.onchange = () => { if (permission.state === "granted") ask.hidden = true; };
   try {
-    await openCamera();
+    await openCamera(permission);
   } catch (err) {
     console.error(err);
     error.hidden = false;
@@ -125,6 +126,7 @@ $("start").addEventListener("click", async () => {
   } finally {
     ask.hidden = true;
     start.disabled = false;
+    start.textContent = label;
   }
   state.liveFx ??= new Beauty($("live"));
   for (const li of $("film").children) li.replaceChildren();
