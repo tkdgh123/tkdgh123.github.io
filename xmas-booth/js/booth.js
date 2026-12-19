@@ -93,18 +93,38 @@ async function loadFace() {
   }
 }
 
+const CAMERA_ERRORS = {
+  NotAllowedError: "카메라가 막혀 있어요. 주소창 왼쪽 아이콘을 눌러 카메라를 허용한 뒤 다시 눌러 주세요.",
+  NotFoundError: "이 기기에서 카메라를 찾지 못했어요.",
+  NotReadableError: "다른 프로그램(줌, 디스코드, 카메라 앱)이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 눌러 주세요.",
+};
+
+// 허용 창은 브라우저가 띄우는 것이라 페이지가 그대로면 멈춘 것처럼 보인다
+async function cameraAllowed() {
+  try {
+    return (await navigator.permissions.query({ name: "camera" })).state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 $("start").addEventListener("click", async () => {
+  const start = $("start");
+  const ask = $("camAsk");
   const error = $("camError");
   error.hidden = true;
+  start.disabled = true;
+  ask.hidden = await cameraAllowed();
   try {
     await openCamera();
   } catch (err) {
     console.error(err);
     error.hidden = false;
-    error.textContent = err.name === "NotAllowedError"
-      ? "카메라 권한이 막혀 있어요. 주소창 왼쪽 자물쇠에서 카메라를 허용해 주세요."
-      : "카메라를 켜지 못했어요. 다른 프로그램이 카메라를 쓰고 있는지 봐 주세요.";
+    error.textContent = CAMERA_ERRORS[err.name] ?? "카메라를 켜지 못했어요. 페이지를 새로 고친 뒤 다시 눌러 주세요.";
     return;
+  } finally {
+    ask.hidden = true;
+    start.disabled = false;
   }
   state.liveFx ??= new Beauty($("live"));
   for (const li of $("film").children) li.replaceChildren();
