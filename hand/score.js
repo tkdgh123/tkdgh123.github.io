@@ -59,6 +59,7 @@ export const CONDS = {
   trainNoStart:     r => r.t.startAt === null,
   trainMissed:      r => r.t.startAt !== null && !r.t.boarded,
   trainMissedClose: (r, h) => r.t.startAt !== null && !r.t.boarded && r.t.gap !== null && r.t.gap < h.missCloseMs,
+  trainMissedHair:  r => r.t.startAt !== null && !r.t.boarded && r.t.gap !== null && r.t.gap < 100,   // 0.1초로 적으면 0.0이 되는 차이
 };
 
 const sec = ms => (ms / 1000).toFixed(1);
@@ -168,7 +169,8 @@ export function pack(r) {
 }
 export function unpack(s) {
   const p = String(s || "").split(".");
-  if (p.length !== 22) return null;
+  // 칸 수가 다르거나 36진수 숫자(또는 빈 시각 "-")가 아닌 칸이 있으면 망가진 링크로 본다
+  if (p.length !== 22 || !p.every(x => /^(-|-?[0-9a-z]+)$/.test(x))) return null;
   const i = x => parseInt(x, 36) || 0, b = x => x === "1";
   const r = blankRec();
   r.e = { kind: { o: "open", c: "close" }[p[0]] || null, first: back(p[1]), open: i(p[2]), close: i(p[3]), rider: false };

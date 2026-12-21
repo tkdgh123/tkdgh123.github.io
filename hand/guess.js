@@ -23,7 +23,7 @@ export function runGuess(choices, { onSee, onTry }) {
     }));
   });
   const finish = () => {
-    $("gScore").textContent = `5개 가운데 ${hit}개를 맞혔어요.`;
+    $("gScore").textContent = `다섯 개 중 ${hit}개 맞혔어요.`;
     $("gdone").hidden = false;
     $("gdone").scrollIntoView({ behavior: "smooth", block: "center" });
   };

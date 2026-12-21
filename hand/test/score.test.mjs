@@ -21,7 +21,7 @@ const people = {
     Object.assign(r.k, { pushed: true, at: 2000 });
     Object.assign(r.r, { runAt: 900, home: true });
     Object.assign(r.t, { startAt: 300, boarded: true });
-  }, "문을 잡아 주는 사람"],
+  }, "문 잡아 주는 사람"],
   "양보하고 망설이는 사람": [r => {
     Object.assign(r.e, { first: 2000, kind: "open", open: 1 });
     Object.assign(r.c, { first: 9000, typed: 14, del: 12, sentAt: 24000, vol: true });
@@ -29,7 +29,7 @@ const people = {
     Object.assign(r.r, { runAt: 9000, backs: 1, home: true });
     Object.assign(r.t, { startAt: 1500, stops: 1, boarded: true });
   }, null],
-  "아무것도 안 하는 사람": [r => {}, "다음 차를 기다리는 사람"],
+  "아무것도 안 하는 사람": [r => {}, "다음 차 타면 되지 하는 사람"],
   "나가는 사람": [r => {
     Object.assign(r.c, { first: null, left: true, leftAt: 3000 });
     Object.assign(r.t, { startAt: 2500, boarded: false, gap: 600 });

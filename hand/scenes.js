@@ -263,72 +263,140 @@ export function chick(root, rec, cfg, snd) {
   });
 }
 
-/* 4. 소나기: 누르고 있으면 집으로 뛰고, 떼면 처마 밑으로 돌아온다. 비는 stopAt에 그친다 */
+/* 발걸음 흔들림. 걸음마다 아래로 살짝 꺼지고(bob), 두 걸음에 한 번 좌우로 기운다(sway).
+   v = 지금 속도(0~1), phase = 지금까지 디딘 걸음 수 × π */
+function stride(phase, v, { bob, sway, roll }) {
+  const dip = Math.pow(Math.abs(Math.sin(phase)), 0.7) * v;
+  return { x: Math.sin(phase / 2) * sway * v, y: dip * bob, r: Math.sin(phase / 2) * roll * v };
+}
+// 속도를 매 프레임 목표 쪽으로 부드럽게 따라가게 한다(프레임 수와 상관없이 같은 느낌)
+const follow = (cur, target, dt, ms) => cur + (target - cur) * (1 - Math.exp(-dt / ms));
+
+/* 4. 소나기: 1인칭. 누르고 있으면 골목을 달려 집으로 가고, 떼면 처마 밑으로 돌아온다. 비는 stopAt에 그친다.
+   집 앞에 닿으면 도어락을 누르고 문이 열리는 데까지 보여 준다 */
+const RAIN_STEP = { bob: 1.8, sway: 0.9, roll: 1.4 };
+const RAIN_STEPS_PER_SEC = 2.8;
+const VANISH = { x: 0.47, y: 0.5 };          // 골목 끝, 확대 중심과 같은 점
+const AWNING = 0.13;                         // 처마 끝(판 위에서 13%). 처마 밑에 있는 동안은 그 위로 비가 안 보인다
 export function rain(root, rec, cfg, snd) {
   return new Promise(done => {
-    const walker = root.querySelector("#walker"), btn = root.querySelector("#runBtn"), cv = root.querySelector("#drops");
-    const ctx = cv.getContext("2d");
-    let p = 0, last = 0, wasOut = false;
+    const btn = root.querySelector("#runBtn"), cam = root.querySelector(".cam"), bag = root.querySelector("#bag");
+    const rush = root.querySelector(".rush"), cap = root.querySelector(".cap span");
+    const cv = root.querySelector("#drops"), lens = root.querySelector("#lens");
+    const ctx = cv.getContext("2d"), lctx = lens.getContext("2d");
+    let p = 0, last = 0, v = 0, phase = 0, raise = 0, home = false, splashing = false, stopped = false;
     const hold = holdButton(btn, () => {
       if (rec.r.runAt === null) rec.r.runAt = Math.round(lp.t());
     }, () => {
-      if (p > 0.05 && p < 1) rec.r.backs++;
+      if (p > 0.05 && p < 1 && !home) rec.r.backs++;
     });
-    // 빗줄기: 화면 크기에 맞춰 다시 그리는 짧은 선들
-    const drops = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), v: 0.9 + Math.random() * 0.6 }));
-    const fit = () => { const b = cv.getBoundingClientRect(); cv.width = b.width * devicePixelRatio; cv.height = b.height * devicePixelRatio; };
+    const drops = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), s: 0.8 + Math.random() * 0.7 }));
+    const beads = [];
+    const fit = () => [cv, lens].forEach(c => { const b = c.getBoundingClientRect(); c.width = b.width * devicePixelRatio; c.height = b.height * devicePixelRatio; });
     fit();
     addEventListener("resize", fit);
     snd("rain", true);
-    let stopped = false;
     const lp = loop(t => {
       const dt = Math.min(MAX_DT, t - last); last = t;
-      if (hold.down && p < 1) p = Math.min(1, p + dt / cfg.homeMs);
-      else if (!hold.down && p > 0 && p < 1) p = Math.max(0, p - dt / cfg.homeMs * cfg.backSpeed);
-      walker.style.setProperty("--p", p.toFixed(3));
-      walker.classList.toggle("moving", hold.down && p < 1 || !hold.down && p > 0 && p < 1);
-      walker.classList.toggle("back", !hold.down && p > 0 && p < 1);
-      // 처마 밑(1인칭)에 있는 동안은 안 보이고, 뛰어나가면 내 모습이 골목에 보인다
-      walker.classList.toggle("out", p > 0 || hold.down);
-      wasOut = p > 0;
+      const before = p;
+      if (!home) {
+        if (hold.down && p < 1) p = Math.min(1, p + dt / cfg.homeMs);
+        else if (!hold.down && p > 0) p = Math.max(0, p - dt / cfg.homeMs * cfg.backSpeed);
+      }
+      v = follow(v, Math.min(1, Math.abs(p - before) / Math.max(dt, 1) * cfg.homeMs), dt, 120);
+      phase += dt / 1000 * RAIN_STEPS_PER_SEC * Math.PI * (v > 0.05 ? 1 : 0);
+      // 다가갈수록 빨리 커지는 원근: 골목 끝까지 남은 거리에 반비례
+      const zoom = 1 / (1 - 0.68 * p);
+      const st = stride(phase, v, RAIN_STEP);
+      cam.style.transform = `translate(${st.x}%, ${st.y}%) rotate(${st.r}deg) scale(${zoom})`;
+      rush.style.setProperty("--v", v.toFixed(3));
+      raise = follow(raise, (hold.down || p > 0.02) && !home ? 1 : 0, dt, 140);
+      bag.style.transform = `translate(${st.x * 1.6}%, ${st.y * 1.8 + (1 - raise) * 110}%) rotate(${st.r * 1.3}deg)`;
+      if (v > 0.2 && !splashing && !home) { splashing = true; snd("splash", true, { rate: 1.5, vol: 0.6 }); }
+      if ((v < 0.08 || home) && splashing) { splashing = false; snd("splash", false); }
+
       // 비의 세기: stopAt 4초 전부터 줄어 stopAt에 0
       const amount = clamp((cfg.stopAt - t) / 4000, 0, 1);
       if (amount === 0 && !stopped) { stopped = true; snd("rain", false); root.classList.add("dry"); }
-      ctx.clearRect(0, 0, cv.width, cv.height);
+      const W = cv.width, H = cv.height, dpr = devicePixelRatio;
+      ctx.clearRect(0, 0, W, H);
       if (amount > 0) {
+        const top = H * AWNING * Math.max(0, 1 - p * 6);
         ctx.strokeStyle = "rgba(210,220,235,.55)";
-        ctx.lineWidth = 1.2 * devicePixelRatio;
+        ctx.lineWidth = 1.2 * dpr;
         ctx.beginPath();
-        const n = Math.round(drops.length * amount), H = cv.height, W = cv.width;
+        const n = Math.round(drops.length * amount);
         for (let i = 0; i < n; i++) {
           const d = drops[i];
-          d.y += d.v * dt / 700; if (d.y > 1) { d.y -= 1; d.x = Math.random(); }
+          // 서 있으면 그냥 떨어지고, 달리면 골목 끝에서 내 쪽으로 쏟아지듯 퍼진다
+          const ox = d.x - VANISH.x, oy = d.y - VANISH.y;
+          const vx = ox * v * 2.6, vy = d.s * 1.4 + oy * v * 2.6;
+          d.x += vx * dt / 1000; d.y += vy * dt / 1000;
+          if (d.y > 1 || d.x < 0 || d.x > 1 || d.y < 0) {
+            if (v > 0.3) { const a = Math.random() * Math.PI * 2, r = 0.05 + Math.random() * 0.25; d.x = VANISH.x + Math.cos(a) * r; d.y = VANISH.y + Math.sin(a) * r * 1.4; }
+            else { d.x = Math.random(); d.y = Math.random() * 0.2; }
+          }
+          const len = (16 + v * 40) * dpr, sp = Math.hypot(vx, vy) || 1;
           const x = d.x * W, y = d.y * H;
-          ctx.moveTo(x, y); ctx.lineTo(x - 3 * devicePixelRatio, y + 18 * devicePixelRatio);
+          if (y < top) continue;
+          ctx.moveTo(x, y); ctx.lineTo(x - vx / sp * len - 2 * dpr, y - vy / sp * len);
         }
         ctx.stroke();
       }
-      if (p >= 1 && !rec.r.home) { rec.r.home = true; later(1000, end); }
-      if (t >= cfg.lengthMs && !rec.r.home) { end(); return false; }
-      if (rec.r.home) return true;
+      // 렌즈 물방울: 비를 맞으며 밖에 있을 때 맺히고, 집에 들어가거나 비가 그치면 마른다
+      const L = lens.width, LH = lens.height;
+      if (amount > 0 && p > 0.02 && !home && beads.length < 40 && Math.random() < dt / 1000 * (6 + v * 14)) {
+        beads.push({ x: Math.random() * L, y: Math.random() * LH, r: (2.5 + Math.random() * 7) * dpr, a: 1 });
+      }
+      lctx.clearRect(0, 0, L, LH);
+      for (let i = beads.length - 1; i >= 0; i--) {
+        const b = beads[i];
+        if (home || amount === 0) b.a -= dt / 1400;
+        if (b.r > 7 * dpr) b.y += dt / 1000 * 40 * dpr;   // 큰 방울은 흘러내린다
+        if (b.a <= 0 || b.y > LH + b.r) { beads.splice(i, 1); continue; }
+        lctx.globalAlpha = b.a;
+        lctx.fillStyle = "rgba(190,205,220,.14)";
+        lctx.beginPath(); lctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); lctx.fill();
+        lctx.lineWidth = 1.2 * dpr;
+        lctx.strokeStyle = "rgba(255,255,255,.5)";
+        lctx.beginPath(); lctx.arc(b.x, b.y, b.r * 0.78, Math.PI * 1.05, Math.PI * 1.55); lctx.stroke();
+        lctx.strokeStyle = "rgba(0,0,0,.28)";
+        lctx.beginPath(); lctx.arc(b.x, b.y, b.r, Math.PI * 0.1, Math.PI * 0.8); lctx.stroke();
+      }
+      lctx.globalAlpha = 1;
+
+      if (p >= 1 && !home) {
+        home = true; rec.r.home = true;
+        root.classList.add("arrived");
+        later(250, () => snd("doorlock"));
+        later(cfg.unlockMs, () => { root.classList.add("unlocked"); snd("rain", false); cap.textContent = "집 도착"; });
+        later(cfg.unlockMs + cfg.homeEndMs, end);
+      }
+      if (t >= cfg.lengthMs && !home) { end(); return false; }
     });
     let ended = false;
     const end = () => {
       if (ended) return;
       ended = true;
       lp.stop(); hold.off(); removeEventListener("resize", fit);
-      snd("rain", false);
+      snd("rain", false); snd("splash", false);
       done();
     };
   });
 }
 
-/* 5. 막차: 누르고 있으면 계단을 내려가고, 떼면 멈춘다. 문은 doorMin~doorMax 사이에 닫힌다 */
+/* 5. 막차: 1인칭. 누르고 있으면 계단을 내려가고, 떼면 멈춘다. 문은 doorMin~doorMax 사이에 닫힌다.
+   타면 열차 안으로 바뀌어 창밖 승강장이 밀려나고, 놓치면 계단 아래로 열차가 떠난다 */
+const STAIR_STEP = { bob: 2.4, sway: 0.5, roll: 0.8 };
+const STAIR_STEPS_PER_SEC = 3.2;
+const LEAVE_ACCEL = 60;   // 떠나는 열차 가속(칸 너비 %/초²)
 export function train(root, rec, cfg, snd) {
   return new Promise(done => {
-    const btn = root.querySelector("#goBtn");
+    const btn = root.querySelector("#goBtn"), cam = root.querySelector(".cam"), cap = root.querySelector(".cap span");
+    const cars = root.querySelector(".cars"), pass = root.querySelector(".outside .pass");
+    const rocking = root.querySelectorAll(".inside .car, .inside .outside");   // 달리는 열차 안에서 함께 흔들리는 것
     const doorAt = cfg.doorMinMs + Math.random() * (cfg.doorMaxMs - cfg.doorMinMs);
-    let p = 0, last = 0, over = false;
+    let p = 0, last = 0, v = 0, phase = 0, over = false, leaveAt = null, ended = false;
     const hold = holdButton(btn, () => {
       if (!over && rec.t.startAt === null) rec.t.startAt = Math.round(lp.t());
     }, () => {
@@ -336,24 +404,46 @@ export function train(root, rec, cfg, snd) {
     });
     const lp = loop(t => {
       const dt = Math.min(MAX_DT, t - last); last = t;
+      const before = p;
       if (!over && hold.down) p = Math.min(1, p + dt / cfg.stairsMs);
-      root.style.setProperty("--p", p.toFixed(3));
+      v = follow(v, Math.min(1, (p - before) / Math.max(dt, 1) * cfg.stairsMs), dt, 90);
+      phase += dt / 1000 * STAIR_STEPS_PER_SEC * Math.PI * (v > 0.05 ? 1 : 0);
+      const st = stride(phase, v, STAIR_STEP);
+      cam.style.transform = `translate(${st.x}%, ${st.y}%) rotate(${st.r}deg) scale(${1 + p * 0.9})`;
       if (!over && t > doorAt - 2500 && !root.classList.contains("closing")) {
         root.classList.add("closing");
         snd("doors");
       }
       if (!over && p >= 1) {
         over = true; rec.t.boarded = true;
-        root.classList.add("boarded");
-        later(cfg.endAfterMs, end);
+        root.classList.add("boarded", "inside-on");
+        cap.textContent = "막차 탔다";
+        later(900, () => { leaveAt = lp.t(); snd("ride"); });
+        later(cfg.boardEndMs, end);
       }
       if (!over && t >= doorAt) {
         over = true;
         if (rec.t.startAt !== null) rec.t.gap = Math.round((1 - p) * cfg.stairsMs);
-        root.classList.add("missed");
-        later(cfg.endAfterMs, end);
+        root.classList.add("missed", "shut");
+        cap.textContent = "막차 놓쳤다";
+        later(600, () => { leaveAt = lp.t(); root.classList.add("gone"); snd("depart"); });
+        later(cfg.missEndMs, end);
+      }
+      // 떠나는 열차: 가만히 있다가 점점 빨라지고, 빠를수록 흐려진다
+      if (leaveAt !== null) {
+        const s = (t - leaveAt) / 1000, x = 0.5 * LEAVE_ACCEL * s * s;
+        if (rec.t.boarded) {
+          pass.style.transform = `translateX(${-x * 0.9}%)`;
+          pass.style.filter = `blur(${Math.min(5, s * s * 1.5)}px)`;
+          if (x > 110) root.classList.add("tunnel");
+          const sway = Math.sin(t / 260) * Math.min(1, s);
+          for (const el of rocking) el.style.transform = `translateY(${sway * 0.35}%) rotate(${sway * 0.25}deg)`;
+        } else {
+          cars.style.transform = `translateX(${-x}%)`;
+          cars.style.filter = `blur(${Math.min(4, s * s * 1.2)}px)`;
+        }
       }
     });
-    const end = () => { lp.stop(); hold.off(); done(); };
+    const end = () => { if (ended) return; ended = true; lp.stop(); hold.off(); snd("ride", false); done(); };
   });
 }

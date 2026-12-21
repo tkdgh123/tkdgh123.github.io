@@ -1,7 +1,8 @@
-// 인스타 스토리 크기(1080×1920) 결과지 그림. 글은 화면의 결과지에서 그대로 읽어 온다.
-const W = 1080, H = 1920, M = 84;
-const INK = "#17181a", SUB = "#6b6f76", RULE = "#c9cdd3", RED = "#c8261d", PAPER = "#ffffff";
+// 인스타 스토리 크기(1080×1920) 결과 이미지. 글과 정지 화면은 화면의 결과지에서 그대로 읽어 온다.
+const W = 1080, H = 1920, M = 72;
+const BG = "#101312", INK = "#e9ece8", SUB = "#8d948c", RED = "#ff3b30", RED_TEXT = "#ff6a5f";
 const FONT = '"IBM Plex Sans KR", "Malgun Gothic", sans-serif';
+const STILL_W = 420, STILL_MIN = 300, ROW_GAP = 26, FOOT = 140;
 
 function wrap(ctx, text, maxW) {
   const out = [];
@@ -18,80 +19,88 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
+// 제목처럼 큰 글은 줄 수는 그대로 두고 줄 길이를 고르게 나눈다("남 주는 / 사람"처럼 한 낱말만 남지 않게)
+function balance(ctx, text, maxW) {
+  const n = wrap(ctx, text, maxW).length;
+  let w = maxW;
+  while (n > 1 && w > maxW / 2 && wrap(ctx, text, w - 8).length === n) w -= 8;
+  return wrap(ctx, text, w);
+}
+
+// 정지 화면 한 칸: 흑백 그림, 주사선, 빨간 네모, 왼쪽 위 시각
+function drawStill(c, li, x, y, w) {
+  const h = Math.round(w * 9 / 16);
+  const shot = li.querySelector(".shot:not([hidden])");
+  c.drawImage(shot.querySelector("img"), x, y, w, h);
+  c.fillStyle = "rgba(0, 0, 0, .2)";
+  for (let yy = y; yy < y + h; yy += 5) c.fillRect(x, yy, w, 2);
+  const b = shot.querySelector(".box").style, pc = v => parseFloat(v) / 100;
+  c.strokeStyle = RED; c.lineWidth = 4;
+  c.strokeRect(x + w * pc(b.left), y + h * pc(b.top), w * pc(b.width), h * pc(b.height));
+  const ts = li.querySelector(".ts").textContent.trim();
+  c.font = `500 22px ${FONT}`;
+  c.fillStyle = "rgba(0, 0, 0, .6)"; c.fillRect(x, y, c.measureText(ts).width + 20, 36);
+  c.fillStyle = "#fff"; c.fillText(ts, x + 10, y + 6);
+  return h;
+}
+
 export async function drawCard(paper) {
   await document.fonts.ready;
+  const tapes = [...paper.querySelectorAll(".tape")];
+  await Promise.all(tapes.map(li => li.querySelector(".shot:not([hidden]) img").decode().catch(() => {})));
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
   const q = s => paper.querySelector(s);
-  c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
+  const friend = paper.classList.contains("friend");
+  c.fillStyle = BG; c.fillRect(0, 0, W, H);
   c.textBaseline = "top";
-  let y = 96;
+  let y = 90;
 
-  // 머리
+  // 머리: 판독 결과와 날짜, 오른쪽 위 녹화 표시
   c.fillStyle = SUB; c.font = `500 32px ${FONT}`;
-  c.fillText(q(".form-no").textContent, M, y);
-  c.textAlign = "right"; c.fillText(q(".date").textContent, W - M, y); c.textAlign = "left";
-  y += 62;
-  c.fillStyle = INK; c.fillRect(M, y, W - 2 * M, 4);
-  y += 52;
+  c.fillText(friend ? "친구 판독 결과" : `판독 결과  ${q(".date").textContent}`, M, y);
+  c.fillStyle = RED; c.beginPath(); c.arc(W - M - 86, y + 19, 10, 0, Math.PI * 2); c.fill();
+  c.fillStyle = INK; c.font = `700 30px ${FONT}`; c.textAlign = "right"; c.fillText("REC", W - M, y + 3); c.textAlign = "left";
+  y += 64;
 
   // 판정
-  c.fillStyle = SUB; c.font = `500 32px ${FONT}`; c.fillText(q(".verdict-label").textContent, M, y);
-  y += 56;
-  c.fillStyle = INK; c.font = `700 84px ${FONT}`;
-  for (const l of wrap(c, q(".verdict").textContent, W - 2 * M)) { c.fillText(l, M, y); y += 104; }
-  y += 14;
+  c.fillStyle = INK; c.font = `700 92px ${FONT}`;
+  for (const l of balance(c, q(".verdict").textContent, W - 2 * M)) { c.fillText(l, M, y); y += 108; }
+  y += 10;
   c.font = `400 38px ${FONT}`;
   for (const l of wrap(c, q(".verdict-text").textContent, W - 2 * M)) { c.fillText(l, M, y); y += 58; }
-  y += 30;
-
-  // 특이 사항
-  c.font = `500 34px ${FONT}`;
-  const line = wrap(c, q(".mine-line").textContent, W - 2 * M - 60);
-  const boxH = 40 + 46 + line.length * 52 + 20;
-  c.fillStyle = RED; c.fillRect(M, y, 8, boxH);
-  c.fillStyle = SUB; c.font = `500 30px ${FONT}`; c.fillText(q(".mine-label").textContent, M + 40, y + 24);
-  c.fillStyle = INK; c.font = `500 36px ${FONT}`;
-  line.forEach((l, i) => c.fillText(l, M + 40, y + 76 + i * 52));
-  y += boxH + 52;
-
-  // 장면 표
-  const cols = [M, M + 140, M + 360, W - M];
-  c.fillStyle = INK; c.fillRect(M, y, W - 2 * M, 2); y += 22;
-  for (const tr of paper.querySelectorAll(".rows tbody tr")) {
-    const tds = tr.children, did = tds[2].textContent, ref = tds[3].textContent.replace("드묾", "").trim(), rare = !!tds[3].querySelector(".low");
-    c.font = `500 30px ${FONT}`; c.fillStyle = SUB; c.fillText(tds[0].textContent, cols[0], y + 4);
-    c.font = `700 32px ${FONT}`; c.fillStyle = INK; c.fillText(tds[1].textContent, cols[1], y + 2);
-    c.font = `400 32px ${FONT}`;
-    const lines = wrap(c, did, cols[3] - cols[2] - 150);
-    lines.forEach((l, i) => c.fillText(l, cols[2], y + 2 + i * 44));
-    if (ref) {
-      c.textAlign = "right";
-      c.font = `500 30px ${FONT}`; c.fillStyle = rare ? RED : SUB;
-      c.fillText(rare ? ref + " 드묾" : ref, cols[3], y + 4);
-      c.textAlign = "left";
-    }
-    y += Math.max(1, lines.length) * 44 + 26;
-    c.fillStyle = RULE; c.fillRect(M, y - 14, W - 2 * M, 2);
-  }
   y += 40;
 
-  // 다섯 축
-  for (const li of paper.querySelectorAll(".axes li")) {
-    const name = li.querySelector("span").textContent, v = +li.querySelector("em").textContent;
-    c.fillStyle = INK; c.font = `500 32px ${FONT}`; c.fillText(name, M, y);
-    const x0 = M + 150, x1 = W - M - 90;
-    c.fillStyle = RULE; c.fillRect(x0, y + 18, x1 - x0, 3);
-    c.fillStyle = INK; c.fillRect(x0, y + 12, (x1 - x0) * v / 100, 15);
-    c.textAlign = "right"; c.fillText(String(v), W - M, y); c.textAlign = "left";
-    y += 62;
+  // 장면 다섯: 왼쪽 정지 화면, 오른쪽 시각과 한 일. 자리가 모자라면 정지 화면을 줄인다
+  const stillW = Math.max(STILL_MIN, Math.min(STILL_W, Math.floor(((H - FOOT - y) / tapes.length - ROW_GAP) * 16 / 9)));
+  const tx = M + stillW + 30, tw = W - M - tx;
+  for (const li of tapes) {
+    const h = drawStill(c, li, M, y, stillW);
+    let ty = y + 2;
+    const time = li.querySelector(".note > b").textContent;
+    c.font = `700 32px ${FONT}`;
+    if (li.classList.contains("best")) {
+      c.fillStyle = RED; c.fillRect(tx, ty - 2, c.measureText(time).width + 20, 44);
+      c.fillStyle = "#fff"; c.fillText(time, tx + 10, ty + 2);
+    } else { c.fillStyle = RED_TEXT; c.fillText(time, tx, ty + 2); }
+    ty += 54;
+    c.fillStyle = INK; c.font = `500 34px ${FONT}`;
+    for (const l of wrap(c, li.querySelector(".did").textContent, tw)) { c.fillText(l, tx, ty); ty += 46; }
+    const em = li.querySelector(".ref em").textContent;
+    if (em && !li.classList.contains("noref")) {
+      ty += 4;
+      const ref = `${friend ? "친구랑" : "나랑"} 같은 사람 ${em}`;
+      c.fillStyle = SUB; c.font = `500 28px ${FONT}`; c.fillText(ref, tx, ty);
+      if (li.classList.contains("is-rare")) { c.fillStyle = RED_TEXT; c.font = `700 28px ${FONT}`; c.fillText("드문 편", tx + c.measureText(ref + "  ").width, ty); }
+    }
+    y += h + ROW_GAP;
   }
 
   // 바닥
   c.fillStyle = SUB; c.font = `500 30px ${FONT}`;
-  c.fillText(document.title, M, H - 120);
-  c.textAlign = "right"; c.fillText(location.host + location.pathname.replace(/index\.html$/, "").replace(/\/$/, ""), W - M, H - 120); c.textAlign = "left";
+  c.fillText(document.title, M, H - 96);
+  c.textAlign = "right"; c.fillText(location.host + location.pathname.replace(/index\.html$/, "").replace(/\/$/, ""), W - M, H - 96); c.textAlign = "left";
   return cv;
 }
 

@@ -108,13 +108,20 @@ async def one(browser, name, fn):
         "유형": await page.text_content("#rType"),
         "판정": await page.text_content("#rText"),
         "특이": await page.text_content("#rLine"),
-        "줄": [await page.text_content(f'.rows tr[data-k="{k}"] .did') for k in "eckrt"],
+        "줄": [await page.text_content(f'.tape[data-k="{k}"] .did') for k in "eckrt"],
+        "시각": await page.evaluate("[...document.querySelectorAll('.tape')].map(li => li.querySelector('.ts').textContent.trim() + ' / ' + (li.querySelector('.shot:not([hidden]) img').getAttribute('src')))"),
         "축": done["s"]["axes"],
         "갈래": done["s"]["choices"],
         "지운말": await page.text_content("#erasedText") if await page.is_visible("#erased") else None,
         "오류": [e for e in errs if "img/" not in e and "404" not in e],
     }
     # 화면 밖으로 넘친 것
+    # 결과 이미지(1080×1920)가 그려지는지
+    out["이미지"] = await page.evaluate("""import('./card.js').then(m => m.drawCard(document.getElementById('paper'))).then(cv => cv.width + 'x' + cv.height, e => 'error ' + e)""")
+    if SHOTS:
+        await page.evaluate("""import('./card.js').then(m => m.drawCard(document.getElementById('paper'))).then(cv => window.__card = cv.toDataURL('image/png'))""")
+        import base64
+        (SHOTS / f"card_{name}.png").write_bytes(base64.b64decode((await page.evaluate("window.__card")).split(",")[1]))
     out["넘침"] = await page.evaluate("""[...document.querySelectorAll('#result *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 1 || b.left < -1); }).map(e => e.className || e.tagName).slice(0, 5)""")
     if SHOTS:
         SHOTS.mkdir(parents=True, exist_ok=True)
@@ -141,18 +148,19 @@ async def one(browser, name, fn):
 
 async def main():
     async with async_playwright() as p:
-        browser = await p.chromium.launch(channel="msedge")
+        browser = await p.chromium.launch(channel="msedge", args=["--mute-audio"])
         res = await asyncio.gather(*[one(browser, n, f) for n, f in PEOPLE.items()])
         await browser.close()
     bad = 0
     for name, o in res:
         print(f"== {name}: {o['유형']}  축 {o['축']}  갈래 {o['갈래']}")
         print("   ", o["판정"]); print("    특이:", o["특이"])
-        for l in o["줄"]: print("    -", l)
+        for l, t in zip(o["줄"], o["시각"]): print("    -", l, "|", t)
+        print("    결과 이미지:", o["이미지"])
         print("    지운 말:", o["지운말"], "| 맞힘:", o["맞힘"], "| 친구 판정 같음:", o["친구판정같음"])
         for key in ("오류", "넘침"):
             if o[key]: bad += 1; print(f"    {key}:", o[key])
-        if not o["친구판정같음"] or any(not l for l in o["줄"]): bad += 1
+        if not o["친구판정같음"] or any(not l for l in o["줄"]) or o["이미지"] != "1080x1920": bad += 1
     print("실패", bad)
     sys.exit(1 if bad else 0)
 
