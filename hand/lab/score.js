@@ -18,13 +18,16 @@ function scenePoints(spec, out) {
   return { got, max, end };
 }
 
-// 결과지 한 줄의 글: {t} 첫 손까지 초, {at} 결말을 정한 초, {n} 누른 횟수, {back} 하려다 만 횟수, {v} 고른 값, {gap} 모자란 초, {del} 지운 글자 수
+// 결과지 한 줄의 글: [ ]는 값이 없으면 빠지는 부분, {t} 첫 손까지 초, {at} 결말을 정한 초, {n} 누른 횟수, {back} 하려다 만 횟수, {v} 고른 값, {gap} 모자란 초, {del} 지운 글자 수
 export function did(spec, out) {
   const end = spec.endings.find(e => e.id === out.ending);
   if (!end) return "";
   const v = { t: out.first === null ? "" : sec(out.first), at: out.at === null ? "" : sec(out.at), n: out.n, back: out.back,
     v: out.value === null ? "" : Number(out.value).toLocaleString("ko-KR"), gap: out.gap === null ? "" : sec(out.gap), del: out.del, typed: out.typed };
-  return end.did.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+  // [ ] 안은 들어갈 값이 0이거나 비면 통째로 뺀다. "[{del}자 지우고 ]" 는 지운 글자가 없으면 안 보인다
+  const empty = k => v[k] === 0 || v[k] === "" || v[k] === undefined;
+  const kept = end.did.replace(/\[([^\]]*)\]/g, (_, part) => (part.match(/\{(\w+)\}/g) || []).some(m => empty(m.slice(1, -1))) ? "" : part);
+  return kept.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 }
 
 export function score(day, types) {

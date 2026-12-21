@@ -5,7 +5,7 @@ import { score } from "./score.js";
 const $ = id => document.getElementById(id);
 // 시간대 파일. 무작위 하루는 시간대마다 하나씩 뽑고, EXTRA개를 더 뽑아 시각 순서로 돈다
 const SLOTS = [["morning", "아침"], ["day", "낮"], ["afternoon", "오후"], ["evening", "저녁"], ["night", "밤"]];
-const EXTRA = [0, 2];   // 더 뽑는 장면 수(최소, 최대). 하루는 5~7장면
+const EXTRA = [4, 6];   // 더 뽑는 장면 수(최소, 최대). 하루는 9~11장면
 // 하루는 아침 5시에 시작한다. 그보다 이른 새벽 시각은 전날 밤 뒤로 센다
 const DAY_START_HOUR = 5;
 const clockOrder = (a, b) => dayMinutes(a.time) - dayMinutes(b.time);

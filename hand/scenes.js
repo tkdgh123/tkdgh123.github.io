@@ -122,19 +122,19 @@ export function elev(root, rec, cfg, snd) {
 }
 
 /* 2. 단톡방: "내일 발표 누가 할래요?" */
-// 하겠다는 말. 같은 낱말이 들어가도 거절, 물음, 남에게 미루는 말은 뺀다("저는 안 할게요", "제가 할까요", "누가 하겠어요")
-const VOLUNTEER = /저요|제가|저 ?할|할게|할께|하겠|맡을|맡겠|할 ?수 ?있|해 ?볼게|해 ?볼께|할래|해 ?드릴/;
-const NOT_VOLUNTEER = /안 ?(할|하|맡|해)|못|어려|힘들|누가|까요|글쎄|모르|아닌|싫/;
-const isVolunteer = text => VOLUNTEER.test(text) && !NOT_VOLUNTEER.test(text);
+// 쓴 말의 뜻은 읽지 않는다. 언제 쓰기 시작했는지, 지운 글자, 보낸 때, 나간 때만 잰다.
+// 내가 보내면 남은 조원들 말은 오지 않고(내 말을 읽느라) 내 말의 안 읽은 숫자만 줄어든다. 그래서 어떤 말을 보내도 어긋난 답이 붙지 않는다
 export function chat(root, rec, cfg, snd, notes) {
   return new Promise(done => {
     const list = root.querySelector("#msgs"), form = root.querySelector("#typebar"), say = root.querySelector("#say");
     const leave = root.querySelector("#leave"), unread = list.querySelector(".unread");
     const timed = [...list.querySelectorAll(".m[data-at]")];
-    const thanks = list.querySelector(".thanks");
+    const readers = +unread.textContent;
     timed.forEach(li => li.hidden = true);
     // 지운 말: 글이 줄어들기 시작할 때마다 직전 글을 모아 두고, 끝에 보낸 말에 들어 있지 않은 가장 긴 것을 고른다
-    let prev = "", growing = true, peaks = [], sentTexts = [], ending = null;
+    let prev = "", growing = true, peaks = [], sentTexts = [], ending = null, endTimer = 0;
+    // 보낸 뒤에는 더 쓰지 않고 endAfterSentMs가 지나면 끝난다. 이어서 쓰면 다시 센다
+    const endAfterQuiet = () => { if (!sentTexts.length || ending) return; clearTimeout(endTimer); endTimer = later(cfg.endAfterSentMs, finish); };
     const onInput = () => {
       const v = say.value, t = lp.t();
       if (v.length && rec.c.first === null) rec.c.first = Math.round(t);
@@ -145,10 +145,12 @@ export function chat(root, rec, cfg, snd, notes) {
         growing = false;
       } else if (v.length > prev.length) growing = true;
       prev = v;
+      endAfterQuiet();
     };
     const finish = () => {
       if (ending === "done") return;
       ending = "done";
+      clearTimeout(endTimer);
       lp.stop();
       say.removeEventListener("input", onInput);
       form.removeEventListener("submit", onSend);
@@ -170,16 +172,15 @@ export function chat(root, rec, cfg, snd, notes) {
       sentTexts.push(v);
       const li = document.createElement("li");
       li.className = "m me";
-      li.append(Object.assign(document.createElement("p"), { textContent: v }));
+      const mark = Object.assign(document.createElement("small"), { className: "unread", textContent: readers });
+      li.append(Object.assign(document.createElement("p"), { textContent: v }), mark);
       list.append(li);
       list.scrollTop = list.scrollHeight;
       say.value = ""; prev = ""; growing = true;
       snd("send");
-      if (isVolunteer(v) && !rec.c.vol) {
-        rec.c.vol = true;
-        later(900, () => { thanks.hidden = false; list.append(thanks); list.scrollTop = list.scrollHeight; snd("msg"); });
-        endIn(cfg.endAfterVolunteerMs);
-      }
+      // 조원이 한 명씩 읽는다
+      for (let i = 1; i <= readers; i++) later(cfg.readStepMs * i, () => { mark.textContent = readers - i || ""; });
+      endAfterQuiet();
     };
     const onLeave = () => {
       if (ending === "done" || rec.c.left) return;
@@ -192,7 +193,7 @@ export function chat(root, rec, cfg, snd, notes) {
     leave.addEventListener("click", onLeave);
     const lp = loop(t => {
       for (const li of timed) {
-        if (li.hidden && t >= +li.dataset.at * 1000) {
+        if (li.hidden && !sentTexts.length && t >= +li.dataset.at * 1000) {
           li.hidden = false;
           // 내가 보낸 말보다 뒤에 오도록 끝에 붙인다
           list.append(li);

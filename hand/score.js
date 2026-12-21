@@ -7,7 +7,7 @@ export const SCENES = ["e", "c", "k", "r", "t"];
 // 빈 기록. 시간은 모두 밀리초, 못 했으면 null
 export const blankRec = () => ({
   e: { first: null, kind: null, open: 0, close: 0, rider: false },          // first: 사람이 보인 뒤 첫 누름까지
-  c: { first: null, typed: 0, del: 0, sentAt: null, vol: false, left: false, leftAt: null },
+  c: { first: null, typed: 0, del: 0, sentAt: null, left: false, leftAt: null },          // 쓴 말의 뜻은 재지 않는다
   k: { drops: 0, ate: false, pushed: false, at: null },
   r: { runAt: null, backs: 0, home: false },
   t: { startAt: null, stops: 0, boarded: false, gap: null },                // gap: 놓쳤을 때 문이 닫힌 순간 남은 거리(밀리초)
@@ -27,8 +27,7 @@ export const CONDS = {
   chatFast:         (r, h) => r.c.first !== null && r.c.first < h.chatFastMs,
   chatWaited:       (r, h) => r.c.first !== null && r.c.first >= h.chatWaitMs,
   chatAfterOther:   (r, h) => r.c.sentAt !== null && r.c.sentAt >= h.chatOtherMs,
-  chatVolunteer:    r => r.c.vol,
-  chatSentOther:    r => r.c.sentAt !== null && !r.c.vol,
+  chatSent:         r => r.c.sentAt !== null,
   chatDeleted:      (r, h) => r.c.del >= h.chatDelMin,
   chatDeletedMany:  (r, h) => r.c.del >= h.chatDelMany,
   chatDeletedSent:  (r, h) => r.c.sentAt !== null && r.c.del >= h.chatDelMin,
@@ -70,7 +69,7 @@ export function vars(r, h) {
   return {
     fast: firsts.filter(v => v !== null && v < h.fastMs).length,
     none: [CONDS.elevNone(r), r.c.first === null && !r.c.left, CONDS.chickNone(r), CONDS.rainNever(r, h), CONDS.trainNoStart(r)].filter(Boolean).length,
-    give: [CONDS.elevOpen(r), r.k.pushed, r.c.vol].filter(Boolean).length,
+    give: [CONDS.elevOpen(r), r.k.pushed].filter(Boolean).length,
     back: [CONDS.elevBoth(r), r.c.del >= h.chatDelMin || CONDS.chatTypedNotSent(r), r.k.drops > 0, r.r.backs > 0, r.t.stops > 0].filter(Boolean).length,
     wait: Math.round(firsts.filter(v => v !== null).reduce((a, v) => a + v, 0) / 1000),
     del: r.c.del, typed: r.c.typed,
@@ -133,11 +132,11 @@ export function rows(r, rules, types) {
   return out;
 }
 
-// 모두의 비율과 친구 맞히기에 쓰는 장면별 갈래 1~3
+// 모두의 비율과 친구 맞히기에 쓰는 장면별 갈래 1~3. 단톡방은 1 보냄, 2 쓰다가 안 보냄, 3 안 씀(예전 1 '하겠다고 함'도 보낸 것이라 1에 그대로 쌓인다)
 export function choices(r, h) {
   return {
     e: r.e.kind === "open" ? 1 : r.e.kind === "close" ? 2 : 3,
-    c: r.c.vol ? 1 : r.c.sentAt !== null ? 2 : 3,
+    c: r.c.sentAt !== null ? 1 : r.c.typed > 0 ? 2 : 3,
     k: r.k.ate ? 1 : r.k.pushed ? 2 : 3,
     r: CONDS.rainEarly(r, h) ? 1 : CONDS.rainRan(r, h) ? 2 : 3,
     t: r.t.boarded ? 1 : r.t.startAt !== null ? 2 : 3,
@@ -161,7 +160,7 @@ export function pack(r) {
   const kind = { open: "o", close: "c" }[r.e.kind] || "n";
   return [
     kind, T(r.e.first), N(r.e.open), N(r.e.close),
-    T(r.c.first), N(r.c.typed), N(r.c.del), T(r.c.sentAt), B(r.c.vol), B(r.c.left), T(r.c.leftAt),
+    T(r.c.first), N(r.c.typed), N(r.c.del), T(r.c.sentAt), "0", B(r.c.left), T(r.c.leftAt),   // "0"은 옛 링크와 칸 수를 맞추는 빈 칸(예전 '하겠다고 함')
     N(r.k.drops), B(r.k.ate), B(r.k.pushed), T(r.k.at),
     T(r.r.runAt), N(r.r.backs), B(r.r.home),
     T(r.t.startAt), N(r.t.stops), B(r.t.boarded), T(r.t.gap),
@@ -174,7 +173,7 @@ export function unpack(s) {
   const i = x => parseInt(x, 36) || 0, b = x => x === "1";
   const r = blankRec();
   r.e = { kind: { o: "open", c: "close" }[p[0]] || null, first: back(p[1]), open: i(p[2]), close: i(p[3]), rider: false };
-  r.c = { first: back(p[4]), typed: i(p[5]), del: i(p[6]), sentAt: back(p[7]), vol: b(p[8]), left: b(p[9]), leftAt: back(p[10]) };
+  r.c = { first: back(p[4]), typed: i(p[5]), del: i(p[6]), sentAt: back(p[7]), left: b(p[9]), leftAt: back(p[10]) };
   r.k = { drops: i(p[11]), ate: b(p[12]), pushed: b(p[13]), at: back(p[14]) };
   r.r = { runAt: back(p[15]), backs: i(p[16]), home: b(p[17]) };
   r.t = { startAt: back(p[18]), stops: i(p[19]), boarded: b(p[20]), gap: back(p[21]) };

@@ -10,21 +10,21 @@ const make = f => { const r = blankRec(); f(r); return r; };
 const people = {
   "서두르는 사람": [r => {
     Object.assign(r.e, { first: 300, kind: "close", close: 3 });
-    Object.assign(r.c, { first: 1500, typed: 8, sentAt: 4000, vol: false });
+    Object.assign(r.c, { first: 1500, typed: 8, sentAt: 4000 });
     Object.assign(r.k, { ate: true, at: 2500 });
     Object.assign(r.r, { runAt: 800, home: true });
     Object.assign(r.t, { startAt: 400, boarded: true });
   }, "생각보다 손이 먼저인 사람"],
   "착한 급한 사람": [r => {
     Object.assign(r.e, { first: 500, kind: "open", open: 1 });
-    Object.assign(r.c, { first: 1000, typed: 6, sentAt: 2500, vol: true });
+    Object.assign(r.c, { first: 1000, typed: 6, sentAt: 2500 });
     Object.assign(r.k, { pushed: true, at: 2000 });
     Object.assign(r.r, { runAt: 900, home: true });
     Object.assign(r.t, { startAt: 300, boarded: true });
   }, "문 잡아 주는 사람"],
   "양보하고 망설이는 사람": [r => {
     Object.assign(r.e, { first: 2000, kind: "open", open: 1 });
-    Object.assign(r.c, { first: 9000, typed: 14, del: 12, sentAt: 24000, vol: true });
+    Object.assign(r.c, { first: 9000, typed: 14, del: 12, sentAt: 24000 });
     Object.assign(r.k, { drops: 1, pushed: true, at: 13000 });
     Object.assign(r.r, { runAt: 9000, backs: 1, home: true });
     Object.assign(r.t, { startAt: 1500, stops: 1, boarded: true });
@@ -57,7 +57,7 @@ const people = {
   }, null],
   "기다렸다 들어가는 사람": [r => {
     Object.assign(r.e, { first: 2500, kind: "open", open: 1 });
-    Object.assign(r.c, { first: 10000, typed: 5, sentAt: 21000, vol: false });
+    Object.assign(r.c, { first: 10000, typed: 5, sentAt: 21000 });
     Object.assign(r.k, { ate: true, at: 7000 });
     Object.assign(r.r, { runAt: 9000, home: true });
     Object.assign(r.t, { startAt: 1500, boarded: true });

@@ -248,7 +248,12 @@ MECH.pick = (spec, root, out, done) => {
 };
 
 // 글 쓰기: 단톡방이나 문자. 메시지가 순서대로 오고, 입력칸, 보내기, (있으면) 나가기.
-// 보낸 말이 yes에 맞으면(no에 걸리지 않으면) yes, 다른 말이면 sent, 쓰다 말면 typed, 아무것도 안 하면 silent, 나가면 left
+// 쓴 말의 뜻은 읽지 않는다(낱말 규칙은 말투와 문맥을 못 읽는다). 결말은 손으로만: 보내면 sent, 쓰다 말면 typed, 아무것도 안 하면 silent, 나가면 left.
+// 내가 보내면 상대의 남은 말은 오지 않고 내 말 옆 안 읽은 숫자만 줄어든다. 그래서 무슨 말을 보내도 엉뚱한 답장이 붙지 않는다
+const SENT_QUIET_MS = 4000;   // 보낸 뒤 이만큼 더 안 쓰면 장면이 끝난다. 이어서 쓰면 다시 센다
+const READ_STEP_MS = 700;     // 안 읽은 숫자가 한 번 줄어드는 간격
+const READ_STEPS = 3;         // 숫자가 사라지기까지 줄어드는 횟수(읽는 사람이 이보다 적으면 그 수만큼)
+const ERASE_RUN_MIN = 3;      // 한 번에 이만큼 넘게 지워야 '하려다 만 것'으로 센다(오타 고치기는 빼고)
 MECH.type = (spec, root, out, done) => {
   const m = spec.type;
   root.classList.add("chatting");
@@ -257,33 +262,46 @@ MECH.type = (spec, root, out, done) => {
   $t(phone, ".roombar b").textContent = m.room;
   const list = $t(phone, ".msgs"), form = $t(phone, "form"), input = $t(phone, "input"), leave = $t(phone, ".leave");
   if (!m.leave) leave.remove(); else leave.textContent = m.leave;
-  const yes = new RegExp(m.yes), no = m.no ? new RegExp(m.no) : null;
-  let ending = null, over = false, prev = "", growing = true;
+  // 내 말을 읽을 사람 수: 적어 두지 않았으면 말한 사람 수
+  const readers = m.readers ?? new Set(m.messages.map(x => x.who)).size;
+  let ending = null, over = false, prev = "", growing = true, run = 0, quiet = 0;
   const peaks = [], sentTexts = [];
-  const add = (who, text, mine) => { const li = document.createElement("li"); li.className = "m" + (mine ? " me" : ""); if (!mine) li.append(Object.assign(document.createElement("b"), { textContent: who })); li.append(Object.assign(document.createElement("p"), { textContent: text })); list.append(li); list.scrollTop = list.scrollHeight; };
-  const timers = m.messages.map(x => later(x.at, () => !over && add(x.who, x.text)));
-  const finish = (e, wait) => { if (over) return; over = true; timers.forEach(clearTimeout); input.blur();
+  const add = (who, text, mine) => {
+    const li = document.createElement("li"); li.className = "m" + (mine ? " me" : "");
+    if (!mine) li.append(Object.assign(document.createElement("b"), { textContent: who }));
+    li.append(Object.assign(document.createElement("p"), { textContent: text }));
+    list.append(li); list.scrollTop = list.scrollHeight;
+    return li;
+  };
+  const timers = m.messages.map(x => later(x.at, () => !over && !sentTexts.length && add(x.who, x.text)));
+  const flushRun = () => { if (run >= ERASE_RUN_MIN) out.back++; run = 0; };
+  const finish = (e, wait) => { if (over) return; over = true; timers.forEach(clearTimeout); clearTimeout(quiet); input.blur(); flushRun();
     const left = input.value.trim() ? [input.value] : [];
     out.erased = [...peaks, ...left].filter(p => !sentTexts.some(s => s.includes(p.trim()))).sort((a, b) => b.length - a.length)[0]?.trim() || null;
     later(wait, () => done(e)); };
+  const endAfterQuiet = () => { if (!sentTexts.length || over) return; clearTimeout(quiet); quiet = later(SENT_QUIET_MS, () => finish(m.endings.sent, 0)); };
   input.addEventListener("input", () => {
     const v = input.value;
     if (v.length && out.first === null) out.first = Math.round(clock());
     out.typed = Math.max(out.typed, v.length);
-    if (v.length < prev.length) { out.del += prev.length - v.length; if (growing && prev.trim()) peaks.push(prev); growing = false; } else if (v.length > prev.length) growing = true;
+    if (v.length < prev.length) { out.del += prev.length - v.length; run += prev.length - v.length; if (growing && prev.trim()) peaks.push(prev); growing = false; }
+    else if (v.length > prev.length) { growing = true; flushRun(); }
     prev = v;
+    endAfterQuiet();
   });
   form.addEventListener("submit", e => {
     e.preventDefault();
     const v = input.value.trim();
     if (!v || over || ending === "left") return;
-    sentTexts.push(v); add("", v, true); input.value = ""; prev = "";
+    sentTexts.push(v); input.value = ""; prev = ""; flushRun();
+    const li = add("", v, true);
+    const mark = Object.assign(document.createElement("small"), { className: "unread", textContent: readers });
+    li.append(mark);
+    const steps = Math.min(readers, READ_STEPS);
+    for (let i = 1; i <= steps; i++) later(READ_STEP_MS * i, () => { mark.textContent = Math.round(readers * (steps - i) / steps) || ""; });
     out.n++; out.at ??= Math.round(clock());
-    if (yes.test(v) && !(no && no.test(v))) {
-      ending = m.endings.yes;
-      if (m.reply) later(900, () => add(m.reply.who, m.reply.text));
-      finish(ending, 2600);
-    } else ending = m.endings.sent;
+    ending = m.endings.sent;
+    endAfterQuiet();
   });
   leave.addEventListener("click", () => { if (over) return; out.at ??= Math.round(clock()); out.first ??= out.at; ending = m.endings.left; phone.classList.add("left"); finish(ending, 600); });
   later(spec.lengthMs, () => finish(ending || (out.typed ? m.endings.typed ?? m.endings.silent : m.endings.silent), 0));

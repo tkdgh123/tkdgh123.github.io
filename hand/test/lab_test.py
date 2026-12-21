@@ -86,6 +86,12 @@ def schema(scenes):
             for v in range(m["min"], m["max"] + 1, m["step"]):
                 n = sum(1 for r in m["ranges"] if ("lt" not in r or v < r["lt"]) and ("gte" not in r or v >= r["gte"]))
                 if n != 1: w(f"slide 값 {v}에 맞는 범위 {n}개"); break
+        if s["mech"] == "type":
+            # 글 쓰기는 말의 뜻으로 판정하지 않는다(장면-쓰는-법.md)
+            for k in ("yes", "no", "reply"):
+                if k in m: w(f"type {k}: 말의 뜻으로 가르는 칸은 쓰지 않음")
+            for k in ("sent", "typed", "silent"):
+                if not m["endings"].get(k): w(f"type endings {k} 없음")
         if not (6000 <= s["lengthMs"] <= 30000): w(f"lengthMs {s['lengthMs']}")
     return bad
 
@@ -111,9 +117,9 @@ def plans(s):
         for i, x in enumerate(m["spots"]):
             P.append((f"{x['label']}", "0", [("wait", 1200), ("click", f".spot >> nth={i}")]))
     elif s["mech"] == "type":
-        yes = m.get("try_yes", "괜찮아? 무슨 일이야")
-        P += [("하겠다고 씀", "0", [("wait", 1500), ("type", yes), ("send",)]),
-              ("다른 말", "0", [("wait", 1500), ("type", m.get("try_other", "ㅋㅋ 그렇구나")), ("send",)]),
+        # 말의 뜻은 결말을 안 바꾸므로 보낸 말 하나, 고쳐 쓴 뒤 보낸 말 하나, 쓰다 만 것 하나
+        P += [("보냄", "0", [("wait", 1500), ("type", "ㅇㅋ"), ("send",)]),
+              ("지우고 보냄", "0", [("wait", 1500), ("type", "아 그게 사실은"), ("back", 6), ("type", "응 알겠어"), ("send",)]),
               ("쓰다 맒", "0", [("wait", 1500), ("type", "음 그게"), ("back", 2)])]
         if m.get("leave"): P.append(("나가기", "0", [("wait", 1500), ("click", ".leave")]))
     else:
