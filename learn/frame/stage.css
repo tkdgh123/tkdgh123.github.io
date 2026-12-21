@@ -1,6 +1,8 @@
 /* 스테이지 공부 화면. 단원 하나를 판 여러 개로 나누고, 판은 카드를 한 장씩 넘긴 뒤 퀴즈를 풀어요.
    쓰는 법: strip.css 다음에 이 파일, 맨 끝에 stage.js. 판은 <section class="stage" id="s번호" data-name="이름" data-time="추천 초" data-prize="상품">,
    카드는 그 안의 <article class="card">, 판의 마지막 챙길 것 카드는 class="card item", 퀴즈는 카드 뒤 <div class="quiz">의 <article class="q" data-answer="정답 번호">.
+   보기는 판을 열 때마다 섞여요. 1세대~4세대처럼 순서가 뜻이면 <ol class="opts" data-fixed>로 적어요. 해설에 "2번" 같은 보기 번호를 쓰지 않아요.
+   오늘의 복습은 store 안 <section class="stage" id="drill">에 판의 문제를 복사해 와서 풀어요.
    지도 칸 li의 data-stage가 판 id와 같아야 해요. 지도 칸 자리는 --c(열), --r(줄)로 손으로 정하고
    다음 칸으로 가는 길 방향은 class to-r, to-l, to-d로 적어요. 폭 720px 이하에서는 한 줄로 내려가요.
    카드와 퀴즈 하나는 360x640 폰 화면의 판 안에 스크롤 없이 들어가야 해요. 넘치면 카드를 둘로 나눠요. */
@@ -50,6 +52,15 @@ html:has(.play[open]) { overflow: hidden }
 .plan a { color: var(--light); text-underline-offset: 3px }
 .plan.got .p-day { animation: ribbon-got .7s var(--ease) }
 @keyframes ribbon-got { 0% { transform: translateX(-10px); background: var(--paper) } }
+/* 오늘의 복습 줄 */
+.hud .due { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; font: 400 14px/18px var(--pixel) }
+.hud .due[hidden] { display: none }
+.due .d-head { padding: 5px 12px 5px 22px; background: var(--sky); color: var(--ink); font-weight: 400; clip-path: var(--ribbon) }
+.due.empty .d-head { background: var(--clear) }
+.due .d-has b, .due .d-none b { color: var(--open); font-weight: 400 }
+.due.empty .d-has, .due.empty .d-go, .due:not(.empty) .d-none { display: none }
+.due .d-go { transition: transform .1s, box-shadow .1s; height: 34px; padding: 0 12px; border: var(--edge); box-shadow: 3px 3px 0 #000; background: var(--sky); color: var(--ink); font: 400 14px/1 var(--pixel); cursor: pointer }
+.due .d-go:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000 }
 .hud .hint { margin: 10px 0 0; color: var(--locked-text); font-size: 13px; line-height: 20px }
 
 /* 지도 */
@@ -274,6 +285,13 @@ html:has(.play[open]) { overflow: hidden }
 .result .shown { opacity: 1; transform: none }
 .result .total { padding-top: 6px; border-top: 3px solid var(--ink); font-size: 20px }
 .result [hidden] { display: none }
+.r-missed { padding-top: 8px; border-top: 3px solid var(--ink); font-size: 13px; line-height: 19px }
+.r-missed p { margin: 0 0 2px; font-weight: 700 }
+.r-missed ul { margin: 0; padding-left: 16px }
+
+/* 오늘의 복습: 시계와 별 없이 문제만 */
+.play.drill .clock, .play.drill .timebar, .play.drill .result .starrow { display: none }
+.play.drill .q::before { content: attr(data-from) " 판"; display: block; margin-bottom: 6px; color: #5b6478; font: 400 13px/16px var(--pixel) }
 
 /* 퀴즈 */
 .q h3 { margin: 0 0 12px; font-size: 18px; line-height: 27px; font-weight: 700 }
@@ -284,7 +302,7 @@ html:has(.play[open]) { overflow: hidden }
 .opts li { counter-increment: opt }
 .opts button { transition: background-color .15s; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 500 15px/21px var(--sans, inherit); text-align: left; cursor: pointer }
 .opts button::before { content: counter(opt); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ink); font: 400 13px/1 var(--pixel) }
-.opts button:hover { background: #fff6d6 }
+@media (hover: hover) { .opts button:hover { background: #fff6d6 } }   /* 폰은 누른 자리에 hover가 남아서 빼요 */
 .q.answered .opts button { cursor: default }
 .q.answered .opts button:hover { background: var(--paper) }
 .opts li.right button, .q.answered .opts li.right button:hover { --fill: var(--clear); font-weight: 700 }
@@ -393,6 +411,10 @@ html:has(.play[open]) { overflow: hidden }
   .timebar { left: 12px; right: 8px }
   .pips { margin: 6px 10px 8px }
   .deck { --pad: 10px }
+  /* 폰에서는 판 화면을 꽉 채우고 이전, 다음 단추를 늘 맨 아래 같은 자리에 둬요 */
+  .play { height: 100dvh }
+  .play .deck { flex: 1 1 auto }
+  .play > footer { height: calc(72px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom) }
   .deck .card, .deck .q { padding: 16px }
   .card h3 { font-size: 18px; line-height: 25px; margin-bottom: 8px }
   .card p, .card li { font-size: 15px; line-height: 23px }

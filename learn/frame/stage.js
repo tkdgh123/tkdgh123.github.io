@@ -1,6 +1,6 @@
 // 스테이지 공부 화면의 게임 규칙. 화면 글은 모두 HTML에 있고 여기서는 숫자와 상태만 바꿔요.
 // 기록은 이 브라우저 localStorage에만 둬요. 어디로도 보내지 않아요.
-//   stage:<data-unit>  이 단원에서 깬 판, 판마다 어디까지 읽었는지, 별, 받은 상품, 연 상자, 오늘 복습한 판, 열쇠로 연 판
+//   stage:<data-unit>  이 단원에서 깬 판, 판마다 어디까지 읽었는지, 별, 받은 상품, 연 상자, 오늘 복습한 판, 열쇠로 연 판, 문제마다 다음 복습 날(due)
 //   stage:game         모든 단원을 합친 경험치, 코인, 물건, 배지, 공부한 날짜
 // 판마다 추천 시간(초)은 section.stage의 data-time, 퀴즈 만점 상품은 data-prize에 손으로 적어요.
 (() => {
@@ -15,7 +15,11 @@
   const PRIZE_COINS = 10;       // 상품이 코인일 때
   const COMBO_EVERY = 5;        // 콤보 5, 10, 15...마다 그 수만큼 보너스 경험치
   const STREAK_BOOST_DAYS = 3, STREAK_BOOST = 1.5;
-  const READ_MS_PER_CHAR = 25, READ_MS_MIN = 2000, READ_MS_MAX = 7000;   // 이보다 빨리 넘기면 경험치 없음
+  const READ_MS_PER_CHAR = 60, READ_MS_MIN = 3000, READ_MS_MAX = 20000;  // 1초에 약 16자보다 빨리 넘기면 경험치 없음
+  // 오늘의 복습: 맞힌 문제는 1, 3, 7, 14, 30일 뒤에 다시 내고, 틀린 문제는 그날 바로 다시 내요
+  const REVIEW_DAYS = [1, 3, 7, 14, 30];
+  const DRILL_MAX = 10;         // 복습 한 번에 내는 문제 수
+  const XP_DRILL = 10, DRILL_MULT = 2, COIN_DRILL = 2;   // 복습에서 맞힌 문제 하나의 경험치, 복습 배율, 복습 한 번의 코인
   const SWIPE_PX = 50, KEEP_DAYS = 120, BANNER_MS = 2400, TELL_MS = 1400, CLOCK_TICK_MS = 250;
   const TIME_LOW = 0.2;         // 남은 시간이 이 비율 아래면 시간 막대가 주황
   // 움직임(밀리초)
@@ -30,7 +34,7 @@
   const load = (key, empty) => { try { return { ...empty, ...JSON.parse(localStorage.getItem(key)) }; } catch { return empty; } };
   const saveAll = () => { try { localStorage.setItem(unitKey, JSON.stringify(unit)); localStorage.setItem("stage:game", JSON.stringify(game)); } catch { /* 저장이 막힌 브라우저면 이번 방문에만 기억해요 */ } };
 
-  const unit = load(unitKey, { cleared: [], read: {}, stars: {}, prized: [], quizPaid: {}, chests: {}, reviewed: {}, keyed: [] });
+  const unit = load(unitKey, { cleared: [], read: {}, stars: {}, prized: [], quizPaid: {}, chests: {}, reviewed: {}, keyed: [], due: {} });
   const game = load("stage:game", { xp: 0, coins: 0, potions: 0, shields: 0, keys: 0, skins: ["base"], skin: "base", badges: [], chestsOpened: 0, bestCombo: 0, potionUsed: false, reviews: 0, days: [] });
   // 1판 기록(stage:xp, stage:days)이 있으면 옮겨 와요
   if (localStorage.getItem("stage:xp") && !localStorage.getItem("stage:game")) {
@@ -77,6 +81,40 @@
   const starCount = () => ids.reduce((n, id) => n + starsOf(id).filter(Boolean).length, 0);
 
   delete unit.today;   // 3판까지 쓰던 '오늘의 판' 기록
+
+  // 문제마다 이름(판:순서)과 정답 보기를 표시해 둬요. 보기를 섞어도 정답을 잃지 않아요
+  const knownQ = new Set();
+  ids.forEach((id, n) => $$(".q", document.getElementById(id)).forEach((q, k) => {
+    q.dataset.qid = id + ":" + k;
+    knownQ.add(q.dataset.qid);
+    q.dataset.from = tiles[n].querySelector(".num").textContent;
+    $$(".opts li", q)[Number(q.dataset.answer) - 1].dataset.right = "";
+    // 이 판 기록보다 먼저 깬 판의 문제는 오늘 첫 복습으로 잡아요
+    if (unit.cleared.includes(id) && !unit.due[q.dataset.qid]) unit.due[q.dataset.qid] = { box: 0, day: today, miss: false };
+  }));
+  // 1세대~4세대처럼 순서가 뜻인 보기(data-fixed)는 섞지 않아요
+  function resetQuiz(q) {
+    q.classList.remove("now", "answered");
+    const ol = $(".opts", q), lis = [...ol.children];
+    lis.forEach(o => o.classList.remove("right", "wrong", "picked"));
+    if (ol.hasAttribute("data-fixed")) return;
+    for (let i = lis.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lis[i], lis[j]] = [lis[j], lis[i]]; }
+    ol.append(...lis);
+  }
+  // 맞히면 다음 복습 간격이 한 칸 늘어요. 아직 복습할 날이 안 된 문제는 그대로 둬요. 틀리면 처음 칸으로 가서 오늘 다시 나와요
+  function grade(qid, ok) {
+    const d = unit.due[qid];
+    if (!ok) { unit.due[qid] = { box: 0, day: today, miss: true }; return; }
+    if (d && d.day > today) return;
+    const box = d ? Math.min(d.box + (d.miss ? 0 : 1), REVIEW_DAYS.length - 1) : 0;
+    unit.due[qid] = { box, day: shiftDay(today, REVIEW_DAYS[box]), miss: false };
+  }
+  // 나중에 페이지에서 빠진 문제의 기록은 버려요
+  unit.due = Object.fromEntries(Object.entries(unit.due).filter(([qid]) => knownQ.has(qid)));
+  // 오늘 낼 문제: 틀린 것 먼저, 그다음 오래 기다린 것부터
+  const qOrder = qid => { const [id, k] = qid.split(":"); return ids.indexOf(id) * 100 + Number(k); };
+  const dueList = () => Object.entries(unit.due).filter(([, d]) => d.day <= today)
+    .sort(([a, x], [b, y]) => (y.miss - x.miss) || x.day.localeCompare(y.day) || qOrder(a) - qOrder(b)).map(([qid]) => qid);
 
   // 화면 글 조각은 HTML의 <template>에 있어요. 숫자만 채워서, 정해 둔 자리의 글과 잠깐 바꿔 끼워요(위에 겹쳐 띄우지 않아요)
   const fill = (tpl, nums = []) => {
@@ -238,12 +276,14 @@
     $("[data-xp]").textContent = `${into}/${need}`;
     $$("[data-coins]").forEach(el => { el.textContent = game.coins; });
     const s = streak();
-    $("[data-streak]").textContent = s;
-    $("[data-shields]").textContent = game.shields;
+    // 연속, 방패, 물약, 열쇠는 하나라도 생기면 보여요
+    const chip = (sel, n) => { const el = $(sel); el.textContent = n; el.closest("li").hidden = n === 0; };
+    chip("[data-streak]", s);
+    chip("[data-shields]", game.shields);
+    chip("[data-potions]", game.potions);
+    chip("[data-keys]", game.keys);
     $("[data-cleared]").textContent = unit.cleared.length;
     $("[data-stars]").textContent = starCount();
-    $("[data-potions]").textContent = game.potions;
-    $("[data-keys]").textContent = game.keys;
     $(".hud .boost").hidden = s < STREAK_BOOST_DAYS;
     const x2 = ids.some(isTodayStage);
     $(".hud li.today").hidden = !x2;
@@ -281,6 +321,19 @@
     $("[data-goal-left]", planBox).textContent = left;
   }
 
+  const dueBox = $(".due");
+  function drawDue() {
+    const all = Object.values(unit.due), list = dueList();
+    dueBox.hidden = !all.length;
+    if (!all.length) return;
+    const miss = list.filter(qid => unit.due[qid].miss).length;
+    dueBox.classList.toggle("empty", !list.length);
+    $("[data-due-miss]", dueBox).textContent = miss;
+    $("[data-due-old]", dueBox).textContent = list.length - miss;
+    const next = all.map(d => d.day).filter(d => d > today).sort()[0];
+    $("[data-due-next]", dueBox).textContent = next ? `${Number(next.slice(5, 7))}/${Number(next.slice(8))}` : "";
+  }
+
   function drawMap() {
     tiles.forEach((li, i) => {
       const id = ids[i];
@@ -296,6 +349,7 @@
     });
     $(".goal").hidden = unit.cleared.length < ids.length;
     drawPlan();
+    drawDue();
     placeToken();
     drawHud();
   }
@@ -440,10 +494,10 @@
     stage = document.getElementById(id);
     cards = $$(".card", stage);
     quizzes = $$(".q", stage);
-    quizzes.forEach(q => { q.classList.remove("now", "answered"); $$(".opts li", q).forEach(o => o.classList.remove("right", "wrong", "picked")); });
+    quizzes.forEach(resetQuiz);
     const review = isReview(id);
     const reviewDone = review && unit.reviewed[id] === today;
-    run = { review, reviewDone, potion: false, combo: 0, xp: 0, bonus: 0, seen: new Set(), slowRead: new Set(), shownAt: 0,
+    run = { drill: false, missed: [], review, reviewDone, potion: false, combo: 0, xp: 0, bonus: 0, seen: new Set(), slowRead: new Set(), shownAt: 0,
       startAt: 0, readMs: 0, qi: 0, right: 0, limit: limitOf(id),
       chestAt: !review && !unit.chests[id] ? 1 + Math.floor(Math.random() * Math.max(1, cards.length - 2)) : -1, chestGot: 0 };
     deck.append(stage);
@@ -558,12 +612,38 @@
     clearInterval(clockTimer);
     tick();
     cards.forEach(c => c.classList.remove("now"));
+    enterQuiz();
+  }
+  function enterQuiz() {
     chestBtn.hidden = true;
     play.classList.add("quiz");
     makePips(quizzes.length);
     $("[data-qn]", play).textContent = quizzes.length;
     showQ(0);
   }
+
+  // 오늘의 복습: 판의 문제를 복사해 와서 문제만 풀어요. 시계와 별, 상품은 없어요
+  const drillStage = $("#drill"), drillBox = $(".quiz", drillStage);
+  function openDrill() {
+    const list = dueList().slice(0, DRILL_MAX);
+    if (!list.length) return;
+    drillBox.replaceChildren(...list.map(qid => $(`#${qid.split(":")[0]} [data-qid="${qid}"]`).cloneNode(true)));
+    stage = drillStage; cards = []; quizzes = $$(".q", drillBox);
+    quizzes.forEach(q => { q.classList.remove("hit-right", "hit-wrong"); resetQuiz(q); });
+    run = { drill: true, missed: [], review: false, reviewDone: false, potion: false, combo: 0, xp: 0, bonus: 0, seen: new Set(), slowRead: new Set(),
+      shownAt: 0, startAt: 0, readMs: 0, qi: 0, right: 0, limit: 0, chestAt: -1, chestGot: 0,
+      mult: DRILL_MULT * (streak() >= STREAK_BOOST_DAYS ? STREAK_BOOST : 1) };
+    deck.append(stage);
+    $("header h2", play).textContent = stage.dataset.name;
+    play.classList.remove("ready", "done");
+    play.classList.add("drill");
+    $("[data-run-xp]", play).textContent = 0;
+    showMult(run.mult);
+    onBtn.hidden = true; mapBtn.hidden = true;
+    if (!play.open) play.showModal();
+    enterQuiz();
+  }
+  $(".d-go", dueBox).addEventListener("click", openDrill);
   function showQ(i) {
     run.qi = i;
     quizzes.forEach((q, n) => q.classList.toggle("now", n === i));
@@ -575,8 +655,11 @@
   function answer(btn) {
     const q = btn.closest(".q");
     if (!mode("quiz") || !q.classList.contains("now") || q.classList.contains("answered")) return;
-    const opts = $$(".opts li", q), pick = opts.indexOf(btn.closest("li")) + 1, key = Number(q.dataset.answer);
+    const opts = $$(".opts li", q), pick = opts.indexOf(btn.closest("li")) + 1, key = opts.findIndex(li => li.hasAttribute("data-right")) + 1;
     const ok = pick === key;
+    grade(q.dataset.qid, ok);
+    if (!ok) run.missed.push(q);
+    saveAll();
     morph(() => {
       q.classList.add("answered");
       opts[pick - 1].classList.add("picked");
@@ -588,10 +671,13 @@
     flash(q, ok ? "hit-right" : "hit-wrong");
     if (ok) {
       run.right++;
-      const paid = unit.quizPaid[stage.id] ??= [];
       let base = 0;
-      if (!run.review && !paid.includes(run.qi)) { base = XP_QUIZ; paid.push(run.qi); }
-      else if (run.review && !run.reviewDone) base = XP_QUIZ_REVIEW;
+      if (run.drill) base = XP_DRILL;
+      else {
+        const paid = unit.quizPaid[stage.id] ??= [];
+        if (!run.review && !paid.includes(run.qi)) { base = XP_QUIZ; paid.push(run.qi); }
+        else if (run.review && !run.reviewDone) base = XP_QUIZ_REVIEW;
+      }
       const got = Math.round(base * run.mult);
       if (got) { run.xp += got; gainXp(got); bumpScore(); markDay(); saveAll(); checkBadges(); drawHud(); }
       tell("#t-right", got);
@@ -609,7 +695,7 @@
     if (mode("done") || mode("ready")) return;
     if (mode("quiz")) {
       if (!quizzes[run.qi].classList.contains("answered")) return;
-      if (run.qi < quizzes.length - 1) morph(() => showQ(run.qi + 1), 1); else morph(finish, "up");
+      if (run.qi < quizzes.length - 1) morph(() => showQ(run.qi + 1), 1); else morph(run.drill ? finishDrill : finish, "up");
       return;
     }
     score();
@@ -625,6 +711,46 @@
     if (type === "key") game.keys++;
     if (type === "coins") game.coins += PRIZE_COINS;
     if ((type === "gold" || type === "crown") && !game.skins.includes(type)) game.skins.push(type);
+  }
+
+  // 결과 줄을 차례로 보이고 경험치를 세어 올려요. 틀린 문제는 제목을 적어 둬요
+  function showResult(res) {
+    $$(".r-drill", res).forEach(el => { el.hidden = !run.drill; });
+    $$(".r-stage", res).forEach(el => { el.hidden = run.drill; });
+    const missBox = $(".r-missed", res);
+    missBox.hidden = !run.missed.length;
+    $("ul", missBox).replaceChildren(...run.missed.map(q => { const li = document.createElement("li"); li.textContent = $("h3", q).textContent; return li; }));
+    const rows = $$("dt:not([hidden]), dd:not([hidden])", res);
+    rows.forEach(el => el.classList.remove("shown"));
+    play.classList.remove("quiz");
+    play.classList.add("done");
+    const rowAt = el => 120 + Math.floor(rows.indexOf(el) / 2) * 180;
+    rows.forEach(el => setTimeout(() => el.classList.add("shown"), rowAt(el)));
+    const xpBox = $("[data-r-xp]", res);
+    if (!calm()) { xpBox.textContent = "+0"; setTimeout(() => countUp(xpBox, run.xp + run.bonus, "+"), rowAt(xpBox)); }
+    return rowAt;
+  }
+  function finishDrill() {
+    const coins = run.right ? COIN_DRILL : 0;
+    game.coins += coins;
+    markDay();
+    saveAll();
+    const res = $(".result", play);
+    $$(".r-first, .r-review, .r-chest, .r-prize", res).forEach(el => { el.hidden = true; });
+    $("[data-r-quiz]", res).textContent = run.right;
+    $("[data-r-quiz-n]", res).textContent = quizzes.length;
+    $("[data-r-mult]", res).textContent = "x" + run.mult;
+    $("[data-r-xp]", res).textContent = "+" + run.xp;
+    $("[data-r-coins]", res).textContent = "+" + coins;
+    $("[data-r-left]", res).textContent = dueList().length;
+    showResult(res);
+    setTimeout(() => confetti(res, run.right === quizzes.length ? 40 : 16), 200);
+    quizzes.forEach(q => q.classList.remove("now"));
+    mapBtn.hidden = false;
+    drawMap();
+    checkBadges();
+    drawHud();
+    mapBtn.focus();
   }
 
   let mapFx = null;   // 지도로 돌아갔을 때 반짝일 칸
@@ -666,15 +792,8 @@
     if (prize) $(".prize-name", res).textContent = prizeName(prize);
     $(".r-review", res).hidden = firstClear;
     $(".r-first", res).hidden = !firstClear;
-    const rows = $$("dt:not([hidden]), dd:not([hidden])", res);
-    rows.forEach(el => el.classList.remove("shown"));
-    play.classList.remove("quiz");
-    play.classList.add("done");
-    const rowAt = el => 120 + Math.floor(rows.indexOf(el) / 2) * 180;
-    rows.forEach(el => setTimeout(() => el.classList.add("shown"), rowAt(el)));
     // 결과 연출: 클리어 도장, 종이 조각, 새 별, 경험치 세기, 상품, 오늘 목표 달성
-    const xpBox = $("[data-r-xp]", res);
-    if (!calm()) { xpBox.textContent = "+0"; setTimeout(() => countUp(xpBox, run.xp + run.bonus, "+"), rowAt(xpBox)); }
+    const rowAt = showResult(res);
     if (firstClear) { stamp("clear"); setTimeout(() => confetti(res), 200); }
     else setTimeout(() => confetti(res, 16), 200);
     const starLis = $$(".starrow li", res);
@@ -717,11 +836,12 @@
   function leave() {
     clearInterval(clockTimer);
     if (stage) store.append(stage);
+    if (stage === drillStage) drillBox.replaceChildren();
     cards.forEach(c => c.classList.remove("now"));
     quizzes.forEach(q => q.classList.remove("now"));
     $$(".leaving", play).forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.classList.remove("leaving"); });
     stage = null; cards = []; quizzes = [];
-    play.classList.remove("ready", "done", "quiz");
+    play.classList.remove("ready", "done", "quiz", "drill");
   }
   // 다음 판으로 바로 넘어가면 콤보가 이어져요. 지도로 나가면 끊겨요
   onBtn.addEventListener("click", () => { const i = ids.indexOf(stage.id), keep = run.combo; morph(() => { leave(); drawMap(); open(tiles[i + 1]); }, 1); run.combo = keep; });
