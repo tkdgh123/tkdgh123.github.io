@@ -19,6 +19,54 @@ export function place(el, box) {
   Object.assign(el.style, { left: x + "%", top: y + "%", width: w + "%", height: h + "%" });
 }
 
+// 폰에서는 판 양옆이, 넓은 화면에서는 위아래가 화면 밖으로 잘린다.
+// 이름표가 잘리는 자리에 걸리면 보이는 쪽으로 민다
+const LABEL_MARGIN_PX = 6;
+const LABEL_GAP_PX = 4;
+const MOVE_FIT_EVERY_MS = 150;   // 그림 자리가 움직이는 동안 이름표가 서로 덮지 않게 이만큼마다 다시 맞춘다
+export function fitLabels(root) {
+  const view = root?.querySelector(".view");
+  if (!view) return;
+  const v = view.getBoundingClientRect();
+  if (!v.width) return;
+  const nudge = (s, nx, ny) => {
+    if (nx) s.style.setProperty("--nx", nx + "px");
+    if (ny) s.style.setProperty("--ny", ny + "px");
+  };
+  const placed = [];
+  const bgLabel = root.querySelector(".ph.bg > span");
+  if (bgLabel) {
+    bgLabel.style.removeProperty("--nx"); bgLabel.style.removeProperty("--ny");
+    const r = bgLabel.getBoundingClientRect();
+    const nx = Math.max(0, v.left + LABEL_MARGIN_PX - r.left), ny = Math.max(0, v.top + LABEL_MARGIN_PX - r.top);
+    nudge(bgLabel, nx, ny);
+    placed.push(new DOMRect(r.left + nx, r.top + ny, r.width, r.height));
+  }
+  const hits = r => placed.find(p => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top);
+  for (const s of root.querySelectorAll(".ph:not(.bg):not([hidden]) > span")) {
+    s.style.removeProperty("--nx"); s.style.removeProperty("--ny");
+    const r0 = s.getBoundingClientRect();
+    if (!r0.width) continue;
+    const nx = Math.max(0, v.left + LABEL_MARGIN_PX - r0.left) - Math.max(0, r0.right - (v.right - LABEL_MARGIN_PX));
+    let ny = Math.max(0, v.top + LABEL_MARGIN_PX - r0.top);
+    // 앞서 놓인 이름표와 겹치면 그 아래로 내린다
+    const at = () => new DOMRect(r0.left + nx, r0.top + ny, r0.width, r0.height);
+    for (let p, tries = 0; (p = hits(at())) && tries < 6; tries++) ny += p.bottom - at().top + LABEL_GAP_PX;
+    ny -= Math.max(0, at().bottom - (v.bottom - LABEL_MARGIN_PX));
+    nudge(s, nx, ny);
+    placed.push(at());
+  }
+}
+addEventListener("resize", () => fitLabels(document.querySelector(".lab-scene")));
+
+// 숨겨 둔 그림 자리를 보이고, 그 이름표도 화면 안으로 맞춘다
+function reveal(root, id) {
+  const el = $t(root, `.ph[data-id="${id}"]`);
+  if (!el) return;
+  el.hidden = false;
+  fitLabels(root);
+}
+
 // 그림 자리 하나. 그림 파일이 아직 없으면 회색 칸과 이름표만 남는다
 function layer(L, sceneId) {
   const el = document.createElement("div");
@@ -45,6 +93,7 @@ export function build(spec, host) {
   const board = $t(root, ".board");
   for (const L of spec.layers) board.append(layer(L, spec.id));
   host.replaceChildren(root);
+  requestAnimationFrame(() => fitLabels(root));
   return root;
 }
 
@@ -56,9 +105,9 @@ function timeline(root, events, t0) {
     timers.push(later(ev.at, () => {
       if (ev.say && sub) { sub.hidden = false; sub.querySelector("b").textContent = ev.who || ""; sub.querySelector("span").textContent = ev.say; }
       if (ev.clear && sub) sub.hidden = true;
-      if (ev.show) for (const id of [].concat(ev.show)) { const el = $t(root, `.ph[data-id="${id}"]`); if (el) el.hidden = false; }
+      if (ev.show) for (const id of [].concat(ev.show)) reveal(root, id);
       if (ev.hide) for (const id of [].concat(ev.hide)) { const el = $t(root, `.ph[data-id="${id}"]`); if (el) el.hidden = true; }
-      if (ev.move) { const el = $t(root, `.ph[data-id="${ev.move}"]`); if (el) { el.style.transition = `left ${ev.ms || 600}ms, top ${ev.ms || 600}ms`; el.style.left = ev.to[0] + "%"; el.style.top = ev.to[1] + "%"; } }
+      if (ev.move) { const el = $t(root, `.ph[data-id="${ev.move}"]`); if (el) { el.style.transition = `left ${ev.ms || 600}ms, top ${ev.ms || 600}ms`; el.style.left = ev.to[0] + "%"; el.style.top = ev.to[1] + "%"; const ms = ev.ms || 600; for (let t = MOVE_FIT_EVERY_MS; t < ms + MOVE_FIT_EVERY_MS; t += MOVE_FIT_EVERY_MS) later(t, () => fitLabels(root)); } }
     }));
   }
   return () => timers.forEach(clearTimeout);
@@ -100,7 +149,7 @@ MECH.tap = (spec, root, out, done) => {
       if (last && last !== b.ending) out.back++;
       last = b.ending; out.at = t;
       el.classList.add("lit"); later(260, () => el.classList.remove("lit"));
-      if (b.show) $t(root, `.ph[data-id="${b.show}"]`).hidden = false;
+      if (b.show) reveal(root, b.show);
       if (b.say) say(root, b.who, b.say);
       if (b.ends) finish(b.ending);
     });
@@ -108,7 +157,7 @@ MECH.tap = (spec, root, out, done) => {
   if (rivalComes(m.rival)) later(m.rival.at, () => {
     if (over || last) return;
     if (m.rival.say) say(root, m.rival.who, m.rival.say);
-    if (m.rival.show) $t(root, `.ph[data-id="${m.rival.show}"]`).hidden = false;
+    if (m.rival.show) reveal(root, m.rival.show);
     finish(m.rival.ending, m.rival.endAfterMs ?? 1400);
   });
   later(spec.lengthMs, () => finish(last || m.none, 0));
@@ -173,7 +222,7 @@ MECH.drag = (spec, root, out, done) => {
   if (rivalComes(m.rival)) later(m.rival.at, () => {
     if (over || drag) return;
     if (m.rival.say) say(root, m.rival.who, m.rival.say);
-    if (m.rival.hand) $t(root, `.ph[data-id="${m.rival.hand}"]`).hidden = false;
+    if (m.rival.hand) reveal(root, m.rival.hand);
     item.classList.add("taken");
     finish(m.rival.ending, 1400);
   });

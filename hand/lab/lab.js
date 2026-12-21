@@ -13,7 +13,7 @@ function dayMinutes(time) {
   const [h, m] = time.split(":").map(Number);
   return (h < DAY_START_HOUR ? h + 24 : h) * 60 + m;
 }
-const CAP_UP_FROM = 70;   // 네모 아래끝이 판 70%보다 아래면 설명을 네모 위에 붙인다
+const CAP_ROOM = 22;   // 설명 두 줄이 들어가는 높이(정지 화면 높이의 %)
 const MECH_NAME = { tap: "누르기", hold: "누르고 있기", drag: "끌어 놓기", pick: "고르기", type: "글 쓰기", slide: "밀어서 정하기" };
 
 const [types, ...files] = await Promise.all(["../types.json", ...SLOTS.map(([f]) => `scenes/${f}.json`)].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); })));
@@ -89,6 +89,29 @@ function randomDay() {
   return day.sort(clockOrder);
 }
 
+// 정지 화면 설명이 판 밖으로 나가면 판 안쪽으로 민다. 네모의 등장 움직임(transform)에 흔들리지 않게 offset으로 잰다
+const NOTE_MARGIN_PX = 4;
+function fitNotes() {
+  for (const note of document.querySelectorAll("#tapes .shot-note")) {
+    note.style.removeProperty("--cx"); note.style.removeProperty("--cy");
+    const box = note.parentElement, shot = box.parentElement;
+    const left = box.offsetLeft + note.offsetLeft, top = box.offsetTop + note.offsetTop;
+    const right = left + note.offsetWidth, bottom = top + note.offsetHeight;
+    let cx = Math.max(0, NOTE_MARGIN_PX - left) - Math.max(0, right - (shot.clientWidth - NOTE_MARGIN_PX));
+    let cy = Math.max(0, NOTE_MARGIN_PX - top) - Math.max(0, bottom - (shot.clientHeight - NOTE_MARGIN_PX));
+    // 왼쪽 위 장소와 시각 글을 가리면 그 아래로, 아래가 모자라면 그 오른쪽으로 비킨다
+    const ts = shot.parentElement.querySelector(".ts");
+    const tsRight = ts.offsetLeft - shot.offsetLeft + ts.offsetWidth, tsBottom = ts.offsetTop - shot.offsetTop + ts.offsetHeight;
+    if (left + cx < tsRight && top + cy < tsBottom) {
+      if (tsBottom + NOTE_MARGIN_PX + note.offsetHeight <= shot.clientHeight - NOTE_MARGIN_PX) cy = tsBottom + NOTE_MARGIN_PX - top;
+      else cx = tsRight + NOTE_MARGIN_PX - left;
+    }
+    if (cx) note.style.setProperty("--cx", cx + "px");
+    if (cy) note.style.setProperty("--cy", cy + "px");
+  }
+}
+addEventListener("resize", fitNotes);
+
 async function play(specs) {
   const day = [];
   window.__day = day;   // 자동 시험에서 읽는다
@@ -121,8 +144,11 @@ function result(day) {
     // 그림이 오기 전에는 정지 화면 설명을 빨간 네모에 붙여, 네모 안이 무엇인지 보이게 한다
     const box = li.querySelector(".box"), [x, y, w, h] = end.still.box;
     place(box, end.still.box);
-    box.querySelector(".cap").textContent = end.still.show;
-    box.classList.toggle("cap-up", y + h > CAP_UP_FROM);
+    box.querySelector(".shot-note").textContent = end.still.show;
+    // 설명 자리: 네모 아래가 비면 아래, 아니면 위, 위아래 다 좁으면 네모 안쪽 위
+    const roomBelow = 100 - (y + h) >= CAP_ROOM, roomAbove = y >= CAP_ROOM;
+    box.classList.toggle("cap-up", !roomBelow && roomAbove);
+    box.classList.toggle("cap-in", !roomBelow && !roomAbove);
     box.classList.toggle("cap-end", x + w / 2 > 50);   // 오른쪽 네모는 설명을 오른쪽 끝에 맞춰 판 밖으로 안 나가게
     li.querySelector(".where").textContent = spec.cam;
     li.querySelector(".ts time").textContent = `${spec.time}:${String(Math.min(59, Math.floor((out.first ?? out.at ?? spec.lengthMs) / 1000))).padStart(2, "0")}`;
@@ -141,6 +167,7 @@ function result(day) {
   $("erased").hidden = !erased;
   $("erasedText").textContent = erased || "";
   show("result");
+  fitNotes();
   window.scrollTo(0, 0);
   window.__result = s;
 }
