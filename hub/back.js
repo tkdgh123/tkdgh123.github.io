@@ -56,8 +56,17 @@
     return null;
   };
   let busy = false;
+  // 페이지가 아래 고정 막대 안에 단추 자리(#cu-home-slot)를 비워 두면 그 칸 가운데에 들어간다. 글 위로 뜨지 않는다
+  const slot = document.getElementById("cu-home-slot");
   const place = () => {
     busy = false;
+    if (slot && slot.offsetParent) {
+      a.classList.remove("small", "away");
+      a.style.setProperty("--lift", "0px");
+      const s = slot.getBoundingClientRect(), base = innerHeight - a.getBoundingClientRect().bottom;
+      a.style.setProperty("--lift", Math.max(0, innerHeight - s.bottom + (s.height - a.offsetHeight) / 2 - base) + "px");
+      return;
+    }
     a.style.setProperty("--lift", "0px");
     const r = a.getBoundingClientRect();
     const big = el => el.tagName === "CANVAS" && el.getBoundingClientRect().height > innerHeight * 0.5;
@@ -93,7 +102,7 @@
   addEventListener("scroll", () => {
     const y = scrollY, dy = y - lastY;
     if (Math.abs(dy) < NUDGE) return;
-    a.classList.toggle("away", NARROW.matches && dy > 0 && y > HIDE_AFTER);
+    a.classList.toggle("away", !slot && NARROW.matches && dy > 0 && y > HIDE_AFTER);
     lastY = y;
   }, { passive: true });
   addEventListener("load", later);

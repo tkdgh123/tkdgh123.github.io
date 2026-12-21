@@ -1,53 +1,60 @@
-/* 스테이지 공부 화면. 단원 하나를 판(스테이지) 여러 개로 나누고, 판은 카드를 한 장씩 넘겨요.
+/* 스테이지 공부 화면. 단원 하나를 판 여러 개로 나누고, 판은 카드를 한 장씩 넘겨요.
    쓰는 법: strip.css 다음에 이 파일, 맨 끝에 stage.js. 판은 <section class="stage" id="s번호" data-name="이름">,
    카드는 그 안의 <article class="card">, 판의 마지막 챙길 것 카드는 class="card item".
    지도 칸 li의 data-stage가 판 id와 같아야 해요. 지도 칸 자리는 --c(열), --r(줄)로 손으로 정하고
-   다음 칸으로 가는 길 방향은 class to-r, to-l, to-d로 적어요. 휴대폰 폭에서는 한 줄로 내려가요. */
+   다음 칸으로 가는 길 방향은 class to-r, to-l, to-d로 적어요. 폭 720px 이하에서는 한 줄로 내려가요.
+   카드 하나는 360x640 폰 화면의 판 안에 스크롤 없이 들어가야 해요. 넘치면 카드를 둘로 나눠요. */
 :root {
   --board: #1c2333;        /* 지도 바탕 */
   --board-dot: #2a3347;    /* 지도 격자 점 */
+  --bar: #11151f;          /* 아래 게임 막대 */
   --ink: #111318;          /* 굵은 테두리와 그림자 */
-  --open: #ffcf3d;         /* 지금 열린 판 */
+  --open: #ffcf3d;         /* 지금 열린 판, 강조 */
   --clear: #4fbf7f;        /* 깬 판 */
+  --boost: #ff7a45;        /* 배율, 오늘의 판 */
   --locked: #353d50;       /* 잠긴 판 */
   --locked-text: #8a93a6;
+  --light: #f2f4f7;
   --paper: #ffffff;
   --pixel: "Galmuri11", "Galmuri14", var(--mono);
   --edge: 3px solid var(--ink);
   --drop: 4px 4px 0 var(--ink);
+  --bar-h: 64px;
 }
 
-body.stagepage { background: var(--board); color: #f2f4f7 }
+body.stagepage { background: var(--board); color: var(--light); padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)) }
 body.stagepage .strip { background: var(--ground); color: var(--text) }
 
-/* 맨 위 계기판: 레벨, 경험치, 연속 일수, 깬 판 수 */
-.hud { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; max-width: 1040px; margin: 0 auto; padding: 28px 24px 8px }
-.hud h2 { flex: 1 1 100%; margin: 0; font: 400 26px/34px var(--pixel); letter-spacing: .02em }
-.hud h2 small { display: block; color: var(--locked-text); font-size: 14px; line-height: 20px }
-.hud dl { display: flex; align-items: center; gap: 8px; margin: 0 }
-.hud dt { color: var(--locked-text); font: 400 13px/16px var(--pixel) }
-.hud dd { margin: 0; font: 400 18px/20px var(--pixel) }
-.xp { display: flex; gap: 3px }
-.xp i { width: 14px; height: 14px; background: var(--locked); border: 2px solid var(--ink) }
-.xp i.on { background: var(--open) }
+/* 위쪽 기록 */
+.hud { max-width: 1040px; margin: 0 auto; padding: 24px 24px 4px }
+.hud h2 { margin: 0 0 12px; font: 400 26px/34px var(--pixel) }
+.hud ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none }
+.hud li { padding: 6px 10px; border: 2px solid var(--ink); background: var(--locked); font: 400 14px/18px var(--pixel) }
+.hud li b { color: var(--open); font-weight: 400 }
+.hud li.today { background: var(--boost); color: var(--ink) }
+.hud li.today b { color: var(--ink) }
+.hud li[hidden] { display: none }
+.hud .hint { margin: 10px 0 0; color: var(--locked-text); font-size: 13px; line-height: 20px }
 
 /* 지도 */
-.map { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 48px; max-width: 1040px; margin: 0 auto; padding: 32px 24px 64px; list-style: none;
+.map { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px 48px; max-width: 1040px; margin: 0 auto; padding: 44px 24px 40px; list-style: none;
   background-image: radial-gradient(var(--board-dot) 1.5px, transparent 1.5px); background-size: 16px 16px }
 .map li { position: relative; grid-column: var(--c); grid-row: var(--r) }
-.map button { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 112px; padding: 12px 14px; border: var(--edge); box-shadow: var(--drop); background: var(--locked); color: var(--locked-text); text-align: left; cursor: not-allowed }
-.map .num { font: 400 22px/24px var(--pixel) }
+.map button { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 108px; padding: 12px 14px; border: var(--edge); box-shadow: var(--drop); background: var(--locked); color: var(--locked-text); text-align: left; cursor: not-allowed }
+.map .num { align-self: flex-start; font: 400 22px/24px var(--pixel) }
 .map .name { font-weight: 600; font-size: 15px; line-height: 21px }
 .map .tag { margin-top: auto; font: 400 12px/14px var(--pixel) }
 .map .tag::before { content: "잠김" }
+.map li.keyable .tag::before { content: "열쇠로 열기" }
 .map li.open .tag::before { content: "도전" }
 .map li.clear .tag::before { content: "클리어" }
+.map li.today .tag::after { content: "오늘 x2"; margin-left: 8px; padding: 1px 5px; background: var(--boost); color: var(--ink) }
+.map li.keyable button { color: var(--open); cursor: pointer }
 .map li.open button { background: var(--open); color: var(--ink); cursor: pointer }
 .map li.clear button { background: var(--clear); color: var(--ink); cursor: pointer }
-.map li.open button:hover, .map li.clear button:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink) }
-.map li.open button:active, .map li.clear button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink) }
+.map li.open button:hover, .map li.clear button:hover, .map li.keyable button:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink) }
+.map li button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink) }
 
-/* 판 사이 길. 깬 판에서 나가는 길만 채워요 */
 .map li::after { content: ""; position: absolute; background: repeating-linear-gradient(90deg, var(--locked-text) 0 8px, transparent 8px 14px) }
 .map li.to-r::after { top: 50%; left: 100%; width: 48px; height: 4px }
 .map li.to-l::after { top: 50%; right: 100%; width: 48px; height: 4px }
@@ -55,90 +62,201 @@ body.stagepage .strip { background: var(--ground); color: var(--text) }
 .map li.clear::after { background: var(--clear) }
 .map li:last-child::after { display: none }
 
-.goal { max-width: 1040px; margin: 0 auto; padding: 0 24px 64px }
-.goal div { padding: 20px 24px; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
+/* 지도의 말: 데스크톱은 지금 도전할 판 위 틈에, 폰은 판 왼쪽 빈 자리에 서요 */
+.token { position: absolute; z-index: 2; display: grid; place-items: center; width: 30px; height: 26px; border: 3px solid var(--ink); background: var(--open); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); font: 400 14px/1 var(--pixel); pointer-events: none;
+  transition: left .45s cubic-bezier(.3, 1.4, .5, 1), top .45s cubic-bezier(.3, 1.4, .5, 1) }
+.token::before { content: "나" }
+.token.skin-diamond { background: #ff5d73 }
+.token.skin-round { background: #4aa3ff; border-radius: 13px }
+.token.skin-stripe { background: repeating-linear-gradient(135deg, var(--clear) 0 4px, #fff 4px 7px) }
+
+.goal { max-width: 1040px; margin: 0 auto; padding: 0 24px 40px }
+.goal > div { padding: 20px 24px; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
 .goal h3 { margin: 0 0 6px; font: 400 20px/28px var(--pixel) }
 .goal p { margin: 0 0 12px; font-size: 15px; line-height: 24px }
 .goal a { display: inline-block; margin: 0 18px 6px 0; color: var(--hue); font-weight: 600 }
 .goal[hidden] { display: none }
 
+/* 아래 게임 막대. 왼쪽 칸(#cu-home-slot)은 창업실 단추 자리라 비워 둬요 */
+.gamebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; align-items: center; gap: 10px; height: calc(var(--bar-h) + env(safe-area-inset-bottom)); padding: 0 16px env(safe-area-inset-bottom) 0; border-top: var(--edge); background: var(--bar) }
+#cu-home-slot { flex: none; align-self: stretch; width: 112px }
+.gamebar .lv { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; overflow: hidden; font: 400 15px/18px var(--pixel) }
+.gamebar .lv b { flex: none; color: var(--open); font-weight: 400 }
+.xp { display: flex; gap: 3px; flex: 1; max-width: 260px; min-width: 24px }
+.xp i { flex: 1; height: 14px; background: var(--locked); border: 2px solid var(--ink); transition: background-color .3s }
+.xp i.on { background: var(--open) }
+.gamebar .xpnum { flex: none; color: var(--locked-text); font-size: 13px }
+.coin { flex: none; display: flex; align-items: center; gap: 6px; font: 400 16px/18px var(--pixel) }
+.gamebar .coin { color: var(--open) }
+.coinmark { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; background: var(--open); box-shadow: inset -3px -3px 0 #d9a514 }
+.gamebar button, .sheet .buy, .start .row button { height: 42px; padding: 0 14px; border: var(--edge); box-shadow: 3px 3px 0 #000; background: var(--light); color: var(--ink); font: 400 15px/1 var(--pixel); cursor: pointer }
+.gamebar button:active, .sheet .buy:active, .start .row button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000 }
+
+/* 상점, 배지 창 */
+.sheet { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); margin: auto; padding: 0; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
+.sheet::backdrop { background: rgba(17, 19, 24, .8) }
+.sheet header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-bottom: var(--edge); background: var(--open) }
+.sheet h2 { margin: 0; font: 400 20px/24px var(--pixel) }
+.sheet header .coin { margin-left: auto }
+.sheet .x { flex: none; width: 36px; height: 36px; padding: 0; border: var(--edge); background: var(--paper); font: 400 16px/1 var(--pixel); cursor: pointer }
+.sheet header .x:first-of-type:last-child { margin-left: auto }
+.sheet ul { margin: 0; padding: 4px 16px 12px; list-style: none }
+.sheet li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border) }
+.sheet li:last-child { border-bottom: 0 }
+.sheet li h3 { margin: 0; font-size: 16px; line-height: 22px }
+.sheet li p { grid-column: 1; margin: 0; color: var(--muted); font-size: 14px; line-height: 20px }
+.sheet li .buy { grid-row: 1 / span 2; grid-column: 2; min-width: 92px; background: var(--open) }
+.sheet li .buy:disabled { background: var(--raised); color: var(--muted); box-shadow: none; cursor: default }
+.sheet .have { margin-left: 6px; color: var(--hue); font: 400 13px/18px var(--pixel) }
+/* 단추 글 셋(값, 쓰기, 쓰는 중)은 HTML에 두고 상태로 하나만 보여요 */
+.buy .owned, .buy .using, .sheet li.owned .buy .price, .sheet li.using .buy .price, .sheet li.using .buy .owned { display: none }
+.sheet li.owned .buy .owned, .sheet li.using .buy .using { display: inline }
+.badges ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px }
+.badges li { grid-template-columns: 32px 1fr; align-items: start; align-content: start; border-bottom: 1px solid var(--border) }
+.badges li:last-child { border-bottom: 1px solid var(--border) }
+.badges li::before { content: ""; grid-row: 1 / span 2; width: 24px; height: 26px; background: var(--raised); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%) }
+.badges li.got::before { background: var(--boost) }
+.badges li:not(.got) h3 { color: var(--muted) }
+.badges li p { grid-column: 2 }
+
 /* 판 화면 */
-.play { width: min(720px, 100vw); max-width: 100vw; height: min(820px, 100dvh); max-height: 100dvh; margin: auto; padding: 0; border: 0; background: transparent; color: var(--text); overflow: visible }
+.play { width: min(720px, 100vw); max-width: 100vw; height: min(840px, 100dvh); max-height: 100dvh; margin: auto; padding: 0; border: 0; background: transparent; color: var(--text); overflow: hidden }
 .play::backdrop { background: var(--board) }
 .play[open] { display: flex; flex-direction: column }
-.play header { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; color: #f2f4f7 }
-.play header h2 { flex: 1; min-width: 0; margin: 0; font: 400 17px/22px var(--pixel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.play .close { width: 36px; height: 36px; padding: 0; border: 2px solid #f2f4f7; background: transparent; color: #f2f4f7; font: 400 18px/1 var(--pixel); cursor: pointer }
-.pips { display: flex; gap: 4px; padding: 0 16px 14px }
-.pips i { flex: 1; height: 8px; background: var(--locked); border: 2px solid var(--ink) }
+.play > header { flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px 0 16px; color: var(--light) }
+.play > header h2 { flex: 1; min-width: 0; margin: 0; font: 400 16px/20px var(--pixel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.chips { display: flex; gap: 4px; flex: none }
+.chips span { padding: 3px 6px; border: 2px solid var(--ink); background: var(--boost); color: var(--ink); font: 400 12px/14px var(--pixel) }
+.chips span[hidden] { display: none }
+.play .close { flex: none; width: 36px; height: 36px; padding: 0; border: 2px solid var(--light); background: transparent; color: var(--light); font: 400 16px/1 var(--pixel); cursor: pointer }
+.pips { flex: none; display: flex; gap: 3px; height: 8px; margin: 0 16px 10px }
+.pips i { flex: 1; background: var(--locked) }
 .pips i.seen { background: var(--clear) }
 .pips i.now { background: var(--open) }
-.deck { flex: 1; min-height: 0; padding: 0 16px }
+.deck { position: relative; flex: 1; min-height: 0; padding: 0 16px }
 .deck .stage { height: 100% }
 .deck .stage > h2 { display: none }
-.deck .card { height: 100%; overflow-y: auto; padding: 24px 26px 28px; border: var(--edge); box-shadow: var(--drop); background: var(--paper) }
+.deck .card { height: 100%; overflow: hidden; padding: 22px 24px; border: var(--edge); box-shadow: var(--drop); background: var(--paper) }
 .deck .card:not(.now) { display: none }
-.play footer { display: flex; justify-content: space-between; gap: 12px; padding: 16px }
-.play footer button { min-width: 120px; height: 48px; padding: 0 20px; border: var(--edge); box-shadow: var(--drop); font: 400 16px/1 var(--pixel); cursor: pointer }
-.play .prev { background: var(--raised) }
+.play > footer { flex: none; display: flex; align-items: center; gap: 10px; height: 72px; padding: 0 16px }
+.play > footer > button { flex: none; min-width: 110px; height: 48px; padding: 0 18px; border: var(--edge); box-shadow: var(--drop); font: 400 16px/1 var(--pixel); cursor: pointer }
+.play .prev, .play .tomap { background: var(--raised) }
 .play .next, .play .onward { margin-left: auto; background: var(--open) }
-.play footer button[hidden] { display: none }
+.play > footer > button[hidden], .play .chest[hidden] { display: none }
 .play .prev:disabled { visibility: hidden }
-.play footer button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink) }
+.play > footer > button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink) }
+.play .mid { flex: 1; min-width: 0; display: flex; justify-content: center; color: var(--light); font: 400 14px/18px var(--pixel); text-align: center }
+.play .mid .combo[hidden] { display: none }
+.play .chest { height: 44px; padding: 0 12px; border: var(--edge); box-shadow: 3px 3px 0 var(--ink); background: var(--boost); color: var(--ink); font: 400 15px/1 var(--pixel); cursor: pointer }
 
-/* 카드 안 글 */
-.card h3 { margin: 0 0 14px; font-size: 21px; line-height: 30px; font-weight: 700 }
-.card p, .card li { font-size: 16px; line-height: 27px }
-.card p { margin: 0 0 12px }
-.card ul, .card ol { margin: 0 0 12px; padding-left: 22px }
+/* 시작 화면과 결과 화면은 판 화면 안에서 카드 자리를 번갈아 써요 */
+.start, .result { display: none; flex-direction: column; justify-content: center; gap: 14px; height: 100%; padding: 24px; border: var(--edge); box-shadow: var(--drop); color: var(--ink) }
+.start { background: var(--open) }
+.result { background: var(--clear) }
+.play.ready .start, .play.done .result { display: flex }
+.play.ready .deck .stage, .play.done .deck .stage, .play.ready .pips, .play.ready > footer, .play.done .prev, .play.done .next, .play.done .mid { display: none }
+.start strong, .result strong { font: 400 30px/38px var(--pixel) }
+.start .s-name { font: 400 22px/30px var(--pixel) }
+.start .chips { flex-wrap: wrap }
+.start .chips span { font-size: 14px; padding: 4px 8px }
+.start p { margin: 0; font-size: 16px; line-height: 25px }
+.start .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px }
+.start .row button.go { background: var(--ink); color: var(--open) }
+.start .row button[hidden] { display: none }
+.result dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; font: 400 17px/22px var(--pixel) }
+.result dt, .result dd { margin: 0; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s }
+.result dd { text-align: right }
+.result .shown { opacity: 1; transform: none }
+.result .total { padding-top: 8px; border-top: 3px solid var(--ink); font-size: 21px }
+.result [hidden] { display: none }
+
+/* 카드 안 글: 360x640에서 카드 하나가 한 화면에 들어가는 크기 */
+.card h3 { margin: 0 0 12px; font-size: 20px; line-height: 28px; font-weight: 700 }
+.card p, .card li { font-size: 16px; line-height: 26px }
+.card p { margin: 0 0 10px }
+.card ul, .card ol { margin: 0 0 10px; padding-left: 22px }
 .card b { background: linear-gradient(transparent 60%, #ffe58a 60%) }
 .card code { padding: 1px 4px; background: var(--raised); font: 400 14px/20px var(--mono) }
-.card pre { margin: 0 0 14px; padding: 12px 14px; overflow-x: auto; background: #161a22; color: #e8ebf0; font: 400 13.5px/21px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere }
+.card pre { margin: 0 0 12px; padding: 10px 12px; background: #161a22; color: #e8ebf0; font: 400 13.5px/20px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere }
 .card pre code { padding: 0; background: none; font: inherit }
 .card pre .out { color: #9fe0b5 }
-.card table { width: 100%; margin: 0 0 14px; border-collapse: collapse; font-size: 14.5px; line-height: 21px }
-.card th, .card td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere }
+.card table { width: 100%; margin: 0 0 12px; border-collapse: collapse; font-size: 14.5px; line-height: 20px }
+.card th, .card td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: break-word }
 .card thead th { border-bottom: 2px solid var(--ink); font-weight: 700 }
-.card tbody th { font-weight: 600; white-space: nowrap }
-.card .wide { overflow-x: auto }
-.card svg { display: block; width: 100%; height: auto; margin: 0 0 12px }
+.card tbody th { font-weight: 600 }
+.card svg { display: block; width: 100%; max-height: 190px; height: auto; margin: 0 0 10px }
 .card.item { background: var(--open) }
-.card.item h3::before { content: "챙길 것"; display: block; margin-bottom: 6px; font: 400 14px/18px var(--pixel) }
+.card.item h3::before { content: "챙길 것"; display: block; margin-bottom: 4px; font: 400 14px/18px var(--pixel) }
 .card.item b { background: none }
 
-/* 판을 깬 화면 */
-.cleared { display: none; flex-direction: column; justify-content: center; align-items: center; gap: 10px; height: 100%; border: var(--edge); box-shadow: var(--drop); background: var(--clear); color: var(--ink); text-align: center }
-.play.done .cleared { display: flex }
-.play.done .deck .stage { display: none }
-.cleared strong { font: 400 36px/44px var(--pixel) }
-.cleared p { margin: 0; font: 400 18px/26px var(--pixel) }
+/* 알림 자리: .noting이 붙은 동안 원래 글 대신 .note를 보여요 */
+.note { display: none }
+.noting > .note { display: block; flex: 1; min-width: 0; color: var(--open); font: 400 15px/20px var(--pixel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.play > header.noting h2, .gamebar.noting .lv, .play .mid.noting > :not(.note) { display: none }
+.play .mid .note { text-align: center }
+.play .score { flex: none; min-width: 46px; padding: 3px 6px; border: 2px solid var(--open); color: var(--open); font: 400 14px/16px var(--pixel); text-align: center }
+.play .score.bump { animation: bump .35s ease-out }
+@keyframes bump { from { background: var(--open); color: var(--ink) } to { background: transparent; color: var(--open) } }
+.play .mult { flex: none; padding: 3px 6px; background: var(--boost); color: var(--ink); font: 400 14px/16px var(--pixel) }
 
 /* 자바스크립트가 없으면 판을 차례로 이어 읽어요 */
 .store .stage { max-width: 720px; margin: 0 auto 48px; padding: 0 16px }
-.store .stage > h2 { color: #f2f4f7; font: 400 20px/28px var(--pixel) }
-.store .card { margin-bottom: 16px; padding: 24px 26px; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
+.store .stage > h2 { color: var(--light); font: 400 20px/28px var(--pixel) }
+.store .card { margin-bottom: 16px; padding: 22px 24px; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
 .js .store { display: none }
+.gamebar, .token { display: none }
+.js .gamebar { display: flex }
+.js .token:not([hidden]) { display: grid }
 
 @media (max-width: 720px) {
-  .hud { padding: 20px 16px 4px }
+  .hud { padding: 18px 16px 4px }
   .hud h2 { font-size: 21px; line-height: 28px }
-  .map { grid-template-columns: 1fr; gap: 28px; padding: 24px 16px 48px }
+  .hud li { font-size: 13px; padding: 5px 8px }
+  .map { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 32px }
   .map li { grid-column: 1; grid-row: auto }
-  .map button { min-height: 0; flex-direction: row; align-items: baseline; gap: 12px }
+  .map button { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 14px 12px 50px }
   .map .tag { margin: 0 0 0 auto; white-space: nowrap }
-  .map li.to-r::after, .map li.to-l::after, .map li.to-d::after { top: 100%; left: 28px; right: auto; width: 4px; height: 28px; background: repeating-linear-gradient(180deg, var(--locked-text) 0 8px, transparent 8px 14px) }
+  .map li.to-r::after, .map li.to-l::after, .map li.to-d::after { top: 100%; left: 24px; right: auto; width: 4px; height: 24px; background: repeating-linear-gradient(180deg, var(--locked-text) 0 8px, transparent 8px 14px) }
   .map li.clear::after { background: var(--clear) }
-  .goal { padding: 0 16px 48px }
+  .goal { padding: 0 16px 32px }
+  .gamebar { gap: 8px; padding-right: 10px }
+  #cu-home-slot { width: 100px }
+  .gamebar button { padding: 0 10px }
+  .play > header { height: 46px; padding: 0 8px 0 12px }
+  .pips { margin: 0 10px 8px }
   .deck { padding: 0 10px }
-  .deck .card { padding: 20px 18px 24px }
-  .card h3 { font-size: 19px; line-height: 27px }
-  .card p, .card li { font-size: 15.5px; line-height: 26px }
-  .card pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 19px }
-  .card tbody th { white-space: normal }
-  .card table { font-size: 14px }
-  .play footer { padding: 12px 10px calc(12px + env(safe-area-inset-bottom)) }
-  .play footer button { min-width: 100px }
+  .deck .card { padding: 16px }
+  .card h3 { font-size: 18px; line-height: 25px; margin-bottom: 8px }
+  .card p, .card li { font-size: 15px; line-height: 23px }
+  .card p { margin-bottom: 8px }
+  .card pre { font-size: 12px; line-height: 17px; padding: 8px 10px; margin-bottom: 10px }
+  .card table { font-size: 13px; line-height: 18px }
+  .card th, .card td { padding: 5px }
+  .play > footer { height: 64px; padding: 0 10px }
+  .play > footer > button { min-width: 84px; height: 46px; padding: 0 12px }
+  .start, .result { padding: 18px }
+}
+@media (max-width: 400px) {
+  .gamebar { gap: 6px; padding-right: 8px }
+  #cu-home-slot { width: 92px }
+  .gamebar .xpnum { display: none }
+  .gamebar .lv { font-size: 14px; gap: 6px }
+  .gamebar button { padding: 0 8px; font-size: 14px }
+  .gamebar .coin { gap: 4px; font-size: 15px }
+  .xp { gap: 0; height: 14px; border: 2px solid var(--ink); background: var(--locked) }
+  .xp i { height: 100%; border: 0 }
+}
+@media (max-width: 720px) {
+  .sheet header { padding: 10px 10px 10px 14px }
+  .sheet ul { padding: 0 14px 8px }
+  .sheet li { padding: 8px 0 }
+  .sheet li h3 { font-size: 15px; line-height: 20px }
+  .sheet li p { font-size: 13px; line-height: 18px }
+  .sheet li .buy { min-width: 78px; height: 38px; padding: 0 8px; font-size: 14px }
+  .badges ul { gap: 0 10px }
 }
 @media (prefers-reduced-motion: reduce) {
-  .map button:hover, .map button:active, .play footer button:active { transform: none }
+  .map button:hover, .map li button:active { transform: none }
+  .token, .result dt, .result dd { transition: none }
+  .play .score.bump { animation: none }
 }
