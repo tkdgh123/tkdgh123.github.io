@@ -20,6 +20,9 @@
   --edge: 3px solid var(--ink);
   --drop: 4px 4px 0 var(--ink);
   --bar-h: 64px;
+  --sky: #4aa3ff;          /* 종이 조각 한 색 */
+  --ease: cubic-bezier(.2, .8, .3, 1);
+  --ribbon: polygon(0 0, 100% 0, 100% 100%, 0 100%, 9px 50%);   /* 공부 차례 책갈피 모양 */
   --star: polygon(50% 0, 63% 35%, 100% 38%, 71% 61%, 81% 100%, 50% 78%, 19% 100%, 29% 61%, 0 38%, 37% 35%);
 }
 
@@ -37,13 +40,24 @@ html:has(.play[open]) { overflow: hidden }
 .hud li.today { background: var(--boost); color: var(--ink) }
 .hud li.today b { color: var(--ink) }
 .hud li[hidden] { display: none }
+/* 오늘 목표: 공부 차례의 하루 분량(지도 칸 책갈피)까지 남은 판 */
+.hud .plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 0; font: 400 14px/18px var(--pixel) }
+.plan .p-day { padding: 5px 12px 5px 22px; background: var(--boost); color: var(--ink); font-weight: 400; clip-path: var(--ribbon) }
+.plan.done .p-day { background: var(--clear) }
+.plan:not(.today) .p-today, .plan.today .p-date, .plan.done .p-left, .plan:not(.done) .p-done { display: none }
+.plan .p-left b { color: var(--open); font-weight: 400 }
+.plan .p-done { color: var(--clear) }
+.plan a { color: var(--light); text-underline-offset: 3px }
+.plan.got .p-day { animation: ribbon-got .7s var(--ease) }
+@keyframes ribbon-got { 0% { transform: translateX(-10px); background: var(--paper) } }
 .hud .hint { margin: 10px 0 0; color: var(--locked-text); font-size: 13px; line-height: 20px }
 
 /* 지도 */
 .map { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px 40px; max-width: 1040px; margin: 0 auto; padding: 40px 24px 36px; list-style: none;
   background-image: radial-gradient(var(--board-dot) 1.5px, transparent 1.5px); background-size: 16px 16px }
 .map li { position: relative; grid-column: var(--c); grid-row: var(--r) }
-.map button { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "num stars" "name name" "tag limit"; align-items: center; gap: 4px 8px; width: 100%; height: 100%; padding: 10px 12px; border: var(--edge); box-shadow: var(--drop); background: var(--locked); color: var(--locked-text); text-align: left; cursor: not-allowed }
+.map button { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "num stars" "name name" "tag limit"; align-items: center; gap: 4px 8px; width: 100%; height: 100%; padding: 10px 12px; border: var(--edge); box-shadow: var(--drop); background: var(--locked); color: var(--locked-text); text-align: left; cursor: not-allowed;
+  transition: transform .15s ease-out, box-shadow .15s ease-out, background-color .3s, color .3s }
 .map .num { grid-area: num; font: 400 20px/22px var(--pixel) }
 .map .name { grid-area: name; align-self: start; font-weight: 600; font-size: 15px; line-height: 21px }
 .map .tag { grid-area: tag; font: 400 12px/14px var(--pixel); white-space: nowrap }
@@ -71,6 +85,14 @@ html:has(.play[open]) { overflow: hidden }
 .map li.to-d::after { top: 100%; left: 50%; width: 4px; height: 36px; background: repeating-linear-gradient(180deg, var(--locked-text) 0 8px, transparent 8px 14px) }
 .map li.clear::after { background: var(--clear) }
 .map li:last-child::after { display: none }
+/* 그날 공부를 멈추는 자리: 공부 차례와 같은 책갈피 */
+.map .stop { position: absolute; top: calc(100% + 6px); right: -3px; padding: 3px 10px 3px 20px; background: var(--boost); color: var(--ink); font: 400 12px/16px var(--pixel); white-space: nowrap; clip-path: var(--ribbon) }
+.map .stop.reached { background: var(--clear) }
+/* 지도로 돌아왔을 때: 방금 깬 칸은 튀어 오르고, 새로 열린 칸은 잠김 색에서 밝아져요 */
+.map li.just button { animation: tile-clear .7s var(--ease) }
+@keyframes tile-clear { 0% { transform: translate(-5px, -5px); box-shadow: 9px 9px 0 var(--ink); background: var(--paper) } }
+.map li.fresh button { animation: tile-open .9s .3s ease-out both }
+@keyframes tile-open { 0% { background: var(--locked); color: var(--locked-text) } 45% { background: var(--paper); color: var(--ink) } }
 
 /* 지도의 말: 지금 도전할 판 위쪽 틈에 서요 */
 .token { position: absolute; z-index: 2; display: grid; place-items: center; width: 30px; height: 26px; border: 3px solid var(--ink); background: var(--open); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); font: 400 14px/1 var(--pixel); pointer-events: none;
@@ -103,7 +125,9 @@ html:has(.play[open]) { overflow: hidden }
 .goods li:last-child, .badgelist li:nth-last-child(-n+2) { border-bottom: 0 }
 .goods h3, .badgelist h3 { margin: 0; font-size: 16px; line-height: 22px }
 .goods p, .badgelist p { grid-column: 1; margin: 0; color: var(--muted); font-size: 14px; line-height: 20px }
-.goods .buy { grid-row: 1 / span 2; grid-column: 2; min-width: 92px; height: 42px; padding: 0 12px; border: var(--edge); box-shadow: 3px 3px 0 #000; background: var(--open); color: var(--ink); font: 400 15px/1 var(--pixel); cursor: pointer }
+.goods .have.got { animation: have-got .6s var(--ease) }
+@keyframes have-got { 0% { color: var(--ink); background: var(--open) } }
+.goods .buy { transition: transform .1s, box-shadow .1s; grid-row: 1 / span 2; grid-column: 2; min-width: 92px; height: 42px; padding: 0 12px; border: var(--edge); box-shadow: 3px 3px 0 #000; background: var(--open); color: var(--ink); font: 400 15px/1 var(--pixel); cursor: pointer }
 .goods .buy:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000 }
 .goods .buy:disabled { background: var(--raised); color: var(--muted); box-shadow: none; cursor: default }
 .goods .have { margin-left: 6px; color: var(--hue); font: 400 13px/18px var(--pixel) }
@@ -129,35 +153,59 @@ html:has(.play[open]) { overflow: hidden }
 .coin { flex: none; display: flex; align-items: center; gap: 6px; font: 400 16px/18px var(--pixel) }
 .gamebar .coin { color: var(--open) }
 .coinmark { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; background: var(--open); box-shadow: inset -3px -3px 0 #d9a514 }
-.gamebar .tab, .start .row button { display: inline-flex; align-items: center; height: 42px; padding: 0 14px; border: var(--edge); box-shadow: 3px 3px 0 #000; background: var(--light); color: var(--ink); font: 400 15px/1 var(--pixel); text-decoration: none; cursor: pointer }
+.gamebar .tab, .start .row button { transition: transform .1s, box-shadow .1s; display: inline-flex; align-items: center; height: 42px; padding: 0 14px; border: var(--edge); box-shadow: 3px 3px 0 #000; background: var(--light); color: var(--ink); font: 400 15px/1 var(--pixel); text-decoration: none; cursor: pointer }
 .gamebar .tab[aria-current] { background: var(--open) }
 .gamebar .tab:active, .start .row button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000 }
 
 /* 판 화면: 카드는 글 높이만큼, 단추 줄은 아래에 고정 */
 .play { width: min(720px, 100vw); max-width: 100vw; height: auto; max-height: 100dvh; margin: 0 auto auto; padding: 0; border: 0; background: transparent; color: var(--text); overflow: hidden; overscroll-behavior: contain }
 .play::backdrop { background: var(--board) }
-.play[open] { display: flex; flex-direction: column }
+.play[open] { display: flex; flex-direction: column; animation: play-in .3s var(--ease) }
+.play[open]::backdrop { animation: fade-in .3s ease-out }
+.play.closing { animation: play-out .2s ease-in forwards }
+.play.closing::backdrop { animation: fade-out .2s ease-in forwards }
+@keyframes play-in { from { opacity: 0; transform: translateY(28px) } }
+@keyframes play-out { to { opacity: 0; transform: translateY(24px) } }
+@keyframes fade-in { from { opacity: 0 } }
+@keyframes fade-out { to { opacity: 0 } }
 .play > header { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px 0 16px; color: var(--light) }
 .play > header h2 { flex: 1; min-width: 0; margin: 0; font: 400 16px/20px var(--pixel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .clock { flex: none; min-width: 40px; color: var(--light); font: 400 15px/18px var(--pixel); text-align: right; font-variant-numeric: tabular-nums }
-.clock.over { color: var(--boost) }
+.clock.over { color: var(--boost); animation: blink .5s steps(2) 4 }
+@keyframes blink { 50% { opacity: .25 } }
 .timebar { position: absolute; left: 16px; right: 12px; bottom: 0; height: 3px; background: var(--locked) }
-.timebar i { display: block; width: 100%; height: 100%; background: var(--open); transition: width .25s linear }
+.timebar i { display: block; width: 100%; height: 100%; background: var(--open); transition: width .25s linear, background-color .4s }
+.timebar i.low { background: var(--boost) }
 .chips { display: flex; gap: 4px; flex: none }
 .chips span { padding: 3px 6px; border: 2px solid var(--ink); background: var(--boost); color: var(--ink); font: 400 12px/14px var(--pixel) }
 .chips span[hidden] { display: none }
 .play .close { flex: none; width: 36px; height: 36px; padding: 0; border: 2px solid var(--light); background: transparent; color: var(--light); font: 400 16px/1 var(--pixel); cursor: pointer }
-.pips { flex: none; display: flex; gap: 3px; height: 8px; margin: 8px 16px 10px }
-.pips i { flex: 1; background: var(--locked) }
+.pips { flex: none; display: flex; gap: 3px; height: 8px; margin: 8px 16px 10px; animation: fade-in .3s ease-out }
+.pips i { flex: 1; background: var(--locked); transition: background-color .25s }
+.pips i.pop { animation: pip-pop .4s var(--ease) }
+@keyframes pip-pop { 0% { transform: scaleY(2.4); background: var(--paper) } }
+.pips i.miss { animation: pip-miss .7s steps(2) }
+@keyframes pip-miss { 0%, 70% { background: var(--boost) } }
 .pips i.seen, .pips i.right { background: var(--clear) }
 .pips i.wrong { background: var(--boost) }
 .pips i.now { background: var(--open) }
-.deck { position: relative; flex: 0 1 auto; min-height: 0; padding: 0 16px 4px; overflow: auto }
+.deck { --pad: 16px; position: relative; flex: 0 1 auto; min-height: 0; padding: 0 var(--pad) 4px; overflow: auto }
+/* 화면을 바꾸는 동안: 나가는 카드는 제자리에 겹쳐 둔 채 빠지고, 판 높이가 움직이는 동안은 스크롤 막대를 숨겨요 */
+.deck.moving { overflow: hidden }
+.deck .leaving { position: absolute; top: 0; left: var(--pad); right: var(--pad); z-index: 1; pointer-events: none }
 .deck .stage > h2 { display: none }
 .deck .card, .deck .q { padding: 20px 22px; border: var(--edge); box-shadow: var(--drop); background: var(--paper) }
 .deck .card:not(.now), .deck .q:not(.now) { display: none }
-.play > footer { flex: none; display: flex; align-items: center; gap: 10px; height: 72px; padding: 0 16px }
-.play > footer > button { flex: none; min-width: 110px; height: 48px; padding: 0 18px; border: var(--edge); box-shadow: var(--drop); font: 400 16px/1 var(--pixel); cursor: pointer }
+.deck .card.leaving, .deck .q.leaving { display: block }
+.deck .start.leaving, .deck .result.leaving { display: flex }
+.play.ready .deck .stage:has(.leaving), .play.done .deck .stage:has(.leaving) { display: block }
+/* 정답이면 카드가 살짝 들리고, 오답이면 눌려요 */
+.deck .q.hit-right { animation: q-lift .45s var(--ease) }
+@keyframes q-lift { 30% { transform: translate(-3px, -3px); box-shadow: 8px 8px 0 var(--clear) } }
+.deck .q.hit-wrong { animation: q-press .45s var(--ease) }
+@keyframes q-press { 25% { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--boost) } }
+.play > footer { flex: none; display: flex; align-items: center; gap: 10px; height: 72px; padding: 0 16px; animation: fade-in .3s ease-out }
+.play > footer > button { transition: transform .1s, box-shadow .1s, background-color .2s; animation: fade-in .25s ease-out; flex: none; min-width: 110px; height: 48px; padding: 0 18px; border: var(--edge); box-shadow: var(--drop); font: 400 16px/1 var(--pixel); cursor: pointer }
 .play .prev, .play .tomap { background: var(--raised) }
 .play .next, .play .onward { margin-left: auto; background: var(--open) }
 .play .next:disabled { background: var(--locked); color: var(--locked-text); box-shadow: none; cursor: default }
@@ -193,6 +241,9 @@ html:has(.play[open]) { overflow: hidden }
 .starrow li.got::before { background: var(--ink) }
 .result .starrow li.got::before, .start .starrow li.got::before { background: var(--ink) }
 .starrow li.new::before { background: var(--paper); animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) both }
+.result .starrow li.new:nth-child(1)::before { animation-delay: .25s }
+.result .starrow li.new:nth-child(2)::before { animation-delay: .4s }
+.result .starrow li.new:nth-child(3)::before { animation-delay: .55s }
 @keyframes pop { from { transform: scale(.2) rotate(-40deg) } to { transform: none } }
 .result dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 0; margin: 0; font: 400 16px/21px var(--pixel) }
 .result dt, .result dd { margin: 0; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s }
@@ -209,13 +260,22 @@ html:has(.play[open]) { overflow: hidden }
 .q pre code { font: inherit }
 .opts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: opt }
 .opts li { counter-increment: opt }
-.opts button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 500 15px/21px var(--sans, inherit); text-align: left; cursor: pointer }
+.opts button { transition: background-color .15s; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 500 15px/21px var(--sans, inherit); text-align: left; cursor: pointer }
 .opts button::before { content: counter(opt); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ink); font: 400 13px/1 var(--pixel) }
 .opts button:hover { background: #fff6d6 }
 .q.answered .opts button { cursor: default }
 .q.answered .opts button:hover { background: var(--paper) }
-.opts li.right button, .q.answered .opts li.right button:hover { background: var(--clear); font-weight: 700 }
-.opts li.wrong button, .q.answered .opts li.wrong button:hover { background: var(--boost) }
+.opts li.right button, .q.answered .opts li.right button:hover { --fill: var(--clear); font-weight: 700 }
+.opts li.wrong button, .q.answered .opts li.wrong button:hover { --fill: var(--boost) }
+.opts li.right button, .opts li.wrong button, .q.answered .opts li.right button:hover, .q.answered .opts li.wrong button:hover {
+  background: linear-gradient(90deg, var(--fill) 50%, var(--paper) 50%) 100% 0 / 200% 100%; animation: fill .35s ease-out forwards }
+@keyframes fill { to { background-position: 0 0 } }
+.opts li.right button::after, .opts li.wrong button::after { content: ""; flex: none; margin-left: auto; animation: mark-in .35s cubic-bezier(.3, 1.6, .5, 1) both }
+.opts li.right button::after { width: 8px; height: 15px; margin-right: 5px; border: solid var(--ink); border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg) }
+.opts li.wrong button::after { width: 14px; height: 14px; background: linear-gradient(45deg, transparent 40%, var(--ink) 40% 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, var(--ink) 40% 60%, transparent 60%) }
+@keyframes mark-in { from { scale: 2.4; opacity: 0 } }
+/* 틀렸을 때 정답 보기는 조금 늦게 차올라요 */
+.opts li.right:not(.picked) button, .opts li.right:not(.picked) button::after { animation-delay: .3s }
 .opts li.picked button::before { background: var(--ink); color: var(--paper) }
 .q .why { margin: 12px 0 0; font-size: 15px; line-height: 23px }
 .js .q:not(.answered) .why { display: none }
@@ -245,11 +305,26 @@ html:has(.play[open]) { overflow: hidden }
 .noting > .note { display: block; flex: 1; min-width: 0; color: var(--open); font: 400 15px/20px var(--pixel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .play > header.noting h2, .gamebar.noting .lv, .play .mid.noting > :not(.note) { display: none }
 .play .mid .note { text-align: center }
+.note.in, .play > header h2, .gamebar .lv, .play .mid > * { animation: note-in .25s var(--ease) }
+@keyframes note-in { from { opacity: 0; transform: translateY(6px) } }
 .play .score { flex: none; min-width: 46px; padding: 3px 6px; border: 2px solid var(--open); color: var(--open); font: 400 14px/16px var(--pixel); text-align: center }
 .play .score.bump { animation: bump .35s ease-out }
 @keyframes bump { from { background: var(--open); color: var(--ink) } to { background: transparent; color: var(--open) } }
 .play .mult { flex: none; padding: 3px 6px; background: var(--boost); color: var(--ink); font: 400 14px/16px var(--pixel) }
 .play .mult.plain { background: var(--locked); color: var(--locked-text) }
+
+/* 효과 층: 조각, 떠오르는 숫자, 도장. 누르기를 막지 않아요 */
+.fx { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none }
+.fx .bit { position: absolute; border: 2px solid var(--ink); background: var(--open) }
+.fx .bit.clear { background: var(--clear) }
+.fx .bit.boost { background: var(--boost) }
+.fx .bit.paper { background: var(--paper) }
+.fx .bit.sky { background: var(--sky) }
+.fx .pop { position: absolute; color: var(--open); font: 400 20px/1 var(--pixel); white-space: nowrap;
+  text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink) }
+.fx .stamp { position: absolute; left: 50%; top: 40%; padding: 10px 24px 12px; border: var(--edge); box-shadow: 6px 6px 0 var(--ink); background: var(--open); color: var(--ink); font: 400 36px/1.1 var(--pixel); white-space: nowrap; opacity: 0 }
+.fx .stamp[data-stamp="quiz"] { background: var(--light) }
+.fx .stamp[data-stamp="goal"] { background: var(--boost) }
 
 /* 자바스크립트가 없으면 판을 차례로 이어 읽어요 */
 .store .stage { max-width: 720px; margin: 0 auto 48px; padding: 0 16px }
@@ -295,7 +370,7 @@ html:has(.play[open]) { overflow: hidden }
   .play > header h2, .play > header.noting > .note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; line-height: 18px; white-space: normal; word-break: keep-all }
   .timebar { left: 12px; right: 8px }
   .pips { margin: 6px 10px 8px }
-  .deck { padding: 0 10px 4px }
+  .deck { --pad: 10px }
   .deck .card, .deck .q { padding: 16px }
   .card h3 { font-size: 18px; line-height: 25px; margin-bottom: 8px }
   .card p, .card li { font-size: 15px; line-height: 23px }
@@ -313,6 +388,8 @@ html:has(.play[open]) { overflow: hidden }
   .start, .result { padding: 16px; gap: 10px }
   .start strong, .result strong { font-size: 24px; line-height: 30px }
   .start p { font-size: 15px; line-height: 23px }
+  .hud .plan { font-size: 13px; gap: 6px 10px }
+  .fx .stamp { font-size: 28px; padding: 8px 18px 10px }
 }
 @media (max-width: 400px) {
   .gamebar { gap: 6px; padding-right: 8px }
@@ -325,6 +402,7 @@ html:has(.play[open]) { overflow: hidden }
   .xp i { height: 100%; border: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
+  .play, .play::backdrop, .play *, .play *::before, .play *::after, .map li button, .plan .p-day, .goods .have { animation: none !important; transition: none !important }
   .map button:hover, .map li button:active { transform: none }
   .token, .result dt, .result dd, .timebar i { transition: none }
   .play .score.bump, .starrow li.new::before { animation: none }
