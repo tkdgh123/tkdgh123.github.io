@@ -264,6 +264,13 @@
   }
   const makePips = n => pips.replaceChildren(...Array.from({ length: n }, () => document.createElement("i")));
 
+  // 배율이 1이면 보너스가 없으니 칩을 흐리게 둬요
+  function showMult(m) {
+    const chip = $(".mult", play);
+    chip.textContent = "x" + m;
+    chip.classList.toggle("plain", m === 1);
+  }
+
   function open(li) {
     const id = li.dataset.stage;
     if (!li.classList.contains("open") && !li.classList.contains("clear")) {
@@ -301,7 +308,7 @@
     play.classList.remove("done", "quiz");
     play.classList.add("ready");
     $("[data-run-xp]", play).textContent = 0;
-    $(".mult", play).textContent = "x" + multiplier();
+    showMult(multiplier());
     clockBox.textContent = clockText(run.limit);
     clockBox.classList.remove("over");
     timeFill.style.width = "100%";
@@ -342,7 +349,7 @@
     nextBtn.disabled = false;
     chestBtn.hidden = !(i === run.chestAt && !run.chestGot);
     comboBox.hidden = run.combo < 2;
-    $(".mult", play).textContent = "x" + run.mult;
+    showMult(run.mult);
     $("[data-combo]", play).textContent = run.combo;
     run.shownAt = performance.now();
   }
