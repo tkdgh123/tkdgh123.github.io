@@ -399,7 +399,7 @@ const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const loadProgress = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
 let progress = loadProgress();
-let allScenes = [], openedCount = 0, me = "", scene = null, steps = [], shownAt = 0;
+let allScenes = [], openedCount = 0, scene = null, steps = [], shownAt = 0;
 // run: 장면을 새로 열 때마다 바뀐다. 앞 장면에서 걸어 둔 타이머와 채점 응답이 새 장면을 건드리지 않게.
 // before: 이번 판을 시작하기 전 기록. 채점을 고쳐 다시 저장해도 복습 간격은 이 기록에서 센다.
 let run = 0, before = null;
@@ -409,7 +409,7 @@ let byKeys = false;
 fetch("scenes.json").then(r => r.json()).then(data => {
   const days = Math.floor((toDate(today) - toDate(START)) / DAY) + 1;
   if (days < 1) { $("meta").textContent = `첫 장면은 ${shortDate(START)}에 열려요`; $("compose").hidden = true; return; }
-  allScenes = data.scenes; me = data.me || "";
+  allScenes = data.scenes;
   openedCount = Math.min(allScenes.length, days * PER_DAY);
   const wantScene = +params.get("s"), wantDay = +params.get("d");
   let s;
@@ -476,7 +476,7 @@ function setupCard(s) {
     dt.textContent = name; dd.textContent = text;
     dl.append(dt, dd);
   };
-  row("나", `${me} ${u.me}`);
+  row("나", u.me);
   for (const [name, about] of u.people) row(name, about);
   if (u.facts && u.facts.length) {
     const dt = document.createElement("dt"), dd = document.createElement("dd"), ul = document.createElement("ul");
@@ -756,7 +756,7 @@ async function askGemini(key, s, st, text) {
 
 [상황]
 ${s.setup.when}
-나: ${me} ${s.setup.me}
+나: ${s.setup.me}
 ${s.setup.people.map(([n, a]) => `${n}: ${a}`).join("\n")}
 ${(s.setup.facts || []).join("\n")}
 
@@ -768,7 +768,7 @@ ${talk}
 [기준표]
 ${rubric}
 
-[창식이 보낸 답]
+[내가 보낸 답]
 ${text}
 
 JSON으로만 답해: {"checks":[true나 false를 기준표 순서대로], "comment":"한국어 해요체 한 문장 평"}`;
