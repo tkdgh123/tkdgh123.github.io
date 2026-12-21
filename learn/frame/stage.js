@@ -434,7 +434,7 @@
       return;
     }
     score();
-    if (at < cards.length - 1) show(at + 1); else startQuiz();
+    if (at < cards.length - 1) show(at + 1); else if (quizzes.length) startQuiz(); else { run.readMs = performance.now() - run.startAt; clearInterval(clockTimer); finish(); }
   }
   function prev() { if (!mode("done") && !mode("ready") && !mode("quiz") && at > 0) show(at - 1); }
 
@@ -456,7 +456,7 @@
     // 별과 상품
     const before = starsOf(id);
     const inTime = run.slowRead.size === cards.length && run.readMs <= run.limit * 1000;
-    const perfect = run.right === quizzes.length;
+    const perfect = quizzes.length > 0 && run.right === quizzes.length;
     unit.stars[id] = { time: before[1] || inTime, quiz: before[2] || perfect };
     const after = starsOf(id);
     const prize = perfect && !unit.prized.includes(id) ? stage.dataset.prize : null;
