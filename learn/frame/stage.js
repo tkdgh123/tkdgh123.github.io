@@ -76,15 +76,7 @@
   const starsOf = id => [unit.cleared.includes(id), !!unit.stars[id]?.time, !!unit.stars[id]?.quiz];
   const starCount = () => ids.reduce((n, id) => n + starsOf(id).filter(Boolean).length, 0);
 
-  // 오늘의 판: 그날 처음 들어왔을 때 갈 수 있는 판 가운데 날짜로 하나 골라 하루 동안 그대로 둬요. 경험치 두 배예요
-  const reachable = () => ids.filter((id, i) => unit.cleared.includes(id) || unit.keyed.includes(id) || i === 0 || unit.cleared.includes(ids[i - 1]));
-  const todayStage = () => {
-    if (unit.today?.day === today) return unit.today.id;
-    const can = reachable();
-    let h = 0; for (const c of today + document.body.dataset.unit) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    unit.today = { day: today, id: can[h % can.length] };
-    return unit.today.id;
-  };
+  delete unit.today;   // 3판까지 쓰던 '오늘의 판' 기록
 
   // 화면 글 조각은 HTML의 <template>에 있어요. 숫자만 채워서, 정해 둔 자리의 글과 잠깐 바꿔 끼워요(위에 겹쳐 띄우지 않아요)
   const fill = (tpl, nums = []) => {
@@ -253,8 +245,10 @@
     $("[data-potions]").textContent = game.potions;
     $("[data-keys]").textContent = game.keys;
     $(".hud .boost").hidden = s < STREAK_BOOST_DAYS;
-    const t = todayStage();
-    $("[data-today]").textContent = tiles[ids.indexOf(t)].querySelector(".num").textContent;
+    const x2 = ids.some(isTodayStage);
+    $(".hud li.today").hidden = !x2;
+    $(".hud li.x2day").hidden = x2 || !stops.length;
+    $("[data-x2-day]").textContent = stops.map(s => $("time", s).textContent).join(", ");
     drawShop();
     $$("#badges [data-badge]").forEach(li => li.classList.toggle("got", game.badges.includes(li.dataset.badge)));
   }
@@ -264,6 +258,18 @@
   const stopAt = s => tiles.indexOf(s.closest("li"));
   const leftTo = s => tiles.slice(0, stopAt(s) + 1).filter(li => !unit.cleared.includes(li.dataset.stage)).length;
   const goalStop = () => stops.find(s => leftTo(s) > 0) || stops[stops.length - 1];
+  // 오늘 단원 x2: 책갈피 날짜가 오늘인 하루 분량(앞 책갈피 다음 판부터 그 책갈피 판까지)은 모두 경험치 두 배예요.
+  // 날짜표에서 오늘이 다른 단원이면 이 단원에는 x2가 없어요
+  function isTodayStage(id) {
+    const i = ids.indexOf(id);
+    let from = 0;
+    for (const s of stops) {
+      const to = stopAt(s);
+      if ($("time", s).dateTime === today && i >= from && i <= to) return true;
+      from = to + 1;
+    }
+    return false;
+  }
   function drawPlan() {
     stops.forEach(s => s.classList.toggle("reached", leftTo(s) === 0));
     if (!planBox || !stops.length) return;
@@ -276,7 +282,6 @@
   }
 
   function drawMap() {
-    const t = todayStage();
     tiles.forEach((li, i) => {
       const id = ids[i];
       const clear = unit.cleared.includes(id);
@@ -284,7 +289,6 @@
       li.classList.toggle("clear", clear);
       li.classList.toggle("open", open);
       li.classList.toggle("keyable", !clear && !open && game.keys > 0);
-      li.classList.toggle("today", id === t);
       li.querySelector("button").disabled = !clear && !open && game.keys === 0;
       const got = starsOf(id);
       $$(".stars i", li).forEach((star, n) => star.classList.toggle("on", got[n]));
@@ -368,13 +372,13 @@
 
   function multiplier() {
     let m = 1;
-    if (stage.id === todayStage()) m *= 2;
+    if (isTodayStage(stage.id)) m *= 2;
     if (run.potion) m *= 2;
     if (streak() >= STREAK_BOOST_DAYS) m *= STREAK_BOOST;
     return m;
   }
   function drawChips() {
-    $$(".c-today", play).forEach(el => { el.hidden = stage.id !== todayStage(); });
+    $$(".c-today", play).forEach(el => { el.hidden = !isTodayStage(stage.id); });
     $$(".c-potion", play).forEach(el => { el.hidden = !run.potion; });
     $$(".c-streak", play).forEach(el => { el.hidden = streak() < STREAK_BOOST_DAYS; });
   }
