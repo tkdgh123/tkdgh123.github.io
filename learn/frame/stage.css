@@ -1,0 +1,144 @@
+/* 스테이지 공부 화면. 단원 하나를 판(스테이지) 여러 개로 나누고, 판은 카드를 한 장씩 넘겨요.
+   쓰는 법: strip.css 다음에 이 파일, 맨 끝에 stage.js. 판은 <section class="stage" id="s번호" data-name="이름">,
+   카드는 그 안의 <article class="card">, 판의 마지막 챙길 것 카드는 class="card item".
+   지도 칸 li의 data-stage가 판 id와 같아야 해요. 지도 칸 자리는 --c(열), --r(줄)로 손으로 정하고
+   다음 칸으로 가는 길 방향은 class to-r, to-l, to-d로 적어요. 휴대폰 폭에서는 한 줄로 내려가요. */
+:root {
+  --board: #1c2333;        /* 지도 바탕 */
+  --board-dot: #2a3347;    /* 지도 격자 점 */
+  --ink: #111318;          /* 굵은 테두리와 그림자 */
+  --open: #ffcf3d;         /* 지금 열린 판 */
+  --clear: #4fbf7f;        /* 깬 판 */
+  --locked: #353d50;       /* 잠긴 판 */
+  --locked-text: #8a93a6;
+  --paper: #ffffff;
+  --pixel: "Galmuri11", "Galmuri14", var(--mono);
+  --edge: 3px solid var(--ink);
+  --drop: 4px 4px 0 var(--ink);
+}
+
+body.stagepage { background: var(--board); color: #f2f4f7 }
+body.stagepage .strip { background: var(--ground); color: var(--text) }
+
+/* 맨 위 계기판: 레벨, 경험치, 연속 일수, 깬 판 수 */
+.hud { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; max-width: 1040px; margin: 0 auto; padding: 28px 24px 8px }
+.hud h2 { flex: 1 1 100%; margin: 0; font: 400 26px/34px var(--pixel); letter-spacing: .02em }
+.hud h2 small { display: block; color: var(--locked-text); font-size: 14px; line-height: 20px }
+.hud dl { display: flex; align-items: center; gap: 8px; margin: 0 }
+.hud dt { color: var(--locked-text); font: 400 13px/16px var(--pixel) }
+.hud dd { margin: 0; font: 400 18px/20px var(--pixel) }
+.xp { display: flex; gap: 3px }
+.xp i { width: 14px; height: 14px; background: var(--locked); border: 2px solid var(--ink) }
+.xp i.on { background: var(--open) }
+
+/* 지도 */
+.map { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 48px; max-width: 1040px; margin: 0 auto; padding: 32px 24px 64px; list-style: none;
+  background-image: radial-gradient(var(--board-dot) 1.5px, transparent 1.5px); background-size: 16px 16px }
+.map li { position: relative; grid-column: var(--c); grid-row: var(--r) }
+.map button { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 112px; padding: 12px 14px; border: var(--edge); box-shadow: var(--drop); background: var(--locked); color: var(--locked-text); text-align: left; cursor: not-allowed }
+.map .num { font: 400 22px/24px var(--pixel) }
+.map .name { font-weight: 600; font-size: 15px; line-height: 21px }
+.map .tag { margin-top: auto; font: 400 12px/14px var(--pixel) }
+.map .tag::before { content: "잠김" }
+.map li.open .tag::before { content: "도전" }
+.map li.clear .tag::before { content: "클리어" }
+.map li.open button { background: var(--open); color: var(--ink); cursor: pointer }
+.map li.clear button { background: var(--clear); color: var(--ink); cursor: pointer }
+.map li.open button:hover, .map li.clear button:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink) }
+.map li.open button:active, .map li.clear button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink) }
+
+/* 판 사이 길. 깬 판에서 나가는 길만 채워요 */
+.map li::after { content: ""; position: absolute; background: repeating-linear-gradient(90deg, var(--locked-text) 0 8px, transparent 8px 14px) }
+.map li.to-r::after { top: 50%; left: 100%; width: 48px; height: 4px }
+.map li.to-l::after { top: 50%; right: 100%; width: 48px; height: 4px }
+.map li.to-d::after { top: 100%; left: 50%; width: 4px; height: 40px; background: repeating-linear-gradient(180deg, var(--locked-text) 0 8px, transparent 8px 14px) }
+.map li.clear::after { background: var(--clear) }
+.map li:last-child::after { display: none }
+
+.goal { max-width: 1040px; margin: 0 auto; padding: 0 24px 64px }
+.goal div { padding: 20px 24px; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
+.goal h3 { margin: 0 0 6px; font: 400 20px/28px var(--pixel) }
+.goal p { margin: 0 0 12px; font-size: 15px; line-height: 24px }
+.goal a { display: inline-block; margin: 0 18px 6px 0; color: var(--hue); font-weight: 600 }
+.goal[hidden] { display: none }
+
+/* 판 화면 */
+.play { width: min(720px, 100vw); max-width: 100vw; height: min(820px, 100dvh); max-height: 100dvh; margin: auto; padding: 0; border: 0; background: transparent; color: var(--text); overflow: visible }
+.play::backdrop { background: var(--board) }
+.play[open] { display: flex; flex-direction: column }
+.play header { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; color: #f2f4f7 }
+.play header h2 { flex: 1; min-width: 0; margin: 0; font: 400 17px/22px var(--pixel); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.play .close { width: 36px; height: 36px; padding: 0; border: 2px solid #f2f4f7; background: transparent; color: #f2f4f7; font: 400 18px/1 var(--pixel); cursor: pointer }
+.pips { display: flex; gap: 4px; padding: 0 16px 14px }
+.pips i { flex: 1; height: 8px; background: var(--locked); border: 2px solid var(--ink) }
+.pips i.seen { background: var(--clear) }
+.pips i.now { background: var(--open) }
+.deck { flex: 1; min-height: 0; padding: 0 16px }
+.deck .stage { height: 100% }
+.deck .stage > h2 { display: none }
+.deck .card { height: 100%; overflow-y: auto; padding: 24px 26px 28px; border: var(--edge); box-shadow: var(--drop); background: var(--paper) }
+.deck .card:not(.now) { display: none }
+.play footer { display: flex; justify-content: space-between; gap: 12px; padding: 16px }
+.play footer button { min-width: 120px; height: 48px; padding: 0 20px; border: var(--edge); box-shadow: var(--drop); font: 400 16px/1 var(--pixel); cursor: pointer }
+.play .prev { background: var(--raised) }
+.play .next, .play .onward { margin-left: auto; background: var(--open) }
+.play footer button[hidden] { display: none }
+.play .prev:disabled { visibility: hidden }
+.play footer button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink) }
+
+/* 카드 안 글 */
+.card h3 { margin: 0 0 14px; font-size: 21px; line-height: 30px; font-weight: 700 }
+.card p, .card li { font-size: 16px; line-height: 27px }
+.card p { margin: 0 0 12px }
+.card ul, .card ol { margin: 0 0 12px; padding-left: 22px }
+.card b { background: linear-gradient(transparent 60%, #ffe58a 60%) }
+.card code { padding: 1px 4px; background: var(--raised); font: 400 14px/20px var(--mono) }
+.card pre { margin: 0 0 14px; padding: 12px 14px; overflow-x: auto; background: #161a22; color: #e8ebf0; font: 400 13.5px/21px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere }
+.card pre code { padding: 0; background: none; font: inherit }
+.card pre .out { color: #9fe0b5 }
+.card table { width: 100%; margin: 0 0 14px; border-collapse: collapse; font-size: 14.5px; line-height: 21px }
+.card th, .card td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere }
+.card thead th { border-bottom: 2px solid var(--ink); font-weight: 700 }
+.card tbody th { font-weight: 600; white-space: nowrap }
+.card .wide { overflow-x: auto }
+.card svg { display: block; width: 100%; height: auto; margin: 0 0 12px }
+.card.item { background: var(--open) }
+.card.item h3::before { content: "챙길 것"; display: block; margin-bottom: 6px; font: 400 14px/18px var(--pixel) }
+.card.item b { background: none }
+
+/* 판을 깬 화면 */
+.cleared { display: none; flex-direction: column; justify-content: center; align-items: center; gap: 10px; height: 100%; border: var(--edge); box-shadow: var(--drop); background: var(--clear); color: var(--ink); text-align: center }
+.play.done .cleared { display: flex }
+.play.done .deck .stage { display: none }
+.cleared strong { font: 400 36px/44px var(--pixel) }
+.cleared p { margin: 0; font: 400 18px/26px var(--pixel) }
+
+/* 자바스크립트가 없으면 판을 차례로 이어 읽어요 */
+.store .stage { max-width: 720px; margin: 0 auto 48px; padding: 0 16px }
+.store .stage > h2 { color: #f2f4f7; font: 400 20px/28px var(--pixel) }
+.store .card { margin-bottom: 16px; padding: 24px 26px; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
+.js .store { display: none }
+
+@media (max-width: 720px) {
+  .hud { padding: 20px 16px 4px }
+  .hud h2 { font-size: 21px; line-height: 28px }
+  .map { grid-template-columns: 1fr; gap: 28px; padding: 24px 16px 48px }
+  .map li { grid-column: 1; grid-row: auto }
+  .map button { min-height: 0; flex-direction: row; align-items: baseline; gap: 12px }
+  .map .tag { margin: 0 0 0 auto; white-space: nowrap }
+  .map li.to-r::after, .map li.to-l::after, .map li.to-d::after { top: 100%; left: 28px; right: auto; width: 4px; height: 28px; background: repeating-linear-gradient(180deg, var(--locked-text) 0 8px, transparent 8px 14px) }
+  .map li.clear::after { background: var(--clear) }
+  .goal { padding: 0 16px 48px }
+  .deck { padding: 0 10px }
+  .deck .card { padding: 20px 18px 24px }
+  .card h3 { font-size: 19px; line-height: 27px }
+  .card p, .card li { font-size: 15.5px; line-height: 26px }
+  .card pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 19px }
+  .card tbody th { white-space: normal }
+  .card table { font-size: 14px }
+  .play footer { padding: 12px 10px calc(12px + env(safe-area-inset-bottom)) }
+  .play footer button { min-width: 100px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map button:hover, .map button:active, .play footer button:active { transform: none }
+}
