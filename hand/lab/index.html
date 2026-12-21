@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>손이 먼저 장면 작업실</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+
+<!-- 장면 목록: 시간대별로 묶은 회색 장면. 하나씩 해 보거나 무작위 하루를 돌린다 -->
+<section class="screen lab-list" id="list">
+  <header class="lab-head">
+    <h1>장면 작업실</h1>
+    <p>그림을 넣기 전의 회색 장면 100개예요. 장면마다 손으로 할 일 하나, 결말 서너 개, 결과지에서 빨간 네모로 짚을 자리, 그려야 할 그림 목록이 들어 있어요. 그림 파일을 <code>lab/img/장면 이름/</code>에 넣으면 회색 칸 대신 그림이 보여요.</p>
+    <div class="lab-acts">
+      <a class="btn" href="?day">무작위 하루 해 보기</a>
+      <p class="count" id="count"></p>
+    </div>
+    <nav class="filters" id="filters" aria-label="조작 틀로 거르기">
+      <button type="button" data-mech="" class="on">전부</button>
+      <button type="button" data-mech="tap">누르기</button>
+      <button type="button" data-mech="hold">누르고 있기</button>
+      <button type="button" data-mech="drag">끌어 놓기</button>
+      <button type="button" data-mech="pick">고르기</button>
+      <button type="button" data-mech="type">글 쓰기</button>
+      <button type="button" data-mech="slide">밀어서 정하기</button>
+    </nav>
+  </header>
+  <div class="slots" id="slots"></div>
+</section>
+
+<!-- 장면이 도는 자리 -->
+<div class="clockcard" id="clockcard" hidden><i class="dot"></i><span></span></div>
+<main id="stage" hidden></main>
+
+<!-- 결과지 -->
+<section class="screen result" id="result" hidden>
+  <article class="paper noref" id="paper">
+    <header class="rhead">
+      <p class="rlabel">판독 결과 <span class="date">회색 장면</span></p>
+      <h2 class="verdict" id="rType"></h2>
+      <p class="verdict-text" id="rText"></p>
+      <p class="flag"><b>특이 사항</b> <span id="rLine"></span></p>
+    </header>
+    <ol class="tapes" id="tapes"></ol>
+    <ul class="axes" id="axes">
+      <li data-a="rush"><span>급함</span><i><b></b></i><em></em></li>
+      <li data-a="read"><span>눈치</span><i><b></b></i><em></em></li>
+      <li data-a="give"><span>양보</span><i><b></b></i><em></em></li>
+      <li data-a="hesit"><span>망설임</span><i><b></b></i><em></em></li>
+      <li data-a="quit"><span>포기</span><i><b></b></i><em></em></li>
+    </ul>
+  </article>
+  <details class="erased" id="erased" hidden>
+    <summary>쓰다가 지운 말 보기</summary>
+    <p>보내지 않은 말이에요. 이 기기 밖으로 안 나가요.</p>
+    <blockquote id="erasedText"></blockquote>
+  </details>
+  <div class="acts">
+    <a class="btn" href="?day">무작위 하루 다시</a>
+    <a class="btn line" href="./">장면 목록</a>
+  </div>
+</section>
+
+<!-- 장면 하나의 틀. engine.js build()가 복사해 시각, 머리 글, 그림 자리를 채운다 -->
+<template id="scene-tpl">
+  <section class="screen scene lab-scene">
+    <header class="cap"><time></time><span></span></header>
+    <div class="view">
+      <div class="board"></div>
+      <p class="sub" hidden><b></b> <span></span></p>
+      <div class="meter" hidden><i></i></div>
+    </div>
+    <div class="panel"></div>
+  </section>
+</template>
+
+<!-- 글 쓰기 장면의 메신저 화면 -->
+<template id="phone-tpl">
+  <div class="phone">
+    <div class="roombar"><b></b><button class="leave" type="button">나가기</button></div>
+    <ol class="msgs"></ol>
+    <form class="typebar" autocomplete="off">
+      <input type="text" enterkeyhint="send" placeholder="메시지 입력" maxlength="60" aria-label="메시지">
+      <button type="submit">보내기</button>
+    </form>
+  </div>
+</template>
+
+<!-- 밀어서 정하기 장면의 조절 칸 -->
+<template id="slide-tpl">
+  <div class="slide">
+    <label><span class="lbl"></span> <output></output><input type="range"></label>
+    <button type="button" class="act"></button>
+  </div>
+</template>
+
+<!-- 결과지 한 칸: 결말 정지 화면(그림이 없으면 회색 칸과 설명), 빨간 네모, 카메라 이름과 시각, 한 일 -->
+<template id="tape-tpl">
+  <li class="tape">
+    <figure class="still">
+      <div class="shot"><div class="ph still-ph"></div><span class="box"><span class="cap"></span></span></div>
+      <span class="ts"><span class="where"></span> <time></time></span>
+    </figure>
+    <p class="note"><b></b> <span class="did"></span></p>
+  </li>
+</template>
+
+<!-- 장면 목록 한 줄 -->
+<template id="item-tpl">
+  <li class="item">
+    <p class="it-head"><time></time> <b></b></p>
+    <p class="it-meta"><span class="mech"></span> <span class="ends"></span></p>
+    <details class="it-art"><summary>그림 <span class="n"></span>장과 요청 글</summary><ol></ol></details>
+    <p class="no-art" hidden>채팅 화면만 있어 그림이 필요 없어요</p>
+    <a class="it-play">해 보기</a>
+  </li>
+</template>
+
+<script type="module" src="lab.js"></script>
+</body>
+</html>
