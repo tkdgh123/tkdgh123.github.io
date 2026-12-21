@@ -7,6 +7,7 @@ import { runGuess } from "./guess.js";
 import * as stat from "./stat.js";
 
 const $ = id => document.getElementById(id);
+const IMG_WAIT_MS = 8000;
 // 규칙 파일을 못 받으면 시작 단추에 다시 불러 달라고 적고 멈춘다
 const [rules, types] = await Promise.all(["rules.json", "types.json"].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); })))
   .catch(e => { $("start").textContent = "불러오지 못했어요. 새로고침해 주세요"; throw e; });
@@ -16,11 +17,21 @@ const ORDER = [["elev", elev], ["chat", chat], ["chick", chick], ["rain", rain],
 const show = id => document.querySelectorAll(".screen").forEach(s => s.hidden = s.id !== id);
 
 // 소리: sound/이름.mp3. 처음엔 꺼져 있고 첫 화면에서 켤 수 있다. 파일이 없으면 조용히 넘어간다
+const SOUND_NAMES = ["button", "ding", "msg", "send", "plate", "rain", "splash", "doorlock", "doors", "depart", "ride"];
 const sounds = {};
 let soundOn = false;
+const audio = name => sounds[name] ||= Object.assign(new Audio(`sound/${name}.mp3`), { preload: "auto" });
+// 아이폰 사파리는 손으로 누른 순간에 한 번 재생해 본 소리만 나중에 혼자 재생한다. 시작 단추를 누를 때 소리를 다 깨워 둔다
+function unlockSounds() {
+  for (const name of SOUND_NAMES) {
+    const a = audio(name);
+    a.muted = true;
+    a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }, () => { a.muted = false; });
+  }
+}
 function snd(name, loopOn, { rate = 1, vol = 1 } = {}) {
   if (!soundOn) return;
-  const a = sounds[name] ||= Object.assign(new Audio(`sound/${name}.mp3`), { preload: "auto" });
+  const a = audio(name);
   if (loopOn === false) { a.pause(); return; }
   a.loop = loopOn === true;
   a.playbackRate = rate; a.volume = vol;
@@ -107,8 +118,22 @@ if (friendRec) {
   show("intro");
   tickFeeds();
   $("soundOn").addEventListener("change", e => { soundOn = e.target.checked; });
-  $("start").addEventListener("click", () => play(q.get("scene") && ORDER[+q.get("scene") - 1]?.[0]));
-  $("start").disabled = false; // 그림 파일과 규칙을 다 받기 전에는 눌러도 아무 일이 없으므로 잠가 둔다
+  // ?scene=1~5면 그 장면만(시험용, 숫자를 보내지 않음). 없는 장면 번호면 시작하지 않는다
+  const only = q.has("scene") ? ORDER[+q.get("scene") - 1]?.[0] : null;
+  $("start").addEventListener("click", () => {
+    if ($("start").disabled) return;
+    $("start").disabled = true;   // 두 번 눌러 판이 둘 도는 것을 막는다
+    if (soundOn) unlockSounds();
+    play(only);
+  }, { once: true });
+  // 장면 그림을 다 받기 전에 시작하면 장면 시계가 먼저 흘러간다. 그림을 받을 때까지(길어도 8초) 잠가 둔다
+  if (only !== undefined) {
+    const imgs = [...document.querySelectorAll(".scene img")].map(i => i.decode().catch(() => {}));
+    await Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, IMG_WAIT_MS))]);
+    $("start").disabled = false;
+  } else {
+    $("start").textContent = "없는 장면 번호예요";
+  }
 }
 
 // 첫 화면 카메라 시각이 초 단위로 흘러간다(멈춘 그림이 아니라 지금 녹화 중인 화면처럼)

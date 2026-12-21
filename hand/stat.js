@@ -7,6 +7,8 @@ const KEY = "AIzaSyDV8DhPAFyWoOHUanZ6RLLWuvZZzWB2hjg";
 const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu");
 const LIVE = location.hostname === "tkdgh123.github.io" || EMU;
 const URL0 = EMU ? "http://127.0.0.1:8080/v1/projects/changupsil-games/databases/(default)/documents" : BASE;
+// 숫자를 보내고 읽는 데 이보다 오래 걸리면 비율 없이 결과지를 둔다
+const NET_WAIT_MS = 6000;
 const DOC = "projects/changupsil-games/databases/(default)/documents/handstat/";
 
 export async function send(ch) {
@@ -15,7 +17,7 @@ export async function send(ch) {
     transform: { document: DOC + k + v, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] },
   }));
   try {
-    const r = await fetch(`${URL0}:commit?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ writes }) });
+    const r = await fetch(`${URL0}:commit?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ writes }), signal: AbortSignal.timeout(NET_WAIT_MS) });
     return r.ok;
   } catch { return false; }
 }
@@ -23,7 +25,7 @@ export async function send(ch) {
 // { e1: 12, e2: 3, ... } 또는 못 읽으면 null
 export async function read() {
   try {
-    const r = await fetch(`${URL0}/handstat?key=${KEY}&pageSize=50`);
+    const r = await fetch(`${URL0}/handstat?key=${KEY}&pageSize=50`, { signal: AbortSignal.timeout(NET_WAIT_MS) });
     if (!r.ok) return null;
     const j = await r.json(), out = {};
     for (const d of j.documents || []) out[d.name.split("/").pop()] = +(d.fields?.n?.integerValue || 0);

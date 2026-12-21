@@ -20,6 +20,12 @@ const MAX_DT = 250;
 // 키보드는 단추에 포커스를 두고 스페이스나 엔터를 누르고 있는 동안이다.
 // 장면이 끝나 off()로 거둘 때는 손을 뗀 것으로 세지 않는다(onUp을 부르지 않음)
 const HOLD_KEYS = [" ", "Enter"];
+// 지금 눌려 있는 손가락이나 마우스. 장면 시각 카드가 떠 있을 때 단추 자리를 미리 누르고 쥐고 있으면
+// 단추에는 pointerdown이 오지 않으므로, 장면이 열릴 때 이 기록으로 이미 누르고 있는지 본다
+const held = new Map();
+addEventListener("pointerdown", e => held.set(e.pointerId, { x: e.clientX, y: e.clientY }), true);
+addEventListener("pointermove", e => { if (held.has(e.pointerId)) held.set(e.pointerId, { x: e.clientX, y: e.clientY }); }, true);
+["pointerup", "pointercancel"].forEach(type => addEventListener(type, e => held.delete(e.pointerId), true));
 function holdButton(btn, onDown, onUp) {
   let down = false;
   const press = () => { if (down) return; down = true; btn.classList.add("on"); onDown(); };
@@ -30,8 +36,20 @@ function holdButton(btn, onDown, onUp) {
   const noMenu = e => e.preventDefault();
   const on = [["pointerdown", start], ["pointerup", release], ["pointercancel", release], ["keydown", keyDown], ["keyup", keyUp], ["blur", release], ["contextmenu", noMenu]];
   on.forEach(([type, f]) => btn.addEventListener(type, f));
+  // 장면이 열릴 때 이미 단추 위를 누르고 있으면 그때부터 누른 것으로 보고, 그 손을 떼면 뗀 것으로 본다
+  let early = null;
+  const r = btn.getBoundingClientRect();
+  for (const [id, pt] of held) {
+    if (pt.x >= r.left && pt.x <= r.right && pt.y >= r.top && pt.y <= r.bottom) {
+      early = e => { if (e.pointerId === id) release(); };
+      addEventListener("pointerup", early); addEventListener("pointercancel", early);
+      queueMicrotask(press);   // 장면이 시계(lp)를 다 만든 뒤에 누른다
+      break;
+    }
+  }
+  const dropEarly = () => { if (early) { removeEventListener("pointerup", early); removeEventListener("pointercancel", early); early = null; } };
   return {
-    off() { down = false; btn.classList.remove("on"); on.forEach(([type, f]) => btn.removeEventListener(type, f)); },
+    off() { down = false; btn.classList.remove("on"); dropEarly(); on.forEach(([type, f]) => btn.removeEventListener(type, f)); },
     get down() { return down; },
   };
 }
@@ -53,10 +71,11 @@ export function elev(root, rec, cfg, snd) {
       b.classList.add("lit");
       later(260, () => b.classList.remove("lit"));
       if (ended) return;
+      // 사람이 다 와서 문이 닫힌 뒤의 열림은 아무 일도 안 하므로 세지 않는다
+      if (act === "open" && closedAt !== null && t > cfg.runnerArriveAt + 400) return;
       rec.e[act]++;
       if (rec.e.kind === null) { rec.e.kind = act; rec.e.first = Math.round(t - cfg.runnerAt); } // 사람이 보이기 전에 누르면 음수
       if (act === "open") {
-        if (closedAt !== null && t > cfg.runnerArriveAt + 400) return; // 다 닫힌 뒤엔 그대로
         closedAt = null;
         goTo(1, cfg.reopenMs, t);
         holdUntil = t + cfg.reopenMs + cfg.holdOpenMs;
@@ -145,7 +164,7 @@ export function chat(root, rec, cfg, snd, notes) {
     const onSend = e => {
       e.preventDefault();
       const v = say.value.trim();
-      if (!v || ending === "done") return;
+      if (!v || ending === "done" || rec.c.left) return;   // 방을 나간 뒤에 보낸 말은 없는 것으로 본다
       const t = Math.round(lp.t());
       if (rec.c.sentAt === null) rec.c.sentAt = t;
       sentTexts.push(v);

@@ -13,10 +13,13 @@ const MOMENT = {
   r: (r, sc) => r.r.runAt ?? sc.rain.lengthMs,
   t: (r, sc) => r.t.startAt ?? sc.train.doorMaxMs,
 };
-// 결말에 따라 다른 정지 화면(index.html의 data-shot)
+// 결말에 따라 다른 정지 화면(index.html의 data-shot). 빨간 네모는 그 결말에서 손이 한 일이 보이는 곳
 const SHOT = {
-  r: r => r.r.home ? "home" : "wait",
-  t: r => r.t.boarded ? "in" : "miss",
+  e: r => r.e.kind ?? "none",
+  c: r => r.c.vol ? "vol" : r.c.sentAt !== null ? "sent" : r.c.left ? "left" : "silent",
+  k: r => r.k.ate ? "ate" : r.k.pushed ? "push" : "none",
+  r: r => r.r.home ? "home" : "stay",
+  t: r => r.t.boarded ? "in" : r.t.startAt !== null ? "miss" : "stay",
 };
 
 export function fillResult({ s, rec, scenes, counts, erased, th, friend }) {
@@ -37,7 +40,7 @@ export function fillResult({ s, rec, scenes, counts, erased, th, friend }) {
     li.classList.toggle("is-rare", r !== null && r < th.rareRatio);
     if (r !== null) anyRef = true;
     li.classList.toggle("best", k === s.best);
-    const shot = SHOT[k]?.(rec);
+    const shot = SHOT[k](rec);
     for (const el of li.querySelectorAll(".shot[data-shot]")) el.hidden = el.dataset.shot !== shot;
     const time = li.querySelector(".ts time");
     time.textContent = `${time.dataset.from}:${two(Math.min(59, Math.max(0, Math.floor(MOMENT[k](rec, scenes) / 1000))))}`;

@@ -15,6 +15,9 @@ async def scene(page, sid):
 
 async def hold(page, sel, ms):
     b = await page.locator(sel).bounding_box()
+    if b is None:   # 노트북이 바빠 장면이 먼저 끝났으면(단추가 숨음) 누를 것이 없다
+        print("    (장면이 먼저 끝나 건너뜀)", sel)
+        return
     await page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
     await page.mouse.down()
     await page.wait_for_timeout(ms)
