@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상식키우기</title>
+<meta name="description" content="하루 한 문제, 남들 다 아는데 나만 몰랐던 생활, 시사, 교양 상식">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --desk: #dfe3e6;
+    --paper: #ffffff;
+    --ink: #161616;
+    --soft: #555a60;
+    --omr: #d6336c;
+    --omr-pale: #fbe3ec;
+    --pen: #d7261e;
+    --marker: rgba(255, 128, 170, .38);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--desk); color: var(--ink);
+    font-family: Pretendard, system-ui, sans-serif;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  [hidden] { display: none !important; }
+
+  .sheet { max-width: 920px; margin: 0 auto; background: var(--paper); min-height: 100vh; padding: 22px 18px 48px; }
+  @media (min-width: 760px) {
+    .sheet { margin: 32px auto; min-height: 0; padding: 40px 48px 56px; display: grid; grid-template-columns: 1fr 200px; column-gap: 44px; }
+    .sheet > .full { grid-column: 1 / -1; }
+  }
+
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 12px; border-bottom: 3px solid var(--ink); padding-bottom: 10px; margin-bottom: 22px; }
+  .head h1 { margin: 0; font-family: Hahmlet, serif; font-size: 26px; letter-spacing: -0.03em; }
+  .head p { margin: 0; font-size: 15px; color: var(--soft); text-align: right; line-height: 1.45; }
+
+  .q { font-family: Hahmlet, serif; font-size: 19px; line-height: 1.7; margin: 0 0 6px; }
+  .qno { position: relative; display: inline-block; margin-right: 12px; font-weight: 700; }
+  /* 빨간 펜 채점: 맞으면 동그라미, 틀리면 빗금 */
+  .qno.right::after, .no.right::after, .pen.right {
+    content: ""; position: absolute; inset: -5px -8px -3px -7px;
+    border: 3px solid var(--pen); border-radius: 50%; transform: rotate(-8deg);
+  }
+  .qno.wrong::after, .no.slash::after, .pen.wrong {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 36px; margin: -19px 0 0 -2px;
+    background: var(--pen); border-radius: 2px; transform: rotate(28deg);
+  }
+  .cat { font-size: 14px; color: var(--soft); margin: 0 0 18px; }
+  .choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-family: Hahmlet, serif; font-size: 18px; line-height: 1.6; }
+  .choices li { position: relative; padding-left: 2.3em; }
+  .no { position: absolute; left: 0; top: 0; width: 1.2em; text-align: center; }
+
+  .omr { margin-top: 26px; background: var(--omr-pale); padding: 14px 16px; align-self: start; }
+  @media (min-width: 760px) { .omr { margin-top: 0; grid-column: 2; grid-row: 2 / span 2; position: sticky; top: 24px; } }
+  .omr h2 { margin: 0 0 10px; font-size: 15px; color: var(--omr); }
+  .bubbles { display: flex; gap: 10px; }
+  .bubbles button {
+    width: 40px; height: 56px; border-radius: 20px; border: 2px solid var(--omr); background: var(--paper);
+    color: var(--omr); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform .1s;
+  }
+  .bubbles button:hover { transform: scale(1.06); }
+  .bubbles button:focus-visible, .again:focus-visible, .src a:focus-visible, .table a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .bubbles button.mark { background: var(--ink); border-color: var(--ink); color: var(--ink); }
+  .bubbles button[disabled] { cursor: default; transform: none; }
+  .omr p { margin: 12px 0 0; font-size: 13.5px; color: var(--soft); line-height: 1.5; }
+
+  .answer { margin-top: 30px; }
+  .verdict { font-family: "Nanum Pen Script", cursive; font-size: 46px; line-height: 1; color: var(--pen); margin: 0 0 12px; transform: rotate(-3deg); transform-origin: left; }
+  .box { background: #f3f4f5; padding: 16px 18px; }
+  .box h3 { margin: 0 0 6px; font-size: 16px; }
+  .box p { margin: 0 0 12px; font-size: 17px; line-height: 1.7; }
+  .box p:last-child { margin-bottom: 0; }
+  mark { background: var(--marker); color: inherit; padding: 1px 2px; border-radius: 3px 6px 4px 7px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .myth b { display: inline-block; margin-right: 6px; font-size: 14px; color: var(--pen); }
+  .myth { color: #33373c; font-size: 16px !important; }
+
+  /* 출처는 시험지의 <보기> 상자처럼 */
+  .src { position: relative; margin: 30px 0 0; border: 2px solid var(--ink); padding: 20px 18px 14px; }
+  .src h3 { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); margin: 0; background: var(--paper); padding: 0 10px; font-family: Hahmlet, serif; font-size: 16px; }
+  .src ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-family: Hahmlet, serif; font-size: 16px; line-height: 1.55; }
+  .src li { display: grid; grid-template-columns: 1.8em 1fr; }
+  .src a { color: var(--ink); text-decoration: none; }
+  .src a:hover { color: var(--omr); }
+  .src a em { font-style: normal; font-family: Pretendard, sans-serif; font-size: 13px; color: var(--omr); margin-left: 6px; white-space: nowrap; }
+  .src .checked { margin: 10px 0 0; text-align: right; font-size: 13.5px; color: var(--soft); }
+
+  .again {
+    margin-top: 18px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    background: #f7f7f5; color: var(--omr); border: 2px solid var(--omr); border-radius: 3px; padding: 10px 16px;
+  }
+  .again:hover { background: var(--omr-pale); }
+
+  /* 지난 문제: 정답표 */
+  .past { margin-top: 44px; }
+  .past h2 { font-family: Hahmlet, serif; font-size: 20px; margin: 0 0 10px; }
+  .past h2 + .table { margin-bottom: 26px; }
+  .table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .table th, .table td { border-bottom: 1px solid #d5d8dc; padding: 9px 6px; text-align: left; vertical-align: top; }
+  .table thead th { border-bottom: 2px solid var(--ink); font-size: 13.5px; color: var(--soft); font-weight: 600; }
+  .table td:first-child { font-family: Hahmlet, serif; font-weight: 700; width: 2.6em; }
+  .table td.when { width: 5.4em; color: var(--soft); white-space: nowrap; }
+  .table td.mark { width: 3em; text-align: center; }
+  .pen { position: relative; display: inline-block; width: 22px; height: 22px; }
+  .pen.right { position: relative; inset: auto; display: inline-block; width: 22px; height: 22px; }
+  .pen.wrong { position: relative; display: inline-block; left: auto; top: auto; margin: 0; height: 26px; }
+  .table a { color: var(--ink); text-decoration: none; }
+  .table a:hover { color: var(--omr); }
+  .table tr.now td { background: var(--omr-pale); }
+  .table small { display: block; color: var(--soft); font-size: 13px; margin-top: 2px; }
+  @media (max-width: 520px) { .table td.when, .table th.when { display: none; } }
+
+  .answer { animation: up .3s ease-out both; }
+  @keyframes up { from { opacity: 0; transform: translateY(8px); } }
+  @media (prefers-reduced-motion: reduce) { .answer { animation: none; } }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <div class="head full">
+    <h1>상식키우기</h1>
+    <p><span id="when">오늘의 문제</span><br><span id="score"></span></p>
+  </div>
+
+  <section>
+    <p class="q" id="q"></p>
+    <p class="cat" id="cat"></p>
+    <ol class="choices" id="choices"></ol>
+  </section>
+
+  <section class="omr">
+    <h2>답안 표기란</h2>
+    <div class="bubbles" id="bubbles"></div>
+    <p>답을 표기하면 바로 채점해요.</p>
+  </section>
+
+  <section class="answer" id="answer" hidden>
+    <p class="verdict" id="verdict"></p>
+    <div class="box">
+      <h3>해설</h3>
+      <p id="explain"></p>
+      <p class="myth"><b>많이 틀리는 까닭</b><span id="myth"></span></p>
+    </div>
+    <div class="src">
+      <h3>출처</h3>
+      <ol id="src"></ol>
+      <p class="checked" id="checked"></p>
+    </div>
+    <button class="again" id="again" type="button">답 지우고 다시 풀기</button>
+  </section>
+
+  <section class="past full">
+    <div id="dueBox" hidden>
+      <h2>다시 풀 문제</h2>
+      <table class="table"><tbody id="due"></tbody></table>
+    </div>
+    <h2>지난 문제</h2>
+    <table class="table">
+      <thead><tr><th>번호</th><th class="when">날짜</th><th>문제</th><th>채점</th></tr></thead>
+      <tbody id="past"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+// 첫 문제가 나가는 날. 하루에 한 문제씩 cards.json 순서대로 열린다.
+const START = "2026-12-22";
+const STORE = "sangsik-progress";
+// 틀린 문제는 1일, 7일, 21일 뒤에 다시 풀게 한다.
+const AGAIN_DAYS = [1, 7, 21];
+const NO = ["①", "②", "③", "④"];
+const LIST_MARK = ["ㄱ.", "ㄴ.", "ㄷ.", "ㄹ."];
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const DAY = 86400000;
+const toDate = s => new Date(s + "T00:00:00");
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (s, n) => ymd(new Date(toDate(s).getTime() + n * DAY));
+const today = params.get("day") || ymd(new Date());
+const dateOf = id => addDays(START, id - 1);
+const shortDate = s => `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일`;
+const isOX = c => c.options.length === 2 && c.options[0] === "O";
+
+let progress = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
+let cards = [], opened = 0, current = null;
+
+fetch("cards.json").then(r => r.json()).then(data => {
+  cards = data.cards;
+  opened = Math.min(cards.length, Math.floor((toDate(today) - toDate(START)) / DAY) + 1);
+  if (opened < 1) { $("when").textContent = `첫 문제는 ${shortDate(START)}에 나와요`; return; }
+  const want = +params.get("d");
+  current = cards[(want >= 1 && want <= opened ? want : opened) - 1];
+  start(current);
+  $("again").onclick = () => { start(current); $("q").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  drawTables();
+});
+
+function start(c) {
+  const ox = isOX(c);
+  $("when").textContent = `${shortDate(dateOf(c.id))} 문제`;
+  drawScore();
+  $("q").innerHTML = '<span class="qno"></span>';
+  $("q").firstChild.textContent = c.id + ".";
+  $("q").append(c.q);
+  $("cat").textContent = c.cat + (ox ? ", O 또는 X로 답해요" : "");
+  $("choices").replaceChildren(...(ox ? [] : c.options.map((t, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="no"></span><span></span>';
+    li.firstChild.textContent = NO[i];
+    li.lastChild.textContent = t;
+    return li;
+  })));
+  const labels = ox ? ["O", "X"] : c.options.map((_, i) => String(i + 1));
+  $("bubbles").replaceChildren(...labels.map((t, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = t;
+    b.setAttribute("aria-label", ox ? t + " 표기" : NO[i] + "번 표기");
+    b.onclick = () => mark(c, i);
+    return b;
+  }));
+  $("answer").hidden = true;
+}
+
+function mark(c, i) {
+  const ox = isOX(c);
+  const ok = i === c.answer;
+  [...$("bubbles").children].forEach((b, j) => { b.disabled = true; b.classList.toggle("mark", j === i); });
+  $("q").firstChild.className = "qno " + (ok ? "right" : "wrong");
+  [...$("choices").children].forEach((li, j) => {
+    li.firstChild.classList.toggle("right", j === c.answer);
+    li.firstChild.classList.toggle("slash", j === i && !ok);
+  });
+  $("verdict").textContent = ok ? "맞았어요!" : `정답은 ${ox ? c.options[c.answer] : NO[c.answer]}`;
+  showExplain(c);
+  $("myth").textContent = c.myth;
+  $("src").replaceChildren(...c.src.map(([name, url], k) => {
+    const li = document.createElement("li");
+    li.innerHTML = "<span></span><a></a>";
+    li.firstChild.textContent = LIST_MARK[k] || "";
+    const a = li.lastChild;
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = name;
+    const em = document.createElement("em"); em.textContent = "원문"; a.append(em);
+    return li;
+  }));
+  $("checked").textContent = `${c.checked.slice(0, 4)}년 ${shortDate(c.checked)} 확인`;
+  $("answer").hidden = false;
+  remember(c.id, ok);
+  $("answer").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function showExplain(c) {
+  const at = c.key ? c.explain.indexOf(c.key) : -1;
+  if (at < 0) { $("explain").textContent = c.explain; return; }
+  const m = document.createElement("mark");
+  m.textContent = c.key;
+  $("explain").replaceChildren(c.explain.slice(0, at), m, c.explain.slice(at + c.key.length));
+}
+
+function remember(id, ok) {
+  const before = progress[id];
+  let step = 0, due = null;
+  if (!ok) due = addDays(today, AGAIN_DAYS[0]);
+  else if (before && before.due) {
+    step = before.step + 1;
+    due = step < AGAIN_DAYS.length ? addDays(today, AGAIN_DAYS[step]) : null;
+  }
+  progress[id] = { ok, at: today, step, due, first: before ? before.first : ok };
+  localStorage.setItem(STORE, JSON.stringify(progress));
+  drawScore();
+  drawTables();
+}
+
+function drawScore() {
+  const done = Object.values(progress);
+  $("score").textContent = done.length ? `푼 문제 ${done.length}개, 처음에 맞힌 것 ${done.filter(p => p.first).length}개` : "";
+}
+
+function drawTables() {
+  const open = cards.slice(0, opened);
+  const due = open.filter(c => progress[c.id] && progress[c.id].due && progress[c.id].due <= today);
+  $("dueBox").hidden = !due.length;
+  $("due").replaceChildren(...due.map(row));
+  $("past").replaceChildren(...open.slice().reverse().map(row));
+}
+function row(c) {
+  const tr = document.createElement("tr");
+  if (current && c.id === current.id) tr.className = "now";
+  tr.innerHTML = '<td></td><td class="when"></td><td><a></a><small></small></td><td class="mark"></td>';
+  const td = tr.children;
+  td[0].textContent = c.id;
+  td[1].textContent = shortDate(dateOf(c.id));
+  const a = td[2].firstChild;
+  a.href = "?d=" + c.id;
+  a.textContent = c.q.length > 42 ? c.q.slice(0, 40) + "…" : c.q;
+  td[2].lastChild.textContent = c.cat;
+  const p = progress[c.id];
+  if (p) {
+    const pen = document.createElement("span");
+    pen.className = "pen " + (p.ok ? "right" : "wrong");
+    pen.setAttribute("role", "img");
+    pen.setAttribute("aria-label", p.ok ? "맞힘" : "틀림");
+    td[3].append(pen);
+  }
+  return tr;
+}
+</script>
+<script src="../hub/back.js" data-cat="study" defer></script>
+</body>
+</html>
