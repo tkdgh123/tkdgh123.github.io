@@ -23,7 +23,7 @@ const check = (name, ok, info) => { console.log(`${ok ? "통과" : "실패"}  ${
   check("스쿼트", Math.abs(s - 3.47) < 0.02, `${s.toFixed(3)}도 (기대 3.47)`);
 }
 
-// 3. 정중앙 정지 샷이 정면 충돌하면 수구가 거의 멈춤 (e 0.95 -> 수구 2.5%)
+// 3. 정중앙 정지 샷이 정면 충돌하면 수구가 거의 멈춤 (반발 e면 수구에 (1-e)/2 남음)
 {
   const p = P.makeParams({ L: 20, W: 20 });
   const a = P.newBall(0, -0.05, 0, p), b = P.newBall(1, 0.03, 0, p);
@@ -32,7 +32,8 @@ const check = (name, ok, info) => { console.log(`${ok ? "통과" : "실패"}  ${
   const k = sim.events.findIndex((e) => e.type === "bb");
   const before = P.evolve(sim.snaps[k].balls[0], sim.events[k].t - sim.snaps[k].t, p).v[0];
   const after = sim.snaps[k + 1].balls;
-  check("정면 스톱샷", Math.abs(after[0].v[0] / before - 0.025) < 0.002 && Math.abs(after[1].v[0] / before - 0.975) < 0.002,
+  const left = (1 - p.eBB) / 2;
+  check("정면 스톱샷", Math.abs(after[0].v[0] / before - left) < 0.002 && Math.abs(after[1].v[0] / before - 1 + left) < 0.002,
     `수구 ${(after[0].v[0] / before * 100).toFixed(1)}%, 적구 ${(after[1].v[0] / before * 100).toFixed(1)}% (충돌 직전 ${before.toFixed(3)} m/s)`);
 }
 
@@ -143,6 +144,21 @@ const check = (name, ok, info) => { console.log(`${ok ? "통과" : "실패"}  ${
   }
   const ms = performance.now() - t0;
   check("무작위 400샷", bad === 0 && notStop === 0, `문제 ${bad}건, 안 멈춤 ${notStop}, 사건 최대 ${maxEv}개, 가장 긴 샷 ${maxT.toFixed(1)}초, 걸린 시간 ${ms.toFixed(0)}ms${worst ? `, 에너지 증가 최대 ${(worst * 100).toFixed(3)}%` : ""}`);
+}
+
+// 파이브앤하프: 10피트 캐롬대에서 순회전을 주고 (수구 수 - 1쿠션 수)로 세 번째 쿠션 자리를 맞힘
+{
+  const p = P.makeParams({ L: 2.844, W: 1.422, R: 0.03075, m: 0.21, cushionH: 0.037 }), unit = p.L / 80, off = 0.086;   // 한 칸 = 10, 포인트는 코끝에서 86mm 밖
+  const third = (cue, first, side) => {
+    const x0 = -p.L / 2 + (50 - cue) * unit, y0 = -p.W / 2 - off, yaw = Math.atan2(p.W + 2 * off, p.L / 2 - first * unit - x0), V = 3.2, w = V / p.R;
+    const b = P.newBall(0, 0, 0, p); b.r[1] = -p.yMax + 0.02; b.r[0] = x0 + (b.r[1] - y0) / Math.tan(yaw);
+    if (b.r[0] < -p.xMax + 0.001) { b.r[0] = -p.xMax + 0.001; b.r[1] = y0 + (b.r[0] - x0) * Math.tan(yaw); }
+    b.v = [V * Math.cos(yaw), V * Math.sin(yaw), 0]; b.w = [-w * Math.sin(yaw), w * Math.cos(yaw), -side * w]; b.s = P.classify(b, p);
+    const sim = P.simulate([b], p, 30), hit = sim.events.filter((e) => e.type === "bc")[2];
+    return (p.L / 2 - P.stateAt(sim, hit.t, p)[0].r[0]) / unit;
+  };
+  const got = [[50, 20], [40, 20], [35, 15]].map(([c, f]) => [c - f, third(c, f, 0.6)]);
+  check("파이브앤하프", got.every(([want, x]) => Math.abs(want - x) < 6), got.map(([want, x]) => `${want}에 ${x.toFixed(0)}`).join(", "));
 }
 
 process.exit(fails ? 1 : 0);

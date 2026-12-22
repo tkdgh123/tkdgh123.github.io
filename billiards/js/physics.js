@@ -1,6 +1,8 @@
 // 당구 물리 (사건 기반). 단위 m, s, kg, rad. x = 테이블 길이 방향, y = 폭 방향, z = 위.
 // 식의 출처는 ~/billiards-notes/03-당구물리.md: 천 위 운동과 사건 루프는 pooltool(Kiefl),
 // 쿠션은 Han 2005, 공끼리 마찰은 Dr. Dave TP A.14, 큐 타격과 스쿼트는 TP A.30, A.31.
+// 값은 10피트 캐롬대에서 잰 공 궤적 182샷에 맞춤(~/billiards-notes/06-실측맞춤.md). 맞출 때 안 쓴 91샷에서
+// 4초 뒤 공 위치 오차 가운데값 2.6cm(전 값은 9.8cm)
 
 export const STOP = 0, SPIN = 1, SLIDE = 2, ROLL = 3, AIR = 4;
 
@@ -10,13 +12,13 @@ export function makeParams(o = {}) {
     R: 0.03275, m: 0.255,          // 4구 공 65.5mm, 255g
     L: 2.448, W: 1.224,            // 경기면(쿠션 코끝 사이)
     cushionH: 0.040,               // 쿠션 코끝 높이
-    // 열선 캐롬 천 실측은 없음(조사 노트 05). 미끄럼 0.15 = 포켓 측정 범위 0.15~0.4의 아래 끝(Han 캐롬 0.069 쪽),
-    // 구름 0.008 = Han 캐롬 환산 0.0037과 포켓 0.01 사이(1 m/s 구르는 공이 13초에 멈춤). 끌어치기가 0에서 끝까지 한 번에 뛰지 않게 고른 설계값
-    muS: 0.15, muR: 0.008, spinDecel: 10,
-    eBB: 0.95, eT: 0.6,            // 공끼리, 공과 슬레이트
-    // 쿠션 마찰: Han 2005 자체 식 0.471 - 0.241θ 가 내는 0.22~0.47 범위 안의 0.4.
-    // 0.2이면 역회전 공이 앞회전을 그대로 안고 튕겨 천 위에서 무회전보다 넓게 휘었음(11-26 측정)
-    cushionMu: 0.4, cushionE: null, // null이면 Han의 속도별 반발
+    muS: 0.187,                    // 천 미끄럼
+    muR: 0.005,                    // 천 구름: 궤적에서 바로 잰 감속 0.0043(느릴 때)~0.0050(1 m/s)
+    spinDecel: 3.9,                // 제자리 회전이 줄어드는 빠르기 rad/s^2 (Han 2005 캐롬 천 환산)
+    eBB: 0.93, bbMu: 2, eT: 0.6,   // 공끼리 반발, 공끼리 마찰(Dr. Dave의 깨끗한 공 값에 곱함), 공과 슬레이트 반발
+    // 쿠션 반발은 0.5~3 m/s 어디서나 0.84로 맞음. 쿠션 마찰은 0.24~0.31이 똑같이 잘 맞는데,
+    // 0.24면 강한 역회전이 무회전보다 넓게 튕겨서 0.31을 씀
+    cushionE: 0.84, cushionMu: 0.31,
     bbFriction: true,
     ...o,
   };
@@ -207,9 +209,6 @@ function cushionTime(b, wi, T, p) {
 }
 
 // ---------- 충돌 처리 ----------
-// Han 식은 e 0.6~0.95 구간에서 맞춘 것이라 1m/s 아래로 외삽하면 너무 죽음. 느린 공은 0.6에서 멈춤(조사 노트 05)
-export function hanE(vn) { const v = Math.min(Math.max(vn, 0), 3); return Math.max(0.6, 0.39 + 0.257 * v - 0.044 * v * v); }
-
 // Han 2005 쿠션 모델. 쿠션 좌표: x = 쿠션 쪽, z = 위, y = z x x
 export function resolveCushion(b, wi, p) {
   const w = WALLS[wi], n = w.n, yv = cross([0, 0, 1], n);
@@ -219,7 +218,7 @@ export function resolveCushion(b, wi, p) {
   const v = toL(b.v), om = toL(b.w);
   const vx = v[0];
   if (vx <= 0) return 0;
-  const e = p.cushionE ?? hanE(vx), mu = p.cushionMu;
+  const e = p.cushionE, mu = p.cushionMu;
   const sx = vx * S + R * om[1];
   const sy = -v[1] - R * om[2] * Cc + R * om[0] * S;
   const Aa = 7 / (2 * m);
@@ -263,7 +262,7 @@ export function resolveBallBall(a, b, p) {
     let rel = sub(ca, cb); rel = sub(rel, mul(x, dot(rel, x)));
     const rl = len(rel);
     if (rl > 1e-9) {
-      const stick = rl / 7, lim = muBB(rl) * Jn;
+      const stick = rl / 7, lim = p.bbMu * muBB(rl) * Jn;
       const Dv = mul(rel, -Math.min(stick, lim) / rl);
       const Dw = mul(cross(x, Dv), 2.5 / R);
       a.v = add(a.v, Dv); b.v = sub(b.v, Dv); a.w = add(a.w, Dw); b.w = add(b.w, Dw);

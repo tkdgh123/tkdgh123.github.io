@@ -40,7 +40,7 @@ export function apply(g, res) {
   if (res.foul) {
     pl.fouls++;
     if (pl.suji >= 50) { pl.left += 1; pl.finishing = false; }
-    msg = `파울. ${res.foul}${pl.suji >= 50 ? " 1점이 더해져요." : ""}`;
+    msg = `파울. ${res.foul}${pl.suji >= 50 ? ". 1점이 더해져요." : ""}`;
   } else if (pl.finishing) {
     if (res.scored && res.cushions >= 3) {
       g.over = true; g.winner = g.turn; pl.points++;

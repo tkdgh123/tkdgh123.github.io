@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import * as P from "./physics.js";
 import * as W from "./world.js";
+import { useFilmTone } from "./look.js";
 import * as R4 from "./rules4.js";
 import * as SND from "./sound.js";
 
@@ -30,16 +31,36 @@ function params() {
 }
 let p = params();
 
+// ---------- 메뉴 ----------
+const sujiSel = [$("#suji1"), $("#suji2")];
+for (const s of sujiSel) { for (const v of R4.SUJI) s.add(new Option(v, v)); s.value = 100; }
+$("#suji1").value = store.get("suji1", 100); $("#suji2").value = store.get("suji2", 100);
+$("#optTip").checked = cfg.showTip; $("#optTable").value = cfg.table; $("#optBall").value = String(cfg.ball);
+$("#optGain").value = cfg.gain; $("#optAim").value = cfg.aim; $("#optLock").checked = cfg.lock; $("#optVol").value = cfg.vol; SND.setVolume(cfg.vol);
+let menuMode = store.get("mode", "solo");
+function syncMenu() {
+  document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === menuMode));
+  $("#p2row").hidden = menuMode !== "duo";
+}
+document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { menuMode = b.dataset.mode; syncMenu(); }));
+syncMenu();
+
 // ---------- 렌더러와 장면 ----------
 const canvas = $("#gl");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let sharp = Math.min(devicePixelRatio, 2);   // 화면 점 하나를 몇 칸으로 그리는지
+renderer.setPixelRatio(sharp);
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+useFilmTone(renderer);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-let world = W.buildWorld(renderer, p);
+let world;
+try {
+  world = await W.loadWorld(renderer, p, cfg.table === "대대").catch((e) => {
+    if (cfg.table !== "대대") throw e;   // 저장된 대대를 못 받으면 중대로라도 엶
+    console.error(e); cfg.table = $("#optTable").value = "중대"; p = params(); return W.loadWorld(renderer, p, false);
+  });
+} catch (e) { $("#start").textContent = "방을 못 불러왔어요. 새로고침해 주세요"; throw e; }
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.01, 40);
 camera.rotation.order = "YXZ";
 addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
@@ -47,8 +68,8 @@ addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); ca
 const COLORS = ["#f4f1e8", "#f0bf2a", "#c41e1a", "#c41e1a"];
 let balls = [], ballMesh = [];
 function makeBalls() {
-  ballMesh.forEach((m) => world.scene.remove(m));
-  ballMesh = COLORS.map((c) => { const m = W.buildBall(c, p.R); m.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0)); world.scene.add(m); return m; });
+  ballMesh.forEach((m) => { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); m.userData.tex.dispose(); });
+  ballMesh = COLORS.map((c, i) => { const m = W.buildBall(c, p.R, i); m.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0)); world.scene.add(m); return m; });
 }
 makeBalls();
 
@@ -57,7 +78,7 @@ let cueIdx = 0, cueSpec = W.CUES[0], cueMesh = null;
 function holdCue(i) {
   cueIdx = i; cueSpec = W.CUES[i];
   if (cueMesh) world.scene.remove(cueMesh);
-  cueMesh = W.buildCue(cueSpec); cueMesh.visible = false; world.scene.add(cueMesh);
+  cueMesh = W.buildCue(i); cueMesh.visible = false; world.scene.add(cueMesh);
   world.cueMeshes.forEach((c, k) => (c.visible = k !== i));
 }
 holdCue(store.get("cue", 0));
@@ -84,6 +105,7 @@ function wearTip(speed, a, b) {
 
 // ---------- 게임 상태 ----------
 let game = null, mode = "menu", sim = null, simT = 0, shotInfo = null, banking = null;
+let swapping = false;   // 당구대를 불러오는 동안은 메뉴를 못 닫음
 const me = { x: -2.1, z: 0.9, yaw: -Math.PI / 2 + 0.35, pitch: -0.35, eye: 1.62 };
 const st = { phi: 0, a: 0, b: 0, elevUser: 0, eyeH: 0.22, headYaw: 0, headPitch: 0, rest: false, lean: 0 };
 const stroke = { on: false, s: 0, dl: 0, hist: [], hit: false, hitT: 0, hitS: 0, u: 0 };
@@ -125,45 +147,50 @@ function hud() {
   if (!game) return;
   const pl = game.players[game.turn];
   $("#turn").textContent = game.over ? `${game.players[game.winner].name} 승리` :
-    `${pl.name}  ${R4.BALL_NAME[pl.ball]}  ${pl.finishing ? "마무리 쓰리쿠션" : "남은 " + pl.left}`;
+    `${pl.name}, ${R4.BALL_NAME[pl.ball]}, ${pl.finishing ? "마무리 쓰리쿠션" : pl.left + "점 남음"}`;
 }
 
-// ---------- 메뉴 ----------
-const sujiSel = [$("#suji1"), $("#suji2")];
-for (const s of sujiSel) { for (const v of R4.SUJI) s.add(new Option(v, v)); s.value = 100; }
-$("#suji1").value = store.get("suji1", 100); $("#suji2").value = store.get("suji2", 100);
-$("#optTip").checked = cfg.showTip; $("#optTable").value = cfg.table; $("#optBall").value = String(cfg.ball);
-$("#optGain").value = cfg.gain; $("#optAim").value = cfg.aim; $("#optLock").checked = cfg.lock; $("#optVol").value = cfg.vol; SND.setVolume(cfg.vol);
-let menuMode = store.get("mode", "solo");
-function syncMenu() {
-  document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === menuMode));
-  $("#p2row").hidden = menuMode !== "duo";
-}
-document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { menuMode = b.dataset.mode; syncMenu(); }));
-syncMenu();
-
-function readCfg() {
+// ---------- 설정 바꾸기 ----------
+function dropShot() { sim = null; stroke.on = false; stroke.hit = false; SND.rolling(0, 0.8); }
+async function readCfg() {
   const t = $("#optTable").value, bl = +$("#optBall").value;
   cfg.showTip = $("#optTip").checked; cfg.gain = +$("#optGain").value; cfg.aim = +$("#optAim").value; cfg.lock = $("#optLock").checked; cfg.vol = +$("#optVol").value; SND.setVolume(cfg.vol);
-  const rebuild = t !== cfg.table || bl !== cfg.ball;
-  cfg.table = t; cfg.ball = bl;
+  const newTable = t !== cfg.table, newBall = bl !== cfg.ball;
+  const before = { table: cfg.table, ball: cfg.ball };
+  cfg.table = t; cfg.ball = bl; $("#start").textContent = "새 게임";
   for (const k of ["showTip", "gain", "aim", "lock", "vol", "table", "ball"]) store.set(k, cfg[k]);
-  if (rebuild) { p = params(); world.scene.clear(); world = W.buildWorld(renderer, p); makeBalls(); holdCue(cueIdx); }
+  if (!newTable && !newBall) return true;
+  const next = params();
+  if (newTable) {
+    const old = world, buttons = [$("#start"), $("#resume"), $("#calib")];
+    buttons.forEach((b) => (b.disabled = true)); swapping = true; $("#start").textContent = "당구대를 바꾸는 중";
+    try { world = await W.loadWorld(renderer, next, t === "대대"); }
+    catch (e) {
+      console.error(e); Object.assign(cfg, before); store.set("table", cfg.table); store.set("ball", cfg.ball);
+      $("#optTable").value = cfg.table; $("#optBall").value = String(cfg.ball);
+      $("#start").textContent = `${t}를 못 불러왔어요. ${cfg.table}로 새 게임`; return false;
+    } finally { swapping = false; buttons.forEach((b) => (b.disabled = false)); }
+    $("#start").textContent = "새 게임"; old.dispose(); world.scene.add(hand); holdCue(cueIdx);
+  }
+  p = next; dropShot(); makeBalls(); drawBoard();
+  if (banking) startBanking(); else placeBalls(R4.opening(p, 0));
+  if (game && mode !== "calib") { stand(true); if (!banking) say("대나 공을 바꿔서 공을 처음 자리에 다시 놓았어요", 4); }
+  return true;
 }
 
-$("#start").addEventListener("click", () => {
-  readCfg();
+$("#start").addEventListener("click", async () => {
+  if (!(await readCfg())) return;
   store.set("mode", menuMode); store.set("suji1", +$("#suji1").value); store.set("suji2", +$("#suji2").value);
   const names = menuMode === "solo" ? ["연습"] : ["1번", "2번"];
   game = R4.newGame(menuMode, names.map((n, i) => ({ name: n, suji: +sujiSel[i].value })));
-  sim = null; stand(true);
+  dropShot(); banking = null; stand(true);
   const begin = () => { if (menuMode === "duo") startBanking(); else { placeBalls(R4.opening(p, 0)); say("공 가까이 가서 Space로 엎드려요", 4); } };
   drawBoard(); hud(); closeMenu();
   // 처음 한 번은 힘부터 맞춤 (가속을 끈 날 값은 마우스, 패드마다 크기가 달라서)
   if (store.get("calib", 0) || TEST) begin(); else startCalib(() => setTimeout(begin, 1500));
 });
-$("#calib").addEventListener("click", () => { readCfg(); closeMenu(); startCalib(); });
-$("#resume").addEventListener("click", () => { readCfg(); closeMenu(); });
+$("#calib").addEventListener("click", async () => { if (await readCfg()) { closeMenu(); startCalib(mode === "calib" ? calib.after : null); } });
+$("#resume").addEventListener("click", async () => { if (await readCfg()) closeMenu(); });
 function openMenu() { mode = mode === "menu" ? "menu" : mode; $("#menu").hidden = false; $("#resume").hidden = !game; canvas.style.cursor = ""; if (document.pointerLockElement) document.exitPointerLock(); }
 function closeMenu() { $("#menu").hidden = true; canvas.style.cursor = "none"; lock(); }
 // 마우스 포인터를 숨기고 화면이 마우스를 따라 돌게. 잠금이 안 걸렸으면 다음 클릭이나 키에서 다시 걺
@@ -222,7 +249,7 @@ function bankingDone() {
     return;
   }
   const [d0, d1] = banking.dist;
-  if (Math.abs(d0 - d1) < 0.005) { say("거리가 같아서 다시 해요", 3); startBanking(); return; }
+  if (Math.abs(d0 - d1) < 0.005) { startBanking(); say("거리가 같아서 다시 해요. 1번이 흰 공으로", 5); return; }
   const win = d0 < d1 ? 0 : 1;
   // 이긴 사람이 선공, 선공은 흰 공
   game.players[win].ball = 0; game.players[1 - win].ball = 1;
@@ -251,6 +278,10 @@ function pushOut() {
     if (Math.abs(dx) < hx && Math.abs(dz) < hz) {
       if (hx - Math.abs(dx) < hz - Math.abs(dz)) me.x = t.x + Math.sign(dx || 1) * hx; else me.z = t.z + Math.sign(dz || 1) * hz;
     }
+  }
+  for (const b of world.blocks) {   // 의자, 계산대 같은 가구
+    const hx = b.hx + 0.22, hz = b.hz + 0.22, dx = me.x - b.x, dz = me.z - b.z;
+    if (Math.abs(dx) < hx && Math.abs(dz) < hz) { if (hx - Math.abs(dx) < hz - Math.abs(dz)) me.x = b.x + Math.sign(dx || 1) * hx; else me.z = b.z + Math.sign(dz || 1) * hz; }
   }
   me.x = Math.max(-W.ROOM.x / 2 + 0.3, Math.min(W.ROOM.x / 2 - 0.3, me.x));
   me.z = Math.max(-W.ROOM.z / 2 + 0.3, Math.min(W.ROOM.z / 2 - 0.3, me.z));
@@ -490,13 +521,13 @@ function rollBalls(dt) {
   }
   let rs = 0; for (const b of bs) if (b.s === P.SLIDE || b.s === P.ROLL) rs += Math.hypot(b.v[0], b.v[1]);
   SND.rolling(Math.min(1, rs / 2) * 0.45, 0.8 + 0.35 * Math.min(1, rs / 2));
-  if (simT > sim.tEnd + 0.4) { SND.rolling(0, 0.8); shotOver(bs); }
+  if (simT > sim.tEnd + 0.4) { shotOver(bs); }
 }
 
 function shotOver(bs) {
   const evs = sim.events;
   balls = bs.map((b) => ({ ...b, v: [0, 0, 0], w: [0, 0, 0], s: b.s === -1 ? -1 : P.STOP }));
-  sim = null; stroke.on = false; stroke.hit = false;
+  dropShot();
   if (banking) { bankingDone(); if (mode !== "walk") stand(false); return; }
   const res = R4.judge(shotInfo.cue, evs, shotInfo.foul);
   const out = R4.apply(game, res);
@@ -624,7 +655,7 @@ addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("keydown", (e) => {
   SND.unlock();
   if (e.code !== "Escape") lock();
-  if (!$("#menu").hidden) { if (e.code === "Escape" && game) closeMenu(); return; }
+  if (!$("#menu").hidden) { if (e.code === "Escape" && game && !swapping) closeMenu(); return; }
   if (e.code === "Tab") { e.preventDefault(); $("#score").hidden = false; renderScore(); return; }
   keys.add(e.code);
   if (e.code === "Escape") { if (mode === "chalk") closeChalk(); else openMenu(); return; }
@@ -690,8 +721,22 @@ function drawTip() {
 }
 
 // ---------- 루프 ----------
+// 초당 50장이 안 나오면 선명도를 1로 낮춰 보고, 빨라지면 중간값까지 다시 올려 봄. 안 빨라지면 그래픽 탓이 아니라
+// 배터리 절약이 화면을 초당 30장으로 묶은 것이라 원래대로 되돌리고 그만둠. 45장의 가운데값으로 보아 잠깐 튀는 것은 무시
+const full = sharp, gaps = [];
+let smoothStep = sharp > 1 ? "보기" : "끝", slowMs = 0;
+function setSharp(v) { sharp = v; renderer.setPixelRatio(v); }
+function keepSmooth(ms) {
+  if (smoothStep === "끝") return;
+  gaps.push(ms); if (gaps.length < 45) return;
+  const mid = gaps.sort((a, b) => a - b)[22]; gaps.length = 0;
+  if (smoothStep === "보기") { if (mid > 20) { slowMs = mid; smoothStep = "낮춤"; setSharp(1); } }
+  else if (smoothStep === "낮춤") { const helped = mid < slowMs * 0.9; smoothStep = helped ? "중간" : "끝"; setSharp(helped ? (1 + full) / 2 : full); }
+  else { smoothStep = "끝"; if (mid > 20) setSharp(1); }
+}
 let last = performance.now();
 function frame(now) {
+  keepSmooth(now - last);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $("#msg").hidden = true;
   if (mode === "walk") walk(dt);
@@ -703,11 +748,13 @@ function frame(now) {
   } else hand.visible = false;
   if (sim) { followCheck(); rollBalls(dt); }
   drawTip();
+  W.syncLook(ballMesh, cueMesh, hand);
   renderer.render(world.scene, camera);
   requestAnimationFrame(frame);
 }
 drawBoard();
-camera.position.set(-2.2, 1.62, 1.6); camera.lookAt(0, 0.75, 0);
+$("#start").disabled = false; $("#start").textContent = "새 게임";
+camera.position.set(-2.5, 1.55, 1.75); camera.lookAt(0.25, 0.80, -0.35);
 me.yaw = camera.rotation.y; me.pitch = camera.rotation.x;
 placeBalls(R4.opening(p, 0));
 requestAnimationFrame(frame);
