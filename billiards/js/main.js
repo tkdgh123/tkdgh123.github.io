@@ -367,14 +367,16 @@ function stanceCamera() {
   const back = 0.44 + st.eyeH * 0.4;
   // 끝까지 숙이면 턱이 큐에 닿아 눈이 큐 3cm 위. 큐를 들면 턱도 큐를 따라 올라감
   const cueZ = stance.contact[2] + Math.tan(stance.th) * (back - p.R);
-  const eyeH = Math.max(st.eyeH, cueZ + 0.03);
-  const ex = c[0] - d[0] * back, ey = c[1] - d[1] * back;
+  // 맛세이처럼 큐를 세우면(17도에서 40도 사이) 일어서서 머리를 큐 왼쪽으로 비키고 공을 내려다봄. 안 비키면 눈이 큐 속에 들어감
+  const steep = THREE.MathUtils.smoothstep(stance.th, 0.3, 0.7), aside = 0.2 * steep;
+  const eyeH = Math.max(st.eyeH, THREE.MathUtils.lerp(cueZ + 0.03, Math.min(cueZ + 0.03, 0.72), steep));
+  const ex = c[0] - d[0] * back - d[1] * aside, ey = c[1] - d[1] * back + d[0] * aside;
   camera.position.copy(W.toThree([ex, ey, eyeH]));
-  const look = 1.0;
-  const pitch = -Math.atan2(eyeH - p.R, back + look);
-  camera.rotation.set(pitch + st.headPitch, -Math.PI / 2 + st.phi + st.headYaw, 0);
+  const look = 1.0 - 0.75 * steep;   // 공보다 이만큼 앞을 봄
+  const pitch = -Math.atan2(eyeH - p.R, back + look), turn = -Math.atan2(aside, back + look);
+  camera.rotation.set(pitch + st.headPitch, 0, 0);
   // three의 yaw: 물리 각 phi는 +x에서 시계 반대(위에서 볼 때). 카메라는 -z를 보므로 -pi/2 보정
-  camera.rotation.y = st.phi - Math.PI / 2 + st.headYaw;
+  camera.rotation.y = st.phi - Math.PI / 2 + st.headYaw + turn;
 }
 
 // 브리지 손: 큐가 지나는 자리(브리지 점)에 홈이 오게. 천이나 레일 위에 손바닥
@@ -584,12 +586,14 @@ function drawChalk() {
   ckg.clearRect(0, 0, w, h);
   // 페룰
   ckg.fillStyle = "#e9e5da"; ckg.beginPath(); ckg.arc(cx, cy, r * 1.04, 0, 7); ckg.fill();
-  // 팁 가죽 + 초크
+  // 팁 가죽 + 초크. 가장자리 칸은 넉넉히 칠하고 둥글게 오려 계단이 안 보이게
+  ckg.save(); ckg.beginPath(); ckg.arc(cx, cy, r, 0, 7); ckg.clip();
   for (const [k, x, y] of tipCells) {
-    const c = tipCov[k];
+    const c = tipCov[k], half = x * x + y * y > 0.8 ? r / 8 : r / 32;
     ckg.fillStyle = `rgb(${Math.round(120 - 80 * c)},${Math.round(84 + 10 * c)},${Math.round(60 + 110 * c)})`;
-    ckg.fillRect(cx + x * r - r / 16, cy + y * r - r / 16, r / 8 + 1, r / 8 + 1);
+    ckg.fillRect(cx + x * r - half, cy + y * r - half, half * 2 + 1, half * 2 + 1);
   }
+  ckg.restore();
   ckg.strokeStyle = "rgba(0,0,0,.35)"; ckg.lineWidth = 2; ckg.beginPath(); ckg.arc(cx, cy, r, 0, 7); ckg.stroke();
   // 초크 덩어리 (손에 쥔 쪽에서 본 모양)
   const qx = cx + chalkSt.x * r, qy = cy + chalkSt.y * r, s = r * 0.85;
