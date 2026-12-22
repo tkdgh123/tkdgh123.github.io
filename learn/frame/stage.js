@@ -1,7 +1,8 @@
 // 스테이지 공부 화면의 게임 규칙. 화면 글은 모두 HTML에 있고 여기서는 숫자와 상태만 바꿔요.
 // 기록은 이 브라우저 localStorage에만 둬요. 어디로도 보내지 않아요.
 //   stage:<data-unit>  이 단원에서 깬 판, 판마다 어디까지 읽었는지, 별, 받은 상품, 연 상자, 오늘 복습한 판, 열쇠로 연 판, 문제마다 다음 복습 날(due)
-//   stage:game         모든 단원을 합친 경험치, 코인, 물건, 배지, 공부한 날짜
+//   stage:game         모든 단원을 합친 경험치, 코인, 물건, 배지, 공부한 날짜. 단원마다 따로인 배지는 "이름:단원"으로 저장해요
+// 왕관 말처럼 한 단원에만 있는 상품은 body의 data-unit-prize에 적어요.
 // 판마다 추천 시간(초)은 section.stage의 data-time, 퀴즈 만점 상품은 data-prize에 손으로 적어요.
 (() => {
   // 바꿀 만한 숫자
@@ -30,7 +31,11 @@
   document.documentElement.classList.add("js");
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const unitKey = "stage:" + document.body.dataset.unit;
+  const unitName = document.body.dataset.unit;
+  const unitKey = "stage:" + unitName;
+  // 단원마다 따로 받는 배지. 이름만 저장하던 때의 기록은 단원이 1단원뿐이었어요
+  const PER_UNIT_BADGES = ["unit-clear", "all-stars"], FIRST_UNIT = "programming-1";
+  const badgeKey = id => PER_UNIT_BADGES.includes(id) ? `${id}:${unitName}` : id;
   const load = (key, empty) => { try { return { ...empty, ...JSON.parse(localStorage.getItem(key)) }; } catch { return empty; } };
   const saveAll = () => { try { localStorage.setItem(unitKey, JSON.stringify(unit)); localStorage.setItem("stage:game", JSON.stringify(game)); } catch { /* 저장이 막힌 브라우저면 이번 방문에만 기억해요 */ } };
 
@@ -40,6 +45,8 @@
   if (localStorage.getItem("stage:xp") && !localStorage.getItem("stage:game")) {
     try { game.xp = JSON.parse(localStorage.getItem("stage:xp")) || 0; game.days = JSON.parse(localStorage.getItem("stage:days")) || []; } catch { /* 옛 기록이 깨졌으면 새로 시작 */ }
   }
+
+  game.badges = [...new Set(game.badges.map(id => PER_UNIT_BADGES.includes(id) ? `${id}:${FIRST_UNIT}` : id))];
 
   const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const today = dayKey(new Date());
@@ -259,13 +266,15 @@
     "review": () => game.reviews >= 1
   };
   function checkBadges() {
+    const had = game.badges.length;
     for (const [id, ok] of Object.entries(BADGES)) {
-      if (!game.badges.includes(id) && ok()) {
-        game.badges.push(id);
+      if (!game.badges.includes(badgeKey(id)) && ok()) {
+        game.badges.push(badgeKey(id));
         say("#t-badge", $(`#badges [data-badge="${id}"] h3`).textContent);
         burst(play.open ? playNote : barNote, { n: 10, colors: "party" });
       }
     }
+    if (game.badges.length > had) saveAll();   // 판을 끝낸 뒤 바로 닫아도 받은 배지가 남게
   }
 
   function drawHud() {
@@ -290,7 +299,7 @@
     $(".hud li.x2day").hidden = x2 || !stops.length;
     $("[data-x2-day]").textContent = stops.map(s => $("time", s).textContent).join(", ");
     drawShop();
-    $$("#badges [data-badge]").forEach(li => li.classList.toggle("got", game.badges.includes(li.dataset.badge)));
+    $$("#badges [data-badge]").forEach(li => li.classList.toggle("got", game.badges.includes(badgeKey(li.dataset.badge))));
   }
 
   // 공부 차례의 하루 분량: 지도 칸 안 .stop 책갈피까지가 그날 목표예요. 날짜는 책갈피의 time에 손으로 적어요
@@ -770,7 +779,7 @@
     const after = starsOf(id);
     const prize = perfect && !unit.prized.includes(id) ? stage.dataset.prize : null;
     if (prize) { givePrize(prize); unit.prized.push(id); }
-    const crown = ids.every(x => unit.stars[x]?.quiz) && !game.skins.includes("crown");
+    const crown = document.body.dataset.unitPrize === "crown" && ids.every(x => unit.stars[x]?.quiz) && !game.skins.includes("crown");
     if (crown) givePrize("crown");
     markDay();
     saveAll();

@@ -5,7 +5,10 @@
    오늘의 복습은 store 안 <section class="stage" id="drill">에 판의 문제를 복사해 와서 풀어요.
    지도 칸 li의 data-stage가 판 id와 같아야 해요. 지도 칸 자리는 --c(열), --r(줄)로 손으로 정하고
    다음 칸으로 가는 길 방향은 class to-r, to-l, to-d로 적어요. 폭 720px 이하에서는 한 줄로 내려가요.
-   카드와 퀴즈 하나는 360x640 폰 화면의 판 안에 스크롤 없이 들어가야 해요. 넘치면 카드를 둘로 나눠요. */
+   카드와 퀴즈 하나는 360x640 폰 화면의 판 안에 스크롤 없이 들어가야 해요. 넘치면 카드를 둘로 나눠요.
+   카드와 퀴즈 안에서는 SQL 결과 표 table.grid(th.pk 기본키, td.hit 눈여겨볼 칸, td.gone 빠지는 값), 번호 풀이 ol.steps, pre 안 .hit를 써요.
+   보기가 짧으면 <ol class="opts" data-cols="2">로 두 칸씩 놓고, 코드가 11줄 넘는 문제는 <article class="q" data-code>도 같이 달아요.
+   data-code는 답을 고른 뒤 정답과 고른 보기만 남겨서 해설 자리를 만들어요. */
 :root {
   --board: #1c2333;        /* 지도 바탕 */
   --board-dot: #2a3347;    /* 지도 격자 점 */
@@ -116,6 +119,20 @@ html:has(.play[open]) { overflow: hidden }
 .token.skin-stripe, .goods li[data-skin="stripe"]::before { background: repeating-linear-gradient(135deg, var(--clear) 0 4px, #fff 4px 7px) }
 .token.skin-gold, .goods li[data-skin="gold"]::before { background: linear-gradient(135deg, #fff3b0, #ffcf3d 45%, #d99a00) }
 .token.skin-crown, .goods li[data-skin="crown"]::before { border-color: var(--open); background: #7c4dff; color: var(--open) }
+
+/* 코인으로 사는 그림 말 여섯: stage-icons.png의 도트 그림이에요. 상점과 지도가 같은 칸 번호를 써요 */
+.token.skin-duck, .goods li[data-skin="duck"] { --x: 25; --y: 7 }
+.token.skin-cat, .goods li[data-skin="cat"] { --x: 30; --y: 7 }
+.token.skin-ghost, .goods li[data-skin="ghost"] { --x: 27; --y: 8 }
+.token.skin-cactus, .goods li[data-skin="cactus"] { --x: 6; --y: 1 }
+.token.skin-flame, .goods li[data-skin="flame"] { --x: 15; --y: 10 }
+.token.skin-rabbit, .goods li[data-skin="rabbit"] { --x: 18; --y: 8 }
+.token:is(.skin-duck, .skin-cat, .skin-ghost, .skin-cactus, .skin-flame, .skin-rabbit) { border: 1px solid var(--light);   /* 테두리를 얇게 해서 26px 안에 24px 그림이 들어가요 */
+  background: var(--board) }
+.token:is(.skin-duck, .skin-cat, .skin-ghost, .skin-cactus, .skin-flame, .skin-rabbit)::before { content: ""; width: 24px; height: 24px;
+  background: url(stage-icons.png) calc(var(--x) * -24px) calc(var(--y) * -24px) / 1152px 528px no-repeat; image-rendering: pixelated }
+.goods li:is([data-skin="duck"], [data-skin="cat"], [data-skin="ghost"], [data-skin="cactus"], [data-skin="flame"], [data-skin="rabbit"])::before { content: "";
+  background: var(--board) url(stage-icons.png) calc(var(--x) * -32px) calc(var(--y) * -32px) / 1536px 704px no-repeat; image-rendering: pixelated }
 
 .goal { max-width: 1040px; margin: 0 auto; padding: 0 24px 40px }
 .goal > div { padding: 20px 24px; border: var(--edge); box-shadow: var(--drop); background: var(--paper); color: var(--text) }
@@ -298,10 +315,16 @@ html:has(.play[open]) { overflow: hidden }
 .q h3 code, .q .why code { padding: 1px 4px; background: var(--raised); font: 400 15px/20px var(--mono) }
 .q pre { margin: 0 0 12px; padding: 10px 12px; background: #161a22; color: #e8ebf0; font: 400 13.5px/20px var(--mono); white-space: pre-wrap }
 .q pre code { font: inherit }
-.opts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: opt }
-.opts li { counter-increment: opt }
+.opts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none }
 .opts button { transition: background-color .15s; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 500 15px/21px var(--sans, inherit); text-align: left; cursor: pointer }
-.opts button::before { content: counter(opt); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ink); font: 400 13px/1 var(--pixel) }
+.opts button::before { content: "1"; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ink); font: 400 13px/1 var(--pixel) }
+/* 번호는 지금 놓인 자리로 매겨요. 접힌 보기가 있어도 번호가 당겨지지 않게 counter를 쓰지 않아요 */
+.opts li:nth-child(2) button::before { content: "2" }
+.opts li:nth-child(3) button::before { content: "3" }
+.opts li:nth-child(4) button::before { content: "4" }
+.opts[data-cols="2"] { grid-template-columns: 1fr 1fr }
+.opts[data-cols="2"] button { height: 100%; min-width: 0; overflow-wrap: anywhere }
+.q[data-code].answered .opts li:not(.right):not(.picked) { display: none }
 @media (hover: hover) { .opts button:hover { background: #fff6d6 } }   /* 폰은 누른 자리에 hover가 남아서 빼요 */
 .q.answered .opts button { cursor: default }
 .q.answered .opts button:hover { background: var(--paper) }
@@ -339,6 +362,22 @@ html:has(.play[open]) { overflow: hidden }
 .card.item { background: var(--open) }
 .card.item h3::before { content: "챙길 것"; display: block; margin-bottom: 4px; font: 400 14px/18px var(--pixel) }
 .card.item b { background: none }
+
+/* SQL 결과 표, 번호 풀이, 눈여겨볼 곳: study 쪽과 같은 뜻이에요 */
+.card table.grid, .q table.grid { width: auto; max-width: 100%; margin: 0 0 12px; border-collapse: collapse; background: var(--paper); color: var(--ink); font: 13px/18px var(--mono) }
+.card table.grid th, .card table.grid td, .q table.grid th, .q table.grid td { padding: 3px 8px; border: 1px solid var(--ink); text-align: left; word-break: keep-all }
+.card table.grid thead th, .q table.grid thead th { background: var(--light) }
+.card table.grid:last-child { margin-bottom: 0 }
+.card th.pk, .q th.pk { text-decoration: underline 2px; text-underline-offset: 3px }
+.card td.hit, .q td.hit { background: var(--open); font-weight: 700 }
+.card.item td.hit { background: var(--light) }
+.card td.gone, .q td.gone { color: var(--locked-text); text-decoration: line-through }
+.card ol.steps, .q ol.steps { margin: 0 0 10px; padding: 0; list-style: none; counter-reset: step }
+.card ol.steps > li, .q ol.steps > li { position: relative; margin-bottom: 4px; padding-left: 30px; counter-increment: step }
+.q ol.steps > li { font-size: 14px; line-height: 21px }
+.card ol.steps > li::before, .q ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 2px; width: 20px; height: 20px; background: var(--ink); color: var(--paper); font: 400 12px/20px var(--pixel); text-align: center }
+.card ol.steps:last-child, .card ol.steps > li:last-child { margin-bottom: 0 }
+.card pre .hit, .q pre .hit { color: var(--open); font-weight: 600 }
 
 /* 알림 자리: .noting이 붙은 동안 원래 글 대신 .note를 보여요 */
 .note { display: none }
@@ -439,6 +478,9 @@ html:has(.play[open]) { overflow: hidden }
   .gamebar { gap: 6px; padding-right: 8px }
   #cu-home-slot { width: 92px }
   .gamebar .xpnum { display: none }
+  /* 알림이 말줄임표로 잘리지 않게, 뜨는 동안 코인 자리까지 쓰고 두 줄까지 */
+  .gamebar.noting .coin { display: none }
+  .gamebar.noting > .note { white-space: normal; word-break: keep-all; font-size: 13px; line-height: 17px }
   .gamebar .lv { font-size: 14px; gap: 6px }
   .gamebar .tab { padding: 0 8px; font-size: 14px }
   .gamebar .coin { gap: 4px; font-size: 15px }
