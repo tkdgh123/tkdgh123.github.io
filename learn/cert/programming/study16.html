@@ -506,26 +506,33 @@ sum=10 neg=1</samp></pre>
 <tr><th>일관성 검사(Consistent) 오라클</th><td>수정 전 결과와 수정 후 결과가 같은지 비교해요</td><td>리팩터링 뒤에도 이전 버전과 출력이 같은지 확인해요</td></tr>
 </tbody></table></div>
 <figure class="ex">
-<figcaption>제곱근 함수를 네 가지 오라클로 판정하기</figcaption>
-<pre class="run" data-tool="Python">import math
+<figcaption>네 가지 오라클을 코드로 판정하기</figcaption>
+<pre class="run" data-tool="Python">days = "월화수목금토일"
+def next_day(d): return days[(days.index(d) + 1) % 7]
 def my_sqrt(x):
-    g = x / 2 or 1
+    g = x / 2
     for _ in range(40): g = (g + x / g) / 2
     return g
-# 참 오라클: 기대값을 이미 안다
-print("참 오라클", my_sqrt(16) == 4.0)
+def old_sqrt(x):   # 고치기 전 버전
+    g = x
+    for _ in range(60): g = (g + x / g) / 2
+    return g
+# 참 오라클: 가능한 입력 일곱 개의 정답을 모두 안다
+answer = dict(zip(days, "화수목금토일월"))
+print("참 오라클", all(next_day(d) == a for d, a in answer.items()))
 # 샘플링 오라클: 일부 입력의 기대값만 안다
 table = {4: 2.0, 9: 3.0, 100: 10.0}
 print("샘플링", all(abs(my_sqrt(k) - v) &lt; 1e-9 for k, v in table.items()))
-# 휴리스틱 오라클: 제곱하면 입력이 돼야 한다
-print("휴리스틱", all(abs(my_sqrt(x) ** 2 - x) &lt; 1e-6 for x in (2, 3, 7, 50)))
-# 일관성 검사 오라클: 수정 전 결과와 비교
-print("일관성", all(abs(my_sqrt(x) - math.sqrt(x)) &lt; 1e-9 for x in (2, 3, 7, 50)))
+# 휴리스틱 오라클: 아는 값은 정답으로, 나머지는 제곱해서 본다
+print("휴리스틱", my_sqrt(16) == 4.0 and
+      all(abs(my_sqrt(x) ** 2 - x) &lt; 1e-6 for x in (2, 3, 7, 50)))
+# 일관성 검사 오라클: 고치기 전 결과와 비교
+print("일관성", all(abs(my_sqrt(x) - old_sqrt(x)) &lt; 1e-9 for x in (2, 3, 7, 50)))
 <samp>참 오라클 True
 샘플링 True
 휴리스틱 True
 일관성 True</samp></pre>
-<p>16의 제곱근을 4라고 이미 아니까 첫 줄이 참 오라클이에요. 2의 제곱근처럼 정답을 모르는 입력은 샘플링 표에 없어서 판정하지 못해요. 그래서 휴리스틱으로 결과를 제곱해 2에 가까운지 봐요. 마지막은 <code>math.sqrt</code>의 이전 버전 결과와 같은지 보는 일관성 검사예요. 앞의 셋은 정답을 아는 정도가 다르고 일관성 검사는 정답 대신 이전 결과를 기준으로 삼아요.</p>
+<p>다음 요일 함수는 입력이 일곱 개뿐이라 정답을 모두 적을 수 있어요. 그래서 참 오라클이에요. 제곱근은 입력이 끝없이 많아 전부 적지 못해요. 4, 9, 100처럼 정답을 아는 입력만 판정하면 샘플링이에요. 16은 정답 4와 비교하고 정답을 모르는 2는 제곱해 2에 가까운지 보면 휴리스틱이에요. 마지막은 고치기 전 함수의 결과와 같은지 보는 일관성 검사예요.</p>
 </figure>
 
 <h3 id="k16-15">테스트 산출물과 결함 관리<span class="sub">계획서부터 결과 보고서까지</span></h3>
