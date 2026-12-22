@@ -5,6 +5,7 @@ import * as W from "./world.js";
 import { useFilmTone } from "./look.js";
 import * as R4 from "./rules4.js";
 import * as SND from "./sound.js";
+import { makeGlide } from "./glide.js";
 
 const $ = (s) => document.querySelector(s);
 const TEST = new URLSearchParams(location.search).has("test");
@@ -83,6 +84,7 @@ function holdCue(i) {
 }
 holdCue(store.get("cue", 0));
 const hand = W.buildHand(); hand.visible = false; world.scene.add(hand);
+const glide = makeGlide(camera);
 
 // 초크: 팁 면을 32x32 칸으로, 칸마다 묻은 정도 0..1
 const tipCov = new Float32Array(32 * 32).fill(0.75);
@@ -263,13 +265,15 @@ function bankingDone() {
 // ---------- 서기, 걷기 ----------
 const TABLE_HALF = () => [p.L / 2 + W.RAIL_W + 0.2, p.W / 2 + W.RAIL_W + 0.2];
 function stand(reset) {
-  mode = "walk"; cueMesh.visible = false; stroke.on = false;
+  mode = "walk"; stroke.on = false;
+  if (reset) glide.stop();
   if (reset) Object.assign(me, { x: -p.L / 2 - 0.75, z: 0.55, yaw: -Math.PI / 2 + 0.5, pitch: -0.45 });
   else { // 엎드렸던 자리에서 일어남
     const back = 0.75, a = st.anchor || balls[myBall()].r;
     me.x = a[0] - Math.cos(st.phi) * back; me.z = -(a[1] - Math.sin(st.phi) * back);
     me.yaw = st.phi - Math.PI / 2; me.pitch = -0.6;
     pushOut();
+    glide.bend(new THREE.Vector3(me.x, me.eye, me.z), cueMesh, hand);
   }
 }
 function pushOut() {
@@ -312,8 +316,10 @@ function tryStance() {
   st.phi = Math.atan2(-dz, dx); // 물리 좌표의 겨냥각
   st.anchor = b.r.slice();
   st.a = 0; st.b = 0; st.elevUser = 0; st.headYaw = st.headPitch = 0;
-  mode = "aim"; cueMesh.visible = true;
+  mode = "aim";
   updateStance(true);
+  glide.bend(W.toThree(b.r), cueMesh, hand);
+  cueMesh.visible = true;
 }
 
 // 큐 길이 방향 단위벡터 (물리 좌표, 큐가 미는 쪽)
@@ -559,11 +565,12 @@ const ck = $("#chalk"), ckg = ck.getContext("2d");
 const chalkSt = { down: false, x: 0, y: 0, ang: 0, lastAng: null, turn: 0 };
 function openChalk() {
   if (sim) return say("공이 멈춘 뒤에 칠해요");
+  chalkSt.lying = mode === "aim";
   mode = "chalk"; $("#chalkWrap").hidden = false; cueMesh.visible = false;
   chalkSt.x = 0.2; chalkSt.y = -1.15; chalkSt.turn = 0; chalkSt.lastAng = null;
   drawChalk();
 }
-function closeChalk() { $("#chalkWrap").hidden = true; mode = "walk"; stand(false); say(`초크 ${Math.round(tipCoverage() * 100)}% 묻음`); }
+function closeChalk() { $("#chalkWrap").hidden = true; if (chalkSt.lying) stand(false); else mode = "walk"; say(`초크 ${Math.round(tipCoverage() * 100)}% 묻음`); }
 function tipCoverage() { let s = 0; for (const [k] of tipCells) s += tipCov[k]; return s / tipCells.length; }
 function chalkMove(dx, dy) {
   chalkSt.x = Math.max(-2.2, Math.min(2.2, chalkSt.x + dx / 90)); chalkSt.y = Math.max(-2.2, Math.min(2.2, chalkSt.y + dy / 90));
@@ -649,11 +656,11 @@ addEventListener("mousedown", (e) => {
   }
 });
 addEventListener("mouseup", (e) => {
-  if (e.button === 2) { rmb = false; if (mode === "aim") st.headYaw = st.headPitch = 0; return; }
+  if (e.button === 2) { rmb = false; if (mode === "aim" && (st.headYaw || st.headPitch)) glide.headBack(cueMesh, hand); if (mode === "aim") st.headYaw = st.headPitch = 0; return; }
   if (e.button !== 0) return;
   if (mode === "chalk") { chalkSt.down = false; return; }
   if (mode === "calib") { if (calib.down) calibUp(); return; }
-  if (stroke.on) { stroke.on = false; if (stroke.hit) mode = sim ? "roll" : mode; else { stroke.s = 0; stroke.dl = 0; } }
+  if (stroke.on) { stroke.on = false; if (stroke.hit) mode = sim ? "roll" : mode; else { glide.cueBack(cueMesh, hand); stroke.s = 0; stroke.dl = 0; } }
 });
 addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("keydown", (e) => {
@@ -747,9 +754,11 @@ function frame(now) {
   aimKeys(dt);
   if ((mode === "aim" || mode === "roll") && stance) {
     if (!stroke.on && !stroke.hit) placeCue(P.V.sub(stance.contact, P.V.mul(stance.D, 0.004 + 0.0)), stance.D);
-    else if (stroke.hit) { const { D2, tip } = cueNow(); placeCue(tip, D2); }
+    else { const { D2, tip } = cueNow(); placeCue(tip, D2); }
     stanceCamera(); placeHand();
-  } else hand.visible = false;
+    glide.update(dt, cueMesh, hand, false);
+  } else if (mode === "walk") glide.update(dt, cueMesh, hand, true);
+  else hand.visible = false;
   if (sim) { followCheck(); rollBalls(dt); }
   drawTip();
   W.syncLook(ballMesh, cueMesh, hand);
