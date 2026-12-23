@@ -149,7 +149,8 @@
 <tr><th><code>||</code></th><td>문자열 잇기. Oracle과 표준 SQL이 써요(MySQL은 CONCAT 함수)</td><td><code>이름 || '(' || 학과 || ')'</code></td></tr>
 <tr><th>표 별칭</th><td>FROM 뒤 표 이름 옆에 적어요. 표 별칭에는 AS를 쓰지 않아요(Oracle은 오류)</td><td><code>FROM 학생 s</code></td></tr>
 </tbody></table></div>
-<p>SQL 키워드와 표 이름, 열 이름은 대소문자를 가리지 않아요. 문자열 값은 작은따옴표로 감싸고 그 안의 대소문자는 구별해요. 큰따옴표는 이름(식별자)을 감쌀 때 써요. <code>'컴퓨터'</code>는 값이고 <code>"컴퓨터"</code>는 열 이름이라서 둘을 바꿔 쓰면 오류가 나요.</p>
+<!-- 검산 1224: 전 둘을 바꿔 쓰면 오류가 난다고만 적음 / 근거 MySQL 8.4 설명서 string-literals, 2026년 2회 필기 55번 복원 -->
+<p>SQL 키워드와 표 이름, 열 이름은 대소문자를 가리지 않아요. 문자열 값은 작은따옴표로 감싸고 그 안의 대소문자는 구별해요. 큰따옴표는 이름(식별자)을 감쌀 때 써요. 표준 SQL과 Oracle에서 <code>'컴퓨터'</code>는 값이고 <code>"컴퓨터"</code>는 열 이름이에요. 값을 적을 자리에 <code>"컴퓨터"</code>를 쓰면 그런 열이 없다는 오류가 나요. MySQL은 기본 설정에서 큰따옴표로 감싼 것도 문자열로 받아요. 2026년 2회 필기에는 <code>상품="오렌지"</code>라고 적은 보기가 정답으로 나왔어요.</p>
 
 <h3 id="k14-2">WHERE<span class="sub">조건에 맞는 행만 남겨요</span></h3>
 <p>WHERE는 FROM이 가져온 행을 한 줄씩 조건에 대 보고 참인 행만 통과시켜요. 거짓이거나 판단할 수 없는(NULL이 낀) 행은 버려져요. 비교 연산자는 아래 표가 전부예요.</p>
@@ -199,7 +200,8 @@
 <tbody>
 <tr><th><code>'김%'</code></th><td>김으로 시작하고 뒤는 무엇이든(없어도 돼요)</td><td>김민수</td></tr>
 <tr><th><code>'%아'</code></th><td>아로 끝나요</td><td>윤서아</td></tr>
-<tr><th><code>'%서%'</code></th><td>가운데 어디든 서가 들어 있어요</td><td>이서연, 윤서아</td></tr>
+<!-- 검산 1224: 전 가운데 어디든 / 근거 %는 0글자도 돼서 서연희도 맞음(duckdb) -->
+<tr><th><code>'%서%'</code></th><td>맨 앞, 가운데, 맨 끝 어디든 서가 들어 있어요</td><td>이서연, 윤서아</td></tr>
 <tr><th><code>'_민%'</code></th><td>둘째 글자가 민이에요. 첫 글자는 아무거나 정확히 하나</td><td>김민수</td></tr>
 <tr><th><code>'김__'</code></th><td>김으로 시작하는 정확히 세 글자</td><td>김민수</td></tr>
 <tr><th><code>'___'</code></th><td>정확히 세 글자 전부</td><td>이름이 세 글자인 모두</td></tr>
@@ -294,11 +296,12 @@ INSERT INTO 부품 VALUES ('52kA7'), ('12AA'), ('a2bA'), ('52kB'), ('2kA'), ('52
 </figure>
 
 <h3 id="k14-6">함수<span class="sub">행마다 계산하는 함수와 행을 모으는 함수</span></h3>
-<p>SQL 함수는 두 부류예요. 단일 행 함수는 행마다 값 하나를 받아 값 하나를 돌려줘서 입력 행 수와 출력 행 수가 같아요. 집계 함수는 행 여러 개를 받아 값 하나를 돌려줘요. 단일 행 함수는 SELECT 목록과 WHERE 어디에나 쓰고 이름이 DBMS마다 조금 달라요. 아래는 Oracle과 대부분의 DBMS가 같은 뜻으로 받는 것들이에요.</p>
+<!-- 검산 1224: 전 Oracle과 대부분의 DBMS가 같은 뜻으로 받음 / 근거 MySQL의 LENGTH는 바이트 수(MySQL 8.4 설명서 string-functions) -->
+<p>SQL 함수는 두 부류예요. 단일 행 함수는 행마다 값 하나를 받아 값 하나를 돌려줘서 입력 행 수와 출력 행 수가 같아요. 집계 함수는 행 여러 개를 받아 값 하나를 돌려줘요. 단일 행 함수는 SELECT 목록과 WHERE 어디에나 쓰고 이름이 DBMS마다 조금 달라요. 아래는 Oracle 기준이에요.</p>
 <div class="tbl"><table>
 <thead><tr><th>분류</th><th>함수</th><th>뜻과 예</th></tr></thead>
 <tbody>
-<tr><th rowspan="5">문자</th><td><code>LENGTH(s)</code></td><td>글자 수. <code>LENGTH('김민수')</code>는 3</td></tr>
+<tr><th rowspan="5">문자</th><td><code>LENGTH(s)</code></td><td>글자 수. <code>LENGTH('김민수')</code>는 3. MySQL의 LENGTH는 바이트 수라서 글자 수는 <code>CHAR_LENGTH</code>로 구해요</td></tr>
 <tr><td><code>SUBSTR(s, 시작, 길이)</code></td><td>시작 위치(1부터)에서 길이만큼 잘라요. <code>SUBSTR('김민수', 1, 1)</code>은 김</td></tr>
 <tr><td><code>REPLACE(s, 찾는글, 바꿀글)</code></td><td>찾는 글을 모두 바꿔요</td></tr>
 <tr><td><code>UPPER(s)</code>, <code>LOWER(s)</code></td><td>대문자로, 소문자로 바꿔요</td></tr>
@@ -401,7 +404,8 @@ HAVING AVG(점수) &gt;= 85
 <tr><th>5</th><td>SELECT</td><td>열을 고르고 식과 집계 값을 계산해요. DISTINCT도 여기서 적용돼요</td></tr>
 <tr><th>6</th><td>ORDER BY</td><td>결과를 줄 세워요</td></tr>
 </tbody></table></div>
-<p>적는 순서는 SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY예요. 별칭은 5번 SELECT에서 만들어져서 그보다 앞서는 WHERE, GROUP BY, HAVING에서는 쓸 수 없어요. 6번 ORDER BY는 별칭이 이미 있으니 쓸 수 있어요. 일부 DBMS는 편의로 WHERE에서 별칭을 받지만 Oracle과 표준 SQL은 오류를 내요.</p>
+<!-- 검산 1224: 전 GROUP BY와 HAVING에서 별칭을 받는 DBMS가 빠짐 / 근거 MySQL 8.4 설명서 problems-with-alias, Oracle 26ai SQL Reference SELECT(From Release 23 c_alias in group_by_clause), oracle-base 23ai -->
+<p>적는 순서는 SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY예요. 별칭은 5번 SELECT에서 만들어져서 표준 SQL에서는 그보다 앞서는 WHERE, GROUP BY, HAVING에서 쓸 수 없어요. 6번 ORDER BY는 별칭이 이미 있으니 쓸 수 있어요. Oracle도 21c까지 이 규칙과 같아요. MySQL과 Oracle 23ai는 GROUP BY와 HAVING에서도 별칭을 받아요. WHERE에서 별칭을 쓰면 표준 SQL, Oracle, MySQL 모두 오류예요.</p>
 <figure class="ex">
 <figcaption>한 쿼리를 6단계로 따라가기</figcaption>
 <pre class="run" data-tool="SQL">SELECT 학번, AVG(점수) AS 평균
@@ -579,7 +583,8 @@ INSERT INTO b VALUES (2), (3), (4);</pre>
 <li>FULL OUTER JOIN은 양쪽 표의 짝 없는 행을 모두 남겨요. 맞는 설명이에요.</li>
 <li>NATURAL JOIN은 이름이 같은 열을 기준으로 이어요. 맞는 설명이에요.</li>
 </ul>
-<p>2026년 3회 실기에 JOIN 설명 5개 중 틀린 하나를 고르는 문제가 나왔어요. 남기는 쪽과 행 수 공식이 판단 기준이에요.</p></div>
+<!-- 검산 1224: 전 JOIN 설명 5개 중 틀린 하나를 고르는 문제 / 근거 2026년 3회 실기 9번 복원은 바르게 설명한 것 하나 고르기, 정답 2번 Cross join -->
+<p>2026년 3회 실기에 JOIN 설명 5개 중 맞는 하나를 고르는 문제가 나왔고 답은 CROSS JOIN이 두 표의 모든 조합을 만든다는 설명이었어요. LEFT와 RIGHT의 남기는 쪽을 바꿔 적은 보기와 INNER JOIN이 짝 없는 칸을 NULL로 채운다는 보기는 틀린 설명이었어요. 남기는 쪽과 행 수 공식이 판단 기준이에요.</p></div>
 
 <h3 id="k14-10">셀프 조인<span class="sub">같은 표를 두 번 불러요</span></h3>
 <p>한 표 안에서 행끼리 관계가 있을 때는 같은 표를 두 번 이어요. 이것이 셀프 조인(self join)이에요. 같은 표를 두 번 쓰니 별칭을 꼭 달아서 어느 쪽 열인지 구분해야 해요. 학생 표의 멘토 열은 같은 표의 학번을 가리켜서 후배 학생 행과 멘토 학생 행을 이을 수 있어요.</p>
@@ -648,6 +653,8 @@ INSERT INTO b VALUES (2), (3), (4);</pre>
 <tr><th><code>x = ANY (목록)</code></th><td><code>x IN (목록)</code></td></tr>
 <tr><th><code>x &lt;&gt; ALL (목록)</code></th><td><code>x NOT IN (목록)</code></td></tr>
 </tbody></table></div>
+<!-- 검산 1224: 전 ALL 목록에 NULL이 있을 때가 없어 u14-16을 표대로 풀면 틀림 / 근거 PostgreSQL 문서 functions-comparisons, duckdb에서 80 > ALL (40, NULL)은 NULL -->
+<p class="tip">ALL은 목록에 NULL이 있으면 결과가 비어요. NULL과의 비교가 UNKNOWN이라서 모두 만족했다고 볼 수 없어요. 목록이 (40, NULL)이면 80도 <code>x &gt; ALL (목록)</code>을 통과하지 못해요. ANY는 NULL이 섞여도 조건에 맞는 값이 하나 있으면 참이에요.</p>
 <figure class="ex">
 <figcaption>1004 학생의 점수(70, 91)와 견주기</figcaption>
 <pre class="run" data-tool="SQL">SELECT 학번, 과목코드, 점수 FROM 수강
@@ -872,7 +879,8 @@ ORDER BY 학번;</pre>
 <tr><th>단순형</th><td><code>CASE 열 WHEN 값 THEN 값 WHEN 값 THEN 값 ELSE 값 END</code>. 같은지만 비교해요</td></tr>
 <tr><th>Oracle DECODE</th><td><code>DECODE(열, 값1, 결과1, 값2, 결과2, 기본값)</code>. Oracle만 있어요</td></tr>
 </tbody></table></div>
-<p class="tip">2026년 3회 실기에 CASE WHEN의 빈칸을 채우는 문제가 나왔어요. 답은 보통 WHEN, THEN, ELSE, END 중 하나이니 식이 어디까지 이어지는지부터 눈으로 따라가요.</p>
+<!-- 검산 1224: 전 답 후보에 CASE가 빠짐 / 근거 2026년 3회 실기 10번 복원의 정답이 CASE -->
+<p class="tip">2026년 3회 실기에 CASE WHEN의 빈칸을 채우는 문제가 나왔고 답은 맨 앞의 CASE였어요. 빈칸은 CASE, WHEN, THEN, ELSE, END 중 하나이니 식이 어디서 시작해 어디서 끝나는지부터 눈으로 따라가요.</p>
 <figure class="ex">
 <figcaption>점수를 등급으로 바꾸기</figcaption>
 <pre class="run" data-tool="SQL">SELECT 학번, 과목코드, 점수,
@@ -902,7 +910,7 @@ ORDER BY 학번;</pre>
 
 <h3 id="k14-15">시스템 카탈로그와 데이터 사전<span class="sub">DBMS가 자기 자신을 적어 둔 표</span></h3>
 <p>시스템 카탈로그(system catalog)는 DBMS가 관리하는 객체의 정보를 모아 둔 곳이에요. 테이블 이름, 열 이름과 자료형, 제약조건, 인덱스, 뷰, 사용자와 권한, 저장 공간과 통계가 들어 있어요. 데이터를 설명하는 데이터라서 메타데이터(metadata)라고도 해요. 데이터 사전(data dictionary)은 이 카탈로그를 읽기 좋게 풀어 둔 것을 가리키는 말이고 책에 따라 두 말을 같은 뜻으로 써요.</p>
-<p>카탈로그도 표로 되어 있어서 일반 표처럼 SELECT로 읽어요. 사용자가 INSERT나 UPDATE로 직접 고칠 수는 없어요. CREATE TABLE이나 ALTER TABLE 같은 DDL을 실행할 때 DBMS가 알아서 갱신해요. 쿼리 옵티마이저도 이 카탈로그의 통계를 보고 실행 계획을 세워요.</p>
+<p>카탈로그도 표로 되어 있어서 일반 표처럼 SELECT로 읽어요. 사용자가 INSERT나 UPDATE로 직접 고칠 수는 없어요. CREATE TABLE이나 ALTER TABLE 같은 DDL을 실행할 때 DBMS가 알아서 갱신해요. 쿼리 옵티마이저도 이 카탈로그의 통계를 보고 실행 계획을 세워요. 카탈로그는 DBMS가 스스로 만들어서 "CREATE로 만들 수 없는 것"을 고르는 문제의 답이 돼요. 테이블, 뷰, 인덱스, 스키마, 도메인은 CREATE로 만들어요.</p>
 <div class="tbl"><table>
 <thead><tr><th>DBMS</th><th>카탈로그를 읽는 곳</th></tr></thead>
 <tbody>

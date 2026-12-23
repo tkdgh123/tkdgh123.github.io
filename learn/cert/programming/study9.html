@@ -93,9 +93,11 @@
 <tbody>
 <tr><th>구문</th><td>Syntax</td><td>데이터의 형식, 부호화, 신호 수준</td><td>헤더 20바이트 뒤에 데이터가 온다</td></tr>
 <tr><th>의미</th><td>Semantics</td><td>각 부분의 뜻과 오류 처리, 제어 정보</td><td>SYN 플래그가 켜져 있으면 연결 요청이다</td></tr>
-<tr><th>타이밍</th><td>Timing</td><td>언제 보내고 얼마나 빨리 보내는지, 순서</td><td>응답이 없으면 일정 시간 뒤 다시 보낸다</td></tr>
+<!-- 검산 1224: 전 응답이 없으면 일정 시간 뒤 다시 보낸다 / 근거 다시 보내기는 바로 위 줄의 "오류 처리"라서 의미로도 읽힘 -->
+<tr><th>타이밍</th><td>Timing</td><td>언제 보내고 얼마나 빨리 보내는지, 순서</td><td>1초에 1,000비트씩 정한 차례대로 보낸다</td></tr>
 </tbody></table></div>
-<p class="tip">프로토콜 3요소는 구문, 의미, 타이밍이에요. 영어 이름과 짝지어 묻는 보기가 나와요. 의미는 "제어 정보와 오류 처리", 타이밍은 "속도와 순서"로 기억해요.</p>
+<!-- 검산 1224: 전 순서(Timing)라는 이름이 없었음 / 근거 복원 기출 2026년 2회 필기 52번 보기가 구문(Syntax), 의미(Semantics), 순서(Timing), 주소(Address) -->
+<p class="tip">프로토콜 3요소는 구문, 의미, 타이밍이에요. 시험에서는 타이밍을 순서(Timing)라고도 적어요. 영어 이름과 짝지어 묻는 보기가 나와요. 의미는 "제어 정보와 오류 처리", 타이밍은 "속도와 순서"로 기억해요.</p>
 <p>프로토콜 기능으로는 데이터를 잘게 나누는 단편화와 다시 합치는 재조립, 헤더를 붙이는 캡슐화, 연결 설정과 종료, 흐름 제어, 오류 제어, 순서 제어, 주소 지정, 다중화가 있어요. 흐름 제어는 받는 쪽이 감당할 만큼만 보내게 조절하는 일이고 오류 제어는 깨진 데이터를 알아내서 다시 받는 일이에요.</p>
 
 <h3 id="k9-17">네트워크의 크기와 연결 모양<span class="sub">LAN과 WAN, 성형, 버스형, 링형, 망형</span></h3>
@@ -464,7 +466,8 @@ IP 주소는 NAT를 거치지 않으면 처음부터 끝까지 그대로예요.<
 <tr><th>2</th><td>서버</td><td>SYN, ACK</td><td>300</td><td>101</td><td>알겠어요. 내 시작 번호는 300이고 다음에 101을 받을게요</td></tr>
 <tr><th>3</th><td>클라이언트</td><td>ACK</td><td>101</td><td>301</td><td>알겠어요. 다음에 301을 받을게요</td></tr>
 </tbody></table></div>
-<p>확인 번호는 "다음에 받고 싶은 번호"라서 받은 순서 번호에 1을 더해요. SYN 플래그도 순서 번호 하나를 써요. 그래서 100을 받은 서버가 101을 요청하고 300을 받은 클라이언트가 301을 요청해요. 세 단계가 끝나면 양쪽이 ESTABLISHED 상태가 되고 데이터를 주고받아요.</p>
+<!-- 검산 1224: 전 확인 번호는 "다음에 받고 싶은 번호"라서 받은 순서 번호에 1을 더해요 / 근거 RFC 9293은 확인 번호를 다음에 받을 순서 번호로, 세그먼트의 마지막 번호를 SEG.SEQ+SEG.LEN-1로 정해서 데이터를 받으면 바이트 수만큼 늘어남 -->
+<p>확인 번호는 "다음에 받고 싶은 번호"예요. 연결을 맺을 때는 SYN 플래그가 순서 번호 하나를 써서 받은 순서 번호에 1을 더해요. 그래서 100을 받은 서버가 101을 요청하고 300을 받은 클라이언트가 301을 요청해요. 세 단계가 끝나면 양쪽이 ESTABLISHED 상태가 되고 데이터를 주고받아요. 데이터를 받은 뒤에는 받은 바이트 수만큼 더해요. 순서 번호 101로 50바이트를 받으면 확인 번호는 151이에요.</p>
 </figure>
 <p>연결을 끊을 때는 네 번을 주고받아요. 한쪽이 FIN을 보내면 상대가 ACK로 받고 상대도 보낼 것이 끝나면 FIN을 보내고 처음 쪽이 ACK로 답해요. 이를 4-way handshake라고 해요. 한 방향씩 따로 닫기 때문에 연결 설정보다 한 번 더 걸려요.</p>
 <p class="tip">순서는 SYN, SYN+ACK, ACK예요. 종료는 FIN, ACK, FIN, ACK이고 "연결 설정은 3, 해제는 4"를 짝으로 외워요.</p>
@@ -483,7 +486,7 @@ IP 주소는 NAT를 거치지 않으면 처음부터 끝까지 그대로예요.<
 <tbody>
 <tr><th>20, 21</th><td>FTP</td><td>TCP</td><td>파일 전송. 20은 데이터, 21은 제어</td></tr>
 <tr><th>22</th><td>SSH</td><td>TCP</td><td>암호화된 원격 접속</td></tr>
-<tr><th>23</th><td>Telnet</td><td>TCP</td><td>평문 원격 접속</td></tr>
+<tr><th>23</th><td>Telnet</td><td>TCP</td><td>평문 원격 접속. 멀리 있는 컴퓨터에 가상 터미널로 들어가 명령을 쳐요</td></tr>
 <tr><th>25</th><td>SMTP</td><td>TCP</td><td>메일 보내기</td></tr>
 <tr><th>53</th><td>DNS</td><td>UDP(영역 전송은 TCP)</td><td>이름을 IP로 바꾸기</td></tr>
 <tr><th>67, 68</th><td>DHCP</td><td>UDP</td><td>67은 서버, 68은 클라이언트</td></tr>
@@ -547,6 +550,8 @@ IP 주소는 NAT를 거치지 않으면 처음부터 끝까지 그대로예요.<
 
 <h3 id="k9-16">HTTP<span class="sub">웹이 쓰는 요청과 응답</span></h3>
 <p>HTTP(HyperText Transfer Protocol)는 브라우저가 요청(Request)을 보내고 서버가 응답(Response)을 돌려주는 응용 계층 프로토콜이에요. 80번 포트에서 TCP를 쓰고 암호화를 더한 HTTPS는 443번이에요. 서버는 요청과 요청 사이의 상태를 기억하지 않아요. 이를 무상태(Stateless)라고 해요. 로그인 상태는 쿠키 같은 것으로 따로 이어 붙여요.</p>
+<!-- 추가 1224: 2026년 3회 필기 27번 WWW -->
+<p>HTTP로 주고받는 문서가 하이퍼텍스트(Hypertext)예요. 글 속의 링크를 누르면 다른 문서로 건너가요. 이렇게 문서와 문서를 이어 둔 인터넷 서비스가 <strong>월드 와이드 웹</strong>(WWW, World Wide Web)이에요. FTP는 파일 전송, 전자우편은 편지, Telnet은 원격 접속이라서 서비스 이름을 고르는 문제에서는 "하이퍼텍스트"를 보고 WWW를 골라요.</p>
 <p>요청에는 어떤 일을 할지 정하는 메서드가 있어요. GET은 자원을 가져오고 POST는 새 자료를 보내고 PUT은 자원을 통째로 바꾸고 DELETE는 지워요. 응답에는 세 자리 상태 코드가 붙어요.</p>
 <div class="tbl"><table>
 <thead><tr><th>상태 코드</th><th>뜻</th></tr></thead>
@@ -604,6 +609,7 @@ $ <kbd>curl -s -I -X POST http://localhost:8765/index.html | head -1</kbd>
 <tr><th>프록시 서버(Proxy)</th><td>사용자와 서버 사이에서 요청을 대신 보내요. 한 번 받은 자료를 캐시에 두고 다시 주거나 접속을 걸러요</td><td>학교에서 같은 페이지를 여럿이 열 때 프록시가 저장본을 줘요</td></tr>
 <tr><th>방화벽(Firewall)</th><td>정해 둔 규칙으로 들어오고 나가는 패킷을 막거나 통과시켜요. IP 주소와 포트를 봐요</td><td>밖에서 오는 23번 포트를 막아요</td></tr>
 <tr><th>VPN(Virtual Private Network)</th><td>공중망인 인터넷 위에 암호화한 통로를 만들어 전용선처럼 써요</td><td>집에서 회사 내부망에 접속해요</td></tr>
+<tr><th>L4 스위치</th><td>전송 계층에서 IP 주소와 포트 번호를 보고 들어온 요청을 여러 서버에 나눠 줘요. 이 일을 로드 밸런싱(Load Balancing, 부하 분산)이라고 해요</td><td>쇼핑몰의 웹 서버 세 대에 접속을 고르게 나눠요</td></tr>
 <tr><th>NAT</th><td>사설 주소를 공인 주소로 바꿔요</td><td>공유기 하나로 여러 기기가 인터넷을 써요</td></tr>
 </tbody></table></div>
 <p>센서와 작은 기기를 잇는 사물 인터넷(IoT)에는 가벼운 응용 프로토콜 <strong>MQTT</strong>(Message Queuing Telemetry Transport)를 써요. 보내는 쪽이 주제(Topic)에 메시지를 발행(Publish)하면 가운데의 브로커(Broker)가 그 주제를 구독(Subscribe)한 기기에 나눠 줘요. 온도계가 "거실/온도"에 24를 발행하면 그 주제를 구독한 휴대폰과 에어컨이 함께 받아요. TCP 위에서 돌고 기본 포트는 1883이에요.</p>
@@ -627,7 +633,7 @@ $ <kbd>curl -s -I -X POST http://localhost:8765/index.html | head -1</kbd>
 <p class="stop"><a href="study18.html">다음은 12/31, 18단원</a><b><time datetime="2026-12-30">12/30</time> 여기까지</b></p>
 <nav class="turn" aria-label="앞뒤 단원">
 <a class="prev" href="study8.html"><small>앞 단원</small>8. Python으로 읽는 객체지향과 스크립트</a>
-<a class="quiz" href="quiz.html#u9"><small>이 단원 확인</small>단원 퀴즈 21문항</a>
+<a class="quiz" href="quiz.html#u9"><small>이 단원 확인</small>단원 퀴즈 23문항</a>
 <a class="next" href="study10.html"><small>다음 단원</small>10. 데이터베이스 개념과 모델링</a>
 </nav>
 </main>
