@@ -1,4 +1,4 @@
-// 대회 글은 index.html에 있다. 여기서는 거르기, 남은 날, 달력 막대만 맡는다.
+// 대회 글은 index.html에 있다. 여기서는 거르기, 남은 날, 달력만 맡는다.
 const DAY = 864e5, WEEKS = 11;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const store = {
@@ -11,35 +11,67 @@ const now = Date.now();
 const kst = new Date(now + 9 * 36e5);
 const today = at(kst.toISOString().slice(0, 10));
 const start = today - ((kst.getUTCDay() + 6) % 7) * DAY;
-const pct = t => (t - start) / (WEEKS * 7 * DAY) * 100;
 
 const rows = $$(".c"), yearly = $$(".month li"), form = $("#me"), filter = $("#filter");
 let scope = store.get("scope", "mine"), kept = store.get("kept", []);
 
-function drawScale() {
-  document.documentElement.style.setProperty("--week", 100 / WEEKS + "%");
-  let html = "", month = -1;
-  for (let w = 0; w < WEEKS; w++) {
-    const d = new Date(start + w * 7 * DAY + 9 * 36e5), m = d.getUTCMonth() + 1;
-    const first = w > 0 && m !== month; month = m;
-    html += `<i class="${first ? "m" : ""}" style="left:${w * 100 / WEEKS}%">${first ? m + "/" : ""}${d.getUTCDate()}</i>`;
+// 달력. 막대는 대회 기간, 점은 신청 마감이다. 이름이 막대에 안 들어가면 옆에 쓴다.
+const pen = document.createElement("canvas").getContext("2d");
+function drawCalendar() {
+  const W = $(".sheet").clientWidth, LANE = 34, DOT = 11;
+  const x = t => (t - start) / (WEEKS * 7 * DAY) * W;
+  const first = new Date(start + 9 * 36e5), rest = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate() - first.getUTCDate() + 1;
+  // 첫 달이 며칠 안 남았으면 다음 달 이름과 겹치니 쓰지 않는다.
+  let head = x(start + rest * DAY) > 50 ? `<b style="left:0">${first.getUTCMonth() + 1}월</b>` : "";
+  for (let d = 0; d < WEEKS * 7; d++) {
+    const day = new Date(start + d * DAY + 9 * 36e5), left = d / (WEEKS * 7) * 100;
+    if (d && day.getUTCDate() === 1) head += `<b style="left:${left}%">${day.getUTCMonth() + 1}월</b>`;
+    if (d % 7 === 0) head += `<i style="left:${left}%">${day.getUTCDate()}</i>`;
   }
-  $(".scale").innerHTML = html;
-}
+  $(".head").innerHTML = head;
 
-function drawLine(row) {
-  const box = $(".line", row), { open, due, from, to } = row.dataset;
-  const add = (cls, a, b) => {
-    const l = Math.max(0, pct(a)), r = Math.min(100, pct(b));
-    if (r <= 0 || l >= 100) return;
-    const s = document.createElement("span"); s.className = cls; s.style.left = l + "%";
-    if (cls !== "x" && cls !== "now") s.style.width = r - l + "%";
-    box.append(s);
+  const box = $(".lanes"), ends = [];
+  box.replaceChildren();
+  const part = (cls, left, width, text) => {
+    const s = document.createElement("span");
+    s.className = cls; s.style.left = left + "px";
+    if (width) s.style.width = width + "px";
+    if (text) s.textContent = text;
+    return s;
   };
-  if (due) add("", open ? at(open) : start, at(due, true));
-  if (from) add("e", at(from), at(to || from, true));
-  if (due) add("x", at(due, true), at(due, true) + DAY);
-  add("now", now, now + DAY);
+  pen.font = '700 13.5px "Pretendard Variable",Pretendard,sans-serif';
+  for (const row of rows.filter(r => !r.hidden)) {
+    const { due, from, to } = row.dataset, name = $("h3", row).textContent, text = Math.ceil(pen.measureText(name).width);
+    const hasRun = from && x(at(from)) < W, dot = due ? Math.min(x(at(due, true)), W) - DOT / 2 : null;
+    const l = hasRun ? Math.max(0, x(at(from))) : 0, r = hasRun ? Math.min(W, x(at(to || from, true))) : 0;
+    const dotIn = hasRun && dot !== null && dot + DOT > l && dot < r;
+    const parts = [];
+    if (hasRun) {
+      if (dot !== null && dot < l) parts.push(part("gap", dot, l - dot));
+      if (dot !== null && dot > r) parts.push(part("gap", r, dot - r));
+      parts.push(part("run" + (at(from) < start ? " cut" : ""), l, Math.max(r - l, 10)));
+    }
+    if (dot !== null) parts.push(part("dot", dot));
+    // 이름 자리. 막대 안 점 앞, 점 뒤, 막대 밖 오른쪽, 왼쪽 순서로 들어가는 곳을 고른다.
+    const cut = dotIn ? dot : r, left = Math.min(hasRun ? l : W, dot ?? W), right = Math.max(r, dot === null ? 0 : dot + DOT);
+    let at0, inside = true;
+    if (hasRun && cut - l >= text + 18) at0 = l + 10;
+    else if (dotIn && r - dot - DOT >= text + 16) at0 = dot + DOT + 6;
+    else { inside = false; at0 = right + 7 + text <= W ? right + 7 : left - 7 - text; }
+    parts.push(part(inside ? "in" : "out", at0, 0, name));
+    const a0 = Math.min(left, at0), a1 = Math.max(right, at0 + text);
+    let lane = ends.findIndex(e => e + 14 <= a0);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = a1;
+    const a = document.createElement("a");
+    a.href = "#" + row.id; a.className = "ev" + (kept.includes(row.id) ? " kept" : ""); a.dataset.kind = row.dataset.kind;
+    a.style.cssText = `left:${a0}px;width:${a1 - a0}px;top:${lane * LANE + 6}px`;
+    parts.forEach(s => s.style.left = parseFloat(s.style.left) - a0 + "px");
+    a.append(...parts);
+    box.append(a);
+  }
+  box.style.height = Math.max(ends.length, 3) * LANE + 6 + "px";
+  box.prepend(part("now", x(now)));
 }
 
 function leftDays(row) {
@@ -51,6 +83,7 @@ function leftDays(row) {
   }
   const day = Math.round((at(row.dataset.due.slice(0, 10)) - today) / DAY);
   $(".d", row).textContent = day < 0 ? "마감" : day === 0 ? "오늘 마감" : day + "일 남음";
+  $(".d", row).classList.toggle("soon", day <= 7);
   row.dataset.over = at(row.dataset.due, true) < now ? "1" : "";
 }
 
@@ -98,13 +131,17 @@ function render() {
   $("#n-all").textContent = all; $("#n-mine").textContent = mine; $("#n-ask").textContent = ask;
   $(".ask-on").hidden = scope !== "mine" || !ask;
   $$(".scope button").forEach(b => b.setAttribute("aria-pressed", b.value === scope));
-  $(".me").hidden = $(".first").hidden = scope !== "mine";
+  $(".me").hidden = scope !== "mine";
+  $(".first").hidden = scope !== "mine" || !!(word || f.get("kind") || f.get("mode"));
   $$(".first li").forEach(li => { const r = document.getElementById($("a", li).hash.slice(1)); li.hidden = !r || !!r.dataset.over || ["no", "skip"].includes(judge(r.dataset, me)[0]); });
   if ($$(".first li").every(li => li.hidden)) $(".first").hidden = true;
   $(".none").hidden = shown > 0;
   const pick = n => form.elements[n].selectedOptions[0].text;
   $("#me-now").textContent = [pick("status"), "만 " + me.age + "세", pick("major"), pick("school")].join(", ");
+  const next = rows.filter(r => !r.hidden && r.dataset.due), week = next.filter(r => $(".soon", r));
+  $("#lead").innerHTML = week.length ? `7일 안에 마감하는 대회가 <b>${week.length}개</b>예요. 가장 빠른 것은 ${$("h3", week[0]).innerHTML}(${$(".d", week[0]).textContent})이에요.` : "7일 안에 마감하는 대회는 없어요.";
   showKept();
+  drawCalendar();
   store.set("scope", scope); store.set("me", me);
 }
 
@@ -132,19 +169,24 @@ const saved = store.get("me", null);
 if (saved?.like) for (const [k, v] of Object.entries(saved)) {
   if (k === "like") { $$("[name=like]").forEach(b => b.checked = v.includes(b.value)); continue; }
   const e = form.elements[k]; if (e) e.type === "checkbox" ? e.checked = v : e.value = v; }
-drawScale();
-rows.forEach(r => { leftDays(r); drawLine(r); });
+rows.forEach(leftDays);
+$$(".first li").forEach(li => {
+  const d = $(".d", document.getElementById($("a", li).hash.slice(1)));
+  $(".due span", li).textContent = d.textContent; $(".due", li).classList.toggle("soon", d.matches(".soon"));
+});
 render();
+document.fonts.ready.then(drawCalendar);
+addEventListener("resize", drawCalendar);
 
 $(".scope").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { scope = b.value; render(); } });
 form.addEventListener("input", render);
 form.addEventListener("submit", e => e.preventDefault());
-filter.addEventListener("input", render);
+[filter, $(".tools")].forEach(e => e.addEventListener("input", render));
 $("#ask-on").addEventListener("change", render);
 filter.addEventListener("submit", e => e.preventDefault());
 document.addEventListener("click", e => {
   const b = e.target.closest(".act button");
   if (b) { const id = b.closest(".c").id; kept = kept.includes(id) ? kept.filter(x => x !== id) : [...kept, id]; store.set("kept", kept); render(); }
-  const a = e.target.closest(".first a");
+  const a = e.target.closest(".first a,.ev");
   if (a) document.getElementById(a.hash.slice(1)).firstElementChild.open = true;
 });
