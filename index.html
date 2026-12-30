@@ -129,7 +129,6 @@ body[data-c="프로젝트"] .go:hover { background: #e3e7f8 }
 .ticks button::before { content: ""; position: absolute; left: 6px; bottom: 0; width: 1.5px; height: 9px; background: currentColor; opacity: .32; transition: height .4s var(--out), opacity .3s }
 .ticks button:hover::before { height: 17px; opacity: .8 }
 .ticks button[aria-current="true"]::before { height: 28px; opacity: 1 }
-.ticks button.gap { margin-left: 18px }
 .ticks button::after { content: attr(data-t); position: absolute; left: 6px; bottom: 38px; translate: -50% 4px; white-space: nowrap; font: 600 12.5px/1 var(--sans); padding: 8px 10px; background: var(--fg); color: var(--bg); opacity: 0; pointer-events: none; transition: opacity .18s, translate .25s var(--out) }
 .ticks button:first-child::after { translate: 0 4px; left: 0 }
 .ticks button:hover::after { opacity: 1; translate: -50% 0 }
@@ -451,7 +450,15 @@ let CATS = [];
 const AWAY = Object.fromEntries(ROOMS.filter(r => r[5]).map(r => [r[0], r[5]]));   // 따로 나간 방 이름: 그 페이지 주소
 const TERMS = ["1학년 2학기"];   // 학교 방에 드는 학기(W 줄의 분류 칸). 새 학기는 여기에 이름을 더한다
 // 학교 문은 잠긴 작업까지 센다(열쇠가 없는 기기에선 잠긴 카드가 아예 빠진다)
-const of = c => c === "대표" ? PICK.map(([h]) => W.find(w => w.href === h)).filter(Boolean) : c === "잠금" ? W.filter(w => w.lock && !TERMS.includes(w.cat)) : c === "학교" ? W.filter(w => TERMS.includes(w.cat)) : W.filter(w => w.cat === c && !w.lock);
+const pickOf = c => c === "대표" ? PICK.map(([h]) => W.find(w => w.href === h)).filter(Boolean) : c === "잠금" ? W.filter(w => w.lock && !TERMS.includes(w.cat)) : c === "학교" ? W.filter(w => TERMS.includes(w.cat)) : W.filter(w => w.cat === c && !w.lock);
+// 방 안의 카드는 마지막으로 고친 것부터 놓는다. 때는 '바뀐 곳' 목록에서 읽어(sortByTouch) 다음에 바로 쓰게 기기에 적어 둔다. 모르는 작품은 처음 올린 날로 친다
+const TOUCHED = "hub-touched";
+let last = {};   // 카드 주소: 마지막으로 고친 때(ms)
+try { last = JSON.parse(localStorage.getItem(TOUCHED)) || {}; } catch (e) {}
+function madeAt(w) { const [m, d] = w.d.split("."), y = new Date().getFullYear(), t = new Date(y, m - 1, d); return +(t > Date.now() ? new Date(y - 1, m - 1, d) : t); }   // 날짜에 해가 없어서 가장 가까운 지난 날로 읽는다
+const touchedAt = w => last[w.href] || madeAt(w);
+const of = c => pickOf(c).sort((a, b) => touchedAt(b) - touchedAt(a));
+const dayOf = w => { const d = new Date(touchedAt(w)), s = two(d.getMonth() + 1) + "." + two(d.getDate()); return s === w.d ? s : s + " 고침"; };
 const HASH = Object.fromEntries(ROOMS.map(([c, h]) => [h, c])), SLUG = Object.fromEntries(ROOMS.map(([c, h]) => [c, h]));
 const COLOR = { 게임: "var(--dark)", 공부: "var(--rule)", 프로젝트: "var(--blue)", 기타: "var(--olive)", 잠금: "#5e1d18" };
 const $ = id => document.getElementById(id);
@@ -489,7 +496,7 @@ function build(c, start) {
   cards = [...ring.children]; measure();
   // frame()이 매 프레임 찾지 않게 카드마다 바꿀 요소를 미리 모아 둔다. op = 지난 프레임 투명도
   parts = cards.map(c => ({ card: c, img: c.querySelector(".face img"), dim: c.querySelector(".dim"), refl: c.querySelector(".refl"), op: -1 }));
-  $("ticks").innerHTML = list.map((w, i) => `<button type="button" tabindex="-1" data-i="${i}" data-t="${esc(w.t)}"${c !== "대표" && i && w.cat !== list[i - 1].cat ? ' class="gap"' : ""}></button>`).join("");
+  $("ticks").innerHTML = list.map((w, i) => `<button type="button" tabindex="-1" data-i="${i}" data-t="${esc(w.t)}"></button>`).join("");
   target = start; pos = calm ? start : start - 1.2; vel = 0; cur = -1; born = performance.now();
   // 처음엔 가까운 그림만, 조금 뒤에 나머지도 미리 받아 둔다
   setTimeout(() => ring.querySelectorAll("img[loading]").forEach(im => im.loading = "eager"), 1500);
@@ -553,10 +560,10 @@ function show(i) {
   document.body.dataset.c = w.cat;
   cards.forEach((c, j) => c.firstChild.tabIndex = j === i ? 0 : -1);
   [...$("ticks").children].forEach((b, j) => b.setAttribute("aria-current", j === i));
-  try { sessionStorage.setItem("hub", JSON.stringify({ c: cat, i })); } catch (e) {}
+  try { sessionStorage.setItem("hub", JSON.stringify({ c: cat, h: w.href })); } catch (e) {}
   $("txt").classList.add("out"); $("no").classList.add("out"); clearTimeout(tm);
   tm = setTimeout(() => {
-    $("meta").textContent = `${w.d} · ${w.course || w.cat}${STATE[w.href] ? " · " + STATE[w.href] : ""} · ${w.tag}${w.lock ? " · 잠금" : ""}`;
+    $("meta").textContent = `${dayOf(w)} · ${w.course || w.cat}${STATE[w.href] ? " · " + STATE[w.href] : ""} · ${w.tag}${w.lock ? " · 잠금" : ""}`;
     let k = 0;
     $("ttl").innerHTML = w.t.split(" ").map(word => `<span class="w">${[...word].map(ch => `<span style="--k:${k++}">${esc(ch)}</span>`).join("")}</span>`).join(" ");
     $("ttl").classList.toggle("long", w.t.length > 9);
@@ -668,7 +675,7 @@ function drawList() {
   $("listN").textContent = CATS.slice(1).reduce((n, c) => n + of(c).length, 0);
   $("cols").innerHTML = CATS.slice(1).map((c, n) => {
     const ws = of(c);
-    return `<section class="col"><h3><i class="c" style="background:${COLOR[c]}"></i>${c}<span class="mono">${two(n + 1)} · ${ws.length}</span></h3><ul>${ws.map(w => `<li><a href="${w.href}" data-img="${w.img}"><b>${esc(w.t)}</b><span class="mono">${w.d} · ${w.tag}${w.lock ? " · 잠금" : ""}</span></a></li>`).join("")}</ul></section>`;
+    return `<section class="col"><h3><i class="c" style="background:${COLOR[c]}"></i>${c}<span class="mono">${two(n + 1)} · ${ws.length}</span></h3><ul>${ws.map(w => `<li><a href="${w.href}" data-img="${w.img}"><b>${esc(w.t)}</b><span class="mono">${dayOf(w)} · ${w.tag}${w.lock ? " · 잠금" : ""}</span></a></li>`).join("")}</ul></section>`;
   }).join("");
 }
 function toggleList(open) {
@@ -858,9 +865,24 @@ function toggleNews(open, byItself) {
 }
 $("openNews").onclick = () => toggleNews(true);
 $("closeNews").onclick = () => toggleNews(false);
+// 작품마다 마지막으로 고친 때를 적고, 순서가 바뀌었으면 방과 목록을 다시 그린다. 이미 들어간 방은 다음에 들어갈 때 바뀐다
+const MANY = 3;   // 작품을 이보다 많이 한꺼번에 고친 커밋(공용 단추 달기 같은 것)은 순서에 넣지 않는다
+function sortByTouch(log) {
+  const O = owners(), next = {}, order = () => CATS.flatMap(of).map(w => w.href + dayOf(w)).join(), was = order();
+  for (const c of log) {
+    const ws = ownersOf(c, O).filter(w => w.href);
+    if (ws.length <= MANY) for (const w of ws) next[w.href] ??= c.time * 1000;
+  }
+  last = next;
+  try { localStorage.setItem(TOUCHED, JSON.stringify(next)); } catch (e) {}
+  if (order() === was) return;
+  drawList();
+  if (!inside && !$("rooms").classList.contains("going")) drawRooms();
+}
 async function news(key) {
   const log = key ? await unseal(key, FEED + "changes.enc") : await fetch(FEED + "changes.json", { cache: "no-cache" }).then(r => r.json());
   if (!log.length) return;
+  sortByTouch(log);
   const now = Date.now(), head = log[0].hash;
   let seen = null;
   try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch (e) {}
@@ -890,8 +912,8 @@ async function unseal(k, path, aad) {
 }
 
 // 시작 자리: 주소의 #분류, 없으면 이 탭에서 마지막으로 보던 작품, 그것도 없으면 맨 앞
-let startCat = HASH[location.hash.slice(1)], startI = 0;
-try { const s = JSON.parse(sessionStorage.getItem("hub")); if (s && s.c === startCat) startI = s.i; } catch (e) {}
+const startCat = HASH[location.hash.slice(1)];
+function lastSeen(c) { try { const s = JSON.parse(sessionStorage.getItem("hub")); if (s && s.c === c) return Math.max(0, of(c).findIndex(w => w.href === s.h)); } catch (e) {} return 0; }
 // 이 기기에 열쇠가 있을 때만: 잠긴 작품의 진짜 카드(lock/hub.enc)와 금고 카드(vault/data.bin)를 푼다.
 // 열쇠가 없으면 공개 카드("잠긴 작업")만 보이고, 금고 카드는 아예 없다.
 async function secretCards() {
@@ -912,7 +934,7 @@ secretCards().catch(() => {}).then(() => {
   for (let i = W.length; i--;) if (W[i].t === "잠긴 작업") W.splice(i, 1);
   CATS = ROOMS.map(r => r[0]).filter(c => !AWAY[c] && of(c).length);
   drawTabs(); drawList(); drawRooms();
-  if (startCat && CATS.includes(startCat)) enter(startCat, startI, true); else leave();
+  if (startCat && CATS.includes(startCat)) enter(startCat, lastSeen(startCat), true); else leave();
   warm();
   news(mine).catch(() => {});
 });
@@ -966,7 +988,7 @@ function leave() {
 addEventListener("hashchange", () => {
   const c = HASH[location.hash.slice(1)];
   if (!c || !CATS.includes(c)) return leave();
-  if (!inside) { let i = 0; try { const s = JSON.parse(sessionStorage.getItem("hub")); if (s && s.c === c) i = s.i; } catch (e) {} enter(c, i); }
+  if (!inside) enter(c, lastSeen(c));
   else if (c !== cat) swap(c);
 });
 </script>

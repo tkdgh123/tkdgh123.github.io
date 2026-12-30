@@ -7,15 +7,16 @@
 import json, os, pathlib, subprocess, sys
 from lock_sync import NOTE_TRAILER, ROOT, Site, make_key, open_note
 
-KEEP = 400   # 목록에 담을 최근 커밋 수
+KEEP = 400   # 목록에 모두 담을 최근 커밋 수. 더 오래된 것은 last_touch()가 고른 것만 담는다
 DEPTH = 2    # 경로는 앞 두 마디까지만 남긴다(어느 작품인지 알 만큼)
+WIDE = 3     # 폴더를 이보다 많이 건드린 커밋은 어느 작품을 고친 것으로 치지 않는다
 LEDGER = {"lock/files.enc", "lock/hub.enc", "lock/list.json"}   # 잠긴 페이지를 고치면 따라 바뀌는 장부라 뺀다
 
 
 def read_log():
-    """새 커밋부터 (hash, time, note, subject, [(status, path)]). note는 잠긴 작업 커밋의 암호문 꼬리말이다."""
+    """모든 커밋을 새것부터 (hash, time, note, subject, [(status, path)]). note는 잠긴 작업 커밋의 암호문 꼬리말이다."""
     out = subprocess.run(
-        ["git", "-c", "core.quotepath=off", "log", f"-{KEEP}", "--no-merges", "--no-renames", "--name-status",
+        ["git", "-c", "core.quotepath=off", "log", "--no-merges", "--no-renames", "--name-status",
          f"--format=%x01%H%x09%ct%x09%(trailers:key={NOTE_TRAILER},valueonly,separator=)%x09%s"],
         cwd=ROOT, capture_output=True, encoding="utf-8", check=True).stdout
     for block in out.split("\x01")[1:]:
@@ -42,6 +43,17 @@ def secret(path, locked):
     return path in LEDGER or path.endswith(".enc") or path.startswith("vault/") or path.split("/")[0] in locked
 
 
+def last_touch(entries):
+    """어떤 자리를 마지막으로 고친 커밋만 남긴다. 첫 화면이 카드를 고친 순서로 놓을 때 오래된 작품의 때를 여기서 읽는다."""
+    seen, kept = set(), []
+    for e in entries:
+        if not e["paths"].keys() <= seen:
+            kept.append(e)
+        if len({p.split("/")[0] for p in e["paths"]}) <= WIDE:   # 여러 작품에 같은 것을 단 커밋이 진짜로 고친 때를 가리지 않게
+            seen |= e["paths"].keys()
+    return kept
+
+
 if __name__ == "__main__":
     L = json.loads((ROOT / "lock" / "list.json").read_text(encoding="utf-8"))
     site = Site(make_key(os.environ.get("LOCK_PASSWORD", ""), L))
@@ -53,8 +65,12 @@ if __name__ == "__main__":
     real_path = {f"lock/f/{name}.enc": rel for rel, name in site.man.items()}   # 암호문 경로에서 잠기기 전 경로로
     locked = set(L.get("pages", []))
     log = list(read_log())
-    full = [entry(c, t, reveal(n, s) if n else s, [(st, real_path.get(p, p)) for st, p in ch]) for c, t, n, s, ch in log]
-    public = [entry(c, t, s, ch) for c, t, n, s, ch in log if not n and not any(secret(p, locked) for _, p in ch)]
+    old = {c for c, *_ in log[KEEP:]}
+    def trim(rows):   # rows: [(커밋, 목록 한 칸)]
+        keep = {id(e) for e in last_touch([e for _, e in rows])}
+        return [e for c, e in rows if c not in old or id(e) in keep]
+    full = trim([(c, entry(c, t, reveal(n, s) if n else s, [(st, real_path.get(p, p)) for st, p in ch])) for c, t, n, s, ch in log])
+    public = trim([(c, entry(c, t, s, ch)) for c, t, n, s, ch in log if not n and not any(secret(p, locked) for _, p in ch)])
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     pack = lambda l: json.dumps(l, ensure_ascii=False, separators=(",", ":")).encode()
