@@ -1,5 +1,5 @@
-// 대회 글은 index.html에 있다. 여기서는 거르기, 남은 날, 달력만 맡는다.
-const DAY = 864e5, WEEKS = 11;
+// 대회 글은 index.html에 있다. 여기서는 거르기, 남은 날, 담아 두기, 창 열기만 맡는다.
+const DAY = 864e5, FEW = 9;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("contests-" + k)) ?? d } catch { return d } },
@@ -10,82 +10,19 @@ const at = (s, end) => new Date(s.length > 10 ? s + ":00+09:00" : s + (end ? "T2
 const now = Date.now();
 const kst = new Date(now + 9 * 36e5);
 const today = at(kst.toISOString().slice(0, 10));
-const start = today - ((kst.getUTCDay() + 6) % 7) * DAY;
 
 const rows = $$(".c"), yearly = $$(".month li"), form = $("#me"), filter = $("#filter");
+const dueOf = row => at(row.dataset.due || row.dataset.from, true);
+$$(".group h2").forEach(h => h.insertAdjacentHTML("beforeend", " <span></span>"));
 let scope = store.get("scope", "mine"), kept = store.get("kept", []);
 
-// 달력. 막대는 대회 기간, 점은 신청 마감이다. 이름이 막대에 안 들어가면 옆에 쓴다.
-const pen = document.createElement("canvas").getContext("2d");
-function drawCalendar() {
-  const W = $(".sheet").clientWidth, LANE = 34, DOT = 11;
-  const x = t => (t - start) / (WEEKS * 7 * DAY) * W;
-  const first = new Date(start + 9 * 36e5), rest = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate() - first.getUTCDate() + 1;
-  // 첫 달이 며칠 안 남았으면 다음 달 이름과 겹치니 쓰지 않는다.
-  let head = x(start + rest * DAY) > 50 ? `<b style="left:0">${first.getUTCMonth() + 1}월</b>` : "";
-  for (let d = 0; d < WEEKS * 7; d++) {
-    const day = new Date(start + d * DAY + 9 * 36e5), left = d / (WEEKS * 7) * 100;
-    if (d && day.getUTCDate() === 1) head += `<b style="left:${left}%">${day.getUTCMonth() + 1}월</b>`;
-    if (d % 7 === 0) head += `<i style="left:${left}%">${day.getUTCDate()}</i>`;
-  }
-  $(".head").innerHTML = head;
-
-  const box = $(".lanes"), ends = [];
-  box.replaceChildren();
-  const part = (cls, left, width, text) => {
-    const s = document.createElement("span");
-    s.className = cls; s.style.left = left + "px";
-    if (width) s.style.width = width + "px";
-    if (text) s.textContent = text;
-    return s;
-  };
-  pen.font = '700 13.5px "Pretendard Variable",Pretendard,sans-serif';
-  for (const row of rows.filter(r => !r.hidden)) {
-    const { due, from, to } = row.dataset, name = $("h3", row).textContent, text = Math.ceil(pen.measureText(name).width);
-    const hasRun = from && x(at(from)) < W, dot = due ? Math.min(x(at(due, true)), W) - DOT / 2 : null;
-    const l = hasRun ? Math.max(0, x(at(from))) : 0, r = hasRun ? Math.min(W, x(at(to || from, true))) : 0;
-    const dotIn = hasRun && dot !== null && dot + DOT > l && dot < r;
-    const parts = [];
-    if (hasRun) {
-      if (dot !== null && dot < l) parts.push(part("gap", dot, l - dot));
-      if (dot !== null && dot > r) parts.push(part("gap", r, dot - r));
-      parts.push(part("run" + (at(from) < start ? " cut" : ""), l, Math.max(r - l, 10)));
-    }
-    if (dot !== null) parts.push(part("dot", dot));
-    // 이름 자리. 막대 안 점 앞, 점 뒤, 막대 밖 오른쪽, 왼쪽 순서로 들어가는 곳을 고른다.
-    const cut = dotIn ? dot : r, left = Math.min(hasRun ? l : W, dot ?? W), right = Math.max(r, dot === null ? 0 : dot + DOT);
-    let at0, inside = true;
-    if (hasRun && cut - l >= text + 18) at0 = l + 10;
-    else if (dotIn && r - dot - DOT >= text + 16) at0 = dot + DOT + 6;
-    else { inside = false; at0 = right + 7 + text <= W ? right + 7 : left - 7 - text; }
-    parts.push(part(inside ? "in" : "out", at0, 0, name));
-    const a0 = Math.min(left, at0), a1 = Math.max(right, at0 + text);
-    let lane = ends.findIndex(e => e + 14 <= a0);
-    if (lane < 0) lane = ends.length;
-    ends[lane] = a1;
-    const a = document.createElement("a");
-    a.href = "#" + row.id; a.className = "ev" + (kept.includes(row.id) ? " kept" : ""); a.dataset.kind = row.dataset.kind;
-    a.style.cssText = `left:${a0}px;width:${a1 - a0}px;top:${lane * LANE + 6}px`;
-    parts.forEach(s => s.style.left = parseFloat(s.style.left) - a0 + "px");
-    a.append(...parts);
-    box.append(a);
-  }
-  box.style.height = Math.max(ends.length, 3) * LANE + 6 + "px";
-  box.prepend(part("now", x(now)));
-}
-
-function leftDays(row) {
-  if (!row.dataset.due) {
-    const day = Math.round((at(row.dataset.from) - today) / DAY);
-    $(".d", row).textContent = day > 0 ? day + "일 뒤" : "";
-    row.dataset.over = day < 0 ? "1" : "";
-    return;
-  }
-  const day = Math.round((at(row.dataset.due.slice(0, 10)) - today) / DAY);
-  $(".d", row).textContent = day < 0 ? "마감" : day === 0 ? "오늘 마감" : day + "일 남음";
-  $(".d", row).classList.toggle("soon", day <= 7);
-  row.dataset.over = at(row.dataset.due, true) < now ? "1" : "";
-}
+rows.forEach(row => {
+  const day = Math.round((at((row.dataset.due || row.dataset.from).slice(0, 10)) - today) / DAY);
+  $$(".d", row).forEach(e => e.textContent = day < 0 ? "" : day === 0 ? "오늘" : row.dataset.due ? day + "일 남음" : day + "일 뒤");
+  $(".left", row).textContent = (row.dataset.due ? "마감 " : "대회 ") + (day > 0 ? day + "일 전" : "오늘");
+  row.classList.toggle("soon", !!row.dataset.due && day <= 3);
+  row.dataset.over = dueOf(row) < now ? "1" : "";
+});
 
 // 조건과 맞지 않으면 이유를, 공고만으로 모르면 확인할 것을 돌려준다.
 function judge(d, me) {
@@ -113,44 +50,56 @@ const profile = () => {
 
 function render() {
   const me = profile(), f = new FormData(filter), word = (f.get("q") || "").trim().toLowerCase();
-  let all = 0, mine = 0, ask = 0, shown = 0;
-  const askOn = $("#ask-on").checked;
+  const askOn = $("#ask-on").checked, n = { all: 0, mine: 0, ask: 0, first: 0 };
+  // 관심에서 뺀 분야라도 직접 고르면 보여 준다. 위쪽 숫자는 내 조건 그대로 센다.
+  const look = { ...me, like: [...me.like, f.get("kind")] };
+  let shown = 0;
   for (const row of [...rows, ...yearly]) {
-    const d = row.dataset, [state, text] = judge(d, me), fit = $(".fit", row);
+    const d = row.dataset, [state, text] = judge(d, look), own = judge(d, me)[0], fit = $(".fit", row), main = row.matches(".c");
     fit.className = "fit " + state; fit.textContent = text;
-    const live = !d.over;
+    const good = state === "yes" || state === "ask", pick = main && !!$(".memo", row);
     const match = (!f.get("kind") || d.kind === f.get("kind")) && (!f.get("mode") || (d.mode || "").includes(f.get("mode"))) &&
       (!word || row.textContent.toLowerCase().includes(word));
-    const main = row.matches(".c");
-    if (main && live) { all++; if (state === "yes") mine++; if (state === "ask") ask++; }
-    row.hidden = !live || !match || (scope === "mine" && (state === "no" || state === "skip" || (main && state === "ask" && !askOn)));
-    if (main && !row.hidden) shown++;
+    if (main && !d.over) { n.all++; if (own === "yes") n.mine++; if (pick && good) n.first++; }
+    if (!d.over && own === "ask") n.ask++;
+    const inScope = scope === "all" || (scope === "first" && main ? pick && good : state === "yes" || (good && (askOn || scope === "first")));
+    row.hidden = !!d.over || !match || !inScope;
     row.classList.toggle("kept", kept.includes(row.id));
+    row.classList.toggle("off", main && state === "no");
+    if (main && !row.hidden) shown++;
   }
-  $$(".group,.month").forEach(g => g.hidden = !$$(".c,li", g).some(x => !x.hidden));
-  $("#n-all").textContent = all; $("#n-mine").textContent = mine; $("#n-ask").textContent = ask;
-  $(".ask-on").hidden = scope !== "mine" || !ask;
+  $$(".group").forEach(g => {
+    const seen = $$(".c:not([hidden])", g).length;
+    g.hidden = !seen; $("h2 span", g).textContent = seen + "개";
+  });
+  $$(".month").forEach(g => g.hidden = !$("li:not([hidden])", g));
+  for (const k in n) $("#n-" + k).textContent = n[k];
+  $(".ask-on").hidden = scope !== "mine" || !n.ask;
   $$(".scope button").forEach(b => b.setAttribute("aria-pressed", b.value === scope));
-  $(".me").hidden = scope !== "mine";
-  $(".first").hidden = scope !== "mine" || !!(word || f.get("kind") || f.get("mode"));
-  $$(".first li").forEach(li => { const r = document.getElementById($("a", li).hash.slice(1)); li.hidden = !r || !!r.dataset.over || ["no", "skip"].includes(judge(r.dataset, me)[0]); });
-  if ($$(".first li").every(li => li.hidden)) $(".first").hidden = true;
+  $(".me").hidden = scope === "all";
   $(".none").hidden = shown > 0;
+  $(".none").textContent = $(".month:not([hidden])") && scope !== "first" ? "3월까지 마감하는 대회에는 없어요. 아래 해마다 열리는 대회에 있어요." : "조건에 맞는 대회가 없어요.";
+  $(".why").hidden = scope !== "first" || !shown;
+  $(".board").classList.toggle("few", shown <= FEW);
+  $(".year").hidden = scope === "first" || !$(".month:not([hidden])");
   const pick = n => form.elements[n].selectedOptions[0].text;
-  $("#me-now").textContent = [pick("status"), "만 " + me.age + "세", pick("major"), pick("school")].join(", ");
-  const next = rows.filter(r => !r.hidden && r.dataset.due), week = next.filter(r => $(".soon", r));
-  $("#lead").innerHTML = week.length ? `7일 안에 마감하는 대회가 <b>${week.length}개</b>예요. 가장 빠른 것은 ${$("h3", week[0]).innerHTML}(${$(".d", week[0]).textContent})이에요.` : "7일 안에 마감하는 대회는 없어요.";
+  $("#me-now").textContent = [pick("status"), me.age && "만 " + me.age + "세", pick("major"), pick("school")].filter(Boolean).join(", ");
   showKept();
-  drawCalendar();
   store.set("scope", scope); store.set("me", me);
 }
 
 function showKept() {
-  const mine = rows.filter(r => kept.includes(r.id) && !r.dataset.over), box = $(".kept-box");
-  box.hidden = !mine.length;
-  $$(".act button").forEach(b => { const on = kept.includes(b.closest(".c").id); b.setAttribute("aria-pressed", on); b.textContent = on ? "담은 것 빼기" : "담아 두기"; });
-  if (!mine.length) return;
-  $("#kept-names").textContent = mine.map(r => $("h3", r).textContent).join(", ");
+  const mine = rows.filter(r => kept.includes(r.id) && !r.dataset.over);
+  rows.forEach(r => {
+    const on = kept.includes(r.id), b = $(".act button", r);
+    r.classList.toggle("kept", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "담은 것 빼기" : "담아 두기";
+  });
+  $(".kept-box").hidden = !mine.length;
+  $("#kept-names").replaceChildren(...mine.map(r => {
+    const a = document.createElement("a");
+    a.href = "#" + r.id; a.textContent = $(".tag time", r).firstChild.data + " " + $("h3", r).textContent;
+    return a;
+  }));
   const clash = [];
   mine.forEach((a, i) => mine.slice(i + 1).forEach(b => {
     // 한 주 넘게 이어지는 온라인 대회는 겹쳐도 같이 할 수 있어 뺀다.
@@ -169,24 +118,28 @@ const saved = store.get("me", null);
 if (saved?.like) for (const [k, v] of Object.entries(saved)) {
   if (k === "like") { $$("[name=like]").forEach(b => b.checked = v.includes(b.value)); continue; }
   const e = form.elements[k]; if (e) e.type === "checkbox" ? e.checked = v : e.value = v; }
-rows.forEach(leftDays);
-$$(".first li").forEach(li => {
-  const d = $(".d", document.getElementById($("a", li).hash.slice(1)));
-  $(".due span", li).textContent = d.textContent; $(".due", li).classList.toggle("soon", d.matches(".soon"));
-});
 render();
-document.fonts.ready.then(drawCalendar);
-addEventListener("resize", drawCalendar);
+
+function open(id, push) {
+  const row = document.getElementById(id), box = row && $("dialog", row);
+  if (!box) return;
+  // 걸러져 안 보이는 대회를 주소로 열면 전체 보기로 바꾼다. 숨은 칸 안의 창은 뜨지 않는다.
+  if (row.hidden && !row.dataset.over) { filter.reset(); scope = "all"; render(); }
+  row.hidden = false;
+  if (!$(".shut", box)) box.insertAdjacentHTML("afterbegin", '<button type="button" class="shut" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 3l14 14M17 3L3 17"/></svg></button>');
+  box.showModal(); box.scrollTop = 0;
+  if (push) history.replaceState(null, "", "#" + id);
+}
+$$(".c dialog").forEach(b => b.addEventListener("close", () => { history.replaceState(null, "", location.pathname + location.search); render(); }));
+document.addEventListener("click", e => {
+  const a = e.target.closest(".c > a,#kept-names a");
+  if (a) { e.preventDefault(); return open(a.hash.slice(1), true); }
+  const keep = e.target.closest(".act button");
+  if (keep) { const id = keep.closest(".c").id; kept = kept.includes(id) ? kept.filter(x => x !== id) : [...kept, id]; store.set("kept", kept); return showKept(); }
+  if (e.target.closest(".shut") || e.target.matches("dialog")) e.target.closest("dialog").close();
+});
+if (location.hash) open(location.hash.slice(1));
 
 $(".scope").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { scope = b.value; render(); } });
-form.addEventListener("input", render);
-form.addEventListener("submit", e => e.preventDefault());
-[filter, $(".tools")].forEach(e => e.addEventListener("input", render));
-$("#ask-on").addEventListener("change", render);
-filter.addEventListener("submit", e => e.preventDefault());
-document.addEventListener("click", e => {
-  const b = e.target.closest(".act button");
-  if (b) { const id = b.closest(".c").id; kept = kept.includes(id) ? kept.filter(x => x !== id) : [...kept, id]; store.set("kept", kept); render(); }
-  const a = e.target.closest(".first a,.ev");
-  if (a) document.getElementById(a.hash.slice(1)).firstElementChild.open = true;
-});
+form.addEventListener("input", render); filter.addEventListener("input", render); $("#ask-on").addEventListener("change", render);
+[form, filter].forEach(f => f.addEventListener("submit", e => e.preventDefault()));
