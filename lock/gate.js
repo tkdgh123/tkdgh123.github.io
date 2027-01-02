@@ -1,28 +1,19 @@
-const store = mode => new Promise((res, rej) => {
-  const o = indexedDB.open("lock", 1);
-  o.onupgradeneeded = () => o.result.createObjectStore("k");
-  o.onsuccess = () => res(o.result.transaction("k", mode).objectStore("k"));
-  o.onerror = rej;
-});
-const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = rej; });
-const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const dec = (key, b) => crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12));
-const works = (key, l) => dec(key, b64(l.check)).then(() => true, () => false);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // 세 단계는 따로 확인하지 않는다: 셋을 합친 값으로만 열쇠가 만들어진다
 async function derive(parts, l) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(parts.join("\n")), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(l.salt), iterations: l.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(parts.join("\n")), "PBKDF2", false, ["deriveBits"]);
+  return crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64(l.salt), iterations: l.iter, hash: "SHA-256" }, base, 256);
 }
 
+// 열쇠가 저장된 뒤 진짜 페이지를 연다. 못 열면 까닭("no-key", "error")을 돌려준다
 async function open(key) {
-  if ("serviceWorker" in navigator && !sessionStorage.lockTried) {
-    sessionStorage.lockTried = 1;
-    await navigator.serviceWorker.register("/sw.js");
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }); setTimeout(r, 3000); });
-    if (navigator.serviceWorker.controller) return location.reload();
+  const sw = await worker().catch(() => null);
+  if (sw) {
+    const answer = await askWorker(sw);
+    if (answer !== "ok") return answer;
+    const last = "lockReload " + location.pathname;
+    if (Date.now() - (sessionStorage[last] || 0) > 15000) { sessionStorage[last] = Date.now(); location.reload(); return "ok"; }
   }
   // 서비스 워커가 없을 때: 암호화된 목록에서 이 주소의 암호문 이름을 찾아 직접 푼다
   let p = decodeURIComponent(location.pathname.slice(1));
@@ -31,7 +22,9 @@ async function open(key) {
   const b = new Uint8Array(await (await fetch(`/lock/f/${man[p]}.enc`)).arrayBuffer());
   const html = new TextDecoder().decode(await dec(key, b));
   document.open(); document.write(html); document.close();
+  return "ok";
 }
+const OFFLINE = "연결이 안 돼서 못 열었어요. 잠시 뒤 새로고침해 주세요.";
 
 const $ = id => document.getElementById(id);
 const bars = [...document.querySelectorAll(".step i")];
@@ -73,23 +66,57 @@ function decoy() {
   };
 }
 
+// 휴대폰: 패스키로 연다. 등록했던 휴대폰이면 누르지 않아도 바로 묻고, 사파리가 막으면 단추를 누르게 둔다
+function phoneFirst(devices, l) {
+  const bar = document.querySelector(".step"), inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+  $("s0").hidden = false; $("s1").hidden = true; bar.hidden = true;
+  if (inKakao) $("face").textContent = "사파리에서 열기";
+  let asking = null;
+  const ask = async auto => {
+    asking?.abort();
+    const me = asking = new AbortController();
+    $("msg").textContent = "";
+    try {
+      const raw = await rawFromPasskey(devices, me.signal);
+      const key = await aesKey(raw);
+      if (!await works(key, l)) throw new Error("old-key");
+      localStorage["lock-pk"] = "1";
+      await remember(raw, PHONE_OPEN_MS);
+      if (await open(key) !== "ok") throw new Error("worker");
+    } catch (e) {
+      if (auto || me !== asking) return;
+      $("msg").textContent = e.name === "NotAllowedError" ? "확인이 끝나지 않았어요. 다시 눌러 주세요."
+        : e.message === "old-key" ? "잠금 비밀번호가 바뀌었어요. 이 휴대폰을 다시 등록해 주세요." : "이 휴대폰으로는 열지 못했어요. 비밀번호로 열어 주세요.";
+    }
+  };
+  $("face").onclick = () => inKakao ? location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href) : ask(false);
+  $("usePw").onclick = () => { asking?.abort(); $("s0").hidden = true; bar.hidden = false; show(0); };
+  if (localStorage["lock-pk"] && !inKakao) ask(true);
+}
+
 (async () => {
   const l = await (await fetch("/lock/list.json", { cache: "no-cache" })).json();
-  const saved = await store("readonly").then(s => req(s.get("key"))).catch(() => null);
-  if (saved && await works(saved, l)) return open(saved);
+  const [saved, exp] = await Promise.all([readStore("key"), readStore("exp")]).catch(() => []);
+  const late = exp < Date.now();
+  if (saved && late) await forgetKey();
+  const answer = saved && !late && await works(saved, l) ? await open(saved).catch(() => "error") : "no-key";
+  if (answer === "ok") return;
+  const devices = onPhone() && (canPasskey() || /KAKAOTALK/i.test(navigator.userAgent)) ? await getDevices() : [];
   document.body.classList.add("ask");
   $("q").textContent = l.q || "";
   const parts = [];
-  show(0);
+  if (devices.length) phoneFirst(devices, l); else show(0);
+  if (answer === "error") $("msg").textContent = OFFLINE;
   $("s1").onsubmit = async e => { e.preventDefault(); await wait(500); parts[0] = $("pw").value; show(1, "확인됐어요"); };
   $("s2").onsubmit = async e => { e.preventDefault(); await wait(500); parts[1] = $("an").value.normalize("NFC").toLowerCase().replace(/\s+/g, ""); show(2, "확인됐어요"); };
   pattern(async seq => {
     parts[2] = seq;
     $("go").disabled = true; $("ok").textContent = "확인 중…";
-    const key = await derive(parts, l);
+    const raw = await derive(parts, l), key = await aesKey(raw);
     if (!await works(key, l)) return decoy();
-    await store("readwrite").then(s => req(s.put(key, "key")));
-    open(key);
+    await remember(raw, onPhone() ? PHONE_OPEN_MS : 0);
+    const answer = await open(key).catch(() => "error");
+    if (answer !== "ok") $("msg").textContent = answer === "error" ? OFFLINE : "이 브라우저에서는 열지 못했어요. 다른 브라우저로 열어 주세요.";
   });
 })();
 

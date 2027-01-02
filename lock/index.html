@@ -198,8 +198,9 @@ async function sign(parts, body) {
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64(l.salt), iterations: l.iter, hash: "SHA-256" }, pw, 256);
   const aes = await crypto.subtle.importKey("raw", bits, "AES-GCM", false, ["decrypt"]), chk = b64(l.check);
   try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: chk.slice(0, 12) }, aes, chk.slice(12)); } catch { throw new Error("세 단계 중 하나가 틀렸어요"); }
-  const hk = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]);
-  const admin = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: enc.encode("changupsil-lock-admin") }, hk, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  // 설정용 열쇠는 비밀번호에서 따로 만든다. 기기에 저장되는 잠금 열쇠로는 계산할 수 없다(lock_sync.py의 admin_key와 같은 식)
+  const adminBits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: new Uint8Array([...b64(l.salt), ...enc.encode("changupsil-lock-admin")]), iterations: l.iter, hash: "SHA-256" }, pw, 256);
+  const admin = await crypto.subtle.importKey("raw", adminBits, "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode("changupsil-lock-request") }, admin, enc.encode(JSON.stringify(body))));
   const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);

@@ -54,7 +54,7 @@ GitHub Pages는 응답을 10분 동안 캐시해요. 올린 뒤에도 옛 화면
 
 - 비밀번호는 세 단계(비밀번호, 질문 답, 점 순서)예요. 셋을 이어 PBKDF2(SHA-256, 60만 번)로 AES-GCM 열쇠를 만들어요. 소금, 반복 횟수, 질문은 `lock/list.json`에 있어요.
 - 잠긴 파일은 `lock/f/<무작위 이름>.enc`에 있어요. 어떤 경로가 어떤 이름인지는 `lock/files.enc`, 첫 화면의 진짜 카드는 `lock/hub.enc`에 따로 암호화돼 있어요. 열쇠가 없으면 무엇이 잠겼는지도 알 수 없어요.
-- 잠긴 페이지 주소로 가면 잠금 화면(`lock/gate.html`, `lock/gate.js`)이 떠요. 세 단계가 맞으면 꺼낼 수 없는 형태의 열쇠를 그 기기 IndexedDB에 넣고 `sw.js`를 등록해요. 그 뒤로는 서비스 워커가 암호문을 받아 풀어서 보여 줘요.
+- 잠긴 페이지 주소로 가면 잠금 화면(`lock/gate.html`, `lock/gate.js`)이 떠요. 세 단계가 맞으면 꺼낼 수 없는 형태의 열쇠를 그 기기 IndexedDB에 넣고 `sw.js`를 등록해요. 그 뒤로는 서비스 워커가 암호문을 받아 풀어서 보여 줘요. 휴대폰은 `lock/phone.html`에서 패스키(Face ID)로 등록하고, 한 번 열면 24시간 동안 열려 있어요. 등록한 휴대폰 몫의 암호문은 `lock/devices.json`에 있어요.
 - 잠글 페이지는 https://tkdgh123.github.io/lock/ 에서 골라요. 저장하면 세 단계를 다시 입력해 요청에 서명하고, GitHub Actions(`.github/workflows/lock.yml`)가 저장소 비밀값 `LOCK_PASSWORD`로 서명을 확인한 뒤 `lock_sync.py`로 잠그고 풀어서 커밋해요.
 - 잠금 단위는 맨 위 폴더나 맨 위 html 파일 하나예요. 하위 폴더만 따로 잠글 수는 없어요.
 - `index.html`, `sw.js`, `hub/`, `lock/`, `vault/`와 자체 서비스 워커를 쓰는 `uridal/`, `urigil/`은 잠그지 않아요.

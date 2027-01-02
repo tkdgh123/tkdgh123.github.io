@@ -14,12 +14,16 @@ under = lambda f, p: f == p or f.startswith(p + "/")
 unit = lambda href: href.split("#")[0].split("?")[0].split("/")[0]
 
 
-def make_key(pw, L):
+def derive(pw, L, label=b""):
     parts = pw.replace(chr(13), "").strip().split(chr(10))
     if len(parts) == 3:  # 질문 답은 잠금 화면(gate.js)처럼 띄어쓰기를 빼고 소문자로
         parts[1] = "".join(unicodedata.normalize("NFC", parts[1]).lower().split())
         parts[2] = parts[2].strip()
-    key = hashlib.pbkdf2_hmac("sha256", chr(10).join(parts).encode(), base64.b64decode(L["salt"]), L["iter"])
+    return hashlib.pbkdf2_hmac("sha256", chr(10).join(parts).encode(), base64.b64decode(L["salt"]) + label, L["iter"])
+
+
+def make_key(pw, L):
+    key = derive(pw, L)
     c = base64.b64decode(L["check"])
     AESGCM(key).decrypt(c[:12], c[12:], None)  # 틀리면 여기서 예외
     return key
@@ -155,19 +159,17 @@ class Site:
         self.list_path.write_text(json.dumps(self.L, ensure_ascii=False), encoding="utf-8")
 
 
-def admin_key(key):
-    # 잠금 설정용 열쇠: 비밀번호에서 바로 만든 값(key)으로만 계산된다. 기기에 저장된 열쇠(꺼낼 수 없는 AES 열쇠)로는
-    # 만들 수 없으므로, 잠금을 바꾸려면 그때그때 세 단계를 직접 입력해야 한다.
-    from cryptography.hazmat.primitives.hashes import SHA256
-    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-    return HKDF(SHA256(), 32, None, b"changupsil-lock-admin").derive(key)
+def admin_key(pw, L):
+    # 잠금 설정용 열쇠: 비밀번호에서 잠금 열쇠와 따로 만든다. 기기에 저장된 잠금 열쇠가 새어도 이 열쇠는 계산할 수 없으므로,
+    # 잠금을 바꾸려면 그때그때 세 단계를 직접 입력해야 한다.
+    return derive(pw, L, b"changupsil-lock-admin")
 
 
-def accept_request(req, key, current, max_age=900):
+def accept_request(req, admin, current, max_age=900):
     """잠금 설정 화면이 보낸 요청(암호문)을 확인하고 원하는 목록을 돌려준다. 틀리면 예외."""
     import time
     b = base64.b64decode(req)
-    r = json.loads(AESGCM(admin_key(key)).decrypt(b[:12], b[12:], b"changupsil-lock-request"))
+    r = json.loads(AESGCM(admin).decrypt(b[:12], b[12:], b"changupsil-lock-request"))
     if abs(time.time() - r["ts"] / 1000) > max_age:
         raise ValueError("오래된 요청")
     if sorted(r["base"]) != sorted(current):   # 그 사이 바뀐 상태에 옛 요청을 다시 보내는 것 막기
@@ -197,7 +199,7 @@ if __name__ == "__main__":
     L = json.loads((ROOT / "lock" / "list.json").read_text(encoding="utf-8"))
     if os.environ.get("LOCK_REQUEST"):  # 잠금 설정 화면 → workflow_dispatch로 온 서명된 요청
         try:
-            got = accept_request(os.environ["LOCK_REQUEST"], make_key(os.environ.get("LOCK_PASSWORD", ""), L), L.get("pages", []))
+            got = accept_request(os.environ["LOCK_REQUEST"], admin_key(os.environ.get("LOCK_PASSWORD", ""), L), L.get("pages", []))
         except Exception as e:
             sys.exit(f"요청 거절: {type(e).__name__}")
         (ROOT / "lock" / "pages.json").write_text(json.dumps(got, ensure_ascii=False), encoding="utf-8")
